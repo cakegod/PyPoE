@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DisplayMonsterBlocksProjectilesWhileCharging
+|mod_groups                       = DisplayMonsterBlocksProjectilesWhileCharging
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplayMonsterBlocksProjectilesWhileCharging
+|tags                             = block
+|stat1_id                         = trigger_charge_additional_block_chance_against_projectiles_%
+|stat1_min                        = 75
+|stat1_max                        = 75
+|stat_text                        = Blocks Projectiles while charging
+}}

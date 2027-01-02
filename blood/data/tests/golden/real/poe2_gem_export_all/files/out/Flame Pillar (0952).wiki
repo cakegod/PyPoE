@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Flame Pillar
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemFlamePillar
+|gem_effect_id                           = FlamePillarSupport
+|skill_id                                = SupportFlamePillarPlayer
+|additional_skill_ids                    = TriggeredFlamePillarPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Trigger, AoE, Fire
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Flame Pillar
+|gem_description                         = Supports any Skill you use yourself which [[Hit Damage|Hits]]. Supported Skills [[Consume]] [[Ignite]] on [[Hit]] to create pillars of flame, but cannot themselves inflict [[Ignite]]. Cannot Support Skills which already [[Consume]] [[Ignite]], or Skills used by [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills [[Consume]] [[Ignite]] on Enemies they [[Hit]], creating a Flame Pillar<br>Supported Skills cannot [[Ignite]]<br>Maximum 10 Flame Pillars<br><br><big>{{c|gem|Flame Pillar}}</big><br>Deal [[Fire]] Damage in an Area based on a percentage of the expected Damage of the [[Effect Consumption|Consumed]] [[Ignite]].<br>Pillar radius is 1.5 metres<br>Cannot [[Ignite]]<br>Flame Pillars deal unscalable [[Fire]] damage equal to 25% of the highest expected remaining damage of the [[Effect Consumption|Consumed]] [[Ignite]]s
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 115
+|static_damage_multiplier                = 100
+|static_stat1_id                         = pillar_of_flame_consume_ignite_to_create_X_pillars
+|static_stat1_value                      = 1
+|static_stat2_id                         = never_ignite
+|static_stat2_value                      = 1
+|static_stat3_id                         = flame_pillar_support_maximum_pillars_per_skill_use
+|static_stat3_value                      = 10
+|level1                                  = 1
+}}

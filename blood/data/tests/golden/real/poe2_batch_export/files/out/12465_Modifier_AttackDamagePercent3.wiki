@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AttackDamagePercent3
+|mod_groups                       = AttackDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 30
+|name                             = Brute's
+|mod_type                         = AttackDamage
+|tags                             = damage, attack
+|stat1_id                         = attack_damage_+%
+|stat1_min                        = 17
+|stat1_max                        = 24
+|stat_text                        = (17-24)% increased [[Attack]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

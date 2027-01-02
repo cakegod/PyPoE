@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanZalmarathEndgame5
+|mod_groups                       = DamagevsArmourBrokenEnemies
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = DamagevsArmourBrokenEnemies
+|tags                             = soul_entrapment_soul, damage
+|stat1_id                         = damage_+%_against_enemies_with_fully_broken_armour
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased Damage against Enemies with [[Fully Broken Armour]]
+}}

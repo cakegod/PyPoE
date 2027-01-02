@@ -1,0 +1,23 @@
+{{Mod
+|id                               = TamedMonsterAllDamageIgnitesAndEffect
+|mod_groups                       = MonsterAllDamageIgnitesAndEffect
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TamedMonsterAllDamageIgnitesAndEffect
+|stat1_id                         = all_damage_can_ignite
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = ignite_chance_+%
+|stat2_min                        = 300
+|stat2_max                        = 300
+|stat3_id                         = active_skill_ignite_effect_+%_final
+|stat3_min                        = 100
+|stat3_max                        = 100
+|stat4_id                         = active_skill_base_physical_damage_%_to_convert_to_fire
+|stat4_min                        = 50
+|stat4_max                        = 50
+|stat_text                        = [[Damage type|All Damage]] from [[Hit Damage|Hits]] [[Contributes]] to [[Flammability]] and [[Ignite]] [[Magnitude]]s (Hidden)<br>300% increased [[Flammability]] [[Magnitude]] (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

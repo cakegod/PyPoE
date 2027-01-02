@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyMonk1Notable8
+|name                                = Way of the Stonefist
+|ascendancy_class                    = Martial Artist
+|is_notable                          = True
+|icon                                = MartialArtistHandWraps (MartialArtist)
+|stat1_id                            = ascendancy_hand_wraps
+|stat1_value                         = 1
+|stat2_id                            = ignore_attribute_requirements_for_gloves
+|stat2_value                         = 1
+|stat_text                           = Gloves you equip have their [[BaseType|Base Type]] transformed to [[HandWraps|Fists of Stone]] while equipped, and<br>their Explicit Modifiers are transformed into more powerful related Modifiers<br>Ignore [[Attribute]] Requirements to equip Gloves
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk1Small3
+|connections                         = AscendancyMonk1Small3
+}}

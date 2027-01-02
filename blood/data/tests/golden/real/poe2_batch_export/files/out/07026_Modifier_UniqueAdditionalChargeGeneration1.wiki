@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAdditionalChargeGeneration1
+|mod_groups                       = ChargeGeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalChargeGeneration
+|stat1_id                         = chance_to_gain_1_more_charge_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Gain an additional [[Charge]] when you gain a [[Charge]]
+}}

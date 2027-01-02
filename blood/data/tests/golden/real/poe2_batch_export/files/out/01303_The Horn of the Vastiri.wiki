@@ -1,0 +1,12 @@
+{{Item
+|name = The Horn of the Vastiri
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act2/AncientGateKey
+|size_x = 4
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|help_text = Travel to the Sandstorm and sound this Horn to open the way.
+|flavour_text = When Orbala drew in a mighty breath and sounded the Horn,<br>every tent in the whole of the Plains blew wildly open.
+}}

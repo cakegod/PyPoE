@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable16
+|name                                = Pandora's Box
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_strongboxes_have_+%_rarity_if_possessed
+|stat1_value                         = 10
+|stat_text                           = [[SpiritPossessed|Possessed]] [[Strongbox]]es have 10% increased Item Rarity
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PoisonDamageEssence1
+|mod_groups                       = PoisonDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 63
+|name                             = Essences
+|mod_type                         = PoisonDamage
+|tags                             = chaos_damage, poison, damage, chaos, ailment
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Her Declaration
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemHerDeclaration
+|gem_effect_id                           = HerDeclarationSupport
+|skill_id                                = SupportHerDeclarationPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Buff, Persistent
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Her Declaration
+|gem_description                         = Supports [[Persistent]] [[Buff]] Skills, causing targets that enter your [[Presence]] to become [[Intimidate]]d while the Skill is active.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "The laws are binding. They are absolute. If they believe<br>it is their choice to enforce them, all the better.<br>Upholding our solemn duty is imperative."
+|stat_text                               = Enemies entering your [[Presence]] while a Supported Skill is active are [[Intimidate]]d for 4 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 30
+|static_stat1_id                         = support_mothers_declaration_intimidate_enemies_when_they_enter_your_presence_base_duration_ms
+|static_stat1_value                      = 4000
+|level1                                  = 1
+}}

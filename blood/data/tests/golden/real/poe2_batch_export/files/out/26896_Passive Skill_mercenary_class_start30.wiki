@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mercenary_class_start30
+|name                                = Exposed Wounds
+|icon                                = PhysicalDamageChaosNode
+|stat1_id                            = ailment_chance_+%
+|stat1_value                         = 15
+|stat2_id                            = armour_break_amount_+%_vs_enemies_affected_by_ailments
+|stat2_value                         = 30
+|stat_text                           = 15% increased chance to inflict [[Ailments]]<br>[[Hit]]s [[Break]] 30% increased [[Armour]] on targets with [[Ailments]]
+}}

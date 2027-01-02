@@ -1,0 +1,1 @@
+return {["fields"]={"Index","SupportGem","Name"},["types"]={"int","ref|out","ref|string"},["key"]="Index",["count"]=0,["links"]={["SupportGem"]={"SkillGems",0,""}},["rows"]={},["ids"]={}}

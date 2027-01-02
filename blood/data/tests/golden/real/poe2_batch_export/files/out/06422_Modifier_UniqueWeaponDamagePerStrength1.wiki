@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueWeaponDamagePerStrength1
+|mod_groups                       = AttackDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponDamagePerStrength
+|stat1_id                         = weapon_damage_+%_per_10_str
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Weapon Damage per 10 [[Strength]]
+}}

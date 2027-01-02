@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_movement_cooldown1
+|name                                = Movement Speed
+|icon                                = MovementSpeedandEvasion
+|stat1_id                            = base_movement_velocity_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased Movement Speed
+|tree1_id                            = Default
+|tree1_connections                   = oracle_movement_cooldown2,strength53
+|connections                         = oracle_movement_cooldown2,strength53
+}}

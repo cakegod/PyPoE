@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style3Choice1Notable2_
+|name                                = Weapon Mastery: Malice
+|flavour_text                        = There's an art to stabbing someone in the back.<br>Their suffering is your canvas.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|is_free                             = True
+|icon                                = MasterAtArmsDagger (MasterAtArms)
+|stat1_id                            = empowered_attacks_inflict_impale_X_times_on_hit
+|stat1_value                         = 1
+|stat2_id                            = ambushing_strikes_inflict_corrupted_blood_%_damage_dealt
+|stat2_value                         = 30
+|stat3_id                            = maximum_darkness
+|stat3_value                         = 5
+|stat_text                           = [[Hit]]s with [[Empowered skill|Empowered Attacks]] [[Impale]]<br>[[Ambushing]] [[Hit]]s inflict [[CorruptedBlood|Corrupted Blood]] equal to 30% of Damage<br>+5 to Maximum [[Darkness]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1ThreeWeaponSetsNode_
+|connections                         = AscendancyDuelist1ThreeWeaponSetsNode_
+}}

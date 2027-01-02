@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = endurance_charges7
+|name                                = Endurance
+|is_notable                          = True
+|icon                                = chargestr
+|stat1_id                            = max_endurance_charges
+|stat1_value                         = 1
+|stat_text                           = +1 to Maximum [[Endurance Charge]]s
+|tree1_id                            = Default
+|tree1_connections                   = endurance_charges2
+|connections                         = endurance_charges2
+}}

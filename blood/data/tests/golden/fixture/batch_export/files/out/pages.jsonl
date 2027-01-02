@@ -1,0 +1,532 @@
+{"title": "Test Bow", "file": "00001_Test Bow.wiki", "text_bytes": 162}
+{"title": "The Wicked Quill", "file": "00002_The Wicked Quill.wiki", "text_bytes": 469}
+{"title": "Lifesprig", "file": "00003_Lifesprig.wiki", "text_bytes": 543}
+{"title": "Sanguine Diviner", "file": "00004_Sanguine Diviner.wiki", "text_bytes": 412}
+{"title": "Adonia's Ego", "file": "00005_Adonia_s Ego.wiki", "text_bytes": 732}
+{"title": "Enezun's Charge", "file": "00006_Enezun_s Charge.wiki", "text_bytes": 454}
+{"title": "Cursecarver", "file": "00007_Cursecarver.wiki", "text_bytes": 517}
+{"title": "Liminal Coil", "file": "00008_Liminal Coil.wiki", "text_bytes": 747}
+{"title": "Runeseeker's Call", "file": "00009_Runeseeker_s Call.wiki", "text_bytes": 465}
+{"title": "Brynhand's Mark", "file": "00010_Brynhand_s Mark.wiki", "text_bytes": 391}
+{"title": "Frostbreath", "file": "00011_Frostbreath.wiki", "text_bytes": 512}
+{"title": "Trenchtimbre", "file": "00012_Trenchtimbre.wiki", "text_bytes": 518}
+{"title": "Sculpted Suffering", "file": "00013_Sculpted Suffering.wiki", "text_bytes": 515}
+{"title": "Brutus' Lead Sprinkler", "file": "00014_Brutus_ Lead Sprinkler.wiki", "text_bytes": 746}
+{"title": "Serle's Grit", "file": "00015_Serle_s Grit.wiki", "text_bytes": 750}
+{"title": "Seeing Stars", "file": "00016_Seeing Stars.wiki", "text_bytes": 437}
+{"title": "Nebuloch", "file": "00017_Nebuloch.wiki", "text_bytes": 744}
+{"title": "Mjölner", "file": "00018_Mj_lner.wiki", "text_bytes": 486}
+{"title": "Olrovasara", "file": "00019_Olrovasara.wiki", "text_bytes": 555}
+{"title": "Sadist's Mercy", "file": "00020_Sadist_s Mercy.wiki", "text_bytes": 709}
+{"title": "Widowhail", "file": "00021_Widowhail.wiki", "text_bytes": 340}
+{"title": "Quill Rain", "file": "00022_Quill Rain.wiki", "text_bytes": 392}
+{"title": "Ironbound", "file": "00023_Ironbound.wiki", "text_bytes": 701}
+{"title": "Splinterheart", "file": "00024_Splinterheart.wiki", "text_bytes": 460}
+{"title": "Doomfletch", "file": "00025_Doomfletch.wiki", "text_bytes": 477}
+{"title": "Death's Harp", "file": "00026_Death_s Harp.wiki", "text_bytes": 686}
+{"title": "Slivertongue", "file": "00027_Slivertongue.wiki", "text_bytes": 487}
+{"title": "Fairgraves' Curse", "file": "00028_Fairgraves_ Curse.wiki", "text_bytes": 655}
+{"title": "Lioneye's Glare", "file": "00029_Lioneye_s Glare.wiki", "text_bytes": 845}
+{"title": "Periphery", "file": "00030_Periphery.wiki", "text_bytes": 739}
+{"title": "Voltaxic Rift", "file": "00031_Voltaxic Rift.wiki", "text_bytes": 679}
+{"title": "Dusk Vigil", "file": "00032_Dusk Vigil.wiki", "text_bytes": 552}
+{"title": "Taryn's Shiver", "file": "00033_Taryn_s Shiver.wiki", "text_bytes": 506}
+{"title": "Earthbound", "file": "00034_Earthbound.wiki", "text_bytes": 640}
+{"title": "The Searing Touch", "file": "00035_The Searing Touch.wiki", "text_bytes": 536}
+{"title": "Sire of Shards", "file": "00036_Sire of Shards.wiki", "text_bytes": 482}
+{"title": "The Burden of Shadows", "file": "00037_The Burden of Shadows.wiki", "text_bytes": 481}
+{"title": "The Unborn Lich", "file": "00038_The Unborn Lich.wiki", "text_bytes": 591}
+{"title": "The Raven's Flock", "file": "00039_The Raven_s Flock.wiki", "text_bytes": 650}
+{"title": "Atziri's Rule", "file": "00040_Atziri_s Rule.wiki", "text_bytes": 574}
+{"title": "The Whispering Ice", "file": "00041_The Whispering Ice.wiki", "text_bytes": 703}
+{"title": "Hoghunt", "file": "00042_Hoghunt.wiki", "text_bytes": 454}
+{"title": "Hrimnor's Hymn", "file": "00043_Hrimnor_s Hymn.wiki", "text_bytes": 502}
+{"title": "Trephina", "file": "00044_Trephina.wiki", "text_bytes": 444}
+{"title": "Brain Rattler", "file": "00045_Brain Rattler.wiki", "text_bytes": 358}
+{"title": "The Empty Roar", "file": "00046_The Empty Roar.wiki", "text_bytes": 489}
+{"title": "Shyaba", "file": "00047_Shyaba.wiki", "text_bytes": 418}
+{"title": "Chober Chaber", "file": "00048_Chober Chaber.wiki", "text_bytes": 494}
+{"title": "Quecholli", "file": "00049_Quecholli.wiki", "text_bytes": 613}
+{"title": "Tidebreaker", "file": "00050_Tidebreaker.wiki", "text_bytes": 722}
+{"title": "Marohi Erqi", "file": "00051_Marohi Erqi.wiki", "text_bytes": 639}
+{"title": "The Hammer of Faith", "file": "00052_The Hammer of Faith.wiki", "text_bytes": 541}
+{"title": "Twisted Empyrean", "file": "00053_Twisted Empyrean.wiki", "text_bytes": 807}
+{"title": "The Dark Defiler", "file": "00054_The Dark Defiler.wiki", "text_bytes": 455}
+{"title": "Sylvan's Effigy", "file": "00055_Sylvan_s Effigy.wiki", "text_bytes": 729}
+{"title": "Font of Power", "file": "00056_Font of Power.wiki", "text_bytes": 495}
+{"title": "Sacred Flame", "file": "00057_Sacred Flame.wiki", "text_bytes": 652}
+{"title": "Guiding Palm of the Heart", "file": "00058_Guiding Palm of the Heart.wiki", "text_bytes": 903}
+{"title": "Guiding Palm of the Eye", "file": "00059_Guiding Palm of the Eye.wiki", "text_bytes": 816}
+{"title": "Guiding Palm of the Mind", "file": "00060_Guiding Palm of the Mind.wiki", "text_bytes": 831}
+{"title": "Palm of the Dreamer", "file": "00061_Palm of the Dreamer.wiki", "text_bytes": 830}
+{"title": "The Blood Thorn", "file": "00062_The Blood Thorn.wiki", "text_bytes": 372}
+{"title": "Pillar of the Caged God", "file": "00063_Pillar of the Caged God.wiki", "text_bytes": 527}
+{"title": "The Sentry", "file": "00064_The Sentry.wiki", "text_bytes": 542}
+{"title": "Matsya", "file": "00065_Matsya.wiki", "text_bytes": 568}
+{"title": "Nazir's Judgement", "file": "00066_Nazir_s Judgement.wiki", "text_bytes": 490}
+{"title": "Collapsing Horizon", "file": "00067_Collapsing Horizon.wiki", "text_bytes": 507}
+{"title": "Duality", "file": "00068_Duality.wiki", "text_bytes": 679}
+{"title": "Splinter of Lorrata", "file": "00069_Splinter of Lorrata.wiki", "text_bytes": 494}
+{"title": "Tyranny's Grip", "file": "00070_Tyranny_s Grip.wiki", "text_bytes": 540}
+{"title": "Chainsting", "file": "00071_Chainsting.wiki", "text_bytes": 540}
+{"title": "Skysliver", "file": "00072_Skysliver.wiki", "text_bytes": 491}
+{"title": "Daevata's Wind", "file": "00073_Daevata_s Wind.wiki", "text_bytes": 727}
+{"title": "Tangletongue", "file": "00074_Tangletongue.wiki", "text_bytes": 574}
+{"title": "Saitha's Spear", "file": "00075_Saitha_s Spear.wiki", "text_bytes": 638}
+{"title": "Spire of Ire", "file": "00076_Spire of Ire.wiki", "text_bytes": 713}
+{"title": "Atziri's Contempt", "file": "00077_Atziri_s Contempt.wiki", "text_bytes": 898}
+{"title": "The Ordained", "file": "00078_The Ordained.wiki", "text_bytes": 721}
+{"title": "Mist Whisper", "file": "00079_Mist Whisper.wiki", "text_bytes": 487}
+{"title": "Rampart Raptor", "file": "00080_Rampart Raptor.wiki", "text_bytes": 590}
+{"title": "Double Vision", "file": "00081_Double Vision.wiki", "text_bytes": 653}
+{"title": "Redemption", "file": "00082_Redemption.wiki", "text_bytes": 777}
+{"title": "The Last Lament", "file": "00083_The Last Lament.wiki", "text_bytes": 836}
+{"title": "Amor Mandragora", "file": "00084_Amor Mandragora.wiki", "text_bytes": 567}
+{"title": "Spiteful Floret", "file": "00085_Spiteful Floret.wiki", "text_bytes": 599}
+{"title": "Hysseg's Claw", "file": "00086_Hysseg_s Claw.wiki", "text_bytes": 610}
+{"title": "The Flesh Poppet", "file": "00087_The Flesh Poppet.wiki", "text_bytes": 666}
+{"title": "Surge of the Tide", "file": "00088_Surge of the Tide.wiki", "text_bytes": 613}
+{"title": "Fury of the King", "file": "00089_Fury of the King.wiki", "text_bytes": 816}
+{"title": "Northpaw", "file": "00090_Northpaw.wiki", "text_bytes": 395}
+{"title": "Painter's Servant", "file": "00091_Painter_s Servant.wiki", "text_bytes": 668}
+{"title": "Facebreaker", "file": "00092_Facebreaker.wiki", "text_bytes": 815}
+{"title": "Plaguefinger", "file": "00093_Plaguefinger.wiki", "text_bytes": 453}
+{"title": "Gravebind", "file": "00094_Gravebind.wiki", "text_bytes": 612}
+{"title": "Jarngreipr", "file": "00095_Jarngreipr.wiki", "text_bytes": 495}
+{"title": "Treefingers", "file": "00096_Treefingers.wiki", "text_bytes": 513}
+{"title": "Grip of Winter", "file": "00097_Grip of Winter.wiki", "text_bytes": 480}
+{"title": "Candlemaker", "file": "00098_Candlemaker.wiki", "text_bytes": 552}
+{"title": "Lochtonial Caress", "file": "00099_Lochtonial Caress.wiki", "text_bytes": 458}
+{"title": "Killjoy", "file": "00100_Killjoy.wiki", "text_bytes": 444}
+{"title": "Aurseize", "file": "00101_Aurseize.wiki", "text_bytes": 312}
+{"title": "Shackles of the Wretched", "file": "00102_Shackles of the Wretched.wiki", "text_bytes": 569}
+{"title": "Doedre's Tenure", "file": "00103_Doedre_s Tenure.wiki", "text_bytes": 416}
+{"title": "Kitoko's Current", "file": "00104_Kitoko_s Current.wiki", "text_bytes": 389}
+{"title": "Dreadfist", "file": "00105_Dreadfist.wiki", "text_bytes": 412}
+{"title": "Idle Hands", "file": "00106_Idle Hands.wiki", "text_bytes": 487}
+{"title": "Atziri's Acuity", "file": "00107_Atziri_s Acuity.wiki", "text_bytes": 544}
+{"title": "Snakebite", "file": "00108_Snakebite.wiki", "text_bytes": 513}
+{"title": "Demon Stitcher", "file": "00109_Demon Stitcher.wiki", "text_bytes": 534}
+{"title": "Hateforge", "file": "00110_Hateforge.wiki", "text_bytes": 538}
+{"title": "Hand of Wisdom and Action", "file": "00111_Hand of Wisdom and Action.wiki", "text_bytes": 498}
+{"title": "Maligaro's Virtuosity", "file": "00112_Maligaro_s Virtuosity.wiki", "text_bytes": 507}
+{"title": "Nightscale", "file": "00113_Nightscale.wiki", "text_bytes": 511}
+{"title": "Valako's Vice", "file": "00114_Valako_s Vice.wiki", "text_bytes": 536}
+{"title": "The Prisoner's Manacles", "file": "00115_The Prisoner_s Manacles.wiki", "text_bytes": 626}
+{"title": "Essentia Sanguis", "file": "00116_Essentia Sanguis.wiki", "text_bytes": 495}
+{"title": "Leopold's Applause", "file": "00117_Leopold_s Applause.wiki", "text_bytes": 509}
+{"title": "Empire's Grasp", "file": "00118_Empire_s Grasp.wiki", "text_bytes": 488}
+{"title": "Sine Aequo", "file": "00119_Sine Aequo.wiki", "text_bytes": 470}
+{"title": "Death Articulated", "file": "00120_Death Articulated.wiki", "text_bytes": 621}
+{"title": "Thunderfist", "file": "00121_Thunderfist.wiki", "text_bytes": 608}
+{"title": "Horror's Flight", "file": "00122_Horror_s Flight.wiki", "text_bytes": 523}
+{"title": "The Master's Reach", "file": "00123_The Master_s Reach.wiki", "text_bytes": 767}
+{"title": "Legionstride", "file": "00124_Legionstride.wiki", "text_bytes": 453}
+{"title": "Luminous Pace", "file": "00125_Luminous Pace.wiki", "text_bytes": 416}
+{"title": "The Knight-errant", "file": "00126_The Knight-errant.wiki", "text_bytes": 470}
+{"title": "Wanderlust", "file": "00127_Wanderlust.wiki", "text_bytes": 322}
+{"title": "Corpsewade", "file": "00128_Corpsewade.wiki", "text_bytes": 487}
+{"title": "Briarpatch", "file": "00129_Briarpatch.wiki", "text_bytes": 403}
+{"title": "Bones of Ullr", "file": "00130_Bones of Ullr.wiki", "text_bytes": 454}
+{"title": "Gamblesprint", "file": "00131_Gamblesprint.wiki", "text_bytes": 489}
+{"title": "Ghostmarch", "file": "00132_Ghostmarch.wiki", "text_bytes": 434}
+{"title": "The Infinite Pursuit", "file": "00133_The Infinite Pursuit.wiki", "text_bytes": 495}
+{"title": "Darkray Vectors", "file": "00134_Darkray Vectors.wiki", "text_bytes": 569}
+{"title": "Wake of Destruction", "file": "00135_Wake of Destruction.wiki", "text_bytes": 426}
+{"title": "Wondertrap", "file": "00136_Wondertrap.wiki", "text_bytes": 438}
+{"title": "Trampletoe", "file": "00137_Trampletoe.wiki", "text_bytes": 391}
+{"title": "Powertread", "file": "00138_Powertread.wiki", "text_bytes": 540}
+{"title": "Windscream", "file": "00139_Windscream.wiki", "text_bytes": 490}
+{"title": "Birth of Fury", "file": "00140_Birth of Fury.wiki", "text_bytes": 539}
+{"title": "Obern's Bastion", "file": "00141_Obern_s Bastion.wiki", "text_bytes": 551}
+{"title": "Bushwhack", "file": "00142_Bushwhack.wiki", "text_bytes": 371}
+{"title": "Shankgonne", "file": "00143_Shankgonne.wiki", "text_bytes": 763}
+{"title": "Ab Aeterno", "file": "00144_Ab Aeterno.wiki", "text_bytes": 509}
+{"title": "Atziri's Step", "file": "00145_Atziri_s Step.wiki", "text_bytes": 616}
+{"title": "Decree of Flight", "file": "00146_Decree of Flight.wiki", "text_bytes": 679}
+{"title": "Bristleboar", "file": "00147_Bristleboar.wiki", "text_bytes": 502}
+{"title": "Ghostwrithe", "file": "00148_Ghostwrithe.wiki", "text_bytes": 322}
+{"title": "Tabula Rasa", "file": "00149_Tabula Rasa.wiki", "text_bytes": 169}
+{"title": "Enfolding Dawn", "file": "00150_Enfolding Dawn.wiki", "text_bytes": 421}
+{"title": "Bramblejack", "file": "00151_Bramblejack.wiki", "text_bytes": 447}
+{"title": "Coat of Red", "file": "00152_Coat of Red.wiki", "text_bytes": 431}
+{"title": "Skin of the Loyal", "file": "00153_Skin of the Loyal.wiki", "text_bytes": 604}
+{"title": "Foxshade", "file": "00154_Foxshade.wiki", "text_bytes": 371}
+{"title": "Blackbraid", "file": "00155_Blackbraid.wiki", "text_bytes": 418}
+{"title": "Bitterbloom", "file": "00156_Bitterbloom.wiki", "text_bytes": 392}
+{"title": "The Black Doubt", "file": "00157_The Black Doubt.wiki", "text_bytes": 470}
+{"title": "Gloomform", "file": "00158_Gloomform.wiki", "text_bytes": 651}
+{"title": "The Barrow Dweller", "file": "00159_The Barrow Dweller.wiki", "text_bytes": 469}
+{"title": "Ashrend", "file": "00160_Ashrend.wiki", "text_bytes": 427}
+{"title": "Icetomb", "file": "00161_Icetomb.wiki", "text_bytes": 489}
+{"title": "Sands of Silk", "file": "00162_Sands of Silk.wiki", "text_bytes": 523}
+{"title": "Necromantle", "file": "00163_Necromantle.wiki", "text_bytes": 494}
+{"title": "Irongrasp", "file": "00164_Irongrasp.wiki", "text_bytes": 343}
+{"title": "Sierran Inheritance", "file": "00165_Sierran Inheritance.wiki", "text_bytes": 584}
+{"title": "Titanrot Cataphract", "file": "00166_Titanrot Cataphract.wiki", "text_bytes": 541}
+{"title": "Cloak of Flame", "file": "00167_Cloak of Flame.wiki", "text_bytes": 424}
+{"title": "Briskwrap", "file": "00168_Briskwrap.wiki", "text_bytes": 762}
+{"title": "Temporalis", "file": "00169_Temporalis.wiki", "text_bytes": 505}
+{"title": "Dustbloom", "file": "00170_Dustbloom.wiki", "text_bytes": 618}
+{"title": "Pariah's Embrace", "file": "00171_Pariah_s Embrace.wiki", "text_bytes": 440}
+{"title": "Wandering Reliquary", "file": "00172_Wandering Reliquary.wiki", "text_bytes": 447}
+{"title": "Prayers for Rain", "file": "00173_Prayers for Rain.wiki", "text_bytes": 561}
+{"title": "Reverie", "file": "00174_Reverie.wiki", "text_bytes": 763}
+{"title": "The Rat Cage", "file": "00175_The Rat Cage.wiki", "text_bytes": 442}
+{"title": "Redflare Conduit", "file": "00176_Redflare Conduit.wiki", "text_bytes": 551}
+{"title": "Tetzlapokal's Desire", "file": "00177_Tetzlapokal_s Desire.wiki", "text_bytes": 365}
+{"title": "Belly of the Beast", "file": "00178_Belly of the Beast.wiki", "text_bytes": 515}
+{"title": "Pragmatism", "file": "00179_Pragmatism.wiki", "text_bytes": 539}
+{"title": "Quatl's Molt", "file": "00180_Quatl_s Molt.wiki", "text_bytes": 511}
+{"title": "Soul Mantle", "file": "00181_Soul Mantle.wiki", "text_bytes": 510}
+{"title": "Greed's Embrace", "file": "00182_Greed_s Embrace.wiki", "text_bytes": 446}
+{"title": "Doryani's Prototype", "file": "00183_Doryani_s Prototype.wiki", "text_bytes": 568}
+{"title": "Zerphi's Serape", "file": "00184_Zerphi_s Serape.wiki", "text_bytes": 576}
+{"title": "The Covenant", "file": "00185_The Covenant.wiki", "text_bytes": 439}
+{"title": "Loreweave", "file": "00186_Loreweave.wiki", "text_bytes": 623}
+{"title": "Widow's Reign", "file": "00187_Widow_s Reign.wiki", "text_bytes": 570}
+{"title": "The Mutable Star", "file": "00188_The Mutable Star.wiki", "text_bytes": 627}
+{"title": "Perfidy", "file": "00189_Perfidy.wiki", "text_bytes": 701}
+{"title": "Gloamgown", "file": "00190_Gloamgown.wiki", "text_bytes": 442}
+{"title": "The Sunken Vessel", "file": "00191_The Sunken Vessel.wiki", "text_bytes": 555}
+{"title": "Lightning Coil", "file": "00192_Lightning Coil.wiki", "text_bytes": 662}
+{"title": "Queen of the Forest", "file": "00193_Queen of the Forest.wiki", "text_bytes": 703}
+{"title": "Waveshaper", "file": "00194_Waveshaper.wiki", "text_bytes": 637}
+{"title": "Couture of Crimson", "file": "00195_Couture of Crimson.wiki", "text_bytes": 464}
+{"title": "Yriel's Fostering", "file": "00196_Yriel_s Fostering.wiki", "text_bytes": 673}
+{"title": "The Brass Dome", "file": "00197_The Brass Dome.wiki", "text_bytes": 466}
+{"title": "Vis Mortis", "file": "00198_Vis Mortis.wiki", "text_bytes": 438}
+{"title": "Voll's Protector", "file": "00199_Voll_s Protector.wiki", "text_bytes": 432}
+{"title": "The Coming Calamity", "file": "00200_The Coming Calamity.wiki", "text_bytes": 824}
+{"title": "Morior Invictus", "file": "00201_Morior Invictus.wiki", "text_bytes": 405}
+{"title": "Cloak of Defiance", "file": "00202_Cloak of Defiance.wiki", "text_bytes": 600}
+{"title": "Geofri's Sanctuary", "file": "00203_Geofri_s Sanctuary.wiki", "text_bytes": 577}
+{"title": "Atziri's Splendour", "file": "00204_Atziri_s Splendour.wiki", "text_bytes": 828}
+{"title": "The Unleashed", "file": "00205_The Unleashed.wiki", "text_bytes": 746}
+{"title": "The Auspex", "file": "00206_The Auspex.wiki", "text_bytes": 722}
+{"title": "Kaom's Heart", "file": "00207_Kaom_s Heart.wiki", "text_bytes": 284}
+{"title": "Silks of Veneration", "file": "00208_Silks of Veneration.wiki", "text_bytes": 664}
+{"title": "Sacrosanctum", "file": "00209_Sacrosanctum.wiki", "text_bytes": 627}
+{"title": "Decree of Loyalty", "file": "00210_Decree of Loyalty.wiki", "text_bytes": 711}
+{"title": "Forgotten Warden", "file": "00211_Forgotten Warden.wiki", "text_bytes": 746}
+{"title": "Hyrri's Ire", "file": "00212_Hyrri_s Ire.wiki", "text_bytes": 553}
+{"title": "Cospri's Will", "file": "00213_Cospri_s Will.wiki", "text_bytes": 598}
+{"title": "Innsmouth", "file": "00214_Innsmouth.wiki", "text_bytes": 379}
+{"title": "Crown of Thorns", "file": "00215_Crown of Thorns.wiki", "text_bytes": 382}
+{"title": "Wings of Caelyn", "file": "00216_Wings of Caelyn.wiki", "text_bytes": 414}
+{"title": "Greymake", "file": "00217_Greymake.wiki", "text_bytes": 362}
+{"title": "Crown of the Victor", "file": "00218_Crown of the Victor.wiki", "text_bytes": 371}
+{"title": "The Hollow Mask", "file": "00219_The Hollow Mask.wiki", "text_bytes": 599}
+{"title": "Goldrim", "file": "00220_Goldrim.wiki", "text_bytes": 312}
+{"title": "Bronzebeard", "file": "00221_Bronzebeard.wiki", "text_bytes": 454}
+{"title": "The Devouring Diadem", "file": "00222_The Devouring Diadem.wiki", "text_bytes": 429}
+{"title": "Mask of the Sanguimancer", "file": "00223_Mask of the Sanguimancer.wiki", "text_bytes": 480}
+{"title": "Erian's Cobble", "file": "00224_Erian_s Cobble.wiki", "text_bytes": 819}
+{"title": "Black Sun Crest", "file": "00225_Black Sun Crest.wiki", "text_bytes": 419}
+{"title": "Leer Cast", "file": "00226_Leer Cast.wiki", "text_bytes": 380}
+{"title": "Visage of Ayah", "file": "00227_Visage of Ayah.wiki", "text_bytes": 445}
+{"title": "Crown of the Pale King", "file": "00228_Crown of the Pale King.wiki", "text_bytes": 478}
+{"title": "Ironride", "file": "00229_Ironride.wiki", "text_bytes": 389}
+{"title": "The Smiling Knight", "file": "00230_The Smiling Knight.wiki", "text_bytes": 449}
+{"title": "Sandstorm Visage", "file": "00231_Sandstorm Visage.wiki", "text_bytes": 440}
+{"title": "Thrillsteel", "file": "00232_Thrillsteel.wiki", "text_bytes": 232}
+{"title": "Veil of the Night", "file": "00233_Veil of the Night.wiki", "text_bytes": 439}
+{"title": "Atsak's Sight", "file": "00234_Atsak_s Sight.wiki", "text_bytes": 526}
+{"title": "Deidbell", "file": "00235_Deidbell.wiki", "text_bytes": 431}
+{"title": "Elevore", "file": "00236_Elevore.wiki", "text_bytes": 451}
+{"title": "The Vertex", "file": "00237_The Vertex.wiki", "text_bytes": 471}
+{"title": "Mask of the Stitched Demon", "file": "00238_Mask of the Stitched Demon.wiki", "text_bytes": 503}
+{"title": "The Vile Knight", "file": "00239_The Vile Knight.wiki", "text_bytes": 458}
+{"title": "Cornathaum", "file": "00240_Cornathaum.wiki", "text_bytes": 323}
+{"title": "Glimpse of Chaos", "file": "00241_Glimpse of Chaos.wiki", "text_bytes": 577}
+{"title": "Corona of the Red Sun", "file": "00242_Corona of the Red Sun.wiki", "text_bytes": 698}
+{"title": "Constricting Command", "file": "00243_Constricting Command.wiki", "text_bytes": 554}
+{"title": "Atziri's Disdain", "file": "00244_Atziri_s Disdain.wiki", "text_bytes": 459}
+{"title": "Assailum", "file": "00245_Assailum.wiki", "text_bytes": 439}
+{"title": "Keeper of the Arc", "file": "00246_Keeper of the Arc.wiki", "text_bytes": 480}
+{"title": "The Three Dragons", "file": "00247_The Three Dragons.wiki", "text_bytes": 783}
+{"title": "Crown of Eyes", "file": "00248_Crown of Eyes.wiki", "text_bytes": 496}
+{"title": "The Black Insignia", "file": "00249_The Black Insignia.wiki", "text_bytes": 451}
+{"title": "Starkonja's Head", "file": "00250_Starkonja_s Head.wiki", "text_bytes": 533}
+{"title": "Scold's Bridle", "file": "00251_Scold_s Bridle.wiki", "text_bytes": 477}
+{"title": "Blood Price", "file": "00252_Blood Price.wiki", "text_bytes": 488}
+{"title": "Heatshiver", "file": "00253_Heatshiver.wiki", "text_bytes": 474}
+{"title": "The Bringer of Rain", "file": "00254_The Bringer of Rain.wiki", "text_bytes": 675}
+{"title": "Myris Uxor", "file": "00255_Myris Uxor.wiki", "text_bytes": 333}
+{"title": "Mind of the Council", "file": "00256_Mind of the Council.wiki", "text_bytes": 716}
+{"title": "Solus Ipse", "file": "00257_Solus Ipse.wiki", "text_bytes": 549}
+{"title": "Indigon", "file": "00258_Indigon.wiki", "text_bytes": 523}
+{"title": "Decree of Acuity", "file": "00259_Decree of Acuity.wiki", "text_bytes": 538}
+{"title": "Vestige of Darkness", "file": "00260_Vestige of Darkness.wiki", "text_bytes": 715}
+{"title": "Blood of the Warrior", "file": "00261_Blood of the Warrior.wiki", "text_bytes": 692}
+{"title": "Olroth's Resolve", "file": "00262_Olroth_s Resolve.wiki", "text_bytes": 434}
+{"title": "Opportunity", "file": "00263_Opportunity.wiki", "text_bytes": 679}
+{"title": "Lavianga's Spirits", "file": "00264_Lavianga_s Spirits.wiki", "text_bytes": 395}
+{"title": "Uhtred's Chalice", "file": "00265_Uhtred_s Chalice.wiki", "text_bytes": 641}
+{"title": "Melting Maelstrom", "file": "00266_Melting Maelstrom.wiki", "text_bytes": 555}
+{"title": "Igniferis", "file": "00267_Igniferis.wiki", "text_bytes": 606, "review": "GGG 1.0.0 Hotfix 5 temporarily reverted this recovery to 1 Life per 0.2 per second. Review against https://pathofexile2.com/community/post/2941 before refreshing."}
+{"title": "Idol of Uldurn", "file": "00268_Idol of Uldurn.wiki", "text_bytes": 478}
+{"title": "Ungil's Harmony", "file": "00269_Ungil_s Harmony.wiki", "text_bytes": 444}
+{"title": "Ligurium Talisman", "file": "00270_Ligurium Talisman.wiki", "text_bytes": 455}
+{"title": "Revered Resin", "file": "00271_Revered Resin.wiki", "text_bytes": 361}
+{"title": "Carnage Heart", "file": "00272_Carnage Heart.wiki", "text_bytes": 483}
+{"title": "Surefooted Sigil", "file": "00273_Surefooted Sigil.wiki", "text_bytes": 478}
+{"title": "Choir of the Storm", "file": "00274_Choir of the Storm.wiki", "text_bytes": 540}
+{"title": "The Pandemonius", "file": "00275_The Pandemonius.wiki", "text_bytes": 625}
+{"title": "Defiance of Destiny", "file": "00276_Defiance of Destiny.wiki", "text_bytes": 471}
+{"title": "Stone of Lazhwar", "file": "00277_Stone of Lazhwar.wiki", "text_bytes": 491}
+{"title": "Rondel of Fragility", "file": "00278_Rondel of Fragility.wiki", "text_bytes": 553}
+{"title": "The Anvil", "file": "00279_The Anvil.wiki", "text_bytes": 430}
+{"title": "Yoke of Suffering", "file": "00280_Yoke of Suffering.wiki", "text_bytes": 549}
+{"title": "Astramentis", "file": "00281_Astramentis.wiki", "text_bytes": 397}
+{"title": "Fixation of Yix", "file": "00282_Fixation of Yix.wiki", "text_bytes": 666}
+{"title": "Strugglescream", "file": "00283_Strugglescream.wiki", "text_bytes": 358}
+{"title": "Hinekora's Sight", "file": "00284_Hinekora_s Sight.wiki", "text_bytes": 385}
+{"title": "Beacon of Azis", "file": "00285_Beacon of Azis.wiki", "text_bytes": 481}
+{"title": "Fireflower", "file": "00286_Fireflower.wiki", "text_bytes": 479}
+{"title": "Immaculate Adherence", "file": "00287_Immaculate Adherence.wiki", "text_bytes": 574}
+{"title": "Eye of Chayula", "file": "00288_Eye of Chayula.wiki", "text_bytes": 339}
+{"title": "Serpent's Egg", "file": "00289_Serpent_s Egg.wiki", "text_bytes": 497}
+{"title": "Eventide Petals", "file": "00290_Eventide Petals.wiki", "text_bytes": 657}
+{"title": "Doedre's Damning", "file": "00291_Doedre_s Damning.wiki", "text_bytes": 387}
+{"title": "Blackheart", "file": "00292_Blackheart.wiki", "text_bytes": 487}
+{"title": "Icefang Orbit", "file": "00293_Icefang Orbit.wiki", "text_bytes": 665}
+{"title": "Prized Pain", "file": "00294_Prized Pain.wiki", "text_bytes": 470}
+{"title": "Glowswarm", "file": "00295_Glowswarm.wiki", "text_bytes": 586}
+{"title": "Seed of Cataclysm", "file": "00296_Seed of Cataclysm.wiki", "text_bytes": 555}
+{"title": "Venopuncture", "file": "00297_Venopuncture.wiki", "text_bytes": 692}
+{"title": "Kalandra's Touch", "file": "00298_Kalandra_s Touch.wiki", "text_bytes": 180}
+{"title": "Safrin's Resolve", "file": "00299_Safrin_s Resolve.wiki", "text_bytes": 634}
+{"title": "Eshtera's Path", "file": "00300_Eshtera_s Path.wiki", "text_bytes": 634}
+{"title": "Zaida's Longevity", "file": "00301_Zaida_s Longevity.wiki", "text_bytes": 642}
+{"title": "Cracklecreep", "file": "00302_Cracklecreep.wiki", "text_bytes": 465}
+{"title": "Blistering Bond", "file": "00303_Blistering Bond.wiki", "text_bytes": 673}
+{"title": "Polcirkeln", "file": "00304_Polcirkeln.wiki", "text_bytes": 451}
+{"title": "Dream Fragments", "file": "00305_Dream Fragments.wiki", "text_bytes": 386}
+{"title": "Whisper of the Brotherhood", "file": "00306_Whisper of the Brotherhood.wiki", "text_bytes": 462}
+{"title": "The Burrower", "file": "00307_The Burrower.wiki", "text_bytes": 495}
+{"title": "Call of the Brotherhood", "file": "00308_Call of the Brotherhood.wiki", "text_bytes": 501}
+{"title": "Levinstone", "file": "00309_Levinstone.wiki", "text_bytes": 400}
+{"title": "Ming's Heart", "file": "00310_Ming_s Heart.wiki", "text_bytes": 438}
+{"title": "Original Sin", "file": "00311_Original Sin.wiki", "text_bytes": 441}
+{"title": "Blackflame", "file": "00312_Blackflame.wiki", "text_bytes": 693}
+{"title": "Veilpiercer", "file": "00313_Veilpiercer.wiki", "text_bytes": 789}
+{"title": "Vigilant View", "file": "00314_Vigilant View.wiki", "text_bytes": 565}
+{"title": "Death Rush", "file": "00315_Death Rush.wiki", "text_bytes": 424}
+{"title": "Thief's Torment", "file": "00316_Thief_s Torment.wiki", "text_bytes": 663}
+{"title": "Evergrasping Ring", "file": "00317_Evergrasping Ring.wiki", "text_bytes": 443}
+{"title": "Snakepit", "file": "00318_Snakepit.wiki", "text_bytes": 646}
+{"title": "Heartbound Loop", "file": "00319_Heartbound Loop.wiki", "text_bytes": 594}
+{"title": "Gifts from Above", "file": "00320_Gifts from Above.wiki", "text_bytes": 491}
+{"title": "Berek's Grip", "file": "00321_Berek_s Grip.wiki", "text_bytes": 703}
+{"title": "Berek's Pass", "file": "00322_Berek_s Pass.wiki", "text_bytes": 672}
+{"title": "Berek's Respite", "file": "00323_Berek_s Respite.wiki", "text_bytes": 693}
+{"title": "The Taming", "file": "00324_The Taming.wiki", "text_bytes": 781}
+{"title": "Perandus Seal", "file": "00325_Perandus Seal.wiki", "text_bytes": 377}
+{"title": "Andvarius", "file": "00326_Andvarius.wiki", "text_bytes": 338}
+{"title": "Ventor's Gamble", "file": "00327_Ventor_s Gamble.wiki", "text_bytes": 579}
+{"title": "Grip of Kulemak", "file": "00328_Grip of Kulemak.wiki", "text_bytes": 356}
+{"title": "Bursting Decay", "file": "00329_Bursting Decay.wiki", "text_bytes": 606}
+{"title": "Asphyxia's Wrath", "file": "00330_Asphyxia_s Wrath.wiki", "text_bytes": 598}
+{"title": "Blackgleam", "file": "00331_Blackgleam.wiki", "text_bytes": 511}
+{"title": "The Lethal Draw", "file": "00332_The Lethal Draw.wiki", "text_bytes": 554}
+{"title": "Rearguard", "file": "00333_Rearguard.wiki", "text_bytes": 445}
+{"title": "Murkshaft", "file": "00334_Murkshaft.wiki", "text_bytes": 733}
+{"title": "Cadiro's Gambit", "file": "00335_Cadiro_s Gambit.wiki", "text_bytes": 416}
+{"title": "Drillneck", "file": "00336_Drillneck.wiki", "text_bytes": 747}
+{"title": "Beyond Reach", "file": "00337_Beyond Reach.wiki", "text_bytes": 592}
+{"title": "Meginord's Girdle", "file": "00338_Meginord_s Girdle.wiki", "text_bytes": 696}
+{"title": "Midnight Braid", "file": "00339_Midnight Braid.wiki", "text_bytes": 484}
+{"title": "Umbilicus Immortalis", "file": "00340_Umbilicus Immortalis.wiki", "text_bytes": 692}
+{"title": "Birthright Buckle", "file": "00341_Birthright Buckle.wiki", "text_bytes": 553}
+{"title": "Byrnabas", "file": "00342_Byrnabas.wiki", "text_bytes": 611}
+{"title": "The Gnashing Sash", "file": "00343_The Gnashing Sash.wiki", "text_bytes": 629}
+{"title": "Soul Tether", "file": "00344_Soul Tether.wiki", "text_bytes": 615}
+{"title": "Goregirdle", "file": "00345_Goregirdle.wiki", "text_bytes": 422}
+{"title": "Ryslatha's Coil", "file": "00346_Ryslatha_s Coil.wiki", "text_bytes": 503}
+{"title": "Coward's Legacy", "file": "00347_Coward_s Legacy.wiki", "text_bytes": 579}
+{"title": "Bijouborne", "file": "00348_Bijouborne.wiki", "text_bytes": 533}
+{"title": "Waistgate", "file": "00349_Waistgate.wiki", "text_bytes": 515}
+{"title": "Headhunter", "file": "00350_Headhunter.wiki", "text_bytes": 581}
+{"title": "Zerphi's Genesis", "file": "00351_Zerphi_s Genesis.wiki", "text_bytes": 764}
+{"title": "Cat O' Nine Tails", "file": "00352_Cat O_ Nine Tails.wiki", "text_bytes": 664}
+{"title": "Ingenuity", "file": "00353_Ingenuity.wiki", "text_bytes": 590}
+{"title": "Mageblood", "file": "00354_Mageblood.wiki", "text_bytes": 569}
+{"title": "Shavronne's Satchel", "file": "00355_Shavronne_s Satchel.wiki", "text_bytes": 489}
+{"title": "Darkness Enthroned", "file": "00356_Darkness Enthroned.wiki", "text_bytes": 644}
+{"title": "Dionadair", "file": "00357_Dionadair.wiki", "text_bytes": 501}
+{"title": "Arvil's Wheel", "file": "00358_Arvil_s Wheel.wiki", "text_bytes": 529}
+{"title": "Alkem Eira", "file": "00359_Alkem Eira.wiki", "text_bytes": 404}
+{"title": "Wulfsbane", "file": "00360_Wulfsbane.wiki", "text_bytes": 413}
+{"title": "Oaksworn", "file": "00361_Oaksworn.wiki", "text_bytes": 443}
+{"title": "Doomgate", "file": "00362_Doomgate.wiki", "text_bytes": 441}
+{"title": "Window to Paradise", "file": "00363_Window to Paradise.wiki", "text_bytes": 522}
+{"title": "Saffell's Frame", "file": "00364_Saffell_s Frame.wiki", "text_bytes": 485}
+{"title": "Feathered Fortress", "file": "00365_Feathered Fortress.wiki", "text_bytes": 434}
+{"title": "Lycosidae", "file": "00366_Lycosidae.wiki", "text_bytes": 440}
+{"title": "Crest of Ardura", "file": "00367_Crest of Ardura.wiki", "text_bytes": 468}
+{"title": "Mahuxotl's Machination", "file": "00368_Mahuxotl_s Machination.wiki", "text_bytes": 461}
+{"title": "Rise of the Phoenix", "file": "00369_Rise of the Phoenix.wiki", "text_bytes": 553}
+{"title": "Svalinn", "file": "00370_Svalinn.wiki", "text_bytes": 610}
+{"title": "Eyes of the Runefather", "file": "00371_Eyes of the Runefather.wiki", "text_bytes": 764}
+{"title": "Chernobog's Pillar", "file": "00372_Chernobog_s Pillar.wiki", "text_bytes": 565}
+{"title": "Prism Guardian", "file": "00373_Prism Guardian.wiki", "text_bytes": 505}
+{"title": "Nightfall", "file": "00374_Nightfall.wiki", "text_bytes": 756}
+{"title": "The Surrender", "file": "00375_The Surrender.wiki", "text_bytes": 454}
+{"title": "Ngamahu's Chosen", "file": "00376_Ngamahu_s Chosen.wiki", "text_bytes": 326}
+{"title": "Breath of the Mountains", "file": "00377_Breath of the Mountains.wiki", "text_bytes": 393}
+{"title": "Valako's Roar", "file": "00378_Valako_s Roar.wiki", "text_bytes": 399}
+{"title": "For Utopia", "file": "00379_For Utopia.wiki", "text_bytes": 332}
+{"title": "The Fall of the Axe", "file": "00380_The Fall of the Axe.wiki", "text_bytes": 336}
+{"title": "Nascent Hope", "file": "00381_Nascent Hope.wiki", "text_bytes": 389}
+{"title": "Sanguis Heroum", "file": "00382_Sanguis Heroum.wiki", "text_bytes": 514}
+{"title": "Arakaali's Gift", "file": "00383_Arakaali_s Gift.wiki", "text_bytes": 416}
+{"title": "Beira's Anguish", "file": "00384_Beira_s Anguish.wiki", "text_bytes": 488}
+{"title": "The Black Cat", "file": "00385_The Black Cat.wiki", "text_bytes": 394}
+{"title": "Forsaken Bangle", "file": "00386_Forsaken Bangle.wiki", "text_bytes": 441}
+{"title": "Rite of Passage", "file": "00387_Rite of Passage.wiki", "text_bytes": 404}
+{"title": "Grand Spectrum", "file": "00388_Grand Spectrum.wiki", "text_bytes": 324}
+{"title": "Heroic Tragedy", "file": "00389_Heroic Tragedy.wiki", "text_bytes": 423}
+{"title": "From Nothing", "file": "00390_From Nothing.wiki", "text_bytes": 386}
+{"title": "Controlled Metamorphosis", "file": "00391_Controlled Metamorphosis.wiki", "text_bytes": 460}
+{"title": "Prism of Belief", "file": "00392_Prism of Belief.wiki", "text_bytes": 224}
+{"title": "The Adorned", "file": "00393_The Adorned.wiki", "text_bytes": 435}
+{"title": "Against the Darkness", "file": "00394_Against the Darkness.wiki", "text_bytes": 537}
+{"title": "Undying Hate", "file": "00395_Undying Hate.wiki", "text_bytes": 432}
+{"title": "Heart of the Well", "file": "00396_Heart of the Well.wiki", "text_bytes": 420}
+{"title": "Flesh Crucible", "file": "00397_Flesh Crucible.wiki", "text_bytes": 485}
+{"title": "Voices", "file": "00398_Voices.wiki", "text_bytes": 235}
+{"title": "Split Personality", "file": "00399_Split Personality.wiki", "text_bytes": 367}
+{"title": "Deathrattle", "file": "00400_Deathrattle.wiki", "text_bytes": 373}
+{"title": "Threaded Light", "file": "00401_Threaded Light.wiki", "text_bytes": 413}
+{"title": "Effigy of Cruelty", "file": "00402_Effigy of Cruelty.wiki", "text_bytes": 457}
+{"title": "Carrion Call", "file": "00403_Carrion Call.wiki", "text_bytes": 440}
+{"title": "Serpent's Lesson", "file": "00404_Serpent_s Lesson.wiki", "text_bytes": 398}
+{"title": "The Eternal Spark", "file": "00405_The Eternal Spark.wiki", "text_bytes": 463}
+{"title": "Apep's Supremacy", "file": "00406_Apep_s Supremacy.wiki", "text_bytes": 466}
+{"title": "Rathpith Globe", "file": "00407_Rathpith Globe.wiki", "text_bytes": 619}
+{"title": "The Peacemaker's Draught", "file": "00408_The Peacemaker_s Draught.wiki", "text_bytes": 474}
+{"title": "The Burden of Leadership", "file": "00409_The Burden of Leadership.wiki", "text_bytes": 434}
+{"title": "The Changing Seasons", "file": "00410_The Changing Seasons.wiki", "text_bytes": 457}
+{"title": "The Last Flame", "file": "00411_The Last Flame.wiki", "text_bytes": 586}
+{"title": "The Desperate Alliance", "file": "00412_The Desperate Alliance.wiki", "text_bytes": 512}
+{"title": "Dunkelhalt", "file": "00413_Dunkelhalt.wiki", "text_bytes": 535}
+{"title": "Nocturne", "file": "00414_Nocturne.wiki", "text_bytes": 571}
+{"title": "Rondel de Ezo", "file": "00415_Rondel de Ezo.wiki", "text_bytes": 502}
+{"title": "Bloodbarrier", "file": "00416_Bloodbarrier.wiki", "text_bytes": 563}
+{"title": "Kaltenhalt", "file": "00417_Kaltenhalt.wiki", "text_bytes": 539}
+{"title": "Silverthorne", "file": "00418_Silverthorne.wiki", "text_bytes": 461}
+{"title": "Calgyra's Arc", "file": "00419_Calgyra_s Arc.wiki", "text_bytes": 495}
+{"title": "Sunsplinter", "file": "00420_Sunsplinter.wiki", "text_bytes": 682}
+{"title": "The Grand Project", "file": "00421_The Grand Project.wiki", "text_bytes": 473}
+{"title": "Season of the Hunt", "file": "00422_Season of the Hunt.wiki", "text_bytes": 353}
+{"title": "Cruel Hegemony", "file": "00423_Cruel Hegemony.wiki", "text_bytes": 326}
+{"title": "Freedom of Faith", "file": "00424_Freedom of Faith.wiki", "text_bytes": 494}
+{"title": "Wraeclast Besieged", "file": "00425_Wraeclast Besieged.wiki", "text_bytes": 686}
+{"title": "Clear Skies", "file": "00426_Clear Skies.wiki", "text_bytes": 483}
+{"title": "Visions of Paradise", "file": "00427_Visions of Paradise.wiki", "text_bytes": 388}
+{"title": "Unforeseen Consequences", "file": "00428_Unforeseen Consequences.wiki", "text_bytes": 501}
+{"title": "Mastered Domain", "file": "00429_Mastered Domain.wiki", "text_bytes": 325}
+{"title": "Agnar", "file": "00430_Agnar.wiki", "text_bytes": 660}
+{"title": "Winter's Bite", "file": "00431_Winter_s Bite.wiki", "text_bytes": 462}
+{"title": "Seske's Spoon", "file": "00432_Seske_s Spoon.wiki", "text_bytes": 485}
+{"title": "Viper's Pledge", "file": "00433_Viper_s Pledge.wiki", "text_bytes": 695}
+{"title": "Belmund's Bane", "file": "00434_Belmund_s Bane.wiki", "text_bytes": 618}
+{"title": "Grasp of Undeath", "file": "00435_Grasp of Undeath.wiki", "text_bytes": 526}
+{"title": "Ashcaller", "file": "00436_Ashcaller.wiki", "text_bytes": 569}
+{"title": "Shattered Moon", "file": "00437_Shattered Moon.wiki", "text_bytes": 554}
+{"title": "Redbeak", "file": "00438_Redbeak.wiki", "text_bytes": 476}
+{"title": "Bluetongue", "file": "00439_Bluetongue.wiki", "text_bytes": 462}
+{"title": "Greentusk", "file": "00440_Greentusk.wiki", "text_bytes": 554}
+{"title": "Elysium", "file": "00441_Elysium.wiki", "text_bytes": 592}
+{"title": "Benevolence", "file": "00442_Benevolence.wiki", "text_bytes": 555}
+{"title": "The Flame of Hope", "file": "00443_The Flame of Hope.wiki", "text_bytes": 703}
+{"title": "Windripper", "file": "00444_Windripper.wiki", "text_bytes": 734}
+{"title": "Ervig's Cane", "file": "00445_Ervig_s Cane.wiki", "text_bytes": 615}
+{"title": "Screamcatcher", "file": "00446_Screamcatcher.wiki", "text_bytes": 616}
+{"title": "The Watcher in the Dark", "file": "00447_The Watcher in the Dark.wiki", "text_bytes": 530}
+{"title": "Shiversting", "file": "00448_Shiversting.wiki", "text_bytes": 408}
+{"title": "Hiltless", "file": "00449_Hiltless.wiki", "text_bytes": 495}
+{"title": "Edge of Confluence", "file": "00450_Edge of Confluence.wiki", "text_bytes": 449}
+{"title": "Oro's Sacrifice", "file": "00451_Oro_s Sacrifice.wiki", "text_bytes": 659}
+{"title": "Makoto", "file": "00452_Makoto.wiki", "text_bytes": 798}
+{"title": "Hand of Weeping Black", "file": "00453_Hand of Weeping Black.wiki", "text_bytes": 591}
+{"title": "Death's Hand", "file": "00454_Death_s Hand.wiki", "text_bytes": 531}
+{"title": "The Sands of Time", "file": "00455_The Sands of Time.wiki", "text_bytes": 557}
+{"title": "Ako's Answer", "file": "00456_Ako_s Answer.wiki", "text_bytes": 609}
+{"title": "Riptide", "file": "00457_Riptide.wiki", "text_bytes": 594}
+{"title": "Ancestral Arbalest", "file": "00458_Ancestral Arbalest.wiki", "text_bytes": 652}
+{"title": "Deathblow", "file": "00459_Deathblow.wiki", "text_bytes": 425}
+{"title": "Blueflame Bracers", "file": "00460_Blueflame Bracers.wiki", "text_bytes": 469}
+{"title": "Dreamer's Benediction", "file": "00461_Dreamer_s Benediction.wiki", "text_bytes": 508}
+{"title": "Pledge of Absolution", "file": "00462_Pledge of Absolution.wiki", "text_bytes": 596}
+{"title": "Caged Mammoth", "file": "00463_Caged Mammoth.wiki", "text_bytes": 508}
+{"title": "The Celestial Brace", "file": "00464_The Celestial Brace.wiki", "text_bytes": 399}
+{"title": "Seven-League Step", "file": "00465_Seven-League Step.wiki", "text_bytes": 153}
+{"title": "Nightwalker", "file": "00466_Nightwalker.wiki", "text_bytes": 458}
+{"title": "Beetlebite", "file": "00467_Beetlebite.wiki", "text_bytes": 478}
+{"title": "Thunderstep", "file": "00468_Thunderstep.wiki", "text_bytes": 456}
+{"title": "Torchoak Step", "file": "00469_Torchoak Step.wiki", "text_bytes": 542}
+{"title": "Kaom's Roots", "file": "00470_Kaom_s Roots.wiki", "text_bytes": 541}
+{"title": "Duskblight", "file": "00471_Duskblight.wiki", "text_bytes": 491}
+{"title": "Apron of Emiran", "file": "00472_Apron of Emiran.wiki", "text_bytes": 354}
+{"title": "The Wanderer", "file": "00473_The Wanderer.wiki", "text_bytes": 416}
+{"title": "Edyrn's Tusks", "file": "00474_Edyrn_s Tusks.wiki", "text_bytes": 315}
+{"title": "Vow of Naoma", "file": "00475_Vow of Naoma.wiki", "text_bytes": 428}
+{"title": "The Biting Gale", "file": "00476_The Biting Gale.wiki", "text_bytes": 538}
+{"title": "The Leviathan", "file": "00477_The Leviathan.wiki", "text_bytes": 429}
+{"title": "Sorrowshroud", "file": "00478_Sorrowshroud.wiki", "text_bytes": 417}
+{"title": "The Fallen Formation", "file": "00479_The Fallen Formation.wiki", "text_bytes": 634}
+{"title": "Daresso's Defiance", "file": "00480_Daresso_s Defiance.wiki", "text_bytes": 527}
+{"title": "Horns of Brynden", "file": "00481_Horns of Brynden.wiki", "text_bytes": 336}
+{"title": "Ezomyte Peak", "file": "00482_Ezomyte Peak.wiki", "text_bytes": 329}
+{"title": "Radiant Grief", "file": "00483_Radiant Grief.wiki", "text_bytes": 420}
+{"title": "The Honoured Dead", "file": "00484_The Honoured Dead.wiki", "text_bytes": 488}
+{"title": "Fidelio", "file": "00485_Fidelio.wiki", "text_bytes": 562}
+{"title": "The Hallowed Monarch", "file": "00486_The Hallowed Monarch.wiki", "text_bytes": 473}
+{"title": "Abyssus", "file": "00487_Abyssus.wiki", "text_bytes": 507}
+{"title": "Alpha's Howl", "file": "00488_Alpha_s Howl.wiki", "text_bytes": 570}
+{"title": "The Everlasting Gaze", "file": "00489_The Everlasting Gaze.wiki", "text_bytes": 488}
+{"title": "Xoph's Blood", "file": "00490_Xoph_s Blood.wiki", "text_bytes": 454}
+{"title": "Vile Communion", "file": "00491_Vile Communion.wiki", "text_bytes": 629}
+{"title": "Nighthowl", "file": "00492_Nighthowl.wiki", "text_bytes": 568}
+{"title": "Dreadroar", "file": "00493_Dreadroar.wiki", "text_bytes": 632}
+{"title": "Fellflight", "file": "00494_Fellflight.wiki", "text_bytes": 575}
+{"title": "Hinekora's Will", "file": "00495_Hinekora_s Will.wiki", "text_bytes": 539}
+{"title": "Bonemeld", "file": "00496_Bonemeld.wiki", "text_bytes": 404}
+{"title": "Spinehail", "file": "00497_Spinehail.wiki", "text_bytes": 551}
+{"title": "The Thaumic Draw", "file": "00498_The Thaumic Draw.wiki", "text_bytes": 706}
+{"title": "Keelhaul", "file": "00499_Keelhaul.wiki", "text_bytes": 527}
+{"title": "Molten Tenet", "file": "00500_Molten Tenet.wiki", "text_bytes": 551}
+{"title": "Solerai's Radiance", "file": "00501_Solerai_s Radiance.wiki", "text_bytes": 488}
+{"title": "Siegebreaker", "file": "00502_Siegebreaker.wiki", "text_bytes": 539}
+{"title": "Redblade Banner", "file": "00503_Redblade Banner.wiki", "text_bytes": 497}
+{"title": "Pale Sovereign's Demand", "file": "00504_Pale Sovereign_s Demand.wiki", "text_bytes": 219}
+{"title": "Stalwart Ode", "file": "00505_Stalwart Ode.wiki", "text_bytes": 461}
+{"title": "Aegis Aurora", "file": "00506_Aegis Aurora.wiki", "text_bytes": 415}
+{"title": "Blessed Bonds", "file": "00507_Blessed Bonds.wiki", "text_bytes": 451}
+{"title": "Forbidden Gaze", "file": "00508_Forbidden Gaze.wiki", "text_bytes": 313}
+{"title": "Merit of Service", "file": "00509_Merit of Service.wiki", "text_bytes": 384}
+{"title": "Reins of the Lord", "file": "00510_Reins of the Lord.wiki", "text_bytes": 592}
+{"title": "The Deepest Tower", "file": "00511_The Deepest Tower.wiki", "text_bytes": 448}
+{"title": "The Road Warrior", "file": "00512_The Road Warrior.wiki", "text_bytes": 404}
+{"title": "The Wailing Wall", "file": "00513_The Wailing Wall.wiki", "text_bytes": 361}
+{"title": "Wylund's Stake", "file": "00514_Wylund_s Stake.wiki", "text_bytes": 525}
+{"title": "Megalomaniac", "file": "00515_Megalomaniac.wiki", "text_bytes": 235, "review": "The two PoE2DB popups omit the variable allocation. Range from https://www.poe2wiki.net/index.php?title=Megalomaniac&oldid=128840 and https://mobalytics.gg/poe-2/database/jewels/megalomaniac. No fixed rolls assumed."}
+{"title": "Modifier:ModFire", "file": "00516_Modifier_ModFire.wiki", "text_bytes": 402}
+{"title": "Passive Skill:passive~fire", "file": "00517_Passive Skill_passive_fire.wiki", "text_bytes": 316, "review": "Passive is absent from all available client graphs"}
+{"title": "Area:G1~1", "file": "00518_Area_G1_1.wiki", "text_bytes": 257}
+{"title": "Module:Data tables/character_stats", "file": "00519_Module_Data tables_character_stats.wiki", "text_bytes": 29}
+{"title": "Module:Data tables/monster_stats", "file": "00520_Module_Data tables_monster_stats.wiki", "text_bytes": 29}
+{"title": "Module:Minimap/minimap_icons", "file": "00521_Module_Minimap_minimap_icons.wiki", "text_bytes": 50}
+{"title": "Module:Minimap/minimap_icons_lookup", "file": "00522_Module_Minimap_minimap_icons_lookup.wiki", "text_bytes": 40}
+{"title": "Module:Monster/monster_types", "file": "00523_Module_Monster_monster_types.wiki", "text_bytes": 204}
+{"title": "Module:Monster/monster_resistances", "file": "00524_Module_Monster_monster_resistances.wiki", "text_bytes": 29}
+{"title": "Module:Monster/monster_base_stats", "file": "00525_Module_Monster_monster_base_stats.wiki", "text_bytes": 29}
+{"title": "Module:Monster/monster_map_multipliers", "file": "00526_Module_Monster_monster_map_multipliers.wiki", "text_bytes": 29}
+{"title": "Module:Monster_packs/data", "file": "00527_Module_Monster_packs_data.wiki", "text_bytes": 28}
+{"title": "Module:Keyword/keywords", "file": "00528_Module_Keyword_keywords.wiki", "text_bytes": 93}
+{"title": "Module:Keyword/keywords_lookup", "file": "00529_Module_Keyword_keywords_lookup.wiki", "text_bytes": 38}
+{"title": "Module:Game/tags", "file": "00530_Module_Game_tags.wiki", "text_bytes": 62}
+{"title": "Module:Game/gem_tags", "file": "00531_Module_Game_gem_tags.wiki", "text_bytes": 121}
+{"title": "Deadeye", "file": "00532_Deadeye.wiki", "text_bytes": 68}

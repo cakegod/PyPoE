@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLoseAllRageToEmpowerAdditionalAttacksPerXRageLost1
+|mod_groups                       = EmpoweredAttackAftershockChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueLoseAllRageToEmpowerAdditionalAttacksPerXRageLost1
+|tags                             = skill
+|stat1_id                         = lose_all_rage_on_warcry_use_to_empower_1_additional_attack_per_x_rage_lost
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = Lose all [[Rage]] when you use a [[Warcry]] to empower 1 additional [[Attack]] per 15 [[Rage]] Lost
+}}

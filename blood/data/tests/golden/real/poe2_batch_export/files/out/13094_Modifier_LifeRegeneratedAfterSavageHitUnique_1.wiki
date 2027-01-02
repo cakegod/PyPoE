@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeRegeneratedAfterSavageHitUnique_1
+|mod_groups                       = LifeRegeneratedAfterSavageHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRegeneratedAfterSavageHit
+|tags                             = resource, life
+|stat1_id                         = gain_life_regeneration_%_per_second_for_1_second_if_taken_savage_hit
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Regenerate 10% of maximum Life per second if you've taken a Savage Hit in the past 1 second
+}}

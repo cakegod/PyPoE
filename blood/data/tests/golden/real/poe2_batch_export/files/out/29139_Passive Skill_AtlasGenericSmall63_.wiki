@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall63_
+|name                                = Strongbox Chance
+|is_atlas_passive                    = True
+|icon                                = StrongboxNode1 (AtlasTrees)
+|stat1_id                            = map_strongbox_chance_+%
+|stat1_value                         = 40
+|stat_text                           = 40% increased chance of [[Strongbox]]es
+}}

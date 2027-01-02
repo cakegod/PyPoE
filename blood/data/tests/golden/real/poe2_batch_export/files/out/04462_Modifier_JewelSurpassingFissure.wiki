@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelSurpassingFissure
+|mod_groups                       = SurpassingChanceFissure
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Apocalypse
+|mod_type                         = SurpassingChanceFissure
+|tags                             = physical, elemental, fire
+|stat1_id                         = surpassing_chance_%_to_create_an_additional_fissure
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = (6-10)% [[Surpassing Chance]] to create an additional Fissure
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

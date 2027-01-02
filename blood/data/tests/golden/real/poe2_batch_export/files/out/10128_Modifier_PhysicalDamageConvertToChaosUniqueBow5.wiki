@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PhysicalDamageConvertToChaosUniqueBow5
+|mod_groups                       = PhysicalDamageConvertToChaos
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageConvertToChaos
+|tags                             = chaos_damage, physical_damage, damage, physical, chaos
+|stat1_id                         = non_skill_base_physical_damage_%_to_convert_to_chaos
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% of [[Physical]] Damage [[Damage conversion|Converted]] to [[Chaos]] Damage
+}}

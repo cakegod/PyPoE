@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MarkEffectEssence1
+|mod_groups                       = CurseEffectiveness
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = MarkEffect
+|stat1_id                         = mark_effect_+%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% increased Effect of your [[Mark]] Skills
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

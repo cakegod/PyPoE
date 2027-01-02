@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueEnemiesInPresenceLowestResistance1
+|mod_groups                       = ElementalPenetration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 69
+|mod_type                         = EnemiesInPresenceLowestResistance
+|tags                             = elemental, aura
+|stat1_id                         = enemies_in_presence_elemental_damage_resisted_by_lowest_elemental_resistance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Enemies in your [[Presence]] Resist [[Elemental Damage]] based on their Lowest [[Resistance]]
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainXRagePerSecondWhileSprinting1
+|mod_groups                       = GainRageWhileSprinting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueGainXRagePerSecondWhileSprinting1Copy
+|stat1_id                         = gain_x_rage_per_minute_while_sprinting
+|stat1_min                        = 120
+|stat1_max                        = 120
+|stat_text                        = Gain 2 [[Rage]] per second while [[Sprint]]ing
+}}

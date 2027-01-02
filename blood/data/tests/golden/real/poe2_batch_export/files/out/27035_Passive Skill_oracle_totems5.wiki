@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_totems5
+|name                                = Totem Area of Effect
+|icon                                = totemandbrandlife
+|stat1_id                            = totem_skill_area_of_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Area of Effect for Skills used by Totems
+|tree1_id                            = Default
+|tree1_connections                   = oracle_totems6,oracle_totems8
+|connections                         = oracle_totems6,oracle_totems8
+}}

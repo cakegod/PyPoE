@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GolemLargerAggroRadiusUnique__1
+|mod_groups                       = GolemLargerAggroRadius
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GolemLargerAggroRadius
+|tags                             = minion
+|stat1_id                         = golems_larger_aggro_radius
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Summoned Golems are Aggressive
+}}

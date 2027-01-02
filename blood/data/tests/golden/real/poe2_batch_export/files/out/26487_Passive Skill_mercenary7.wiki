@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mercenary7
+|name                                = Curse Effect on you
+|icon                                = WitchunterNode (Witchhunter)
+|stat1_id                            = curse_effect_on_self_+%
+|stat1_value                         = -10
+|stat_text                           = 10% reduced [[Buff|effect]] of [[Curse]]s on you
+|tree1_id                            = Default
+|tree1_connections                   = mercenary6,mercenary9
+|connections                         = mercenary6,mercenary9
+}}

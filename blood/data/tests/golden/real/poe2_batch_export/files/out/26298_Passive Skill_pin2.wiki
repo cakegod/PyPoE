@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = pin2
+|name                                = Pin Buildup
+|icon                                = IncreasedProjectileSpeedNode
+|stat1_id                            = hit_damage_pin_multiplier_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Pinned|Pin]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = pin10,dexterity10
+|connections                         = pin10,dexterity10
+}}

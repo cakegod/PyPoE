@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals10
+|name                                = Movement Speed
+|icon                                = AzmeriSacredRabbit
+|stat1_id                            = base_movement_velocity_+%
+|stat1_value                         = 2
+|stat_text                           = 2% increased Movement Speed
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals11,dexterity80,azmerianimals8
+|connections                         = azmerianimals11,dexterity80,azmerianimals8
+}}

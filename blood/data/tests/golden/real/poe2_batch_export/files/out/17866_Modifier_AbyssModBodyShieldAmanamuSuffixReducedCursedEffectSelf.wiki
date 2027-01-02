@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModBodyShieldAmanamuSuffixReducedCursedEffectSelf
+|mod_groups                       = ReducedCurseEffect
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = ReducedCurseEffect
+|tags                             = unveiled_mod, amanamu_mod, caster, curse
+|stat1_id                         = curse_effect_on_self_+%
+|stat1_min                        = -35
+|stat1_max                        = -25
+|stat_text                        = (25-35)% reduced [[Buff|effect]] of [[Curse]]s on you
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = shield
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = amanamu_mod
+|spawn_weight4_value              = 1
+}}

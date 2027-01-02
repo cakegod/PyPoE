@@ -1,0 +1,12 @@
+{{Item
+|name = Cloak of Defiance
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Havoc Raiment
+|implicit1_text = Offering Skills have (20-30)% increased Buff effect
+|explicit1_text = (50-100)% increased Energy Shield
+|explicit2_text = +(100-150) to maximum Mana
+|explicit3_text = (50-100)% increased Mana Regeneration Rate
+|explicit4_text = 50% of Damage is taken from Mana before Life
+|flavour_text = When the throat roars,<br>As eyes weep,<br>When the hand grips hard<br>With trembling fingers,<br>When belly twists<br>Yet legs stand strong,<br>That is the work<br>Of the Defiant Heart.
+}}

@@ -1,0 +1,2 @@
+pypoe mastery export: argument --patch: not allowed with argument --data-dir
+Try: pypoe mastery export --help

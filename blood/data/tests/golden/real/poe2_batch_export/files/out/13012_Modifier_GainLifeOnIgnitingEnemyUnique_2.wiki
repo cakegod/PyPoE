@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GainLifeOnIgnitingEnemyUnique__2
+|mod_groups                       = GainLifeOnIgnitingEnemy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 36
+|mod_type                         = GainLifeOnIgnitingEnemy
+|tags                             = resource, life
+|stat1_id                         = recover_X_life_on_enemy_ignited
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = Recover (20-30) Life when you Ignite an Enemy
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts14
+|name                                = Flask Modifier Level
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_minimum_flask_modifier_level
+|stat1_value                         = 40
+|stat_text                           = [[Flask]] Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 40
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeBelts11
+|connections                         = BrequelTreeBelts11
+}}

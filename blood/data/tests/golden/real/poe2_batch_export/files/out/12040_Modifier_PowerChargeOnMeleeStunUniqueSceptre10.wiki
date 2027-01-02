@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PowerChargeOnMeleeStunUniqueSceptre10
+|mod_groups                       = PowerChargeOnMeleeStun
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PowerChargeOnMeleeStun
+|tags                             = power_charge
+|stat1_id                         = chance_to_gain_power_charge_on_melee_stun_%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% chance to gain a Power Charge when you Stun with [[Melee]] Damage
+}}

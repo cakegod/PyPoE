@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist79
+|name                                = Life on Kill
+|icon                                = FasterBleeding2
+|stat1_id                            = recover_%_maximum_life_on_kill
+|stat1_value                         = 1
+|stat_text                           = Recover 1% of maximum Life on Kill
+|tree1_id                            = Default
+|tree1_connections                   = duelist85,duelist99
+|connections                         = duelist85,duelist99
+}}

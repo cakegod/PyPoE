@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePercentageStrength2
+|mod_groups                       = PercentageStrength
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PercentageStrength
+|tags                             = attribute
+|stat1_id                         = strength_+%
+|stat1_min                        = 15
+|stat1_max                        = 30
+|stat_text                        = (15-30)% increased [[Strength]]
+}}

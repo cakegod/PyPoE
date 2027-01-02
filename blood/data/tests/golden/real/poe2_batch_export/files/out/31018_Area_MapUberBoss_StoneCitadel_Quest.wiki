@@ -1,0 +1,13 @@
+{{Area
+|id                               = MapUberBoss_StoneCitadel_Quest
+|name                             = Eastern Enigma Chamber
+|act                              = 10
+|area_level                       = 80
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapIsQuestArea
+|boss_monster_ids                 = Metadata/Monsters/Doryani/DoryaniInThePast/DoryaniPastMap, Metadata/Monsters/DoryaniMechSuit/DoryaniMechMap
+|is_map_area                      = True
+|flavour_text                     = Your eyes betray you at every turn.
+}}

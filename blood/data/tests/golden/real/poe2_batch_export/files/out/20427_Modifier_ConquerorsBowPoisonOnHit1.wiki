@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsBowPoisonOnHit1
+|mod_groups                       = ChanceToPoisonWithAttacks
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = ChanceToPoisonWithAttacks
+|tags                             = poison, conquerors_karui_mod, chaos, attack, ailment
+|domain_name                      = Conquerors
+|stat1_id                         = chance_to_poison_on_hit_with_attacks_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Always Poison on Hit with [[Attack]]s
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

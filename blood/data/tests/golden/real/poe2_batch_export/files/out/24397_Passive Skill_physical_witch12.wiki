@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = physical_witch12
+|name                                = Bone Spike
+|is_notable                          = True
+|icon                                = WitchBoneStorm
+|stat1_id                            = skill_has_consumed_bones_buff_for_critical_strike_chance_+%
+|stat1_value                         = 1
+|stat2_id                            = skill_consume_bones_buff_to_gain_critical_strike_chance_+%
+|stat2_value                         = 30
+|stat_text                           = [[BoneSkill|Bone Spells]] remove 1 [[Defiler]] if able to gain 30% increased Critical Hit Chance
+|tree1_id                            = Default
+|tree1_connections                   = mastery_bleeding_6328_,physical_witch11
+|connections                         = mastery_bleeding_6328_,physical_witch11
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable27
+|name                                = Strongbox Type Selector
+|is_notable                          = True
+|is_multiple_choice                  = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat_text                           = 
+}}

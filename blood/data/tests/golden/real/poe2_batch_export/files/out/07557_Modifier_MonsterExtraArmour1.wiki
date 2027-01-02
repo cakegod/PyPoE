@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterExtraArmour1
+|mod_groups                       = IncreasedPhysicalDamageReductionRating
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Endurance
+|mod_type                         = MonsterExtraArmour
+|tags                             = defences, armour
+|stat1_id                         = monster_additional_strength_ratio_%_for_armour
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 
+|spawn_weight1_tag                = armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

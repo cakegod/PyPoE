@@ -1,0 +1,27 @@
+{{Mod
+|id                               = AbyssModBowSpearAmanamuSuffixCompanionAndLocalAttackSpeed
+|mod_groups                       = CompanionAttackSpeed, IncreasedAttackSpeed
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = CompanionAndLocalAttackSpeed
+|tags                             = unveiled_mod, amanamu_mod
+|stat1_id                         = local_attack_speed_+%
+|stat1_min                        = 12
+|stat1_max                        = 18
+|stat2_id                         = companion_attack_speed_+%
+|stat2_min                        = 12
+|stat2_max                        = 18
+|stat_text                        = (12-18)% increased [[Attack]] Speed<br>[[Companion]]s have (12-18)% increased [[Attack]] Speed
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = spear
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = talisman
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = amanamu_mod
+|spawn_weight5_value              = 1
+}}

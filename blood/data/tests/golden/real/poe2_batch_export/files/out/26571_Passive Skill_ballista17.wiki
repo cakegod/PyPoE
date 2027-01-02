@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = ballista17
+|name                                = Fortified Location
+|is_notable                          = True
+|icon                                = RangedTotemDamage
+|stat1_id                            = armour_and_evasion_rating_+%_per_active_totem_in_presence
+|stat1_value                         = 10
+|stat2_id                            = attack_damage_+%_per_active_totem_in_presence
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Armour]] and [[Evasion]] Rating per Summoned [[Totem]] in your [[Presence]]<br>10% increased [[Attack]] Damage per Summoned [[Totem]] in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = ballista7
+|connections                         = ballista7
+}}

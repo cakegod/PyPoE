@@ -1,0 +1,15 @@
+{{Mod
+|id                               = UniqueLocalAttacksHaveAddedColdDamageFromPercentMaxMana1
+|mod_groups                       = ColdDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponAddedColdDamagePerMana
+|stat1_id                         = local_attacks_have_added_min_cold_damage_equal_to_%_of_maximum_mana
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat2_id                         = local_attacks_have_added_max_cold_damage_equal_to_%_of_maximum_mana
+|stat2_min                        = 10
+|stat2_max                        = 12
+|stat_text                        = [[Attack]]s with this Weapon have Added [[Cold]] Damage equal to (6-8)% to (10-12)% of maximum Mana
+}}

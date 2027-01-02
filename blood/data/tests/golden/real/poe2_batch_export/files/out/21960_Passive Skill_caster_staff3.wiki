@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = caster_staff3
+|name                                = Staff Spell Damage
+|icon                                = damagestaff
+|stat1_id                            = spell_staff_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased Spell Damage while wielding a Staff
+}}

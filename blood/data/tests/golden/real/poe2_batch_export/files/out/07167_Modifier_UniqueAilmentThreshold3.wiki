@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAilmentThreshold3
+|mod_groups                       = BaseAilmentThreshold
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AilmentThreshold
+|stat1_id                         = ailment_threshold_+
+|stat1_min                        = 100
+|stat1_max                        = 150
+|stat_text                        = +(100-150) to [[Ailment Threshold]]
+}}

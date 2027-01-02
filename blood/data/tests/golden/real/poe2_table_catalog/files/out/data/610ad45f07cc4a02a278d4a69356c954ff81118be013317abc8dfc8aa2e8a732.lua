@@ -1,0 +1,1 @@
+return {["fields"]={"WorldAreasKey","Connections"},["types"]={"ref|out","ref|list|int"},["key"]="",["count"]=0,["links"]={["WorldAreasKey"]={"WorldAreas",0,""}},["rows"]={},["ids"]={}}

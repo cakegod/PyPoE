@@ -1,0 +1,16 @@
+{{Mod
+|id                               = LocalChaosDamageUniqueTwoHandSword7
+|mod_groups                       = LocalChaosDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalChaosDamage
+|tags                             = chaos_damage, damage, chaos, attack
+|stat1_id                         = local_minimum_added_chaos_damage
+|stat1_min                        = 60
+|stat1_max                        = 68
+|stat2_id                         = local_maximum_added_chaos_damage
+|stat2_min                        = 90
+|stat2_max                        = 102
+|stat_text                        = Adds (60-68) to (90-102) [[Chaos]] damage
+}}

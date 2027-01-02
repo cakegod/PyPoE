@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = elemental_attacks6
+|name                                = Elemental Attack Damage
+|icon                                = ElementalDamagewithAttacks2
+|stat1_id                            = elemental_damage_with_attack_skills_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Elemental]] Damage with [[Attack]]s
+|tree1_id                            = Default
+|tree1_connections                   = elemental_attacks8,dexterity12_
+|connections                         = elemental_attacks8,dexterity12_
+}}

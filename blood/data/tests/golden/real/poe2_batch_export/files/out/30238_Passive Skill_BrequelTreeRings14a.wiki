@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeRings14a
+|name                                = Prime Appendages: Biostatic Ring
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_biostatic_ring_chance_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have 5% chance to be Biostatic Rings
+}}

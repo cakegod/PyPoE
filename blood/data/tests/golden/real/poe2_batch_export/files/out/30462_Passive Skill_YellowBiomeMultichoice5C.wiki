@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowBiomeMultichoice5C
+|name                                = Swamp Mastery: Pack Size
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = SwampBiome (AtlasTrees)
+|stat1_id                            = map_swamp_pack_size_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased Pack Size in [[Biome|Swamp]] Areas
+}}

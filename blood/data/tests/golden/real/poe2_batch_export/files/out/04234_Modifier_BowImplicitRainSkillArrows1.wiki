@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BowImplicitRainSkillArrows1
+|mod_groups                       = AdditionalProjectiles
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RainSkillIncreasedArrows
+|stat1_id                         = bow_rain_skills_number_of_arrows_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = Bow [[Rain]] Skills fire 50% increased number of [[Projectile]]s
+}}

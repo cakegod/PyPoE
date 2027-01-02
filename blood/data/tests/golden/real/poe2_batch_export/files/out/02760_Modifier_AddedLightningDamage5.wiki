@@ -1,0 +1,25 @@
+{{Mod
+|id                               = AddedLightningDamage5
+|mod_groups                       = LightningDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 46
+|name                             = Sparking
+|mod_type                         = LightningDamage
+|tags                             = elemental_damage, damage, elemental, lightning, attack
+|stat1_id                         = attack_minimum_added_lightning_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = attack_maximum_added_lightning_damage
+|stat2_min                        = 28
+|stat2_max                        = 32
+|stat_text                        = Adds 1 to (28-32) [[Lightning]] damage to [[Attack]]s
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = gloves
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = quiver
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

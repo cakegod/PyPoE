@@ -1,0 +1,16 @@
+{{Mod
+|id                               = EnergyShieldPercentOffSlot
+|mod_groups                       = EnergyShieldPercent
+|domain                           = 10
+|generation_type                  = 2
+|required_level                   = 50
+|name                             = of Fearlessness
+|mod_type                         = GlobalEnergyShieldPercent
+|tags                             = defences, energy_shield
+|stat1_id                         = maximum_energy_shield_+%
+|stat1_min                        = 5
+|stat1_max                        = 20
+|stat_text                        = (5-20)% increased maximum [[Energy Shield]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

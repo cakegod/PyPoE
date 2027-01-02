@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Small4
+|name                                = Mark Effect
+|ascendancy_class                    = Assassin
+|icon                                = AssassinNode (Assassin)
+|stat1_id                            = mark_effect_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased Effect of your [[Mark]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Notable4,AscendancyShadow1Start
+|connections                         = AscendancyShadow1Notable4,AscendancyShadow1Start
+}}

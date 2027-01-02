@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BrandDamagePerDevotion
+|mod_groups                       = DevotionBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BrandDamagePerDevotion
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = sigil_damage_+%_per_10_devotion
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = 4% increased Brand Damage per 10 Devotion
+}}

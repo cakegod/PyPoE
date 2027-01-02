@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Notable3
+|name                                = Whoever Pays Best
+|ascendancy_class                    = Tactician
+|is_notable                          = True
+|icon                                = TacticianMultipleBanners (Tactician)
+|stat1_id                            = banners_gain_X_glory_per_second
+|stat1_value                         = 5
+|stat2_id                            = skills_maximum_glory_is_double_required_glory
+|stat2_value                         = 1
+|stat_text                           = [[Banner]]s gain 5 [[Glory]] per second<br>Skills can store up to double their maximum [[Glory]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Small2
+|connections                         = AscendancyMercenary1Small2
+}}

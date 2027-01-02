@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Notable5
+|name                                = ...and I Shall Rage
+|ascendancy_class                    = Invoker
+|granted_skill                       = UnboundAvatarPlayer
+|is_notable                          = True
+|icon                                = InvokerUnboundAvatar (Invoker)
+|stat1_id                            = gain_unbound_ailment_stacks
+|stat1_value                         = 1
+|stat_text                           = Grants Skill: [[Unbound Avatar]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Small5,AscendancyMonk2Small6
+|connections                         = AscendancyMonk2Small5,AscendancyMonk2Small6
+}}

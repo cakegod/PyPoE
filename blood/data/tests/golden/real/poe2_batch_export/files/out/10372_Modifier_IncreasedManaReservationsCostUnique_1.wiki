@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedManaReservationsCostUnique__1
+|mod_groups                       = ReducedManaReservationsCost
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedAllReservationLegacy
+|tags                             = resource, mana
+|stat1_id                         = reservation_efficiency_-2%_per_1
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 80% reduced Reservation Efficiency of Skills
+}}

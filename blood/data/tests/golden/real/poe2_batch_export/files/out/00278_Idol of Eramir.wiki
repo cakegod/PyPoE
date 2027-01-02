@@ -1,0 +1,19 @@
+{{Item
+|name = Idol of Eramir
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/IdolSpecial3
+|size_x = 1
+|size_y = 1
+|tags = idol, sacred_idol, default
+|drop_level = 65
+|required_level = 50
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = Body Armours: Skills have 10% chance to not remove [[Charges]] but still count as consuming them<br>Sceptres: [[Allies]] in your [[Presence]] share [[Charges]] with you
+|augment_stat_text_bonded = Body Armours: 15% chance for [[Charm]]s you use to not consume Charges<br>Sceptres: 25% increased [[Charge|Endurance, Frenzy and Power Charge]] Duration
+|augment_type = Idol
+|augment_type_id = Idol
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

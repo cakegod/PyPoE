@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterPhysicalAddedAsLightningBreach2
+|mod_groups                       = PhysicalAddedAsLightning
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalAddedAsLightning
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, lightning
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_lightning
+|stat1_min                        = 75
+|stat1_max                        = 75
+|stat_text                        = [[Gain]] 75% of [[Physical]] Damage as Extra [[Lightning]] Damage (Hidden)
+}}

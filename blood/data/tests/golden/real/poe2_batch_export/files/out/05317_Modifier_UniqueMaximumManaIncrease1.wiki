@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMaximumManaIncrease1
+|mod_groups                       = MaximumManaIncreasePercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumManaIncreasePercent
+|tags                             = resource, mana
+|stat1_id                         = maximum_mana_+%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% increased maximum Mana
+}}

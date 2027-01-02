@@ -1,0 +1,14 @@
+{{Item
+|name = Kamasa's Orb of Sacrifice
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyIncursionMutateCorruptionEnchantJewellery
+|size_x = 1
+|size_y = 1
+|tags = incursion_currency, currency, default
+|drop_level = 1
+|description = Upgrades a [[Corrupted|Corruption]] Enchantment on a [[Rare]] Amulet, Ring or Belt<br>and removes a random Modifier
+|help_text = Right click this item then left click on a corrupted item to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

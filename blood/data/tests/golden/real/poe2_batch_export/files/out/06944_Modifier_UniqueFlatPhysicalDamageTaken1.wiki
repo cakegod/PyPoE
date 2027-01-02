@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFlatPhysicalDamageTaken1
+|mod_groups                       = FlatPhysicalDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlatPhysicalDamageTaken
+|tags                             = physical
+|stat1_id                         = physical_damage_taken_+
+|stat1_min                        = -30
+|stat1_max                        = -30
+|stat_text                        = -30 Physical Damage taken from Hits
+}}

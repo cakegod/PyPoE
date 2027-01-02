@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ChestExtraVaalFragmentsIzaro
+|mod_groups                       = ChestExtraVaalFragments
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestExtraVaalFragments
+|stat1_id                         = chest_drops_extra_vaal_fragments
+|stat1_min                        = 4
+|stat1_max                        = 8
+|stat_text                        = Contains (4-8) extra Vaal Fragments
+}}

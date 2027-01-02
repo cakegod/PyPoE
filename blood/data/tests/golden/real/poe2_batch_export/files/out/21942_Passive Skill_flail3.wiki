@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = flail3
+|name                                = Flail Damage
+|icon                                = macedmg
+|stat1_id                            = flail_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Damage with [[Flail]]s
+|tree1_id                            = Default
+|tree1_connections                   = flail2,flail5
+|connections                         = flail2,flail5
+}}

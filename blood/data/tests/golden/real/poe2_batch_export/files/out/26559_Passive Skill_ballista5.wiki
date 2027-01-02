@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ballista5
+|name                                = Ballista Damage
+|icon                                = RangedTotemDamage
+|stat1_id                            = ballista_damage_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Ballista]] damage
+|tree1_id                            = Default
+|tree1_connections                   = ballista18,ballista7,ballista4
+|connections                         = ballista18,ballista7,ballista4
+}}

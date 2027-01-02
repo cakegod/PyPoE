@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = wyvern9
+|name                                = Shapeshifted Energy Shield Recharge
+|icon                                = DruidShapeshiftWyvernNode
+|stat1_id                            = energy_shield_recharge_rate_+%_while_shapeshifted
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Energy Shield Recharge Rate]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = wyvern4
+|connections                         = wyvern4
+}}

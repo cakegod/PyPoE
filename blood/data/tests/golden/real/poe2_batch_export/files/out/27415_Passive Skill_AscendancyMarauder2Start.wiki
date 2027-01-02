@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyMarauder2Start
+|name                                = Berserker
+|ascendancy_class                    = [DNT-UNUSED] Handliner
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMarauder2Small1,AscendancyMarauder2Small3,AscendancyMarauder2Small4,AscendancyMarauder2Small5,AscendancyMarauder2Small6,marauder594
+|connections                         = AscendancyMarauder2Small1,AscendancyMarauder2Small3,AscendancyMarauder2Small4,AscendancyMarauder2Small5,AscendancyMarauder2Small6,marauder594
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = area_attacks41
+|name                                = Primed to Explode
+|is_notable                          = True
+|icon                                = AreaDmgNode
+|stat1_id                            = detonator_skill_area_of_effect_+%
+|stat1_value                         = 40
+|stat2_id                            = detonator_skill_damage_+%
+|stat2_value                         = -80
+|stat_text                           = [[Detonator]] skills have 40% increased Area of Effect<br>[[Detonator]] skills have 80% reduced damage
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack24,area_attacks42,area_attacks43
+|connections                         = mastery_attack24,area_attacks42,area_attacks43
+}}

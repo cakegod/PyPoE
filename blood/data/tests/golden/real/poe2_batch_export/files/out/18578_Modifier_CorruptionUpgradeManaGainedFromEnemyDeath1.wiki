@@ -1,0 +1,21 @@
+{{Mod
+|id                               = CorruptionUpgradeManaGainedFromEnemyDeath1
+|mod_groups                       = ManaGainedFromEnemyDeath
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaGainedFromEnemyDeath
+|tags                             = resource, upgraded_corruption_mod, mana
+|stat1_id                         = base_mana_gained_on_enemy_death
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = Gain (20-30) Mana per enemy killed
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = staff
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = quiver
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

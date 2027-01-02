@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ChestRandomCurse
+|mod_groups                       = ChestInstantSkill
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 15
+|name                             = Whispering
+|mod_type                         = ChestRandomCurse
+|stat1_id                         = chest_display_cast_random_curse
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Casts a random Hex [[Curse]] Spell when activated
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = archon4
+|name                                = Enduring Archon
+|is_notable                          = True
+|icon                                = ArchonGenericNotable
+|stat1_id                            = archon_duration_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Archon]] Buff duration
+|tree1_id                            = Default
+|tree1_connections                   = mastery_caster_6355,archon3
+|connections                         = mastery_caster_6355,archon3
+}}

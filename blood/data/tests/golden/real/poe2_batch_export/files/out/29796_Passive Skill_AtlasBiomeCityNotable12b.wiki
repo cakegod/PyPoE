@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeCityNotable12b
+|name                                = History of the Vaal: Grand Waterways
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = WaterBiome (AtlasTrees)
+|stat1_id                            = map_city_vaal_also_count_as_water
+|stat1_value                         = 1
+|stat_text                           = Vaal [[Biome|Cities]] are also considered [[Biome|Water]] Areas
+}}

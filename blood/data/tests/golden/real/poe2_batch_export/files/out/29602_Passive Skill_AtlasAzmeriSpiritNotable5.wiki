@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable5
+|name                                = Nature of the Beast
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_forest_beasts_are_possessed_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance for Rare [[Monster category|Beasts]] in [[Biome|Forest]] Areas to be [[SpiritPossessed|Possessed]] by a random [[Azmeri Spirit]]
+}}

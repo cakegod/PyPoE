@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = kalguur_notable37
+|name                                = Spider's Lesson
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = KalguuranIntNotable
+|stat1_id                            = chaos_damage_+%
+|stat1_min                           = 37
+|stat1_max                           = 37
+|stat2_id                            = projectile_chance_to_chain_1_extra_time_from_terrain_%
+|stat2_min                           = 6
+|stat2_max                           = 6
+|stat_text                           = 37% increased [[Chaos]] Damage<br>[[Projectile]]s have 6% chance to [[Chain]] an additional time from terrain
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinMaligarosPerfection1
+|mod_groups                       = ImpaleSurpassingChanceExtraction
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Maligaro's Perfection
+|mod_type                         = ImpaleSurpassingChanceExtraction
+|tags                             = physical_damage, damage, physical
+|domain_name                      = Assassin Coin
+|stat1_id                         = surpassing_chance_%_to_extract_up_to_an_additional_impale_stack
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% [[Surpassing]] chance to extract an additional [[Impale]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

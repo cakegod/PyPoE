@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = area_of_effect15
+|name                                = Area of Effect and Damage
+|icon                                = areaofeffect
+|stat1_id                            = area_damage_+%
+|stat1_value                         = 5
+|stat2_id                            = base_skill_area_of_effect_+%
+|stat2_value                         = 4
+|stat_text                           = 5% increased Area Damage<br>4% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = area_of_effect21,area_of_effect19,attributes55
+|connections                         = area_of_effect21,area_of_effect19,attributes55
+}}

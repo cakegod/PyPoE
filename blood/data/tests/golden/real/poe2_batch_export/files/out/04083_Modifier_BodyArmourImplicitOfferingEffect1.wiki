@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BodyArmourImplicitOfferingEffect1
+|mod_groups                       = OfferingEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OfferingEffect
+|stat1_id                         = offering_spells_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Offering]] Skills have (20-30)% increased [[Buff]] effect
+}}

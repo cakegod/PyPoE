@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = oracle_glory_elemental_mastery1
+|name                                = Elemental Mastery
+|is_icon_only                        = True
+|icon                                = MasteryElementalDamage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = oracle_glory_elemental5_
+|connections                         = oracle_glory_elemental5_
+}}

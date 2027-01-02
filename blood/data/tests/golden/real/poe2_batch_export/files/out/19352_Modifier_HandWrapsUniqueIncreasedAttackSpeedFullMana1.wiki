@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueIncreasedAttackSpeedFullMana1
+|mod_groups                       = AttackDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HandWrapsAttackDamageOnLowMana
+|stat1_id                         = hand_wraps_attack_damage_+%_final_on_low_mana
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% more [[Attack]] damage while on [[Low Mana]]
+}}

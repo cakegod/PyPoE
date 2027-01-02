@@ -1,0 +1,14 @@
+{{Item
+|name = Eyes of the Runefather
+|class_id = Targe
+|rarity_id = unique
+|base_item = Venerable Defender
+|drop_text = Dropped by The Aberration
+|implicit1_text = Grants Skill: Parry
+|explicit1_text = (300-400)% increased Armour and Evasion
+|explicit2_text = +(40-50)% to Cold Resistance
+|explicit3_text = Off-hand Hits inflict Runefather's Challenge
+|explicit4_text = Gain 1 Runefather's Boast per Power of targets affected by Runefather's Challenge you kill
+|explicit5_text = Inflicts Runefather's Challenge on enemies 6 metres in front of you when Raised, no more than once every 2 seconds
+|flavour_text = From aeons past, Dannig felt the Runefather's<br>gaze, challenging him. There is no honour in ease.<br>True greatness is torn from the jaws of defeat.
+}}

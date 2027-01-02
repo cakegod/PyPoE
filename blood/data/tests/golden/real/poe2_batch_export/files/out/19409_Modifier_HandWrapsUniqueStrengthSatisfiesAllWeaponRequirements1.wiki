@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueStrengthSatisfiesAllWeaponRequirements1
+|mod_groups                       = DexterityRequirements
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DexteritySatisfiesAllWeaponRequirements
+|stat1_id                         = dexterity_can_satisfy_strength_and_intelligence_requirements_of_melee_weapons_and_skills
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Dexterity]] can satisfy other [[Attribute]] Requirements of [[Melee]] Weapons and [[Melee]] Skills
+}}

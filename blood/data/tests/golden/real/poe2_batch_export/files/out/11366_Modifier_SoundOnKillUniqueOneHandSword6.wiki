@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SoundOnKillUniqueOneHandSword6
+|mod_groups                       = SoundOnKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponHowling
+|stat1_id                         = sound_on_kill_wolf_call
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

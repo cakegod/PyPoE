@@ -1,0 +1,15 @@
+{{Mod
+|id                               = UniqueDeflectAllHitsWhileYouHaveEnduranceCharges1
+|mod_groups                       = AlwaysDeflectWhileYouHaveEnduranceCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DeflectAllHitsWhileYouHaveEnduranceCharges
+|stat1_id                         = always_deflect_if_you_have_endurance_charges
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = unique_kingsguard_endurance_art_variation
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Deflect]] all [[Hit Damage|Hits]] you take while you have [[Endurance Charge]]s
+}}

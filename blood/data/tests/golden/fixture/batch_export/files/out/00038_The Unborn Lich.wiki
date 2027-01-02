@@ -1,0 +1,14 @@
+{{Item
+|name = The Unborn Lich
+|class_id = Staff
+|rarity_id = unique
+|base_item = Ravenous Staff
+|drop_text = Dropped by Abyss
+|implicit1_text = Grants Skill: Feast of Flesh
+|explicit1_text = (60-80)% increased Desecrated Modifier magnitudes
+|explicit2_text = [Custom Desecrated prefix]
+|explicit3_text = [Lich's Desecrated prefix]
+|explicit4_text = [Lich's Desecrated suffix]
+|explicit5_text = [Lich's Desecrated suffix]
+|flavour_text = In ghastly pits beneath the world,<br>Kulemak grows countless new bodies,<br>each more powerful than the last.<br>Not all of his abominations survive.
+}}

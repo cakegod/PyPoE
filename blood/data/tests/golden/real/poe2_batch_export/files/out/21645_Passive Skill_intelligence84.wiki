@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence84
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence85,energy_shield12,intelligence17,intelligence86,mana_regeneration46,mana_regeneration48
+|connections                         = intelligence85,energy_shield12,intelligence17,intelligence86,mana_regeneration46,mana_regeneration48
+}}

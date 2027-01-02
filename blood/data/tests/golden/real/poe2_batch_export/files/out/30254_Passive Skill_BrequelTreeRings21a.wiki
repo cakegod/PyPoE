@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeRings21a
+|name                                = Elude the Storm: Fire
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_no_fire_modifiers
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot have Fire Modifiers
+}}

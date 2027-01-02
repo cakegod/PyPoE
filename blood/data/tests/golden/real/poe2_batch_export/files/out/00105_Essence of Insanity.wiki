@@ -1,0 +1,15 @@
+{{Item
+|name = Essence of Insanity
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyCorruptedEssenceInsanity
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 1
+|description = Removes a random modifier and augments a [[Rare]] item with a new guaranteed modifier<br>Belt: On Corruption, Item gains two Enchantments
+|help_text = Right click this item then left click a Rare item to apply it.
+|essence_monster_modifier_ids = MonsterCorruptedEssenceInsanity
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

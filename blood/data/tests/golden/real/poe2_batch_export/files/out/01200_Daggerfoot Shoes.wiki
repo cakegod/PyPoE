@@ -1,0 +1,18 @@
+{{Item
+|name = Daggerfoot Shoes
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsDexInt4Endgame
+|size_x = 2
+|size_y = 2
+|tags = dex_int_armour, karui_basetype, boots, armour, default
+|drop_level = 80
+|required_level = 80
+|required_dexterity = 59
+|required_intelligence = 59
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 43
+|energy_shield_min = 43
+|evasion_max = 140
+|evasion_min = 140
+}}

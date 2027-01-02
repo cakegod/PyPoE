@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall50
+|name                                = Item Quantity
+|is_atlas_passive                    = True
+|icon                                = ItemQuantityandRarity (AtlasTrees)
+|stat1_id                            = map_item_drop_quantity_+%
+|stat1_value                         = 2
+|stat_text                           = 2% increased Quantity of Items found
+}}

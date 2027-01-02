@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = sword3
+|name                                = Sword Range
+|icon                                = damagesword
+|stat1_id                            = melee_range_+_with_sword
+|stat1_value                         = 1
+|stat_text                           = +0.1 metres to [[Melee]] [[Strike]] Range with [[Sword]]s
+|tree1_id                            = Default
+|tree1_connections                   = sword2,sword4
+|connections                         = sword2,sword4
+}}

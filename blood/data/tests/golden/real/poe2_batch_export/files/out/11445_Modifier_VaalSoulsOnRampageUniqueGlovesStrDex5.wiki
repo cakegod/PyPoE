@@ -1,0 +1,13 @@
+{{Mod
+|id                               = VaalSoulsOnRampageUniqueGlovesStrDex5
+|mod_groups                       = VaalSoulsOnRampage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalVaalSoulOnRampage
+|tags                             = vaal
+|stat1_id                         = gain_an_additional_vaal_soul_on_kill_if_have_rampaged_recently
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Kills grant an additional Vaal Soul if you have Rampaged [[Recently]]
+}}

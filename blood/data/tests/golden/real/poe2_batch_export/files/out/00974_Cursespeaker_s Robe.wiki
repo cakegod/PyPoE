@@ -1,0 +1,16 @@
+{{Item
+|name = Cursespeaker's Robe
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyInt3Cruel
+|size_x = 2
+|size_y = 3
+|tags = int_armour, body_armour, armour, default
+|drop_level = 48
+|required_level = 48
+|required_intelligence = 77
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 109
+|energy_shield_min = 109
+|movement_speed = -3
+}}

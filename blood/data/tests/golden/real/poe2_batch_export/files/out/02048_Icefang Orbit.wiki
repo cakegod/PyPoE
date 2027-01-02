@@ -1,0 +1,13 @@
+{{Item
+|name = Icefang Orbit
+|class_id = Ring
+|rarity_id = unique
+|base_item = Iron Ring
+|implicit1_text = Adds 1 to 4 Physical Damage to Attacks
+|explicit1_text = Adds (5-7) to (9-13) Physical Damage to Attacks
+|explicit2_text = +(20-30) to Dexterity
+|explicit3_text = All Damage taken from Hits while Poisoned Contributes to Magnitude of Chill on you
+|explicit4_text = All Damage from Hits against Poisoned targets Contributes to Chill Magnitude
+|explicit5_text = (25-35)% increased Magnitude of Poison you inflict
+|flavour_text = Those members of the Brotherhood who employ the venom of<br>Trarthan ice snakes must take great care with the volatile substance.
+}}

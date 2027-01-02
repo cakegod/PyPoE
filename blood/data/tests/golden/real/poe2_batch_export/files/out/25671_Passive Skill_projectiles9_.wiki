@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = projectiles9_
+|name                                = Projectile Speed
+|icon                                = projectilespeed
+|stat1_id                            = base_projectile_speed_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Projectile]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = projectiles11,ranged30_
+|connections                         = projectiles11,ranged30_
+}}

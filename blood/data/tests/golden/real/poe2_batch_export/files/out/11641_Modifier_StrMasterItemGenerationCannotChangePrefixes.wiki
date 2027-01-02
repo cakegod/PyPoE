@@ -1,0 +1,13 @@
+{{Mod
+|id                               = StrMasterItemGenerationCannotChangePrefixes
+|mod_groups                       = ItemGenerationCannotChangePrefixes
+|domain                           = 10
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Prefixes
+|mod_type                         = ItemGenerationCannotChangePrefixes
+|stat1_id                         = item_generation_cannot_change_prefixes
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Prefixes Cannot Be Changed
+}}

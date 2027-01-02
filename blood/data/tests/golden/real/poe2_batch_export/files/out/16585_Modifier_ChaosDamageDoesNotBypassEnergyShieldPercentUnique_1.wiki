@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ChaosDamageDoesNotBypassEnergyShieldPercentUnique__1
+|mod_groups                       = DamageBypassEnergyShield
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 99
+|mod_type                         = ChaosDamageDoesNotBypassEnergyShieldPercent
+|stat1_id                         = base_chaos_damage_bypass_energy_shield_%
+|stat1_min                        = 33
+|stat1_max                        = 33
+|stat_text                        = 33% of Chaos Damage taken bypasses [[Energy Shield]]
+}}

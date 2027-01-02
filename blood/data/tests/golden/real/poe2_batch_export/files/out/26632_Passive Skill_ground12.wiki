@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ground12
+|name                                = Shock Effect on You
+|icon                                = LightningDamagenode
+|stat1_id                            = shocked_effect_on_self_+%
+|stat1_value                         = -10
+|stat_text                           = 10% reduced [[Buff|effect]] of [[Shock]] on you
+|tree1_id                            = Default
+|tree1_connections                   = ground11,ground15
+|connections                         = ground11,ground15
+}}

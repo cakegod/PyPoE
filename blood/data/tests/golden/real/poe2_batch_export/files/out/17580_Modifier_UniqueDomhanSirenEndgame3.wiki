@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSirenEndgame3
+|mod_groups                       = ChillEffectivenessOnSelf
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = ChillEffectivenessOnSelf
+|tags                             = soul_entrapment_soul, elemental, cold, ailment
+|stat1_id                         = chill_effectiveness_on_self_+%
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = (30-50)% increased Effect of [[Chill]] on you
+}}

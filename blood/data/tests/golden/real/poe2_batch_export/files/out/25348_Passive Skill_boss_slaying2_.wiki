@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = boss_slaying2_
+|name                                = Attack Damage
+|icon                                = executioner
+|stat1_id                            = attack_damage_+%_vs_rare_or_unique_enemy
+|stat1_value                         = 16
+|stat_text                           = 16% increased [[Attack]] Damage against [[Rarity|Rare or Unique]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = boss_slaying6,attributes8_,boss_slaying7
+|connections                         = boss_slaying6,attributes8_,boss_slaying7
+}}

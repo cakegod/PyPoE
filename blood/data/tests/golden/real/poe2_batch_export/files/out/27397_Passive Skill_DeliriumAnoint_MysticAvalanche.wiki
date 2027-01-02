@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_MysticAvalanche
+|name                                = Mystic Avalanche
+|is_notable                          = True
+|icon                                = areaofeffect
+|stat1_id                            = cascadable_spells_final_echo_also_cascades_to_sides
+|stat1_value                         = 1
+|stat_text                           = Final [[Cascadable|Echo]] of [[Cascadable]] [[Spell]]s also [[Cascadable|Cascades]] to either side of the targeted Area along a random axis
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Notable10
+|name                                = Archon of Chayula
+|ascendancy_class                    = Acolyte of Chayula
+|granted_skill                       = ArchonOfChayulaPlayer
+|is_notable                          = True
+|icon                                = AcolyteOfChayulaSpecialNode (AcolyteofChayula)
+|stat_text                           = Grants Skill: [[Archon of Chayula]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk3Small10
+|connections                         = AscendancyMonk3Small10
+}}

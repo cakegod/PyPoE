@@ -1,0 +1,21 @@
+{{Mod
+|id                               = NearbyAlliesAddedFireDamage9
+|mod_groups                       = FireDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Cremating
+|mod_type                         = AlliesInPresenceAddedFireDamage
+|tags                             = elemental_damage, damage, elemental, fire, attack
+|stat1_id                         = allies_in_presence_attack_minimum_added_fire_damage
+|stat1_min                        = 25
+|stat1_max                        = 29
+|stat2_id                         = allies_in_presence_attack_maximum_added_fire_damage
+|stat2_min                        = 39
+|stat2_max                        = 45
+|stat_text                        = [[Allies]] in your [[Presence]] deal (25-29) to (39-45) added [[Attack]] [[Fire]] Damage
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

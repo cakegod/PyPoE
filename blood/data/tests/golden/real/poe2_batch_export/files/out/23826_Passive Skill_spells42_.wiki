@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = spells42_
+|name                                = Spells
+|icon                                = damagespells
+|stat_text                           = 
+}}

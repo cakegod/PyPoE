@@ -1,0 +1,14 @@
+{{Item
+|name = Candlemaker
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Sombre Gloves
+|implicit1_text = Grants Skill: Level 4 Candlemaker's Incinerate
+|explicit1_text = (50-80)% increased Energy Shield
+|explicit2_text = (30-50)% increased Fire Damage
+|explicit3_text = (10-20)% reduced Cold Damage
+|explicit4_text = +(20-40)% to Fire Resistance
+|explicit5_text = (-20--10)% to Cold Resistance
+|explicit6_text = Flammability Magnitude is doubled
+|flavour_text = You can be the wick or the wax. Either way, your light goes out and mine goes on.
+}}

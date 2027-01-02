@@ -1,0 +1,1429 @@
+[
+  {
+    "suite": "real",
+    "name": "table find all g1",
+    "args": [
+      "table",
+      "find",
+      "--game",
+      "1"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "table find ItemClasses g1",
+    "args": [
+      "table",
+      "find",
+      "ItemClasses",
+      "--game",
+      "1"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "table find class g1",
+    "args": [
+      "table",
+      "find",
+      "class",
+      "--game",
+      "1"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "table find missing g1",
+    "args": [
+      "table",
+      "find",
+      "NoSuchTable",
+      "--game",
+      "1"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "table find default game",
+    "args": [
+      "table",
+      "find",
+      "ItemClasses"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "table export real default",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "tests/fixtures/minimal_data",
+      "ItemClasses"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "table export real compact",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "tests/fixtures/minimal_data",
+      "ItemClasses",
+      "--compact"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "table export real objects",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "tests/fixtures/minimal_data",
+      "ItemClasses",
+      "--objects"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "table export real ascii",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "tests/fixtures/minimal_data",
+      "ItemClasses",
+      "--ascii"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "table export real record length",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "tests/fixtures/minimal_data",
+      "ItemClasses",
+      "--record-length"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "table export real virtual fields",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "tests/fixtures/minimal_data",
+      "ItemClasses",
+      "--virtual-fields"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "table export real objects compact ascii",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "tests/fixtures/minimal_data",
+      "ItemClasses",
+      "--objects",
+      "--compact",
+      "--ascii"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "table export real output file",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "tests/fixtures/minimal_data",
+      "ItemClasses",
+      "-o",
+      "{WORK}/out.json"
+    ],
+    "watch": [
+      "out.json"
+    ]
+  },
+  {
+    "suite": "real",
+    "name": "table export real output dir",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "tests/fixtures/minimal_data",
+      "ItemClasses",
+      "--output-dir",
+      "{WORK}/out"
+    ],
+    "watch": [
+      "out"
+    ]
+  },
+  {
+    "suite": "real",
+    "name": "table export real parquet",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "tests/fixtures/minimal_data",
+      "ItemClasses",
+      "--format",
+      "parquet",
+      "--output-dir",
+      "{WORK}/out"
+    ],
+    "watch": [
+      "out"
+    ]
+  },
+  {
+    "suite": "real",
+    "name": "table export real unknown table",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "tests/fixtures/minimal_data",
+      "NoSuchTable"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "table export real missing data dir",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "{WORK}/missing",
+      "ItemClasses"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe1 table export BaseItemTypes virtual fields",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "../data/poe1/3.30.0.9.2",
+      "BaseItemTypes",
+      "--virtual-fields"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe1 table export BaseItemTypes objects compact ascii",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "../data/poe1/3.30.0.9.2",
+      "BaseItemTypes",
+      "--objects",
+      "--compact",
+      "--ascii"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe1 item export Fireball",
+    "args": [
+      "item",
+      "export",
+      "--game",
+      "1",
+      "--data-dir",
+      "../data/poe1/3.30.0.9.2",
+      "--filter-id",
+      "SkillGemFireball"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe1 mod export Strength1",
+    "args": [
+      "mod",
+      "export",
+      "--game",
+      "1",
+      "--data-dir",
+      "../data/poe1/3.30.0.9.2",
+      "--id",
+      "Strength1"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe1 passive export lava_lash1",
+    "args": [
+      "passive",
+      "export",
+      "--game",
+      "1",
+      "--data-dir",
+      "../data/poe1/3.30.0.9.2",
+      "--id",
+      "lava_lash1"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe1 area export missing G1_1",
+    "args": [
+      "area",
+      "export",
+      "--game",
+      "1",
+      "--data-dir",
+      "../data/poe1/3.30.0.9.2",
+      "--id",
+      "G1_1",
+      "-o",
+      "-"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe1 area export rows 0 2",
+    "args": [
+      "area",
+      "export",
+      "--game",
+      "1",
+      "--data-dir",
+      "../data/poe1/3.30.0.9.2",
+      "--rows",
+      "0",
+      "2",
+      "-o",
+      "-"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe2 area export rows 0 1",
+    "args": [
+      "area",
+      "export",
+      "--data-dir",
+      "../data/poe2/1.0.1.2.3",
+      "--rows",
+      "0",
+      "1",
+      "-o",
+      "-"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe1 area export success 1_1_town",
+    "args": [
+      "area",
+      "export",
+      "--game",
+      "1",
+      "--data-dir",
+      "../data/poe1/3.30.0.9.2",
+      "--id",
+      "1_1_town",
+      "-o",
+      "-"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe2 area export success G1_1",
+    "args": [
+      "area",
+      "export",
+      "--data-dir",
+      "../data/poe2/1.0.1.2.3",
+      "--id",
+      "G1_1",
+      "-o",
+      "-"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe2 table catalog",
+    "args": [
+      "table",
+      "catalog",
+      "--data-dir",
+      "../data/poe2/1.0.1.2.3",
+      "--output-dir",
+      "{WORK}/out"
+    ],
+    "watch": [
+      "out"
+    ]
+  },
+  {
+    "suite": "real",
+    "name": "poe2 item export Fireball",
+    "args": [
+      "item",
+      "export",
+      "--data-dir",
+      "../data/poe2/1.0.1.2.3",
+      "--filter-id",
+      "Fireball"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe2 mod export Strength1",
+    "args": [
+      "mod",
+      "export",
+      "--data-dir",
+      "../data/poe2/1.0.1.2.3",
+      "--id",
+      "Strength1"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe2 passive export attributes1",
+    "args": [
+      "passive",
+      "export",
+      "--data-dir",
+      "../data/poe2/1.0.1.2.3",
+      "--id",
+      "attributes1"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe2 passive export all images",
+    "args": [
+      "passive",
+      "export",
+      "--all",
+      "--images-dir",
+      "{WORK}/images",
+      "--data-dir",
+      "../data/poe2/1.0.1.2.3",
+      "--patch",
+      "1.0.1.2.3"
+    ],
+    "watch": [
+      "images"
+    ]
+  },
+  {
+    "suite": "real",
+    "name": "poe2 gem find Fire",
+    "args": [
+      "gem",
+      "find",
+      "--data-dir",
+      "../data/poe2/1.0.1.2.3",
+      "--patch",
+      "1.0.1.2.3",
+      "Fire"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe2 gem inspect Fireball",
+    "args": [
+      "gem",
+      "inspect",
+      "--data-dir",
+      "../data/poe2/1.0.1.2.3",
+      "--patch",
+      "1.0.1.2.3",
+      "Fireball"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "real",
+    "name": "poe2 gem export all",
+    "args": [
+      "gem",
+      "export",
+      "--all",
+      "--data-dir",
+      "../data/poe2/1.0.1.2.3",
+      "--patch",
+      "1.0.1.2.3",
+      "--output-dir",
+      "{WORK}/out"
+    ],
+    "watch": [
+      "out"
+    ]
+  },
+  {
+    "suite": "real",
+    "name": "poe2 ascendancy export all",
+    "args": [
+      "ascendancy",
+      "export",
+      "--data-dir",
+      "../data/poe2/1.0.1.2.3",
+      "--all",
+      "--output-dir",
+      "{WORK}/out"
+    ],
+    "watch": [
+      "out"
+    ]
+  },
+  {
+    "suite": "real",
+    "name": "poe1 incursion export QueensChambersI",
+    "args": [
+      "incursion",
+      "export",
+      "--data-dir",
+      "../data/poe1/3.30.0.9.2",
+      "--id",
+      "QueensChambersI",
+      "--output-dir",
+      "{WORK}/out"
+    ],
+    "watch": [
+      "out"
+    ]
+  },
+  {
+    "suite": "real",
+    "name": "poe1 map export series",
+    "args": [
+      "map",
+      "export",
+      "--kind",
+      "series",
+      "--data-dir",
+      "../data/poe1/3.30.0.9.2",
+      "-o",
+      "{WORK}/out.dat"
+    ],
+    "watch": [
+      "out.dat"
+    ]
+  },
+  {
+    "suite": "real",
+    "name": "poe2 module export tags",
+    "args": [
+      "module",
+      "export",
+      "tags",
+      "--data-dir",
+      "../data/poe2/1.0.1.2.3",
+      "-o",
+      "{WORK}/out.dat"
+    ],
+    "watch": [
+      "out.dat"
+    ]
+  },
+  {
+    "suite": "real",
+    "name": "poe2 batch export",
+    "args": [
+      "batch",
+      "export",
+      "--data-dir",
+      "../data/poe2/1.0.1.2.3",
+      "--patch",
+      "1.0.1.2.3",
+      "--output-dir",
+      "{WORK}/out"
+    ],
+    "watch": [
+      "out"
+    ]
+  },
+  {
+    "name": "help",
+    "args": [
+      "--help"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "version",
+    "args": [
+      "--version"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "completion bash",
+    "args": [
+      "--completion",
+      "bash"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "config show",
+    "args": [
+      "config",
+      "show",
+      "--config",
+      "{CFG}"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "config set",
+    "args": [
+      "config",
+      "set",
+      "language",
+      "French",
+      "--config",
+      "{CFG}"
+    ],
+    "watch": [
+      "{CFG}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "unique find",
+    "args": [
+      "unique",
+      "find",
+      "hail"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "unique export",
+    "args": [
+      "unique",
+      "export",
+      "Widowhail",
+      "--format",
+      "lua",
+      "-o",
+      "{OUTFILE}"
+    ],
+    "watch": [
+      "{OUTFILE}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "table find",
+    "args": [
+      "table",
+      "find",
+      "ItemClasses",
+      "--game",
+      "1"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "table find missing",
+    "args": [
+      "table",
+      "find",
+      "IndexableMonsterMods",
+      "--patch",
+      "0.5.5.10"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "table export minimal default",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "{DATAM}",
+      "ItemClasses"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "table export minimal compact",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--data-dir",
+      "{DATAM}",
+      "ItemClasses",
+      "--compact"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "table export g2",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "2",
+      "--patch",
+      "1.0.0.5.2",
+      "--data-dir",
+      "{DATA2}",
+      "ItemClasses",
+      "-o",
+      "{OUTFILE}"
+    ],
+    "watch": [
+      "{OUTFILE}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "table export g1",
+    "args": [
+      "table",
+      "export",
+      "--offline",
+      "--quiet",
+      "--game",
+      "1",
+      "--patch",
+      "3.30.0.9",
+      "--data-dir",
+      "{DATA1}",
+      "ItemClasses",
+      "-o",
+      "{OUTFILE}"
+    ],
+    "watch": [
+      "{OUTFILE}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "table catalog",
+    "args": [
+      "table",
+      "catalog",
+      "--data-dir",
+      "{DATAC}",
+      "--patch",
+      "1.0.1.1",
+      "--output-dir",
+      "{OUT}"
+    ],
+    "watch": [
+      "{OUT}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "wiki compare native error",
+    "args": [
+      "wiki",
+      "compare",
+      "--live"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "wiki audit native error",
+    "args": [
+      "wiki",
+      "audit",
+      "--live"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "build verify",
+    "args": [
+      "build",
+      "verify",
+      "--offline",
+      "--patch",
+      "1.2.0",
+      "--cache-dir",
+      "{TMPCACHE}"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "schema generate",
+    "args": [
+      "schema",
+      "generate",
+      "{SCHEMA}",
+      "-o",
+      "{OUTFILE}"
+    ],
+    "watch": [
+      "{OUTFILE}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "start",
+    "args": [
+      "start"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "item find",
+    "args": [
+      "item",
+      "find",
+      "--data-dir",
+      "{DATA2}",
+      "--patch",
+      "1.0.0.5.2",
+      "Test"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "item export",
+    "args": [
+      "item",
+      "export",
+      "--data-dir",
+      "{DATA2}",
+      "--patch",
+      "1.0.0.5.2",
+      "--all",
+      "--format",
+      "wikitext",
+      "--output-dir",
+      "{OUT}"
+    ],
+    "watch": [
+      "{OUT}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "ascendancy export",
+    "args": [
+      "ascendancy",
+      "export",
+      "--data-dir",
+      "{DATA2}",
+      "--patch",
+      "1.0.0.5.2",
+      "--all",
+      "--output-dir",
+      "{OUT}"
+    ],
+    "watch": [
+      "{OUT}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "gem find",
+    "args": [
+      "gem",
+      "find",
+      "--data-dir",
+      "{DATAG}",
+      "--patch",
+      "1.0.0.5.2",
+      "Fire"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "gem check",
+    "args": [
+      "gem",
+      "check",
+      "--data-dir",
+      "{DATAG}",
+      "--patch",
+      "1.0.0.5.2",
+      "--format",
+      "json",
+      "-o",
+      "{OUTFILE}"
+    ],
+    "watch": [
+      "{OUTFILE}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "gem export",
+    "args": [
+      "gem",
+      "export",
+      "--data-dir",
+      "{DATAG}",
+      "--patch",
+      "1.0.0.5.2",
+      "Fireball",
+      "-o",
+      "{OUTFILE}"
+    ],
+    "watch": [
+      "{OUTFILE}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "gem inspect",
+    "args": [
+      "gem",
+      "inspect",
+      "--data-dir",
+      "{DATAG}",
+      "--patch",
+      "1.0.0.5.2",
+      "Fireball",
+      "-o",
+      "{OUTFILE}"
+    ],
+    "watch": [
+      "{OUTFILE}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "gem package",
+    "args": [
+      "gem",
+      "package",
+      "--data-dir",
+      "{DATAG}",
+      "--patch",
+      "1.0.0.5.2",
+      "Fireball",
+      "--output-dir",
+      "{OUT}"
+    ],
+    "watch": [
+      "{OUT}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "mod export",
+    "args": [
+      "mod",
+      "export",
+      "--data-dir",
+      "{DATA2}",
+      "--patch",
+      "1.0.0.5.2",
+      "--id",
+      "ModFire",
+      "--output-dir",
+      "{OUT}"
+    ],
+    "watch": [
+      "{OUT}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "passive export",
+    "args": [
+      "passive",
+      "export",
+      "--data-dir",
+      "{DATA2}",
+      "--patch",
+      "1.0.0.5.2",
+      "--id",
+      "passive_fire",
+      "--output-dir",
+      "{OUT}"
+    ],
+    "watch": [
+      "{OUT}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "mastery export",
+    "args": [
+      "mastery",
+      "export",
+      "--data-dir",
+      "{DATA1}",
+      "--patch",
+      "3.30.0.9",
+      "--id",
+      "fire_mastery",
+      "-o",
+      "{OUTFILE}"
+    ],
+    "watch": [
+      "{OUTFILE}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "area export",
+    "args": [
+      "area",
+      "export",
+      "--data-dir",
+      "{DATA2}",
+      "--patch",
+      "1.0.0.5.2",
+      "--id",
+      "G1_1",
+      "-o",
+      "{OUTFILE}"
+    ],
+    "watch": [
+      "{OUTFILE}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "monster export",
+    "args": [
+      "monster",
+      "export",
+      "--data-dir",
+      "{DATA2}",
+      "--patch",
+      "1.0.0.5.2",
+      "--id",
+      "Metadata/Monsters/Goblin",
+      "--output-dir",
+      "{OUT}"
+    ],
+    "watch": [
+      "{OUT}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "skill export",
+    "args": [
+      "skill",
+      "export",
+      "--data-dir",
+      "{DATA1}",
+      "--patch",
+      "3.30.0.9",
+      "--id",
+      "FireballPlayer",
+      "-o",
+      "{OUTFILE}"
+    ],
+    "watch": [
+      "{OUTFILE}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "incursion export",
+    "args": [
+      "incursion",
+      "export",
+      "--data-dir",
+      "{DATA1}",
+      "--id",
+      "QueensChambersI",
+      "--output-dir",
+      "{OUT}"
+    ],
+    "watch": [
+      "{OUT}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "map export",
+    "args": [
+      "map",
+      "export",
+      "--kind",
+      "series",
+      "--data-dir",
+      "{DATA1}",
+      "--patch",
+      "3.30.0.9",
+      "-o",
+      "{OUTFILE}"
+    ],
+    "watch": [
+      "{OUTFILE}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "module export",
+    "args": [
+      "module",
+      "export",
+      "tags",
+      "--data-dir",
+      "{DATA2}",
+      "--patch",
+      "1.0.0.5.2",
+      "-o",
+      "{OUTFILE}"
+    ],
+    "watch": [
+      "{OUTFILE}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "batch export",
+    "args": [
+      "batch",
+      "export",
+      "--data-dir",
+      "{DATA2}",
+      "--patch",
+      "1.0.0.5.2",
+      "--output-dir",
+      "{OUT}"
+    ],
+    "watch": [
+      "{OUT}"
+    ],
+    "suite": "fixture"
+  },
+  {
+    "name": "reject repeated option",
+    "args": [
+      "gem",
+      "export",
+      "--id",
+      "bad",
+      "--id",
+      "worse"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "wiki publish help",
+    "args": [
+      "wiki",
+      "publish",
+      "--help"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "gem check no data",
+    "args": [
+      "gem",
+      "check"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "name": "item export no data",
+    "args": [
+      "item",
+      "export",
+      "--all"
+    ],
+    "watch": [],
+    "suite": "fixture"
+  },
+  {
+    "suite": "fixture",
+    "name": "completion zsh",
+    "args": [
+      "--completion",
+      "zsh"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "fixture",
+    "name": "completion fish",
+    "args": [
+      "--completion",
+      "fish"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "fixture",
+    "name": "completion powershell",
+    "args": [
+      "--completion",
+      "powershell"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "fixture",
+    "name": "config get language",
+    "args": [
+      "config",
+      "get",
+      "language",
+      "--config",
+      "{CFG}"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "fixture",
+    "name": "config unset language",
+    "args": [
+      "config",
+      "unset",
+      "language",
+      "--config",
+      "{CFG}"
+    ],
+    "watch": [
+      "{CFG}"
+    ]
+  },
+  {
+    "suite": "fixture",
+    "name": "unique export wikitext",
+    "args": [
+      "unique",
+      "export",
+      "Widowhail",
+      "--format",
+      "wikitext",
+      "-o",
+      "{OUTFILE}"
+    ],
+    "watch": [
+      "{OUTFILE}"
+    ]
+  },
+  {
+    "suite": "fixture",
+    "name": "build download offline",
+    "args": [
+      "build",
+      "download",
+      "--offline",
+      "--patch",
+      "1.2.0",
+      "--cache-dir",
+      "{TMPCACHE}"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "fixture",
+    "name": "site export",
+    "args": [
+      "site",
+      "export",
+      "--output-dir",
+      "{OUT}"
+    ],
+    "watch": [
+      "{OUT}"
+    ]
+  },
+  {
+    "suite": "fixture",
+    "name": "tui",
+    "args": [
+      "tui"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "fixture",
+    "name": "tui table",
+    "args": [
+      "tui",
+      "table",
+      "--data-dir",
+      "{DATAM}"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "fixture",
+    "name": "wiki compare offline",
+    "args": [
+      "wiki",
+      "compare",
+      "--offline"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "fixture",
+    "name": "wiki review missing run",
+    "args": [
+      "wiki",
+      "review"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "fixture",
+    "name": "wiki publish offline",
+    "args": [
+      "wiki",
+      "publish",
+      "--offline"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "fixture",
+    "name": "wiki verify offline",
+    "args": [
+      "wiki",
+      "verify",
+      "--offline"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "fixture",
+    "name": "wiki login offline",
+    "args": [
+      "wiki",
+      "login",
+      "--offline"
+    ],
+    "watch": []
+  },
+  {
+    "suite": "fixture",
+    "name": "wiki audit offline",
+    "args": [
+      "wiki",
+      "audit",
+      "--offline"
+    ],
+    "watch": []
+  }
+]

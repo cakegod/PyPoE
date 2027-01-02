@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinIzarosPrototype1
+|mod_groups                       = TrapRearmChance
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Izaro's Prototype
+|mod_type                         = TrapRearmChance
+|domain_name                      = Assassin Coin
+|stat1_id                         = trap_rearm_surpassing_%_chance
+|stat1_min                        = 30
+|stat1_max                        = 35
+|stat_text                        = [[Trap]]s have (30-35)% [[Surpassing Chance]] to [[Rearm]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

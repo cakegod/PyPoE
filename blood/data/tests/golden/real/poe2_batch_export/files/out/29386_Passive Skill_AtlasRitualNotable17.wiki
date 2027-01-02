@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable17
+|name                                = In Death, All is Given
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RitualNotable2 (AtlasTrees)
+|stat1_id                            = map_ritual_type_rewards_weighting_enabled
+|stat1_value                         = 0
+|stat_text                           = 
+}}

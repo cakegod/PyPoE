@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MonsterLightningMirage1
+|mod_groups                       = MonsterModLightningMirage
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|max_level                        = 44
+|mod_type                         = MonsterModLightningMirage
+|granted_buff_id                  = lightning_clone_retaliation
+|granted_buff_value               = 0
+|stat_text                        = 
+|spawn_weight1_tag                = magic
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

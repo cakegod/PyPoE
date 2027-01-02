@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Oracle
+|flavour_text = ''There are many paths to achieve your goals... and you see them all.''
+}}

@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Dazzle
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDazzle
+|gem_effect_id                           = DazzleSupport
+|skill_id                                = SupportDazzlePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack
+|gem_tier                                = 0
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Dazzle
+|gem_description                         = Supports [[Attack]]s that [[Hit]]. Supported Skills always [[Hit]] [[Daze]]d targets, but [[Consume]] [[Daze]] on [[Hit]], and cannot themselves inflict [[Daze]]. Cannot Support Skills which already [[Consume]] [[Daze]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills cannot inflict [[Daze]]<br>[[Daze]]d Enemies cannot [[Evasion|Evade]] [[Hit Damage|Hits]] from Supported Skills<br>Supported Skills [[Consume]] [[Daze]] on [[Hit]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = cannot_daze
+|static_stat1_value                      = 1
+|static_stat2_id                         = consume_enemy_daze_to_always_hit
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

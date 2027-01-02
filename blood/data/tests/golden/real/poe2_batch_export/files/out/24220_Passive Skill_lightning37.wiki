@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = lightning37
+|name                                = Spreading Shocks
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = shock_enemies_in_150cm_radius_on_shock_chance_%
+|stat1_value                         = 50
+|stat_text                           = [[Shock]]ing [[Hit]]s have a 50% chance to also Shock enemies in a 1.5 metre radius
+|tree1_id                            = Default
+|tree1_connections                   = lightning14
+|connections                         = lightning14
+}}

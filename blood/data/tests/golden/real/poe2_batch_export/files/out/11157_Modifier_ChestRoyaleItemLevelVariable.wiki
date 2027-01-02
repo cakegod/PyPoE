@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ChestRoyaleItemLevelVariable
+|mod_groups                       = ChestVariableItemlevel
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestItemLevelVariable
+|stat1_id                         = royale_chest_modify_level_based_on_opener
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

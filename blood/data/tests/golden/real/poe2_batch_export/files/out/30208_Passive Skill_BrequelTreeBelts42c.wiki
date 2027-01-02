@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts42c
+|name                                = Extract the Elements: Glacial
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_cold_damage_+%_cold_infusion_collected_last_8_seconds_crafted_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have 5% chance to be crafted with [[GenesisTreeBeltColdDamageIfColdInfusionCollectedLast8SecondsCrafted|''Glacial'']]
+}}

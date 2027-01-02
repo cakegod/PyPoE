@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Excoriate
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemExcoriate
+|gem_effect_id                           = ExcoriateSupport
+|skill_id                                = SupportExcoriatePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee
+|gem_tier                                = 0
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Excoriate
+|gem_description                         = Supports [[Melee]] [[Attack]]s that [[Hit]]. Supported Skills deal more [[Melee]] damage for each [[Elemental Ailment]] on targets they hit, but cannot themselves inflict [[Elemental Ailment]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills cannot inflict [[Elemental Ailment]]s<br>Supported Skills deal 10% more [[Melee]] Damage for each [[Elemental Ailment]] on Enemies they [[Hit]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 115
+|static_damage_multiplier                = 100
+|static_stat1_id                         = cannot_inflict_elemental_ailments
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_elemental_assault_melee_damage_+%_final_per_elemental_ailment_on_target
+|static_stat2_value                      = 10
+|level1                                  = 1
+}}

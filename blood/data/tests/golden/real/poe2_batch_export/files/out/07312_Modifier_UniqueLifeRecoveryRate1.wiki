@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLifeRecoveryRate1
+|mod_groups                       = LifeRecoveryRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRecoveryRate
+|tags                             = resource, life
+|stat1_id                         = life_recovery_rate_+%
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = (25-50)% increased Life Recovery rate
+}}

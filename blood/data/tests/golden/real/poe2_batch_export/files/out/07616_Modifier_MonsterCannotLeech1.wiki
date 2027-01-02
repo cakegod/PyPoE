@@ -1,0 +1,21 @@
+{{Mod
+|id                               = MonsterCannotLeech1
+|mod_groups                       = MonsterModCannotLeech
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 14
+|name                             = of Congealment
+|mod_type                         = MonsterModCannotLeech
+|stat1_id                         = life_leeched_from_-permyriad
+|stat1_min                        = 6000
+|stat1_max                        = 6000
+|stat2_id                         = mana_leeched_from_-permyriad
+|stat2_min                        = 4000
+|stat2_max                        = 4000
+|stat3_id                         = energy_shield_leeched_from_-permyriad
+|stat3_min                        = 6000
+|stat3_max                        = 6000
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterRare6
+|mod_groups                       = MonsterSlainBaseFlaskCharges
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterSlainBaseFlaskCharges
+|tags                             = flask
+|stat1_id                         = monster_base_flask_charges_percent_of_monster_power
+|stat1_min                        = 150
+|stat1_max                        = 150
+|stat_text                        = 
+}}

@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsBeltMagebloodLegacy1
+|mod_groups                       = MagesLegacy
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = UniqueMagesLegacy01
+|tags                             = conquerors_vampire_mod
+|domain_name                      = Conquerors
+|stat1_id                         = local_unique_mages_legacy_1
+|stat1_min                        = 1
+|stat1_max                        = 14
+|stat_text                        = Legacy of &lt;Utility Flask&gt;
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

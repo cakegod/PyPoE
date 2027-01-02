@@ -1,0 +1,11 @@
+{{Item
+|name = Corpse-snake Venom
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act3/SnakeLadyPotion
+|size_x = 2
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|flavour_text = Beware the bite of those serpents that call a human corpse home.<br>Nature has given them the means to acquire a new dwelling.
+}}

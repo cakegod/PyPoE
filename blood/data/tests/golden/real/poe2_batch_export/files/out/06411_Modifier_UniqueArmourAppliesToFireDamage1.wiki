@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueArmourAppliesToFireDamage1
+|mod_groups                       = ArmourAppliesToElementalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArmourAppliesToFireDamage
+|tags                             = defences, elemental, fire
+|stat1_id                         = base_armour_%_applies_to_fire_damage
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = +(25-50)% of [[Armour]] also applies to [[Fire Damage]]
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = daze_14
+|name                                = Shock Chance and Lightning Damage
+|icon                                = DexterityDazeNode
+|stat1_id                            = shock_chance_+%
+|stat1_value                         = 8
+|stat2_id                            = lightning_damage_+%
+|stat2_value                         = 8
+|stat_text                           = 8% increased chance to [[Shock]]<br>8% increased [[Lightning]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = daze_18,daze_13
+|connections                         = daze_18,daze_13
+}}

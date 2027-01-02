@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanWarrior5
+|mod_groups                       = HeavyStunDecayRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = HeavyStunDecayRate
+|tags                             = block, soul_entrapment_soul
+|stat1_id                         = heavy_stun_poise_decay_rate_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = Your [[Heavy Stun]] buildup empties 50% faster
+}}

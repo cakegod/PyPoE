@@ -1,0 +1,35 @@
+{{Mod
+|id                               = LocalAddedFireDamageTwoHand10
+|mod_groups                       = FireDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 81
+|name                             = Carbonising
+|mod_type                         = LocalFireDamage
+|tags                             = elemental_damage, damage, elemental, fire, attack
+|stat1_id                         = local_minimum_added_fire_damage
+|stat1_min                        = 123
+|stat1_max                        = 143
+|stat2_id                         = local_maximum_added_fire_damage
+|stat2_min                        = 187
+|stat2_max                        = 216
+|stat_text                        = Adds (123-143) to (187-216) [[Fire]] Damage
+|spawn_weight1_tag                = one_hand_weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = crossbow
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = sword
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = axe
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = mace
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = warstaff
+|spawn_weight6_value              = 1
+|spawn_weight7_tag                = talisman
+|spawn_weight7_value              = 1
+|spawn_weight8_tag                = trap
+|spawn_weight8_value              = 1
+|spawn_weight9_tag                = default
+|spawn_weight9_value              = 0
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Sandsworn Sandals
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsInt5Endgame
+|size_x = 2
+|size_y = 2
+|tags = int_armour, boots, armour, default
+|drop_level = 75
+|required_level = 75
+|required_intelligence = 101
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 78
+|energy_shield_min = 78
+}}

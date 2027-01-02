@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TowerAddRitualToMapsImplicitUnique
+|mod_groups                       = TowerAddContent
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TowerAddRitualToMaps
+|domain_name                      = Tablet
+|stat1_id                         = tower_add_ritual_to_X_maps
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Adds [[Ritual|Ritual Altars]] to a Map <br>5 uses remaining
+}}

@@ -1,0 +1,1 @@
+return {["fields"]={"BaseItemTypesKey","HeistAreasKey","AreaLevel"},["types"]={"ref|out","ref|out","int"},["key"]="BaseItemTypesKey",["count"]=0,["links"]={["BaseItemTypesKey"]={"BaseItemTypes",0,""},["HeistAreasKey"]={"HeistAreas",0,""}},["rows"]={},["ids"]={}}

@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = maim6
+|name                                = Damage against Maimed Enemies
+|icon                                = Blood2
+|stat_text                           = 
+}}

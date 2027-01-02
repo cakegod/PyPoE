@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeCityNotable3_
+|name                                = Dread Lieutenants
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_city_additional_rare_in_rare_pack_chance_+%
+|stat1_value                         = 75
+|stat_text                           = [[Rare]] Monster [[Pack]]s in [[Biome|City]] Areas have a 75% increased chance to have an [[AdditionalRareMonster|Additional Rare Monster]]
+}}

@@ -1,0 +1,11 @@
+{{Item
+|name = Veil of the Night
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Martyr Crown
+|explicit1_text = 50% increased maximum Life
+|explicit2_text = +(10-20) to all Attributes
+|explicit3_text = 40% reduced Light Radius
+|explicit4_text = You have no Elemental Resistances
+|flavour_text = The seeds of greatness are planted in darkness,<br>Watered by suffering,<br>Tended by desperation,<br>And bloom steel flowers of victory.
+}}

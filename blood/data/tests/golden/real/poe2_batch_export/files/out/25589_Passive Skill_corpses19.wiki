@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = corpses19
+|name                                = Offering Effect
+|icon                                = CorpseDamage
+|stat1_id                            = offering_spells_effect_+%
+|stat1_value                         = 15
+|stat_text                           = [[Offering]] Skills have 15% increased [[Buff]] effect
+|tree1_id                            = Default
+|tree1_connections                   = corpses21,corpses18
+|connections                         = corpses21,corpses18
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_15
+|name                                = Terse Curses
+|is_notable                          = True
+|icon                                = AbyssIntNotableConverted
+|stat1_id                            = curse_duration_+%_if_you_have_at_least_100_tribute
+|stat1_value                         = 50
+|stat_text                           = 50% increased [[Curse]] Duration if you have at least 100 Tribute
+}}

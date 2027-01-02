@@ -1,0 +1,13 @@
+{{Item
+|name = Safrin's Resolve
+|class_id = Ring
+|rarity_id = unique
+|base_item = Ring
+|drop_text = Dropped by Zarokh, the Temporal
+|explicit1_text = You can only Socket Ruby Jewels in this item
+|explicit2_text = +(5-10)% to Cold and Lightning Resistances per Equipped Item with a Fire Resistance Modifier
+|explicit3_text = (10-20)% increased Rarity of Items found
+|explicit4_text = +(10-20) to all Attributes
+|explicit5_text = Has 1 Jewel Socket (Hidden)
+|flavour_text = The Vaal protected those who integrated into their<br>culture. Many neighbours became one. Sekhema Safrin<br>vowed the Maraketh identity would remain resolute.
+}}

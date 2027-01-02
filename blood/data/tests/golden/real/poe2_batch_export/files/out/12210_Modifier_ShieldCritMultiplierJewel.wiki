@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ShieldCritMultiplierJewel
+|mod_groups                       = MeleeTypeCritMultiplier
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ShieldCritMultiplierForJewel
+|tags                             = damage, attack, critical
+|stat1_id                         = melee_critical_strike_multiplier_+_while_wielding_shield
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = +(6-8)% to [[Melee]] [[Critical Damage Bonus]] while holding a Shield
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

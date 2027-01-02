@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelLifeRegeneration
+|mod_groups                       = LifeRegenerationRate
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Regeneration
+|mod_type                         = LifeRegenerationRate
+|tags                             = resource, life
+|stat1_id                         = life_regeneration_rate_+%
+|stat1_min                        = 6
+|stat1_max                        = 9
+|stat_text                        = (6-9)% increased Life Regeneration rate
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

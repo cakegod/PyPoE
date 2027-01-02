@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniquePowerChargeRemnantChance1
+|mod_groups                       = RemnantBecomesPowerChargeRemnant
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RemnantBecomesPowerChargeRemnant
+|stat1_id                         = created_remnants_have_%_chance_to_be_power_charge_remnants
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% chance when you spawn a [[Remnant]] for it to<br>be a [[Power Charge]] [[Remnant]] instead
+}}

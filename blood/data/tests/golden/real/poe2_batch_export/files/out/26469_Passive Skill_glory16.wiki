@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = glory16
+|name                                = Thrill of the Fight
+|is_notable                          = True
+|icon                                = IncreasedPhysicalDamage
+|stat1_id                            = %_attack_damage_per_glory_consumed_for_6_seconds_up_to_100
+|stat1_value                         = 3
+|stat_text                           = Consuming [[Glory]] grants you 3% increased [[Attack]] damage per [[Glory]] consumed for 6 seconds, up to 60%
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack7,glory12
+|connections                         = mastery_attack7,glory12
+}}

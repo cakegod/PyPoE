@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency37e
+|name                                = Rejection of One: Chayula's Catalysts
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_chaos_catalysts
+|stat1_value                         = 1
+|stat_text                           = Cannot Birth Chayula's [[Catalyst]]s
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = Pledge of Absolution
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Burnished Gauntlets
+|explicit1_text = (80-120)% increased Armour and Evasion
+|explicit2_text = (8-14)% increased Attack Speed
+|explicit3_text = Gain Deflection Rating equal to 100% of Missing Armour
+|explicit4_text = (80-100)% increased Armour Break Duration
+|explicit5_text = Break your Armour equal to 1% of Physical Damage you deal with Hits
+|explicit6_text = You have Divine Strikes while your Armour is Fully Broken
+|explicit7_text = Hits against you Break Armour equal to (40-60)% of Physical Damage
+}}

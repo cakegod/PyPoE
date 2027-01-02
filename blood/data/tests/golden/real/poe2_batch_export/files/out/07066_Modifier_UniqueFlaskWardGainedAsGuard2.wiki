@@ -1,0 +1,21 @@
+{{Mod
+|id                               = UniqueFlaskWardGainedAsGuard2
+|mod_groups                       = FlaskRecoveryAmount
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskWardGainedAsGuard2
+|stat1_id                         = local_flask_life_recovery_from_flasks_instead_recovers_ward
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = local_unique_flask_lose_%_of_current_ward_when_flask_effect_ends
+|stat2_min                        = 50
+|stat2_max                        = 50
+|stat3_id                         = local_unique_flask_gain_%_of_lost_ward_as_guard_when_flask_effect_ends
+|stat3_min                        = 200
+|stat3_max                        = 200
+|stat4_id                         = local_unique_flask_lost_ward_gained_as_guard_duration_ms_when_flask_effect_ends
+|stat4_min                        = 10000
+|stat4_max                        = 10000
+|stat_text                        = Lose 50% of current [[Runic Ward]] when Effect ends to gain<br>200% of that amount as [[Guard]] for 10 seconds
+}}

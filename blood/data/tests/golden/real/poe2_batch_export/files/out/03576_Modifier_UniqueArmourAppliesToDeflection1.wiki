@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueArmourAppliesToDeflection1
+|mod_groups                       = ArmourAppliesToDeflection
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArmourAppliesToDeflection
+|tags                             = defences, armour
+|stat1_id                         = base_deflection_rating_%_of_armour
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Gain [[Deflect|Deflection Rating]] equal to 20% of [[Armour]]
+}}

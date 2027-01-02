@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = maximum_resistances21
+|name                                = Prism Guard
+|is_notable                          = True
+|icon                                = ElementalResistance2
+|stat1_id                            = armour_%_applies_to_fire_cold_lightning_damage
+|stat1_value                         = 30
+|stat_text                           = +30% of [[Armour]] also applies to [[Elemental Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = maximum_resistances10,maximum_resistances3_,maximum_resistances6
+|connections                         = maximum_resistances10,maximum_resistances3_,maximum_resistances6
+}}

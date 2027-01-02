@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MeleeDamageImplicitGloves1
+|mod_groups                       = MeleeDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 78
+|mod_type                         = MeleeDamage
+|tags                             = damage, attack
+|stat1_id                         = melee_damage_+%
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = (16-20)% increased [[Melee]] Damage
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MaximumShockOverrideUniqueBow10
+|mod_groups                       = MaximumShockOverride
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumShockOverride
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = unique_voltaxic_rift_shock_maximum_magnitude_override
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = +40% to Maximum Effect of Shock
+}}

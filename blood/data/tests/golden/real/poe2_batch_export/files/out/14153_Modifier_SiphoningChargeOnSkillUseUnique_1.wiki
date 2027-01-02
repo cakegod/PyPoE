@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SiphoningChargeOnSkillUseUnique__1
+|mod_groups                       = SiphoningChargeOnSkillUse
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SiphoningChargeOnSkillUse
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 
+}}

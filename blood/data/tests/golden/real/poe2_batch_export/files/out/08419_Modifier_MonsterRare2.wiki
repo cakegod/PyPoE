@@ -1,0 +1,22 @@
+{{Mod
+|id                               = MonsterRare2
+|mod_groups                       = MaximumLifeIncreasePercent
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterMaximumLifeIncreasePercentFromRarity
+|tags                             = resource, life, vaal
+|stat1_id                         = monster_life_+%_final_from_rarity
+|stat1_min                        = 700
+|stat1_max                        = 700
+|stat2_id                         = gain_x_vaal_souls_at_2%_life_thresholds
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = poise_threshold_+%_final_from_rarity
+|stat3_min                        = 125
+|stat3_max                        = 125
+|stat4_id                         = monster_energy_shield_+%_final_from_rarity
+|stat4_min                        = 100
+|stat4_max                        = 100
+|stat_text                        = 700% more maximum Life (Hidden)
+}}

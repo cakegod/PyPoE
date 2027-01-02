@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_14
+|name                                = Unrighteous Rally
+|is_notable                          = True
+|icon                                = AbyssIntNotableConverted
+|stat1_id                            = minion_resummon_speed_+%_if_you_have_at_least_100_tribute
+|stat1_value                         = 20
+|stat_text                           = [[Minion]]s [[Reviving|Revive]] 20% faster if you have at least 100 Tribute
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = melee18
+|name                                = Melee Damage
+|icon                                = MeleeAoENode
+|stat1_id                            = melee_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Melee]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = melee17,melee25,stun4_
+|connections                         = melee17,melee25,stun4_
+}}

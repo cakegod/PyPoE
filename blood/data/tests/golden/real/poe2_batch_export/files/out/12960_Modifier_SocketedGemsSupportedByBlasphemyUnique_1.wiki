@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SocketedGemsSupportedByBlasphemyUnique__1
+|mod_groups                       = DisplaySocketedGemsSupportedByBlasphemy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedGemsSupportedByBlasphemy
+|tags                             = support, caster, gem, curse
+|stat1_id                         = local_display_socketed_curse_gems_supported_by_level_x_blasphemy
+|stat1_min                        = 22
+|stat1_max                        = 22
+|stat_text                        = Socketed Gems are Supported by Level 22 Blasphemy
+}}

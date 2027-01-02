@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = shadow_stealth6
+|name                                = A Debt to Darkness
+|is_notable                          = True
+|icon                                = DexterityStealthNotable
+|stat1_id                            = maximum_darkness
+|stat1_value                         = 5
+|stat2_id                            = shade_duration_+%
+|stat2_value                         = 20
+|stat_text                           = +5 to Maximum [[Darkness]]<br>20% increased [[Shade]] duration
+|tree1_id                            = Default
+|tree1_connections                   = mastery_stealth5,shadow_stealth23_
+|connections                         = mastery_stealth5,shadow_stealth23_
+}}

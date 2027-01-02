@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModCrossbowKurgalSuffixChanceForInstantReload
+|mod_groups                       = CrossbowReloadSpeed
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = ChanceForInstantReload
+|tags                             = unveiled_mod, kurgal_mod
+|stat1_id                         = %_chance_for_crossbow_reload_to_be_instant
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% chance when you [[Reload]] a [[Crossbow]] to be immediate
+|spawn_weight1_tag                = crossbow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

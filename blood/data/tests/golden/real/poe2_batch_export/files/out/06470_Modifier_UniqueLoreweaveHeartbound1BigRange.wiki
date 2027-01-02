@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLoreweaveHeartbound1BigRange
+|mod_groups                       = SelfPhysicalDamageOnMinionDeath
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SelfPhysicalDamageOnMinionDeath
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = physical_damage_taken_on_minion_death
+|stat1_min                        = 1
+|stat1_max                        = 1000
+|stat_text                        = (1-1000) [[Physical]] Damage taken on [[Minion]] Death
+}}

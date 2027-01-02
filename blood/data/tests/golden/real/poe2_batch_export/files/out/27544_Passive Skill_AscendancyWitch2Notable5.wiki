@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Notable5
+|name                                = Whispers of the Flesh
+|ascendancy_class                    = Blood Mage
+|is_notable                          = True
+|icon                                = BloodMageCurseInfiniteDuration (Bloodmage)
+|stat1_id                            = ascendancy_whispers_of_the_flesh_cursed_enemies_have_at_least_life_reserved_%
+|stat1_value                         = 15
+|stat2_id                            = enemies_cursed_by_you_have_life_regeneration_rate_+%
+|stat2_value                         = -100
+|stat_text                           = Targets [[Curse]]d by you have at least 15% of Life [[Reservation|Reserved]]<br>Targets [[Curse]]d by you have 100% reduced Life Regeneration Rate
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch2Small5
+|connections                         = AscendancyWitch2Small5
+}}

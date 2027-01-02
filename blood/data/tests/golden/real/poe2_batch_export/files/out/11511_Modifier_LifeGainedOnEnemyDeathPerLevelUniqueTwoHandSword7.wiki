@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeGainedOnEnemyDeathPerLevelUniqueTwoHandSword7
+|mod_groups                       = LifeGainedOnEnemyDeathPerLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeGainedOnEnemyDeathPerLevel
+|tags                             = resource, life
+|stat1_id                         = life_gained_on_enemy_death_per_level
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain 1 Life on Kill per Level
+}}

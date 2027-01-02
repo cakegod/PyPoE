@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalGainSoulEaterStackOnHit
+|mod_groups                       = GainSoulEaterStackOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainSoulEaterStackOnHit
+|tags                             = mutatedunique_vaal
+|stat1_id                         = gain_soul_eater_stack_on_hit_vs_unique_cooldown_ms
+|stat1_min                        = 500
+|stat1_max                        = 500
+|stat_text                        = Eat a Soul when you Hit a Unique Enemy, no more than once every 0.5 seconds
+}}

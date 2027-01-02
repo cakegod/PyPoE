@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = lightning29
+|name                                = Pure Power
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = witch_passive_maximum_lightning_damage_+%_final
+|stat1_value                         = 10
+|stat_text                           = 10% more Maximum [[Lightning|Lightning Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = lightning22
+|connections                         = lightning22
+}}

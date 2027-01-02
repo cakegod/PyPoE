@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapLostTowers
+|name                             = Lost Towers
+|act                              = 10
+|area_level                       = 65
+|tags                             = map, map_tower
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/Bird2/MutantBird2Map
+|is_map_area                      = True
+|flavour_text                     = The grandest of monuments, standing proudly before an audience of none.
+}}

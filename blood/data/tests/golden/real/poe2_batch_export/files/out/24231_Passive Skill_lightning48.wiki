@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = lightning48
+|name                                = Shock Effect and Mana Regeneration
+|icon                                = LightningDamagenode
+|stat1_id                            = mana_regeneration_rate_+%
+|stat1_value                         = 6
+|stat2_id                            = shock_effect_+%
+|stat2_value                         = 10
+|stat_text                           = 6% increased Mana Regeneration Rate<br>10% increased [[Magnitude]] of [[Shock]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = lightning45,lightning44
+|connections                         = lightning45,lightning44
+}}

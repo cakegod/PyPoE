@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLowLifeThreshold1
+|mod_groups                       = LowLifeThreshold
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LowLifeThreshold
+|stat1_id                         = low_life_threshold_%_override
+|stat1_min                        = 75
+|stat1_max                        = 75
+|stat_text                        = You are considered on [[Low Life]] while at 75% of maximum Life or below instead
+}}

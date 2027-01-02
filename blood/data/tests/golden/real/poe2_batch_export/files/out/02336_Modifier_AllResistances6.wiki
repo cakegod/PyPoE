@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AllResistances6
+|mod_groups                       = AllResistances
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 80
+|name                             = of the Span
+|mod_type                         = AllResistances
+|tags                             = cold_resistance, elemental_resistance, fire_resistance, lightning_resistance, elemental, fire, cold, lightning, resistance
+|stat1_id                         = base_resist_all_elements_%
+|stat1_min                        = 17
+|stat1_max                        = 18
+|stat_text                        = +(17-18)% to all [[Elemental]] [[Resistances]]
+|spawn_weight1_tag                = str_int_shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

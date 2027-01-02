@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusMinionDamage
+|mod_groups                       = MinionDamage
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Authoritative
+|mod_type                         = MinionDamage
+|tags                             = minion_damage, damage, minion
+|stat1_id                         = minion_damage_+%
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = [[Minion]]s deal (1-2)% increased Damage
+|spawn_weight1_tag                = int_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

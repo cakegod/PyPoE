@@ -1,0 +1,20 @@
+{{Mod
+|id                               = MonsterAuraSlow1
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 4
+|name                             = Slow Aura
+|mod_type                         = MonsterAuraSlow
+|tags                             = speed
+|granted_buff_id                  = monster_aura_slow
+|granted_buff_value               = 40
+|stat1_id                         = base_movement_velocity_+%
+|stat1_min                        = -25
+|stat1_max                        = -25
+|stat_text                        = 
+|spawn_weight1_tag                = magic
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

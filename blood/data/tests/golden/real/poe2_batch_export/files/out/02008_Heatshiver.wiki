@@ -1,0 +1,12 @@
+{{Item
+|name = Heatshiver
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Velvet Cap
+|explicit1_text = (50-70)% increased Evasion Rating
+|explicit2_text = Gain 1% of Cold damage as Extra Fire damage per 1% Chill Magnitude on enemy
+|explicit3_text = +(60-100) to maximum Mana
+|explicit4_text = +(20-30)% to Fire Resistance
+|explicit5_text = +(20-30)% to Cold Resistance
+|flavour_text = Give of your heated passions.<br>Give of your cold resolve.<br>You will be repaid.
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapMissionJuiceBlight
+|mod_groups                       = MapMissionJuice
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapMissionJuiceBlight
+|stat1_id                         = map_blight_up_to_X_additional_bosses
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Blight Encounters contain up to 1 additional Blight Boss
+}}

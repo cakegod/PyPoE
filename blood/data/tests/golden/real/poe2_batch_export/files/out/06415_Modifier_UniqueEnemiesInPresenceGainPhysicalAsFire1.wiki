@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueEnemiesInPresenceGainPhysicalAsFire1
+|mod_groups                       = EnemiesInPresenceGainPhysicalAsFire
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemiesInPresenceGainPhysicalAsFire
+|tags                             = elemental, fire
+|stat1_id                         = enemies_in_presence_physical_damage_%_to_gain_as_fire
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Enemies in your [[Presence]] [[Gain]] 10% of their [[Physical]] Damage as [[Damage Gained as extra X|Extra]] [[Fire]] Damage
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeSwamp3
+|name                                = Swamp Biome: Unique Monster Item Rarity
+|is_atlas_passive                    = True
+|icon                                = SwampBiomeNode (AtlasTrees)
+|stat1_id                            = map_swamp_unique_monster_item_rarity_+%
+|stat1_value                         = 6
+|stat_text                           = 6% increased [[Rarity]] of Items Dropped by Unique Monsters in [[Biome|Swamp]] Areas
+}}

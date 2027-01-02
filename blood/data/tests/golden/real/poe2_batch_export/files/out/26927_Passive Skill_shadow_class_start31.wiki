@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = shadow_class_start31
+|name                                = From the Shadows
+|is_notable                          = True
+|icon                                = DexterityStealthNotable
+|stat1_id                            = ambushing_skill_damage_+%
+|stat1_value                         = 30
+|stat2_id                            = evasion_rating_+%_when_recently_broken_stealth
+|stat2_value                         = 30
+|stat3_id                            = movement_speed_+%_while_in_stealth
+|stat3_value                         = 6
+|stat_text                           = 30% increased Damage with [[Ambushing]] Skills<br>30% increased [[Evasion]] Rating if [[Stealth]] has broken [[Recently]]<br>6% increased Movement Speed while in [[Stealth]]
+}}

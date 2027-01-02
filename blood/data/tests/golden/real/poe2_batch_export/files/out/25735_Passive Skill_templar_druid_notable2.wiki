@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = templar_druid_notable2
+|name                                = Devoted Protector
+|is_notable                          = True
+|icon                                = bodysoul
+|stat1_id                            = energy_shield_delay_-%
+|stat1_value                         = 10
+|stat2_id                            = physical_damage_reduction_rating_+%
+|stat2_value                         = 15
+|stat3_id                            = armour_%_applies_to_fire_cold_lightning_damage
+|stat3_value                         = 15
+|stat4_id                            = base_strength_and_intelligence
+|stat4_value                         = 5
+|stat_text                           = 10% [[Energy Shield|faster start of Energy Shield Recharge]]<br>15% increased [[Armour]]<br>+15% of [[Armour]] also applies to [[Elemental Damage]]<br>+5 to [[Strength]] and [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = mana1,intelligence29,area_of_effect4,mastery_mana160,duration13,energy_shield_and_armour3,mana_regeneration9
+|connections                         = mana1,intelligence29,area_of_effect4,mastery_mana160,duration13,energy_shield_and_armour3,mana_regeneration9
+}}

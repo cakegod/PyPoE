@@ -1,0 +1,18 @@
+{{Mod
+|id                               = TowerExpeditionExplosionPlacement
+|mod_groups                       = ExpeditionExplosionPlacement
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Detonator
+|mod_type                         = ExpeditionExplosionPlacement
+|domain_name                      = Tablet
+|stat1_id                         = map_expedition_maximum_placement_distance_+%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased [[Expedition]] Explosive Placement Range in Map
+|spawn_weight1_tag                = tower_augment_expedition
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

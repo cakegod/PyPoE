@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_recoup37
+|name                                = Life Recoup Speed
+|icon                                = LifeRecoupNode
+|stat1_id                            = recoup_speed_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased speed of [[Recoup]] Effects
+|tree1_id                            = Default
+|tree1_connections                   = life_recoup41,attributes3,life_recoup39_
+|connections                         = life_recoup41,attributes3,life_recoup39_
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoseXEnduranceChargesWhenYouDeflect1
+|mod_groups                       = LoseXEnduranceChargesWhenYouDeflectAHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LoseAnEnduranceChargeWhenYouTakeADeflectedHit
+|stat1_id                         = lose_X_endurance_charges_when_damaged_by_deflected_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Lose 1 [[Endurance Charge]] when you take Damage from a [[Deflect]]ed [[Hit]]
+}}

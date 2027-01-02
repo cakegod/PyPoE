@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasCleansedNotable5__
+|name                                = Hidden Scars
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ModifierTier (AtlasTrees)
+|stat1_id                            = map_cleansed_monster_can_drop_fracturing_orb
+|stat1_value                         = 1
+|stat_text                           = [[Cleansed]] Monsters have a chance to drop [[FracturingOrb|Fracturing Orbs]]
+}}

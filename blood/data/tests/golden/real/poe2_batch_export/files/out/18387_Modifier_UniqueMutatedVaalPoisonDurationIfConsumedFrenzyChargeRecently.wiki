@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalPoisonDurationIfConsumedFrenzyChargeRecently
+|mod_groups                       = PoisonDurationIfConsumedFrenzyChargeRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PoisonDurationIfConsumedFrenzyChargeRecently
+|tags                             = mutatedunique_vaal
+|stat1_id                         = poison_duration_+%_if_consumed_frenzy_charge_recently
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% increased Duration of [[Poison]]s you inflict when you've consumed a [[Frenzy Charge]] [[Recently]]
+}}

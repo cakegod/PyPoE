@@ -1,0 +1,12 @@
+{{Item
+|name = Wandering Reliquary
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Steel Plate
+|explicit1_text = (50-100)% increased Armour
+|explicit2_text = +(40-60) to maximum Mana
+|explicit3_text = +(10-20) to Strength
+|explicit4_text = +(60-80) to Stun Threshold
+|explicit5_text = 50% of Physical Damage prevented Recouped as Life
+|flavour_text = Knowing she could outlast any opponent,<br>Wrashmin fought not to win, but to delay.
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Small8
+|name                                = Totem Damage
+|ascendancy_class                    = Tactician
+|icon                                = TacticianNode (Tactician)
+|stat1_id                            = totem_damage_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Totem]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Notable8,AscendancyMercenary1Start
+|connections                         = AscendancyMercenary1Notable8,AscendancyMercenary1Start
+}}

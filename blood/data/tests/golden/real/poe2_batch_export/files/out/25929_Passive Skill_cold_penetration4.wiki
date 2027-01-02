@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = cold_penetration4
+|name                                = Cold Penetration
+|icon                                = colddamage
+|stat1_id                            = chill_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Magnitude]] of [[Chill]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = cold_penetration2,cold_penetration23
+|connections                         = cold_penetration2,cold_penetration23
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SwordImplicitVampiricBoost1
+|mod_groups                       = VampiricBoost
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalGainVampiricBoostPerDuration
+|stat1_id                         = local_weapon_implicit_strikes_are_vampirically_boosted_once_every_x_ms
+|stat1_min                        = 6000
+|stat1_max                        = 6000
+|stat_text                        = Your [[Strike]]s are [[Vampirically Boosted]] once every 6 seconds
+}}

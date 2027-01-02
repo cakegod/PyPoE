@@ -1,0 +1,19 @@
+{{Item
+|name = Warding Rune of Symbiosis
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneWardSpecial8
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 30
+|required_level = 30
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = Boots: 1% increased [[Energy Shield Recharge Rate]] per 30 maximum [[Ward|Runic Ward]]
+|augment_stat_text_bonded = Boots: Regenerate 1% of maximum [[EnergyShield|Energy Shield]] per second
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

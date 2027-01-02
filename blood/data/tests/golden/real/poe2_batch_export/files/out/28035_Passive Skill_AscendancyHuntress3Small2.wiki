@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Small2
+|name                                = Attributes
+|ascendancy_class                    = Ritualist
+|icon                                = PrimalistNode (Primalist)
+|stat1_id                            = all_attributes_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attributes]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Notable1_,AscendancyHuntress3Notable2
+|connections                         = AscendancyHuntress3Notable1_,AscendancyHuntress3Notable2
+}}

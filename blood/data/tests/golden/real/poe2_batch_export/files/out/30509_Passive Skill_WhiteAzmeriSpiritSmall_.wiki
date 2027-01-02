@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = WhiteAzmeriSpiritSmall_
+|name                                = Delwyn's Tracking
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_tormented_spirit_chance_+%
+|stat1_value                         = 300
+|stat2_id                            = map_monster_dropped_item_rarity_permyriad_if_touched
+|stat2_value                         = 1000
+|stat_text                           = 300% increased chance of [[Azmeri Spirit]]s<br>10% increased Rarity of Items dropped by [[SpiritTouched|Spirit-Influenced]] Monsters
+|tree1_id                            = Atlas
+|tree1_connections                   = WhiteAzmeriSpiritNotable,AtlasGenericStart
+|connections                         = WhiteAzmeriSpiritNotable,AtlasGenericStart
+}}

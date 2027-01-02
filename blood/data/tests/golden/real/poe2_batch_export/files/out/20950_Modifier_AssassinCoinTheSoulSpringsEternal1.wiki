@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinTheSoulSpringsEternal1
+|mod_groups                       = MetaReservationEfficiency
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - The Soul Springs Eternal
+|mod_type                         = MetaReservationEfficiency
+|domain_name                      = Assassin Coin
+|stat1_id                         = reservation_efficiency_+%_of_meta_skills
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = [[Meta]] Skills have (30-40)% increased [[Reservation]] [[Efficiency]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

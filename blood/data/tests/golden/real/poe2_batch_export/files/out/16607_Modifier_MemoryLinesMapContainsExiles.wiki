@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MemoryLinesMapContainsExiles
+|mod_groups                       = MapExiles
+|domain                           = 34
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapExilesMemoryLine
+|domain_name                      = Memory Line
+|stat1_id                         = map_spawn_extra_exiles
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Area is inhabited by 10 additional Rogue Exiles
+}}

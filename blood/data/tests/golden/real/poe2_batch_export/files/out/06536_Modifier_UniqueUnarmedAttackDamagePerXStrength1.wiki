@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueUnarmedAttackDamagePerXStrength1
+|mod_groups                       = FacebreakerPhysicalUnarmedDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FacebreakerPhysicalUnarmedDamage
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = unique_facebreaker_unarmed_attack_damage_+1%_final_per_X_strength
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = 1% more [[Unarmed Damage]] per 5 [[Strength]]
+}}

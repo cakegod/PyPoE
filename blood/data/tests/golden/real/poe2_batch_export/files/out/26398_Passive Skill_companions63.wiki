@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = companions63
+|name                                = Attack Damage and Companion Damage as Chaos
+|icon                                = AzmeriPrimalSnake
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 6
+|stat2_id                            = companion_%_damage_as_chaos
+|stat2_value                         = 4
+|stat_text                           = 6% increased [[Attack]] Damage<br>[[Companion]]s gain 4% Damage as Extra [[Chaos]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = companions62__,companions67
+|connections                         = companions62__,companions67
+}}

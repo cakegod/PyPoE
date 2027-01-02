@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable6c_
+|name                                = Bannerlord of the Vaal
+|ascendancy_class                    = Knight
+|granted_skill                       = CulturalBannerVaalPlayer
+|is_notable                          = True
+|icon                                = KnightBannerVaal (Knight)
+|stat_text                           = Grants Skill: [[Vaal Standard]]
+}}

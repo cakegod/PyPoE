@@ -1,0 +1,21 @@
+{{Mod
+|id                               = EverythingEverywhereHarvest
+|mod_groups                       = EverythingEverywhere
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EverythingEverywhereHarvest
+|stat1_id                         = map_harvest_league
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_harvest_lifeforce_dropped_+%
+|stat2_min                        = 30
+|stat2_max                        = 30
+|stat3_id                         = map_harvest_boss_encounter_chance_+%
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = map_extra_content_weighting
+|stat4_min                        = 1
+|stat4_max                        = 1
+|stat_text                        = 
+}}

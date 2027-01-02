@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = triggers17
+|name                                = Invocated Efficiency
+|is_notable                          = True
+|icon                                = auraeffect
+|stat1_id                            = triggered_spell_spell_damage_+%
+|stat1_value                         = 40
+|stat2_id                            = base_mana_cost_efficiency_+%
+|stat2_value                         = 10
+|stat_text                           = [[Trigger]]ed [[Spell]]s deal 40% increased [[Spell]] Damage<br>10% increased Mana Cost [[Efficiency]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_caster_6353,triggers2
+|connections                         = mastery_caster_6353,triggers2
+}}

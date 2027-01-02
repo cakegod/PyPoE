@@ -1,0 +1,16 @@
+{{Mod
+|id                               = TormentTouchedMonsterBlasphemer
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Blasphemer's Touch
+|mod_type                         = TormentTouchedMonsterBlasphemer
+|tags                             = caster, curse
+|stat1_id                         = apply_X_random_curses_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

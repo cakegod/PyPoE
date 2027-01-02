@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable13
+|name                                = You thought you were free?
+|atlas_sub_tree                      = Delirium
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable6 (AtlasTrees)
+|stat1_id                            = map_delirium_fog_bank_second_simu_chance_%
+|stat1_value                         = 25
+|stat_text                           = 25% chance an additional Simulacrum is transformed when [[ContainsDelirium|Delirium Fog]] reaches 100% [[Delirious]]ness
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasDeliriumSmall16,AtlasDeliriumSmall4_
+|connections                         = AtlasDeliriumSmall16,AtlasDeliriumSmall4_
+}}

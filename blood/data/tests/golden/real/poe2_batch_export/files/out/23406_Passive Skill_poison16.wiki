@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = poison16
+|name                                = Building Toxins
+|is_notable                          = True
+|icon                                = Poison
+|stat1_id                            = number_of_additional_poison_stacks
+|stat1_value                         = 1
+|stat2_id                            = base_poison_duration_+%
+|stat2_value                         = -20
+|stat_text                           = Targets can be affected by +1 of your [[Poison]]s at the same time<br>20% reduced [[Poison]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = poison11
+|connections                         = poison11
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ArrowPierceImplicitQuiver12
+|mod_groups                       = ArrowPierce
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 45
+|mod_type                         = ArrowPiercePer10
+|tags                             = attack
+|stat1_id                         = arrows_pierce_1_additional_target_per_10_stat_value
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 
+}}

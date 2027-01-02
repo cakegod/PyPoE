@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinThreadsOfChaos1
+|mod_groups                       = DamagePerElementalAilment
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Threads of Chaos
+|mod_type                         = DamagePerElementalAilmentOnEnemy
+|tags                             = elemental, fire, cold, lightning
+|domain_name                      = Assassin Coin
+|stat1_id                         = damage_+%_per_enemy_elemental_ailment
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% increased Damage for each type of [[Elemental Ailment]] on Enemy
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

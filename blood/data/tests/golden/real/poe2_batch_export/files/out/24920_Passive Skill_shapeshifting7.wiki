@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shapeshifting7
+|name                                = Shapeshifted Elemental Penetration
+|icon                                = DruidGenericShapeshiftNode
+|stat1_id                            = penetrate_elemental_resistance_%_while_shapeshifted
+|stat1_value                         = 6
+|stat_text                           = Damage [[Penetration|Penetrates]] 6% of Enemy [[Elemental]] [[Resistances]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = shapeshifting11,shapeshifting1
+|connections                         = shapeshifting11,shapeshifting1
+}}

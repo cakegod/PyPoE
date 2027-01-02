@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LocalCriticalMultiplier5
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 59
+|name                             = of Ferocity
+|mod_type                         = LocalCriticalStrikeMultiplier
+|tags                             = damage, attack, critical
+|stat1_id                         = local_critical_strike_multiplier_+
+|stat1_min                        = 20
+|stat1_max                        = 22
+|stat_text                        = +(20-22)% to [[Critical Damage Bonus]]
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

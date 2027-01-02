@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRogueExilesNotable6
+|name                                = Escalating Rivalry
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_flee_to_adjacent_map_on_death_chance_%
+|stat1_value                         = 5
+|stat_text                           = [[Rogue Exiles]] have 5% chance to Flee to an adjacent Map and upgrade their [[Equipment]]
+}}

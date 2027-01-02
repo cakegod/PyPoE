@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChaosDamageTakenUniqueBodyStr4
+|mod_groups                       = ChaosDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosDamageTaken
+|tags                             = chaos
+|stat1_id                         = chaos_damage_taken_+
+|stat1_min                        = -40
+|stat1_max                        = -30
+|stat_text                        = -(40-30) Chaos Damage taken
+}}

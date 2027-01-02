@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ReducedAttackAndCastSpeedUniqueGlovesStrInt4
+|mod_groups                       = AttackCastSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackAndCastSpeedForJewel
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = attack_and_cast_speed_+%
+|stat1_min                        = -30
+|stat1_max                        = -20
+|stat_text                        = (20-30)% reduced [[Attack]] and Cast Speed
+}}

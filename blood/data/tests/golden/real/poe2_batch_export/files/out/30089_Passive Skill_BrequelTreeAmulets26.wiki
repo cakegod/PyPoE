@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets26
+|name                                = Prefix Modifier Values
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_prefix_modifier_value_lucky_rolls_+
+|stat1_value                         = 2
+|stat_text                           = Prefix Modifiers on Birthed Items roll their values an additional 2 times,<br>keeping the highest value
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets25,BrequelTreeAmulets1_
+|connections                         = BrequelTreeAmulets25,BrequelTreeAmulets1_
+}}

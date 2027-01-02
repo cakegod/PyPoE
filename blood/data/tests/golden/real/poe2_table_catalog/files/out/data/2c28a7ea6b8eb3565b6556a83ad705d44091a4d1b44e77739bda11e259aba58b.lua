@@ -1,0 +1,1 @@
+return {["fields"]={"Id","MonsterVarietiesKey"},["types"]={"int","ref|out"},["key"]="Id",["count"]=1,["links"]={["MonsterVarietiesKey"]={"MonsterVarieties",0,""}},["rows"]={{31,3241}},["ids"]={["31"]=1}}

@@ -1,0 +1,12 @@
+{{Item
+|name = Regal Shard
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyUpgradeMagicToRareShard
+|size_x = 1
+|size_y = 1
+|tags = currency_shard, currency, default
+|drop_level = 5
+|help_text = A stack of 10 shards becomes a Regal Orb.
+|stack_size = 10
+}}

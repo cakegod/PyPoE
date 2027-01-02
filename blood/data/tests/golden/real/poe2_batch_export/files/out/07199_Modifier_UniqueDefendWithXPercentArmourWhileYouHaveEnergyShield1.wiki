@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDefendWithXPercentArmourWhileYouHaveEnergyShield1
+|mod_groups                       = DefendWithPercentOfArmour
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueDefendWithXPercentArmourWhileYouHaveEnergyShield
+|tags                             = defences, armour
+|stat1_id                         = defend_with_%_armour_while_you_have_energy_shield
+|stat1_min                        = 150
+|stat1_max                        = 200
+|stat_text                        = Defend with (150-200)% of [[Armour]] while you have [[Energy Shield]]
+}}

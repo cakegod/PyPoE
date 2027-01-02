@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = ranged40
+|name                                = Advanced Munitions
+|is_notable                          = True
+|icon                                = projectilespeed
+|stat1_id                            = projectile_ailment_chance_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased chance to inflict [[Ailments]] with [[Projectile]]s
+|tree1_id                            = Default
+|tree1_connections                   = ranged29_,mastery_projectile_6647
+|connections                         = ranged29_,mastery_projectile_6647
+}}

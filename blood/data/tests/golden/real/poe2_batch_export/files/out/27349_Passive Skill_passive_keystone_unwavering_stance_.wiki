@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_unwavering_stance_
+|name                                = Unwavering Stance
+|flavour_text                        = Stand your ground, child, keep your senses.<br>The pain is fleeting, but victory is forever.
+|is_keystone                         = True
+|icon                                = KeystoneUnwaveringStance
+|stat1_id                            = keystone_unwavering_stance
+|stat1_value                         = 1
+|stat_text                           = Cannot be [[LightStun|Light Stunned]]<br>[[Hit]]s taken while [[Sprint]]ing only cause 35% [[Heavy Stun]] buildup<br>Movement Speed bonus from [[Sprint]]ing is halved
+|tree1_id                            = Default
+|tree1_connections                   = attributes48
+|connections                         = attributes48
+}}

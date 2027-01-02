@@ -1,0 +1,15 @@
+{{Item
+|name = Lattice Sandals
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsInt3
+|size_x = 2
+|size_y = 2
+|tags = int_armour, maraketh_basetype, boots, armour, default
+|drop_level = 16
+|required_level = 16
+|required_intelligence = 23
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 27
+|energy_shield_min = 27
+}}

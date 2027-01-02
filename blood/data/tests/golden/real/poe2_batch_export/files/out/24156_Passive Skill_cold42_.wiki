@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = cold42_
+|name                                = Attack Cold Damage and Freeze Buildup
+|icon                                = colddamage
+|stat1_id                            = cold_attack_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = hit_damage_freeze_multiplier_+%
+|stat2_value                         = 8
+|stat_text                           = 8% increased [[Attack]] Cold Damage<br>8% increased [[Freeze]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = cold41,dexterity59
+|connections                         = cold41,dexterity59
+}}

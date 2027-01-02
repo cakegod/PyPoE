@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BleedingEnemiesExplodeUnique__1
+|mod_groups                       = BleedingEnemiesExplode
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BleedingEnemiesExplode
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = bleeding_enemies_explode_for_%_life_as_physical_damage
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Bleeding Enemies you Kill Explode, dealing 5% of<br>their Maximum Life as Physical Damage
+}}

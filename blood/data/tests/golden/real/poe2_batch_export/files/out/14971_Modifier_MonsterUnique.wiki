@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterUnique
+|mod_groups                       = MonsterRarity
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterRarity
+|stat1_id                         = monster_rarity
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 
+}}

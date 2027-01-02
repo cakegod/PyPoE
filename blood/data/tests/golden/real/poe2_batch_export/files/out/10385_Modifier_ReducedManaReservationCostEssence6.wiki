@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ReducedManaReservationCostEssence6
+|mod_groups                       = ReducedManaReservationsCost
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 74
+|name                             = of the Essence
+|mod_type                         = ReducedReservation
+|tags                             = resource, mana
+|stat1_id                         = mana_reservation_efficiency_-2%_per_1
+|stat1_min                        = -4
+|stat1_max                        = -4
+|stat_text                        = 8% increased Mana Reservation Efficiency of Skills
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

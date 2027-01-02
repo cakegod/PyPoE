@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = kalguur_notable25
+|name                                = Steel Bastion
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = KalguuranDexNotable
+|stat1_id                            = elemental_damage_+%
+|stat1_min                           = 40
+|stat1_max                           = 40
+|stat2_id                            = shield_armour_evasion_energy_shield_+%
+|stat2_min                           = 20
+|stat2_max                           = 20
+|stat_text                           = 40% increased [[Elemental Damage]]<br>20% increased [[Armour]], [[Evasion]] and [[EnergyShield|Energy Shield]] from Equipped [[Shield]]
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = TowerAdditionalShrineChance
+|mod_groups                       = MapAdditionalShrine
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Shrines
+|mod_type                         = MapAdditionalShrineChance
+|domain_name                      = Tablet
+|stat1_id                         = map_shrine_chance_+%
+|stat1_min                        = 70
+|stat1_max                        = 100
+|stat_text                        = Map has (70-100)% increased chance to contain [[Shrine]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

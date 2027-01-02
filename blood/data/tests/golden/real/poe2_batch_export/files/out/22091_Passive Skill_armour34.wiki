@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = armour34
+|name                                = Made to Last
+|is_notable                          = True
+|icon                                = dmgreduction
+|stat1_id                            = physical_damage_prevented_recouped_as_life_%
+|stat1_value                         = 5
+|stat2_id                            = physical_damage_reduction_rating_+%
+|stat2_value                         = 30
+|stat_text                           = 5% of Physical Damage prevented [[Recoup]]ed as Life<br>30% increased [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = armour27,life_regeneration1
+|connections                         = armour27,life_regeneration1
+}}

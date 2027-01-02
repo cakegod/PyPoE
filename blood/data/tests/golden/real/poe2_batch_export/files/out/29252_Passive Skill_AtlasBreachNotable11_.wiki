@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable11_
+|name                                = Diverse Control
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachBossClaspedHands (AtlasTrees)
+|stat1_id                            = dummy_display_breach_tree_passives_for_each_tree
+|stat1_value                         = 2
+|stat_text                           = The Genesis Tree has 2 extra passive points for each Womb
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall8,AtlasBreachSmall1,AtlasBreachSmall9
+|connections                         = AtlasBreachSmall8,AtlasBreachSmall1,AtlasBreachSmall9
+}}

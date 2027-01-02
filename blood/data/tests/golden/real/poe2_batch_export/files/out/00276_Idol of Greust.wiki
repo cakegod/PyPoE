@@ -1,0 +1,19 @@
+{{Item
+|name = Idol of Greust
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/IdolSpecial1
+|size_x = 1
+|size_y = 1
+|tags = idol, primal_idol, default
+|drop_level = 65
+|required_level = 50
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = [[ParryingShield|Parrying Shields]]: Gain [[Deflect|Deflection Rating]] equal to 20% of [[Evasion Rating]]<br>Other Shields: +25% of [[Armour]] also applies to [[Elemental Damage]]<br>Sceptres: [[Companion]]s deal 10% more Damage for each different type of dead Companion you have
+|augment_stat_text_bonded = [[ParryingShield|Parrying Shields]]: 12% increased Damage for each type of [[Elemental Ailment]] on Enemy<br>Other Shields: 12% increased Damage for each type of [[Elemental Ailment]] on Enemy<br>Sceptres: Recover 3% of maximum Life when one of your [[Minion]]s is [[Reviving|Revived]]
+|augment_type = Idol
+|augment_type_id = Idol
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

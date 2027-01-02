@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ProjectileDamageJewelUniqueJewel41
+|mod_groups                       = DamageForm
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ProjectileDamageForJewel
+|tags                             = damage
+|stat1_id                         = projectile_damage_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased [[Projectile]] Damage
+}}

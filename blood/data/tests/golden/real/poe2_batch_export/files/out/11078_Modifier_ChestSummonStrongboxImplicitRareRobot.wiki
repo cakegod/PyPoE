@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ChestSummonStrongboxImplicitRareRobot
+|mod_groups                       = ChestMonsters
+|domain                           = 5
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StrongboxRareRobotGuard
+|stat1_id                         = strongbox_robot_rare_guard_implicit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = chest_delay_drops_until_daemons_finish
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Dormant Construct
+}}

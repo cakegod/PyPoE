@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Small2
+|name                                = Poison Effect
+|ascendancy_class                    = Pathfinder
+|icon                                = PathfinderNode (PathFinder)
+|stat1_id                            = base_poison_effect_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Magnitude]] of [[Poison]] you inflict
+}}

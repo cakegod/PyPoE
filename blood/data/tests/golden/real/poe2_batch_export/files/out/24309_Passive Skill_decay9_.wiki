@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = decay9_
+|name                                = Crypt Acolyte
+|is_notable                          = True
+|icon                                = ChaosDamageOverTimeNotable
+|stat1_id                            = damage_+%_if_you_have_consumed_a_corpse_recently
+|stat1_value                         = 25
+|stat2_id                            = base_chaos_damage_resistance_%
+|stat2_value                         = 12
+|stat_text                           = 25% increased Damage if you have Consumed a [[Corpse]] [[Recently]]<br>+12% to [[Chaos Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = decay12,mastery_chaos_resistance_6374
+|connections                         = decay12,mastery_chaos_resistance_6374
+}}

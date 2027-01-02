@@ -1,0 +1,16 @@
+{{Mod
+|id                               = TormentTouchedMonsterSmuggler
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Smuggler's Touch
+|mod_type                         = TormentTouchedMonsterSmuggler
+|tags                             = defences, energy_shield
+|stat1_id                         = monsters_only_old_bad_add_%_of_total_maximum_life_to_base_maximum_energy_shield
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

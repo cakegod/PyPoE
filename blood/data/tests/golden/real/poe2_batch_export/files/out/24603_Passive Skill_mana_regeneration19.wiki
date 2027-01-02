@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = mana_regeneration19
+|name                                = Arcane Blossom
+|is_notable                          = True
+|icon                                = manaregeneration
+|stat1_id                            = mana_recovery_rate_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Mana Recovery rate
+|tree1_id                            = Default
+|tree1_connections                   = mana_regeneration23
+|connections                         = mana_regeneration23
+}}

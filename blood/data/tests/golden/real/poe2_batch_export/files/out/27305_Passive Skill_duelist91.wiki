@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist91
+|name                                = Reduced Readied Movement Penalty
+|icon                                = ReadyStanceNode
+|stat1_id                            = movement_speed_penalty_+%_while_performing_ready_stance
+|stat1_value                         = -10
+|stat_text                           = 10% reduced Movement Speed Penalty while [[ReadyStance|Readied]]
+|tree1_id                            = Default
+|tree1_connections                   = duelist82___,strength82
+|connections                         = duelist82___,strength82
+}}

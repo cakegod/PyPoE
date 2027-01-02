@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HeistNPCDeceptionSpeedImplicit1
+|mod_groups                       = HeistNPCJobSpeed
+|domain                           = 24
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeistNPCDeceptionSpeed
+|tags                             = speed
+|stat1_id                         = heist_job_deception_speed_+%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% increased Deception speed
+}}

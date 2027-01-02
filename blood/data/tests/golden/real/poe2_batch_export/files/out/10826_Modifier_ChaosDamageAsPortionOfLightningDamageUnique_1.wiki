@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChaosDamageAsPortionOfLightningDamageUnique__1
+|mod_groups                       = ChaosDamageAsPortionOfLightningDamage
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosDamageAsPortionOfLightningDamage
+|tags                             = chaos_damage, elemental_damage, damage, elemental, lightning, chaos
+|stat1_id                         = non_skill_base_lightning_damage_%_to_gain_as_chaos
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = [[Gain]] (6-10)% of [[Lightning]] Damage as Extra [[Chaos]] Damage
+}}

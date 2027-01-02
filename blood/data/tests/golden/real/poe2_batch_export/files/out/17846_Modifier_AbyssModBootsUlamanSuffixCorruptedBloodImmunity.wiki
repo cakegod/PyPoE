@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModBootsUlamanSuffixCorruptedBloodImmunity
+|mod_groups                       = CorruptedBlood
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = CorruptedBloodImmunity
+|tags                             = bleed, unveiled_mod, ulaman_mod, physical, ailment
+|stat1_id                         = cannot_be_inflicted_by_corrupted_blood
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Corrupted Blood]] cannot be inflicted on you
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionMovementVelocity1
+|mod_groups                       = MovementVelocity
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = MovementVelocity
+|tags                             = speed
+|stat1_id                         = base_movement_velocity_+%
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = (3-5)% increased Movement Speed
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

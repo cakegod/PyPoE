@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Lich
+|flavour_text = ''Death is your domain, your flesh merely a material to be mastered.''
+}}

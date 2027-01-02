@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AttackAndCastSpeedPerFrenzyChargeUniqueBootsDex4
+|mod_groups                       = AttackAndCastSpeedPerFrenzyCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackAndCastSpeedPerFrenzyCharge
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = attack_and_cast_speed_+%_per_frenzy_charge
+|stat1_min                        = -4
+|stat1_max                        = -4
+|stat_text                        = 4% reduced [[Attack]] and Cast Speed per Frenzy Charge
+}}

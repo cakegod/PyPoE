@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = bow10
+|name                                = Master Fletcher
+|is_notable                          = True
+|icon                                = BowDamage
+|stat1_id                            = bow_attack_speed_+%
+|stat1_value                         = 8
+|stat2_id                            = crossbow_attack_speed_+%
+|stat2_value                         = 8
+|stat3_id                            = base_projectile_speed_+%
+|stat3_value                         = 8
+|stat_text                           = 8% increased [[Attack]] Speed with Bows<br>8% increased [[Attack]] Speed with [[Crossbow]]s<br>8% increased [[Projectile]] Speed
+}}

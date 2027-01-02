@@ -1,0 +1,19 @@
+{{Mod
+|id                               = PoisonDurationEnhancedMod
+|mod_groups                       = PoisonDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Tacati
+|mod_type                         = PoisonDurationChaosDamage
+|tags                             = chaos_damage, poison, damage, chaos, ailment
+|stat1_id                         = base_poison_duration_+%
+|stat1_min                        = 13
+|stat1_max                        = 18
+|stat2_id                         = chaos_damage_+%
+|stat2_min                        = 26
+|stat2_max                        = 30
+|stat_text                        = (13-18)% increased [[Poison]] Duration<br>(26-30)% increased [[Chaos]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

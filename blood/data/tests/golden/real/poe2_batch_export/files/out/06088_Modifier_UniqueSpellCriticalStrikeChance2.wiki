@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSpellCriticalStrikeChance2
+|mod_groups                       = SpellCriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellCriticalStrikeChance
+|tags                             = caster_critical, caster, critical
+|stat1_id                         = spell_critical_strike_chance_+%
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = (30-50)% increased [[Critical Hit Chance]] for [[Spell]]s
+}}

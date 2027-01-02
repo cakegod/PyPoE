@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWarrior1Notable3
+|name                                = Mountain Splitter
+|ascendancy_class                    = Titan
+|is_notable                          = True
+|icon                                = TitanMountainSplitter (Titan)
+|stat1_id                            = num_cascade_aftershocks_every_third_slam
+|stat1_value                         = 3
+|stat_text                           = Every Third [[Slam]] skill that doesn't create Fissures which you use yourself causes 3 additional [[Aftershock]]s ahead and to each side of the initial area
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior1Small4
+|connections                         = AscendancyWarrior1Small4
+}}

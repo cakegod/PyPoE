@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Styrn's Mountain
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemStyrnsMountain
+|gem_effect_id                           = StyrnsMountainSupport
+|skill_id                                = SupportStyrnsMountain
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Styrn's Mountain
+|gem_description                         = Supports [[Blocking]] Skills, causing your other [[Melee]] [[Attack]]s to deal more damage for a duration after you [[Block]] [[Hit Damage|Hits]] with Supported Skills.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Bound by his oath to the Runefathers, Styrn the<br>Indomitable refused to bow to Cadigan the First.<br>His resistance laid the seeds for future defiance.
+|stat_text                               = Non-[[Blocking]] [[Melee]] Skills deal 20% more Damage if you've [[Block]]ed a [[Hit]] with Supported Skills [[Recently]]<br>25% more [[Stun Threshold]] for [[Heavy Stun]]s while using Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = knights_legacy_non_active_blocking_melee_skill_damage_+%_final_to_grant_if_active_blocked_with_supported_skills_recently
+|static_stat1_value                      = 20
+|static_stat2_id                         = support_knights_legacy_heavy_stun_threshold_+%_final_while_performing_action
+|static_stat2_value                      = 25
+|level1                                  = 1
+}}

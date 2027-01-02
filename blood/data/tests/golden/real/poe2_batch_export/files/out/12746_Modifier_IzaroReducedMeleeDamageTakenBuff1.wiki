@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IzaroReducedMeleeDamageTakenBuff1
+|mod_groups                       = MeleeDamageTaken
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MeleeDamageTaken
+|tags                             = attack
+|stat1_id                         = melee_damage_taken_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Damage taken from [[Melee]] [[Attack]]s (Hidden)
+}}

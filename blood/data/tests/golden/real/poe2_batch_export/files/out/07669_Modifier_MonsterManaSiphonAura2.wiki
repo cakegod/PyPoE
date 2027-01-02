@@ -1,0 +1,19 @@
+{{Mod
+|id                               = MonsterManaSiphonAura2
+|mod_groups                       = MonsterModSpecialAura
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 45
+|mod_type                         = MonsterModManaSiphonAura
+|stat_text                        = 
+|spawn_weight1_tag                = ranged
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = sanctum_monster
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = shapeshifting_monster
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = magic
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 1
+}}

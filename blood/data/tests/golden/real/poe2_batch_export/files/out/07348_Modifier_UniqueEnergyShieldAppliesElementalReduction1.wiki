@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueEnergyShieldAppliesElementalReduction1
+|mod_groups                       = ArmourAppliesToElementalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnergyShieldAppliesElementalReduction
+|stat1_id                         = current_energy_shield_%_as_elemental_damage_reduction
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Current [[Energy Shield]] also grants [[Elemental Damage]] reduction
+}}

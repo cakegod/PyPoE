@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AllDamageUniqueRing6
+|mod_groups                       = AllDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 30
+|mod_type                         = AllDamage
+|tags                             = damage
+|stat1_id                         = damage_+%
+|stat1_min                        = 10
+|stat1_max                        = 30
+|stat_text                        = (10-30)% increased Damage
+}}

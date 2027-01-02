@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HeadhunterCorruptionRandomRunicMod
+|mod_groups                       = HeadhunterCorruptionReplacementRunicMod
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeadhunterCorruptionRandomRunicMod
+|stat1_id                         = headhunter_corruption_mod_index_X_into_random_runic_mod
+|stat1_min                        = 1
+|stat1_max                        = 73
+|stat_text                        = When stealing a specific Monster Modifier, instead gain a random [[Runic]] Modifier for 20 seconds
+}}

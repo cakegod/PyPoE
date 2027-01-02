@@ -1,0 +1,22 @@
+{{Mod
+|id                               = GenesisTreeBeltDamageRemovedFromSpectres
+|mod_groups                       = DamageRemovedFromMinion
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Underling's
+|mod_type                         = DamageRemovedFromSpectres
+|tags                             = minion
+|stat1_id                         = damage_removed_from_spectres_before_life_or_es_%
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = 5% of Damage from Hits is taken from your Spectres' Life before you
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = breach_desecration
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

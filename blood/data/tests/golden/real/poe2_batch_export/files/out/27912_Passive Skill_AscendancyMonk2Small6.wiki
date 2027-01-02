@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Small6
+|name                                = Elemental Damage
+|ascendancy_class                    = Invoker
+|icon                                = InvokerNode (Invoker)
+|stat1_id                            = elemental_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Elemental Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Notable5,AscendancyMonk2Notable4
+|connections                         = AscendancyMonk2Notable5,AscendancyMonk2Notable4
+}}

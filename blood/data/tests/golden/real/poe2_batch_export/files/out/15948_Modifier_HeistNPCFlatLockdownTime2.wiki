@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCFlatLockdownTime2
+|mod_groups                       = HeistNPCFlatLockdownTime
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 45
+|name                             = Hindering
+|mod_type                         = HeistNPCFlatLockdownTimeHalved
+|stat1_id                         = heist_contract_lockdown_timer_+_halved
+|stat1_min                        = 6000
+|stat1_max                        = 6000
+|stat_text                        = +12 seconds to Lockdown Timer
+|spawn_weight1_tag                = heist_equipment_tool
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

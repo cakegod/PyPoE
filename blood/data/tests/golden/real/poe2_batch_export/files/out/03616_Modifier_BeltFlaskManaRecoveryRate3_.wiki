@@ -1,0 +1,18 @@
+{{Mod
+|id                               = BeltFlaskManaRecoveryRate3_
+|mod_groups                       = BeltFlaskRecoveryRate
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 26
+|name                             = Heartening
+|mod_type                         = BeltFlaskManaRecoveryRate
+|tags                             = flask, resource, mana
+|stat1_id                         = flask_mana_recovery_rate_+%
+|stat1_min                        = 17
+|stat1_max                        = 22
+|stat_text                        = (17-22)% increased [[Flask]] Mana Recovery rate
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

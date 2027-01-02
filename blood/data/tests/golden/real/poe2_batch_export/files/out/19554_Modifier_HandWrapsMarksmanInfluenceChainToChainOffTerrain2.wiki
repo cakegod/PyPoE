@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsMarksmanInfluenceChainToChainOffTerrain2
+|mod_groups                       = Chain
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Hunt
+|mod_type                         = AdditionalChainChance
+|stat1_id                         = base_additional_chain_chance_%
+|stat1_min                        = 46
+|stat1_max                        = 65
+|stat_text                        = [[Projectile]]s have (46-65)% additional chance to [[Chain]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

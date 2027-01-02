@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duelist51
+|name                                = Ready to Strike
+|is_notable                          = True
+|icon                                = ReadyStanceNotable
+|stat1_id                            = movement_speed_penalty_+%_while_performing_ready_stance
+|stat1_value                         = -25
+|stat_text                           = 25% reduced Movement Speed Penalty while [[ReadyStance|Readied]]
+|tree1_id                            = Default
+|tree1_connections                   = duelist82___
+|connections                         = duelist82___
+}}

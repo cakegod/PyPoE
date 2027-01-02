@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalEvasionOnLowLife
+|mod_groups                       = EvasionOnLowLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EvasionOnLowLife
+|tags                             = defences, mutatedunique_vaal, evasion
+|stat1_id                         = evasion_rating_+_when_on_low_life
+|stat1_min                        = 100
+|stat1_max                        = 150
+|stat_text                        = +(100-150) to [[Evasion]] Rating while on [[Low Life]]
+}}

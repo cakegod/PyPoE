@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Considered Casting
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemConsideredCasting
+|gem_effect_id                           = ConsideredCastingSupport
+|skill_id                                = SupportConsideredCastingPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Considered Casting
+|gem_description                         = Supports [[Spell]] Skills that [[Hit]] and you cast yourself, boosting damage at the cost of Cast Speed.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Spell Skills have 15% less Cast Speed<br>Supported [[Spell]]s deal 35% more Damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 115
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_slow_cast_cast_speed_+%_final
+|static_stat1_value                      = -15
+|static_stat2_id                         = support_slow_cast_spell_damage_+%_final
+|static_stat2_value                      = 35
+|level1                                  = 1
+}}

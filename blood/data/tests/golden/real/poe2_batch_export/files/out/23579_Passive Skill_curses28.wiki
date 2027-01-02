@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = curses28
+|name                                = Curse Effect
+|icon                                = CurseEffectNode
+|stat1_id                            = curse_effect_+%
+|stat1_value                         = 3
+|stat2_id                            = curse_effect_on_self_+%
+|stat2_value                         = -8
+|stat_text                           = 3% increased [[Curse]] [[Magnitude]]s<br>8% reduced [[Buff|effect]] of [[Curse]]s on you
+}}

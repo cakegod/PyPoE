@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = armour_break35
+|name                                = Pile On
+|is_notable                          = True
+|icon                                = ArmourBreak2BuffIcon
+|stat1_id                            = broken_armour_and_sundered_armour_debuff_effect_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased effect of [[Fully Broken Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = armour_break8,mastery_armour6,armour_break4
+|connections                         = armour_break8,mastery_armour6,armour_break4
+}}

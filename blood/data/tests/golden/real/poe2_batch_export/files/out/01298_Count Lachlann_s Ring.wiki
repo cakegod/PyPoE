@@ -1,0 +1,11 @@
+{{Item
+|name = Count Lachlann's Ring
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act1/RingOfTheCount
+|size_x = 1
+|size_y = 1
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|flavour_text = The rune of Authority is said to dim one lunar<br>cycle after a Count's soul is laid to rest.
+}}

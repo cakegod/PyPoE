@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeShockEffect
+|mod_groups                       = ShockEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ShockEffect
+|tags                             = upgraded_corruption_mod, elemental, lightning, ailment
+|stat1_id                         = shock_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Magnitude]] of [[Shock]] you inflict
+}}

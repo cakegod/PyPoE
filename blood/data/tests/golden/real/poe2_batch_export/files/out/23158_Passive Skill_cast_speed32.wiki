@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = cast_speed32
+|name                                = Effervescent
+|is_notable                          = True
+|icon                                = castspeed
+|stat1_id                            = cast_speed_+%_per_num_unique_spells_cast_in_last_8_seconds
+|stat1_value                         = 4
+|stat_text                           = 4% increased Cast Speed for each different [[Spell]] you've Cast in the last eight seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_caster_6356,cast_speed4
+|connections                         = mastery_caster_6356,cast_speed4
+}}

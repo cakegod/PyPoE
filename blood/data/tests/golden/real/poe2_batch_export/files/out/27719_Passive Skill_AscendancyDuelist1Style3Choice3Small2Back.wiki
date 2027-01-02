@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style3Choice3Small2Back
+|name                                = Attack Area
+|ascendancy_class                    = Master at Arms
+|icon                                = plusintelligence
+|stat1_id                            = attack_area_of_effect_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased Area of Effect for [[Attack]]s
+}}

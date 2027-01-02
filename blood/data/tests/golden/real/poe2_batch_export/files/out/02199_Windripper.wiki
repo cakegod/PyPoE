@@ -1,0 +1,15 @@
+{{Item
+|name = Windripper
+|class_id = Bow
+|rarity_id = unique
+|base_item = Double Limb Bow
+|implicit1_text = Grants Skill: Level 13 Perfect Squall
+|implicit2_text = +20% to Maximum Quality 50% reduced Projectile Range
+|explicit1_text = (80-120)% increased Physical Damage
+|explicit2_text = Gain (20-30)% of Damage as Extra Lightning Damage
+|explicit3_text = Gain (20-30)% of Damage as Extra Cold Damage
+|explicit4_text = (12-18)% increased Attack Speed
+|explicit5_text = Hits with this weapon Penetrate infinite Lightning Resistance of Shocked monsters
+|explicit6_text = Hits with this weapon Penetrate infinite Cold Resistance of Chilled monsters
+|explicit7_text = (30-50)% increased Magnitude of Non-Damaging Ailments you inflict
+}}

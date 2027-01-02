@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = focus3
+|name                                = Curse Effect on Self
+|icon                                = ShieldNodeOffensive
+|stat1_id                            = curse_effect_on_self_+%
+|stat1_value                         = -15
+|stat_text                           = 15% reduced [[Buff|effect]] of [[Curse]]s on you
+|tree1_id                            = Default
+|tree1_connections                   = focus1,focus5
+|connections                         = focus1,focus5
+}}

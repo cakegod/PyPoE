@@ -1,0 +1,24 @@
+{{Mod
+|id                               = LocalIncreasedEvasionRating8
+|mod_groups                       = BaseLocalDefences
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 60
+|name                             = Elusory
+|mod_type                         = LocalEvasionRating
+|tags                             = defences, evasion
+|stat1_id                         = local_base_evasion_rating
+|stat1_min                        = 177
+|stat1_max                        = 207
+|stat_text                        = +(177-207) to [[Evasion]] Rating
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = boots
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = dex_armour
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = str_dex_int_armour
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+}}

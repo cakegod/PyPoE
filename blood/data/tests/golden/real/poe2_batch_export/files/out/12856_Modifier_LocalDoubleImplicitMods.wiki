@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LocalDoubleImplicitMods
+|mod_groups                       = LocalModifiesImplicitMods
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 65
+|mod_type                         = LocalModifiesImplicitMods
+|stat1_id                         = local_implicit_stat_magnitude_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Implicit Modifier magnitudes are doubled
+}}

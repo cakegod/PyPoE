@@ -1,0 +1,12 @@
+{{Mod
+|id                               = GolemSkillsCooldownRecoveryUnique__1
+|mod_groups                       = GolemSkillsCooldownRecoveryUnique
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GolemSkillsCooldownRecoveryUnique
+|stat1_id                         = golem_skill_cooldown_recovery_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = Golem Skills have (20-30)% increased Cooldown Recovery Rate
+}}

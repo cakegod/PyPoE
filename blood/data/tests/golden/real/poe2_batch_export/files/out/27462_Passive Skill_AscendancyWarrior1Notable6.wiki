@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWarrior1Notable6
+|name                                = Colossal Capacity
+|ascendancy_class                    = Titan
+|is_notable                          = True
+|icon                                = TitanAdditionalInventory (Titan)
+|stat1_id                            = titan_expanded_main_inventory
+|stat1_value                         = 1
+|stat_text                           = Carry a Chest which adds 20 Inventory Slots
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior1Small6,AscendancyWarrior1Small5
+|connections                         = AscendancyWarrior1Small6,AscendancyWarrior1Small5
+}}

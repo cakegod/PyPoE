@@ -1,0 +1,1 @@
+return {["fields"]={"Key0","Key1","Data0","Key2","Key3","Unknown0","Unknown1","Unknown2"},["types"]={"ref|out","ref|out","ref|list|int","ref|out","ref|out","int","int","int"},["key"]="",["count"]=0,["links"]={["Key0"]={"QuestAchievements",0,""}},["rows"]={},["ids"]={}}

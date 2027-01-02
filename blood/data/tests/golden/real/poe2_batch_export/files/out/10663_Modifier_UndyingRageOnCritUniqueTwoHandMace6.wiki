@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UndyingRageOnCritUniqueTwoHandMace6
+|mod_groups                       = UndyingRageOnCrit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UndyingRageOnCrit
+|stat1_id                         = onslaught_on_crit_duration_ms
+|stat1_min                        = 4000
+|stat1_max                        = 4000
+|stat_text                        = You gain Onslaught for 4 seconds on [[Critical Hit]]
+}}

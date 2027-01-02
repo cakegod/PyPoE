@@ -1,0 +1,13 @@
+{{Area
+|id                               = MapUberBoss_Monolith
+|name                             = The Burning Monolith
+|act                              = 10
+|area_level                       = 74
+|tags                             = map, pinnacle_boss, lightning, maraketh, bloodbather, area_with_water, machinarium, giant, earth_elemental, construct, bones, reptile_beast, beach, vaal, devourer, rodent_beast, insect, demon, rust, cultist, mutewind, avian_beast, spider, stone_construct, corrupted, chaos, gardens, desert_area, inca, forest, undead, mammal_beast, primate_beast, cenobite, amphibian_beast, skeleton, snake, cavern, feline_beast, crustacean_beast, canine_beast, urban, cold, fire, swamp, ghost, werewolf
+|loading_screen                   = Monolith
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapPinnacleNoExperienceGainOrLoss, MapPinnacleDifficulty, MapIsQuestArea, MapInfiniteRevives
+|boss_monster_ids                 = Metadata/Monsters/AtlasBosses/DemonClawBoss/DemonClawBoss
+|is_map_area                      = True
+|flavour_text                     = Within lies power beyond comprehension.
+}}

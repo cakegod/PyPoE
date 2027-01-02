@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AllAttributesPerAssignedKeystoneUniqueJewel32
+|mod_groups                       = AllAttributesPerAssignedKeystone
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AllAttributesPerAssignedKeystone
+|tags                             = attribute
+|stat1_id                         = all_attributes_+%_per_assigned_keystone
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = 4% increased [[Attributes]] per allocated Keystone
+}}

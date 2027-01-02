@@ -1,0 +1,18 @@
+{{Mod
+|id                               = IncreasedMana13
+|mod_groups                       = IncreasedMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 82
+|name                             = Ultramarine
+|mod_type                         = IncreasedMana
+|tags                             = resource, mana
+|stat1_id                         = base_maximum_mana
+|stat1_min                        = 180
+|stat1_max                        = 189
+|stat_text                        = +(180-189) to maximum Mana
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

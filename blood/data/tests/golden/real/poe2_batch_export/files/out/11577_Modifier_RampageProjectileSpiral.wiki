@@ -1,0 +1,15 @@
+{{Mod
+|id                               = RampageProjectileSpiral
+|mod_groups                       = MonsterProjectileSpiral
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterProjectileSpiral
+|stat1_id                         = number_of_additional_projectiles
+|stat1_min                        = 24
+|stat1_max                        = 24
+|stat2_id                         = projectiles_nova
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Skills fire 24 additional [[Projectile]]s (Hidden)
+}}

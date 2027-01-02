@@ -1,0 +1,14 @@
+{{Mod
+|id                               = TrapTriggerRadius5
+|mod_groups                       = TrapTriggerRadius
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 76
+|mod_type                         = TrapTriggerRadius
+|stat1_id                         = trap_trigger_radius_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,18 @@
+{{Item
+|name = Carved Majesty
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/CarvedMajesty
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 65
+|required_level = 60
+|help_text = Place into an empty [[Augment]] Socket in an Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[Ancient|Ancient Augment]]
+|augment_stat_text = Body Armours: +3 to [[Spirit]] per [[Idol]] socketed in your [[Equipment]]<br>Gloves: [[Companion]]s gain [[Onslaught]] for 4 seconds on [[Hit]]ting your [[Mark]]ed targets<br>Boots: 1% increased Movement Speed while [[Sprint]]ing per [[Persistent]] [[Minion]]
+|augment_stat_text_bonded = Body Armours: 5% increased [[Spirit]]<br>Gloves: [[Companion]]s deal 30% increased Damage<br>Boots: [[Minion]]s have 12% increased maximum Life
+|augment_type = Idol
+|augment_type_id = Idol
+|flavour_text = "Carry this carving, lest the Bodach find you. If you've<br>no idol to offer, it carves your bones instead."<br>- Chronicler of Fables
+}}

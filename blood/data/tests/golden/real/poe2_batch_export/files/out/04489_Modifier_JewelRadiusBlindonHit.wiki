@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusBlindonHit
+|mod_groups                       = BlindOnHit
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Blinding
+|mod_type                         = AttacksBlindOnHitChance
+|tags                             = attack
+|stat1_id                         = attacks_chance_to_blind_on_hit_%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% chance to [[Blind]] Enemies on [[Hit]] with [[Attack]]s
+|spawn_weight1_tag                = dex_radius_jewel
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

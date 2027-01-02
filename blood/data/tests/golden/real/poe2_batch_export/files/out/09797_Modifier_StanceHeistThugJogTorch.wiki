@@ -1,0 +1,13 @@
+{{Mod
+|id                               = StanceHeistThugJogTorch
+|mod_groups                       = Stance
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StanceHeistMovementSpeed
+|tags                             = speed
+|stat1_id                         = stance_movement_speed_+%_final
+|stat1_min                        = -29
+|stat1_max                        = -29
+|stat_text                        = 
+}}

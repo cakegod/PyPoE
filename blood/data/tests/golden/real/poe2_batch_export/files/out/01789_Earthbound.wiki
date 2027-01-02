@@ -1,0 +1,16 @@
+{{Item
+|name = Earthbound
+|class_id = Staff
+|rarity_id = unique
+|base_item = Voltaic Staff
+|implicit1_text = Grants Skill: Lightning Bolt
+|implicit2_text = Grants Skill: Level 13 Lightning Bolt
+|implicit3_text = Grants Skill: Level 13 Spark
+|explicit1_text = (51-62)% more Spell Damage
+|explicit2_text = (20-40)% increased chance to Shock
+|explicit3_text = (10-20)% increased Cast Speed
+|explicit4_text = (20-30)% increased Mana Regeneration Rate
+|explicit5_text = Trigger Lightning Bolt Skill on Critical Hit
+|explicit6_text = Trigger Spark Skill on killing a Shocked Enemy
+|flavour_text = An ancient Azmeri staff, overgrown by roots...
+}}

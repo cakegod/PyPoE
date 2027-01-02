@@ -1,0 +1,14 @@
+{{Item
+|name = Origin Cradle
+|class_id = PinnacleKeyStackable
+|rarity_id = normal
+|metadata_id = Metadata/Items/Pinnacle/MothersoulEgg
+|size_x = 2
+|size_y = 2
+|tags = default
+|drop_level = 1
+|help_text = Can be combined with the Origin Spark within the Tower of Origins
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = Life itself. Not as it was, but as<br>they aspired for it to be...
+}}

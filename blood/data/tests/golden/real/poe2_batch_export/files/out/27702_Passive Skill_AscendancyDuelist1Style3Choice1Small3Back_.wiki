@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style3Choice1Small3Back_
+|name                                = Life Costs
+|ascendancy_class                    = Master at Arms
+|icon                                = plusstrength
+|stat1_id                            = base_life_cost_efficiency_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Life Cost [[Efficiency]]
+}}

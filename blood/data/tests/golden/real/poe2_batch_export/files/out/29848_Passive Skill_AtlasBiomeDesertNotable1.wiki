@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeDesertNotable1
+|name                                = Arid Stability
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DesertBiome (AtlasTrees)
+|stat1_id                            = map_desert_essence_greater_essence_+%
+|stat1_value                         = 50
+|stat_text                           = [[Essence (encounter)|Essences]] found in [[Biome|Desert]] Areas have 50% increased chance to be Perfect [[Essence (encounter)|Essences]]
+}}

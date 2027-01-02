@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDazeOnHitAgainstFullLife1
+|mod_groups                       = DazeBuildup
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DazeOnHitAgainstFullLife
+|tags                             = physical
+|stat1_id                         = daze_on_hit_vs_enemies_at_full_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Hit Damage|Hits]] [[Daze]] enemies that are on full life
+}}

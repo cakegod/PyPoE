@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = totems79_
+|name                                = Ancestral Blockade
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = damage_removed_from_your_nearest_totem_before_life_or_es_%
+|stat1_value                         = 8
+|stat2_id                            = totems_regenerate_%_life_per_minute
+|stat2_value                         = 120
+|stat_text                           = 8% of Damage from [[Hit]]s is taken from your nearest [[Totem|Totem's]] Life before you<br>[[Totem]]s Regenerate 2% of maximum Life per second
+|tree1_id                            = Default
+|tree1_connections                   = totems77_
+|connections                         = totems77_
+}}

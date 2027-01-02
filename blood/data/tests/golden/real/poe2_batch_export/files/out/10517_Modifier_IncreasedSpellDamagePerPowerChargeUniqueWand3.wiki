@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedSpellDamagePerPowerChargeUniqueWand3
+|mod_groups                       = IncreasedSpellDamagePerPowerCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedSpellDamagePerPowerCharge
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%_per_power_charge
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% increased [[Spell]] Damage per [[Power Charge]]
+}}

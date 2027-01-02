@@ -1,0 +1,1 @@
+return {["fields"]={"Mod","TiersWhitelist","TransformAchievement","ModFamilies"},["types"]={"ref|out","ref|list|int","ref|out","ref|list|ref|out"},["key"]="",["count"]=0,["links"]={["Mod"]={"Mods",0,""},["TransformAchievement"]={"AchievementItems",0,""},["ModFamilies"]={"ModFamily",0,""}},["rows"]={},["ids"]={}}

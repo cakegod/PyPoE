@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CausesPoisonOnCritUniqueDagger9
+|mod_groups                       = CausesPoisonOnCrit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalCausesPoisonOnCrit
+|tags                             = poison, chaos, attack, critical, ailment
+|stat1_id                         = local_poison_on_critical_strike_chance_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% chance to Cause Poison on [[Critical Hit]]
+}}

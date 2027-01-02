@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cold26
+|name                                = Unbothering Cold
+|is_notable                          = True
+|icon                                = colddamage
+|stat1_id                            = maximum_cold_resistance_+%_if_at_least_5_blue_supports_socketed
+|stat1_value                         = 2
+|stat2_id                            = base_cold_damage_resistance_%
+|stat2_value                         = 10
+|stat_text                           = +2% to [[Maximum Cold Resistance]] if you have at least 5 Blue [[Support Gem]]s Socketed<br>+10% to [[Cold Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = cold25
+|connections                         = cold25
+}}

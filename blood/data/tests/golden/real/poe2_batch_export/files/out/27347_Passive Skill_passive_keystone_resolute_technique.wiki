@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_resolute_technique
+|name                                = Resolute Technique
+|flavour_text                        = Great tacticians learn that consistency often trumps potential.
+|is_keystone                         = True
+|icon                                = KeystoneResoluteTechnique
+|stat1_id                            = resolute_technique
+|stat1_value                         = 1
+|stat_text                           = [[Accuracy]] Rating is Doubled<br>Never deal [[Critical Hit]]s
+|tree1_id                            = Default
+|tree1_connections                   = attributes51
+|connections                         = attributes51
+}}

@@ -1,0 +1,11 @@
+{{Mod
+|id                               = UniqueGrantsStoneWard1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsStoneWardSkill
+|tags                             = skill
+|granted_skill                    = StoneWardPlayer
+|stat_text                        = 
+}}

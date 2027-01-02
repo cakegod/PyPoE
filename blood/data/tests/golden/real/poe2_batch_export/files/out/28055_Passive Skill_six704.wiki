@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = six704
+|name                                = SIX
+|icon                                = tempint
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Start,AscendancyShadow2Start,AscendancyShadow3Start,AscendancyMonk1Start,AscendancyMonk2Start,AscendancyMonk3Start,evasion_and_energy_shield1,attack_speed25
+|connections                         = AscendancyShadow1Start,AscendancyShadow2Start,AscendancyShadow3Start,AscendancyMonk1Start,AscendancyMonk2Start,AscendancyMonk3Start,evasion_and_energy_shield1,attack_speed25
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChargeBonusFlaskChargeOnCritFrenzyCharges
+|mod_groups                       = FlaskChargesOnCrit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskChargeOnCritMaximumFrenzyCharge
+|tags                             = flask
+|stat1_id                         = gain_flask_charge_on_crit_chance_%_while_at_maximum_frenzy_charges
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Gain a [[Flask]] Charge when you deal a [[Critical Hit]] while at maximum Frenzy Charges
+}}

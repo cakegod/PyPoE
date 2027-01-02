@@ -1,0 +1,12 @@
+{{Mod
+|id                               = FarShotWhileYouDoNotHaveIronReflexesUnique__1_
+|mod_groups                       = FarShotWhileYouDoNotHaveIronReflexes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FarShotWhileYouDoNotHaveIronReflexes
+|stat1_id                         = gain_player_far_shot_while_do_not_have_iron_reflexes
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You have Far Shot while you do not have [[Iron Reflexes]]
+}}

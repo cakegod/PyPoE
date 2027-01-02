@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinElementalExpression2
+|mod_groups                       = PercentageDexterity
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Elemental Expression
+|mod_type                         = PercentageDexterity
+|tags                             = attribute
+|domain_name                      = Assassin Coin
+|stat1_id                         = dexterity_+%
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = (10-12)% increased [[Dexterity]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

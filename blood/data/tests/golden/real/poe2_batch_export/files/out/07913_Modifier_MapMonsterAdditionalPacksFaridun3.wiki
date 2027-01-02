@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapMonsterAdditionalPacksFaridun3
+|mod_groups                       = MapMonsterAdditionalPacks
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Hallowed
+|mod_type                         = MapMonsterAdditionalPackFaridun
+|tags                             = map_item_rarity
+|stat1_id                         = map_monster_additional_faridun_packs
+|stat1_min                        = 12
+|stat1_max                        = 13
+|stat2_id                         = map_map_item_drop_chance_+%
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat3_id                         = map_item_drop_rarity_+%
+|stat3_min                        = 10
+|stat3_max                        = 10
+|stat_text                        = Area contains (12-13) additional packs of Faridun Monsters<br>10% increased [[Waystone]]s found in Area<br>10% increased [[Rarity]] of Items found in this Area
+|spawn_weight1_tag                = top_tier_map
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

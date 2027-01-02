@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_shapeshifting_path1
+|name                                = Shapeshifted Elemental Damage
+|icon                                = DruidGenericShapeshiftNode
+|stat1_id                            = elemental_damage_+%_while_shapeshifted
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Elemental]] Damage while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = shapeshifting5,oracle_shapeshifting_path3
+|connections                         = shapeshifting5,oracle_shapeshifting_path3
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeMountain3
+|name                                = Mountain Biome: Shrine Chance
+|is_atlas_passive                    = True
+|icon                                = MountainBiomeNode (AtlasTrees)
+|stat1_id                            = map_mountain_shrine_chance_+%
+|stat1_value                         = 60
+|stat_text                           = 60% increased chance of [[Shrine]]s in [[Biome|Mountain]] Areas
+}}

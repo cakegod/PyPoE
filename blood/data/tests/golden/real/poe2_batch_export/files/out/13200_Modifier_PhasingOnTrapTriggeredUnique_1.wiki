@@ -1,0 +1,9 @@
+{{Mod
+|id                               = PhasingOnTrapTriggeredUnique__1
+|mod_groups                       = PhasingOnTrapTriggered
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhasingOnTrapTriggered
+|stat_text                        = 
+}}

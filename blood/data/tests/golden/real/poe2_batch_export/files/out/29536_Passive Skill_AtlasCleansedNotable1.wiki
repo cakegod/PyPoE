@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasCleansedNotable1
+|name                                = Cleansed Monster Effectiveness
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ModifierTier (AtlasTrees)
+|stat1_id                            = map_cleansed_monster_potency_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[MonsterEffectiveness|Effectiveness]] of [[Cleansed]] Monsters
+}}

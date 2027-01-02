@@ -1,0 +1,15 @@
+{{Item
+|name = Polished Bracers
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesDex6Endgame
+|size_x = 2
+|size_y = 2
+|tags = dex_armour, karui_basetype, gloves, armour, default
+|drop_level = 80
+|required_level = 80
+|required_dexterity = 101
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 170
+|evasion_min = 170
+}}

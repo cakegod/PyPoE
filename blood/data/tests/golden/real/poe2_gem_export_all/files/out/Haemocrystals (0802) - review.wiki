@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Haemocrystals
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemHaemocrystals
+|gem_effect_id                           = HaemocrystalsSupport
+|skill_id                                = SupportHaemocrystalsPlayer
+|additional_skill_ids                    = TriggeredHaemocrystalsPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Trigger, Projectile, AoE, Physical, Fragment
+|gem_tier                                = 2
+|support_item_level                      = 16
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Haemocrystals
+|gem_description                         = Supports [[Attack]]s you use yourself that [[Hit]]. Supported Skills cannot inflict [[Bleeding]] and [[Trigger]] Haemocrystals on [[Hit Damage|Hitting]] a [[Bleeding]] target, to launch explosive blood-filled [[Fragment]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills [[Trigger]] Haemocrystals when they [[Hit]] a [[Bleeding]] target<br>Haemocrystals fires +2 [[Projectile]]s if [[Bleeding]] on target is [[Aggravated Bleeding|Aggravated]]<br>Supported Skills cannot inflict [[Bleeding]]<br><br><big>{{c|gem|Haemocrystals}}</big><br>Cooldown Time: 0.5s<br>Projectile Speed: 3.2 metres per second<br>Deal [[Physical]] Damage in an Area based on a percentage of the expected Damage of the [[Bleed]] on the target.<br>[[Detonation Time]] is 1.5 seconds<br>Fires 4 [[Projectile]]s<br>Cannot inflict [[Bleeding]]<br>Explosion radius is 2 metres<br>Deals unscalable [[Physical]] Damage equal to 8% of the highest expected remaining Damage of [[Bleeding]] on target
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = trigger_haemocrystals_on_hit_vs_bleeding_enemy
+|static_stat1_value                      = 1
+|static_stat2_id                         = haemocrystals_X_additional_crystals_on_consuming_aggravated_bleed
+|static_stat2_value                      = 2
+|static_stat3_id                         = cannot_cause_bleeding
+|static_stat3_value                      = 1
+|level1                                  = 1
+}}

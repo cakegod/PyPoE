@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ZombiesExplodeEnemiesOnHitUniqueSceptre3
+|mod_groups                       = ZombiesExplodeEnemiesOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ZombiesExplodeEnemiesOnHit
+|tags                             = elemental_damage, minion_damage, damage, elemental, fire, minion
+|stat1_id                         = zombie_explode_on_kill_%_fire_damage_to_deal
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = Enemies Killed by Zombies' Hits Explode, dealing 50% of their Life as Fire Damage
+}}

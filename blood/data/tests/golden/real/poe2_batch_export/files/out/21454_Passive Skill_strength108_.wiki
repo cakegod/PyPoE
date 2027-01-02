@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = strength108_
+|name                                = Brute Strength
+|is_notable                          = True
+|icon                                = plusstrength
+|stat1_id                            = damage_+%_per_15_strength
+|stat1_value                         = 1
+|stat2_id                            = maximum_mana_+%
+|stat2_value                         = -10
+|stat_text                           = 1% increased Damage per 15 [[Strength]]<br>10% reduced maximum Mana
+|tree1_id                            = Default
+|tree1_connections                   = strength109
+|connections                         = strength109
+}}

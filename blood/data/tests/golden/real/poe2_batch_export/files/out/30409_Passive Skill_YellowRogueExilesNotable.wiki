@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = YellowRogueExilesNotable
+|name                                = Uncommon Alliances
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exiles_are_doubled_chance_%
+|stat1_value                         = 10
+|stat2_id                            = map_rogue_exile_drops_additional_tablet_chance_%
+|stat2_value                         = 5
+|stat3_id                            = map_rogue_exile_flee_to_adjacent_map_on_death_chance_%
+|stat3_value                         = 5
+|stat_text                           = 10% chance for Rogue Exiles to appear in Pairs<br>5% chance for [[Rogue Exiles]] to drop an additional [[Tablet]]<br>[[Rogue Exiles]] have 5% chance to Flee to an adjacent Map and upgrade their [[Equipment]]
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowRogueExilesMultichoice,YellowPowerfulBossesLeagueMultichoice2,YellowGenericMonsterMultichoice
+|connections                         = YellowRogueExilesMultichoice,YellowPowerfulBossesLeagueMultichoice2,YellowGenericMonsterMultichoice
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = vampire10
+|name                                = Corrupted Blood Reduction
+|icon                                = FasterBleeding2
+|stat1_id                            = extra_life_loss_+%_from_corrupted_blood
+|stat1_value                         = -20
+|stat_text                           = 20% reduced additional [[LifeLoss|Life Loss]] from [[CorruptedBlood|Corrupted Blood]]
+|tree1_id                            = Default
+|tree1_connections                   = vampire6,vampire11
+|connections                         = vampire6,vampire11
+}}

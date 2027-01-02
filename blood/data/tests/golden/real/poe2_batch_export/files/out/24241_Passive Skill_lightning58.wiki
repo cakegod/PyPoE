@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = lightning58
+|name                                = Lightning Resistance
+|icon                                = LightningDamagenode
+|stat1_id                            = base_lightning_damage_resistance_%
+|stat1_value                         = 5
+|stat_text                           = +5% to [[Lightning Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = lightning59,lightning5
+|connections                         = lightning59,lightning5
+}}

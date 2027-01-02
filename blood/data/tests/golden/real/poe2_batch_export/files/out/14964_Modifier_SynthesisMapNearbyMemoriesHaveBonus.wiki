@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SynthesisMapNearbyMemoriesHaveBonus
+|mod_groups                       = SynthesisMapCellMod
+|domain                           = 21
+|generation_type                  = 17
+|required_level                   = 1
+|mod_type                         = SynthesisMapNearbyMemoriesHaveBonus
+|stat1_id                         = synthesis_map_nearby_memories_have_bonus
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Allow for memories at or adjacent to this location have BONUS
+}}

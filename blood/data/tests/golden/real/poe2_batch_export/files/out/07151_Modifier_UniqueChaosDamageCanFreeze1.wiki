@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueChaosDamageCanFreeze1
+|mod_groups                       = ChanceToFreeze
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosDamageCanFreeze
+|tags                             = poison, elemental, cold, chaos, ailment
+|stat1_id                         = chaos_damage_can_freeze
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Chaos]] Damage from [[Hit Damage|Hits]] also [[Contributes]] to [[Freeze]] Buildup
+}}

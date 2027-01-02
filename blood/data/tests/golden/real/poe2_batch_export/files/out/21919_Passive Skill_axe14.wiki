@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = axe14
+|name                                = Enraged Reaver
+|is_notable                          = True
+|icon                                = damageaxe
+|stat1_id                            = maximum_rage_+_while_wielding_axe
+|stat1_value                         = 10
+|stat_text                           = +10 to Maximum [[Rage]] while wielding an [[Axe]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_axe26,axe12,axe10
+|connections                         = mastery_axe26,axe12,axe10
+}}

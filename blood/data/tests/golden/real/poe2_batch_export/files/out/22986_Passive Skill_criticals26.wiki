@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = criticals26
+|name                                = Planned Departure
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = critical_hit_damage_+%_against_enemies_exited_your_presence_recently
+|stat1_value                         = 35
+|stat_text                           = 35% increased [[CriticalDamageBonus|Critical Damage Bonus]] against Enemies that have exited your [[Presence]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_critical_271_,criticals6
+|connections                         = mastery_critical_271_,criticals6
+}}

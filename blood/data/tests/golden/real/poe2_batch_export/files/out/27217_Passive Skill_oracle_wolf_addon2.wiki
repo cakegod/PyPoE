@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_wolf_addon2
+|name                                = Lunar Boon
+|is_notable                          = True
+|icon                                = DruidShapeshiftWolfNotable
+|stat1_id                            = mana_regeneration_rate_+%_while_shapeshifted
+|stat1_value                         = 40
+|stat_text                           = 40% increased Mana Regeneration Rate while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = oracle_wolf_addon1
+|connections                         = oracle_wolf_addon1
+}}

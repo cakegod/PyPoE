@@ -1,0 +1,14 @@
+{{Item
+|name = Heavy Belt
+|class_id = Belt
+|rarity_id = normal
+|metadata_id = Metadata/Items/Belts/FourBelt9
+|size_x = 2
+|size_y = 1
+|tags = belt, default
+|drop_level = 50
+|required_level = 50
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = BeltImplicitCharmSlots2
+|implicit2 = BeltImplicitIncreasedStunThreshold1
+}}

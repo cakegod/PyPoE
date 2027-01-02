@@ -1,0 +1,16 @@
+{{Mod
+|id                               = TowerStoneCircleChance
+|mod_groups                       = MapAdditionalStoneCircle
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Summoning
+|mod_type                         = MapStoneCircleChance
+|domain_name                      = Tablet
+|stat1_id                         = map_stone_circle_chance_+%
+|stat1_min                        = 70
+|stat1_max                        = 100
+|stat_text                        = Map has (70-100)% increased chance to contain a [[Summoning Circle]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

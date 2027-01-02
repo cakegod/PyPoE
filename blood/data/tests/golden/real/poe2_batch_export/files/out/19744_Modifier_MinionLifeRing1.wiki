@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MinionLifeRing1
+|mod_groups                       = MinionLife
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 18
+|name                             = Bearing
+|mod_type                         = MinionLife
+|tags                             = resource, life, minion
+|stat1_id                         = minion_maximum_life_+%
+|stat1_min                        = 7
+|stat1_max                        = 10
+|stat_text                        = [[Minion]]s have (7-10)% increased maximum Life
+|spawn_weight1_tag                = genesis_tree_minion
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterAuraEnemyLifeDegenLightning
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterAuraEnemyLifeDegenLightning
+|tags                             = elemental_damage, damage, elemental, lightning
+|granted_buff_id                  = LocustSwarmStackingDegenAuraLightning
+|granted_buff_value               = 10
+|stat1_id                         = base_lightning_damage_%_of_maximum_life_plus_maximum_ES_taken_per_minute
+|stat1_min                        = 900
+|stat1_max                        = 900
+|stat_text                        = 
+}}

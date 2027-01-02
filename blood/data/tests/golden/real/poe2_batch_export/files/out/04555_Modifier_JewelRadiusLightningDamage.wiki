@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusLightningDamage
+|mod_groups                       = LightningDamagePercentage
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Humming
+|mod_type                         = LightningDamagePercentage
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = lightning_damage_+%
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = (1-2)% increased [[Lightning]] Damage
+|spawn_weight1_tag                = dex_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

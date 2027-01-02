@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana39
+|name                                = Adverse Growth
+|is_notable                          = True
+|icon                                = mana
+|stat1_id                            = damage_taken_goes_to_mana_%
+|stat1_value                         = 20
+|stat2_id                            = life_regeneration_rate_+%
+|stat2_value                         = -20
+|stat_text                           = 20% of Damage taken [[Recoup]]ed as Mana<br>20% reduced Life Regeneration rate
+|tree1_id                            = Default
+|tree1_connections                   = mana27,damage_from_mana1
+|connections                         = mana27,damage_from_mana1
+}}

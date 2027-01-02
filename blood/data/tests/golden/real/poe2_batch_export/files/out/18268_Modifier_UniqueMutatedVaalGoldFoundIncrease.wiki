@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalGoldFoundIncrease
+|mod_groups                       = ItemFoundRarityIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GoldFoundIncrease
+|tags                             = drop, mutatedunique_vaal
+|stat1_id                         = gold_+%_from_enemies
+|stat1_min                        = -15
+|stat1_max                        = 15
+|stat_text                        = (-15-15)% increased Quantity of Gold Dropped by Slain Enemies
+}}

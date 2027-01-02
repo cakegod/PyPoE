@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_DarkEntropy
+|name                                = Dark Entropy
+|is_notable                          = True
+|icon                                = ChaosDamagenode
+|stat1_id                            = withered_enemies_deal_+%_damage
+|stat1_value                         = -1
+|stat_text                           = [[Withered]] also causes enemies to deal 1% reduced Damage
+}}

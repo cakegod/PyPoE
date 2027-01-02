@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueCurseDuration1
+|mod_groups                       = ReducedCurseEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedCurseEffect
+|tags                             = caster, curse
+|stat1_id                         = curse_effect_on_self_+%
+|stat1_min                        = 61
+|stat1_max                        = 97
+|stat_text                        = (61-97)% increased [[Buff|effect]] of [[Curse]]s on you
+}}

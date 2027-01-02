@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Frostfire
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFrostfire
+|gem_effect_id                           = FrostfireSupport
+|skill_id                                = SupportFrostfirePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Cold, Fire, Payoff
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Frostfire
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing it to [[Consume]] [[Freeze]] completely on [[Igniting]] a [[Frozen]] target to boost the effect of the [[Ignite]]. Cannot Support Skills that [[Consume]] [[Freeze]] or [[Ignite]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Consume]] all remaining consumptions of [[Freeze]] from enemies they [[Ignite]]<br>25% more [[Magnitude]] of [[Ignite]] inflicted on [[Frozen]] targets with Supported Skills<br>Supported Skills cannot cause [[Freeze]] buildup<br>25% more [[Magnitude]] of [[Ignite]] inflicted on enemies with Supported Skills per [[Freeze]] consumption
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = consume_all_freeze_on_ignite
+|static_stat1_value                      = 1
+|static_stat2_id                         = ignite_effect_+%_final_against_frozen_enemies
+|static_stat2_value                      = 25
+|static_stat3_id                         = never_freeze
+|static_stat3_value                      = 1
+|static_stat4_id                         = support_frostfire_ignite_effect_+%_final_per_freeze_consumption
+|static_stat4_value                      = 25
+|level1                                  = 1
+}}

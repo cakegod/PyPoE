@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCriticalWeaknessOnSpellCrit1
+|mod_groups                       = CriticalWeakness
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalWeaknessOnSpellCrit
+|tags                             = caster_critical, caster, critical
+|stat1_id                         = apply_X_stacks_of_critical_weakness_on_critical_hit_with_spells
+|stat1_min                        = 1
+|stat1_max                        = 3
+|stat_text                        = [[Critical Hit]]s with [[Spell]]s apply (1-3) Stacks of [[Critical Weakness]]
+}}

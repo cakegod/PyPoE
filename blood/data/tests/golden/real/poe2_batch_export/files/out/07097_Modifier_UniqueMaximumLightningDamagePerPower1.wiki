@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMaximumLightningDamagePerPower1
+|mod_groups                       = LightningDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumLightningDamagePerPower
+|stat1_id                         = local_maximum_added_lightning_damage_equal_to_total_monster_power_of_enemies_hit_in_past_20_seconds_up_to_X
+|stat1_min                        = 500
+|stat1_max                        = 500
+|stat_text                        = On [[Hit Damage|Hitting]] an enemy, gains maximum added [[Lightning]] damage equal to<br>the enemy's [[Power]] for 20 seconds, up to a total of 500
+}}

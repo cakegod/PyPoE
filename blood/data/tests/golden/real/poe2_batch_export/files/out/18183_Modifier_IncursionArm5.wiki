@@ -1,0 +1,14 @@
+{{Mod
+|id                               = IncursionArm5
+|mod_groups                       = GlobalDeflectionRating
+|domain                           = 39
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = GlobalDeflectionRating
+|tags                             = defences, evasion
+|domain_name                      = Incursion Limb
+|stat1_id                         = deflection_rating_+%
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = (6-10)% increased [[Deflect|Deflection Rating]]
+}}

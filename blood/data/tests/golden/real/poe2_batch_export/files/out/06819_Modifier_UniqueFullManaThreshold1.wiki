@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueFullManaThreshold1
+|mod_groups                       = FullManaThreshold
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FullManaThreshold
+|stat1_id                         = full_mana_threshold_%_override
+|stat1_min                        = 90
+|stat1_max                        = 90
+|stat_text                        = You count as on Full Mana while at 90% of maximum Mana or above
+}}

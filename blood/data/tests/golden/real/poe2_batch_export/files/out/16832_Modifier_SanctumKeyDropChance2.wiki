@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumKeyDropChance2
+|mod_groups                       = SanctumKeyDropChance
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 50
+|name                             = of Admission
+|mod_type                         = SanctumKeyDropChance
+|stat1_id                         = map_sanctum_key_drop_chance_+%
+|stat1_min                        = 11
+|stat1_max                        = 15
+|stat_text                        = (11-15)% increased quantity of [[Trial of the Sekhema Keys|Keys]] dropped by Monsters
+|spawn_weight1_tag                = small_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

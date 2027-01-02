@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = curses26
+|name                                = Curse Effect on Self
+|icon                                = CurseEffectNode
+|stat1_id                            = curse_effect_on_self_+%
+|stat1_value                         = -15
+|stat_text                           = 15% reduced [[Buff|effect]] of [[Curse]]s on you
+|tree1_id                            = Default
+|tree1_connections                   = curses27,curses25
+|connections                         = curses27,curses25
+}}

@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapPlayerRecoveryRate1
+|mod_groups                       = MapPlayerReducedRegen
+|domain                           = 6
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Smothering
+|mod_type                         = MapPlayerRecoveryRate
+|tags                             = map_item_rarity
+|stat1_id                         = map_player_life_and_es_recovery_speed_+%_final
+|stat1_min                        = -29
+|stat1_max                        = -20
+|stat2_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat2_min                        = 20
+|stat2_max                        = 20
+|stat3_id                         = map_item_drop_rarity_+%_final_from_map
+|stat3_min                        = 15
+|stat3_max                        = 15
+|stat_text                        = Players have (20-29)% less Recovery Rate of Life and [[Energy Shield]]<br>20% more [[Waystone]]s found in Area<br>15% more [[Rarity]] of Items found in this Area
+|spawn_weight1_tag                = map_key_low
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

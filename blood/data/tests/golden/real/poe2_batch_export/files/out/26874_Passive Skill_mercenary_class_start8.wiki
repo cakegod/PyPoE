@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mercenary_class_start8
+|name                                = Hard to Kill
+|icon                                = IncreasedMaximumLifeNotable
+|stat1_id                            = life_regeneration_rate_per_minute_%
+|stat1_value                         = 45
+|stat2_id                            = flask_life_recovery_rate_+%
+|stat2_value                         = 40
+|stat_text                           = Regenerate 0.75% of maximum Life per second<br>40% increased [[Flask]] Life Recovery rate
+}}

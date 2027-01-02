@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RangedWeaponPhysicalDamagePlusPercentUniqueBodyDex3
+|mod_groups                       = RangedWeaponPhysicalDamagePlusPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RangedWeaponPhysicalDamagePlusPercent
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = ranged_weapon_physical_damage_+%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% increased Physical Damage with Ranged Weapons
+}}

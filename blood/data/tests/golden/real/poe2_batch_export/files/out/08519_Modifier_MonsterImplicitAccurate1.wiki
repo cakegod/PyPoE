@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterImplicitAccurate1
+|mod_groups                       = IncreasedAccuracyPercent
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterIncreasedAccuracyPercent
+|tags                             = attack
+|stat1_id                         = accuracy_rating_+%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% increased [[Accuracy]] Rating (Hidden)
+}}

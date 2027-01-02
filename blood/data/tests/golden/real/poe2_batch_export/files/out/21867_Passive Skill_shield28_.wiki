@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = shield28_
+|name                                = Defensive Reflexes
+|is_notable                          = True
+|icon                                = shieldblock
+|stat1_id                            = block_chance_+%
+|stat1_value                         = 12
+|stat2_id                            = mana_gained_on_block
+|stat2_value                         = 5
+|stat_text                           = 12% increased [[Block]] chance<br>5 Mana gained when you [[Block]]
+|tree1_id                            = Default
+|tree1_connections                   = shield20
+|connections                         = shield20
+}}

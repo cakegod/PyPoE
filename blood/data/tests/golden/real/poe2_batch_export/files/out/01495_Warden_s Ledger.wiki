@@ -1,0 +1,13 @@
+{{Item
+|name = Warden's Ledger
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Interlude/FrozenPrisonerSkillBook
+|size_x = 2
+|size_y = 2
+|tags = quest_item, quest_item, default
+|inventory_icon = Book of Specialisation
+|drop_level = 1
+|description = Grants two [[Weapon Set Passive Skill Points]]
+|help_text = Right-click to read the Warden's Book and gain two [[Weapon Set Passive Skill Points]].
+}}

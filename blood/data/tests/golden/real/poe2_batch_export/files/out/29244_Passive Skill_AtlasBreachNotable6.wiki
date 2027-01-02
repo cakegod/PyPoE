@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable6
+|name                                = Shape the Chains
+|atlas_sub_tree                      = Breach
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = MapsAdditionalBreaches (AtlasTrees)
+|stat1_id                            = dummy_display_breach_monster_bonus_selector
+|stat1_value                         = 1
+|stat_text                           = Select [[ContainsBreach|Breach]] Monster Bonus
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall15
+|connections                         = AtlasBreachSmall15
+}}

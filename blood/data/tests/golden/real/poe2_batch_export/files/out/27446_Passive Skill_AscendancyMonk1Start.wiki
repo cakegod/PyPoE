@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyMonk1Start
+|name                                = Martial Artist
+|ascendancy_class                    = Martial Artist
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk1Small4,AscendancyMonk1Small6,AscendancyMonk1Small1,AscendancyMonk1Small7,AscendancyMonk1Small3,AscendancyMonk1Small8,six704
+|connections                         = AscendancyMonk1Small4,AscendancyMonk1Small6,AscendancyMonk1Small1,AscendancyMonk1Small7,AscendancyMonk1Small3,AscendancyMonk1Small8,six704
+}}

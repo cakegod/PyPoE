@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cooldowns20
+|name                                = Volatile Catalyst
+|is_notable                          = True
+|icon                                = ExplosiveGrenade
+|stat1_id                            = base_cooldown_speed_+%
+|stat1_value                         = 10
+|stat2_id                            = base_skill_area_of_effect_+%
+|stat2_value                         = 8
+|stat_text                           = 10% increased [[Cooldown Recovery Rate]]<br>8% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = cooldowns1,cooldowns2,mastery_projectile_6646
+|connections                         = cooldowns1,cooldowns2,mastery_projectile_6646
+}}

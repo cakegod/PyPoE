@@ -1,0 +1,1 @@
+return {["fields"]={"RecipeId","Description","CraftingItemClassCategoriesKeys","UnlockDescription","Rank","UnlockArea"},["types"]={"int","ref|string","ref|list|ref|out","ref|string","int","ref|out"},["key"]="RecipeId",["count"]=0,["links"]={["CraftingItemClassCategoriesKeys"]={"CraftingItemClassCategories",0,""},["UnlockArea"]={"WorldAreas",0,""}},["rows"]={},["ids"]={}}

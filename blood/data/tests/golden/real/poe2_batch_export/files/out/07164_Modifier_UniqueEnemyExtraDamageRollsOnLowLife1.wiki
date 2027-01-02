@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueEnemyExtraDamageRollsOnLowLife1
+|mod_groups                       = EnemyExtraDamageRolls
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemyExtraDamageRollsOnLowLife
+|stat1_id                         = enemy_extra_damage_rolls_when_on_low_life
+|stat1_min                        = -1
+|stat1_max                        = -1
+|stat_text                        = Damage of Enemies Hitting you is Unlucky while you are on [[Low Life]]
+}}

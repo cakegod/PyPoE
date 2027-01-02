@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = lightning35
+|name                                = Flash Storm
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = base_reduce_enemy_lightning_resistance_%
+|stat1_value                         = 15
+|stat2_id                            = shock_chance_+%
+|stat2_value                         = 30
+|stat_text                           = Damage [[Penetration|Penetrates]] 15% [[Lightning Resistance]]<br>30% increased chance to [[Shock]]
+|tree1_id                            = Default
+|tree1_connections                   = lightning26_,lightning27
+|connections                         = lightning26_,lightning27
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = RedFaridunCityMultichoiceB__
+|name                                = History of the Faridun: Mutewind Alliance
+|is_atlas_passive                    = True
+|icon                                = MountainBiome (AtlasTrees)
+|stat1_id                            = map_city_faridun_also_count_as_mountain
+|stat1_value                         = 1
+|stat_text                           = Faridun [[Biome|Cities]] are also considered [[Biome|Mountain]] Areas
+}}

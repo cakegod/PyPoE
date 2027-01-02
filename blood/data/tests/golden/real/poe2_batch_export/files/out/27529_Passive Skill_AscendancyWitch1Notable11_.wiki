@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Notable11_
+|name                                = Loyal Pack
+|ascendancy_class                    = Infernalist
+|is_notable                          = True
+|icon                                = ApocalypticVisions (Infernalist)
+|stat1_id                            = number_of_infernal_familiars_allowed
+|stat1_value                         = 2
+|stat_text                           = Summon 2 additional Infernal Hounds
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Small11
+|connections                         = AscendancyWitch1Small11
+}}

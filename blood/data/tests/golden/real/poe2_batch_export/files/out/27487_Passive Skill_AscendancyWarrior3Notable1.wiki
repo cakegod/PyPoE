@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWarrior3Notable1
+|name                                = Heat of the Forge
+|ascendancy_class                    = Smith of Kitava
+|granted_skill                       = MetaCastFireSpellOnHitPlayer
+|is_notable                          = True
+|icon                                = SmithofKitavaTriggerFireSpellsMeleeWeapon (SmithofKitava)
+|stat_text                           = Grants Skill: [[Fire Spell on Hit]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior3Small1
+|connections                         = AscendancyWarrior3Small1
+}}

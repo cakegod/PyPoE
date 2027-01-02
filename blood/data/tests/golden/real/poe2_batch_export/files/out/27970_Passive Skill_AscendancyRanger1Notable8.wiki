@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyRanger1Notable8
+|name                                = Bullseye
+|ascendancy_class                    = Deadeye
+|is_notable                          = True
+|icon                                = DeadeyeMoreAccuracy (DeadEye)
+|stat1_id                            = apply_X_critical_weakness_on_consuming_mark
+|stat1_value                         = 10
+|stat_text                           = Apply 10 [[CriticalWeakness|Critical Weakness]] to Enemies when [[Consume|Consuming]] a [[Mark]] on them
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger1Small4
+|connections                         = AscendancyRanger1Small4
+}}

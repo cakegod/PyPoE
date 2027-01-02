@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = deflect42
+|name                                = Avoiding Deflection
+|is_notable                          = True
+|icon                                = EvasionNode
+|stat1_id                            = deflection_rating_+%
+|stat1_value                         = 20
+|stat2_id                            = base_damage_%_deflected
+|stat2_value                         = -5
+|stat_text                           = 20% increased [[Deflect|Deflection Rating]]<br>-5% to amount of [[Hit|Damage]] Prevented by [[Deflect]]ion
+|tree1_id                            = Default
+|tree1_connections                   = deflect37,deflect40
+|connections                         = deflect37,deflect40
+}}

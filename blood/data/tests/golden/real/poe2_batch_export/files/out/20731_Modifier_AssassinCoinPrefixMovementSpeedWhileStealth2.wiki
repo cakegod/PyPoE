@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixMovementSpeedWhileStealth2
+|mod_groups                       = MovementSpeedWhileStealth
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = MovementSpeedWhileStealth
+|tags                             = speed
+|domain_name                      = Assassin Coin
+|stat1_id                         = movement_speed_+%_while_in_stealth
+|stat1_min                        = 5
+|stat1_max                        = 7
+|stat_text                        = (5-7)% increased Movement Speed while in [[Stealth]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

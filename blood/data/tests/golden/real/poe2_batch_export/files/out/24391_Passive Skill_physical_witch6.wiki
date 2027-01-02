@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = physical_witch6
+|name                                = Damage after Consuming a Corpse
+|icon                                = WitchBoneStorm
+|stat1_id                            = damage_+%_if_you_have_consumed_a_corpse_recently
+|stat1_value                         = 15
+|stat_text                           = 15% increased Damage if you have Consumed a [[Corpse]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = physical_witch13,physical_witch5_
+|connections                         = physical_witch13,physical_witch5_
+}}

@@ -1,0 +1,18 @@
+{{Item
+|name = Grinning Mask
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetDexInt6Endgame
+|size_x = 2
+|size_y = 2
+|tags = dex_int_armour, karui_basetype, helmet, armour, default
+|drop_level = 80
+|required_level = 80
+|required_dexterity = 63
+|required_intelligence = 63
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 57
+|energy_shield_min = 57
+|evasion_max = 187
+|evasion_min = 187
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = sentinels7
+|name                                = Sentinels
+|icon                                = MiracleMaker
+|stat1_id                            = minion_damage_+%
+|stat1_value                         = 10
+|stat2_id                            = damage_+%
+|stat2_value                         = 10
+|stat_text                           = [[Minion]]s deal 10% increased Damage<br>10% increased Damage
+}}

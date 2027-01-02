@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueUnlimitedCompanionsOfDifferentTypes1
+|mod_groups                       = UnlimitedDifferentCompanions
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 78
+|mod_type                         = UnlimitedDifferentCompanions
+|stat1_id                         = can_have_unlimited_companions
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You can have any number of [[Companion]]s of different types
+}}

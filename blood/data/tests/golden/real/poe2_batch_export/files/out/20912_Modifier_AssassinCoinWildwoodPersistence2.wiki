@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinWildwoodPersistence2
+|mod_groups                       = CorruptedBlood
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Wildwood Persistence
+|mod_type                         = CorruptedBloodImmunity
+|tags                             = bleed, physical, ailment
+|domain_name                      = Assassin Coin
+|stat1_id                         = cannot_be_inflicted_by_corrupted_blood
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Corrupted Blood]] cannot be inflicted on you
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

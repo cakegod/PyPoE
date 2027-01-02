@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = quivers6
+|name                                = Projectile Speed
+|icon                                = attackspeedbow
+|stat1_id                            = base_projectile_speed_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Projectile]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = quivers9
+|connections                         = quivers9
+}}

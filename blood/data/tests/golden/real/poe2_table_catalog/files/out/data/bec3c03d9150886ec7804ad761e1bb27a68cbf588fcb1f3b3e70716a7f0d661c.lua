@@ -1,0 +1,13 @@
+return {["fields"]={"Id","Name","NativeName","Locale","ShortCode","Unknown0","Unknown1","Unknown2"},["types"]={"uint","ref|string","ref|string","ref|string","ref|string","uint","uint","uint"},["key"]="Id",["count"]=13,["links"]={},["rows"]={{0,"English","English","en","",0,1,0},
+{1,"French","Français","fr","",0,1,0},
+{2,"German","Deutsch","de","",0,1,0},
+{3,"Portuguese","Português (Brasil)","pt-BR","br",0,1,0},
+{4,"Russian","Русский","ru","",1,1,0},
+{5,"Thai","ไทย","th","",0,1,0},
+{6,"Traditional Chinese","繁體中文","zh-TW","",0,1,0},
+{7,"Simplified Chinese","简体中文","zh-CN","",1,0,0},
+{8,"Spanish","Español","es","",0,1,0},
+{9,"Korean","한국어","ko-KR","",0,1,0},
+{10,"Japanese","日本語","ja-JP","jp",0,1,0},
+{11,"Turkish","Türkçe","tr-TR","",0,1,0},
+{12,"Polish","Polski","pl-PL","",0,0,0}},["ids"]={["0"]=1,["1"]=2,["2"]=3,["3"]=4,["4"]=5,["5"]=6,["6"]=7,["7"]=8,["8"]=9,["9"]=10,["10"]=11,["11"]=12,["12"]=13}}

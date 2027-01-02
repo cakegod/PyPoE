@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyAttackSpeedIfMissingWardRecently1
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 25
+|name                             = of the Stars
+|mod_type                         = AttackSpeedWhileMissingRunicWard
+|tags                             = attack, speed
+|stat1_id                         = attack_speed_+%_while_missing_ward
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% increased [[Attack]] Speed while missing [[Runic Ward]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

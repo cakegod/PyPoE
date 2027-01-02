@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = cold_penetration9
+|name                                = Cold Penetration and Cold Damage
+|icon                                = ColdDamagenode
+|stat1_id                            = base_reduce_enemy_cold_resistance_%
+|stat1_value                         = 6
+|stat2_id                            = cold_damage_+%
+|stat2_value                         = 8
+|stat_text                           = Damage [[Penetration|Penetrates]] 6% [[Cold Resistance]]<br>8% increased [[Cold]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = cold_penetration5,cold_penetration25
+|connections                         = cold_penetration5,cold_penetration25
+}}

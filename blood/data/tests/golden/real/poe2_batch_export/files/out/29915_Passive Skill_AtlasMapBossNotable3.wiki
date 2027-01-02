@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasMapBossNotable3
+|name                                = Hard-Won Treasures
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableDropMoreItems (AtlasTrees)
+|stat1_id                            = map_boss_dropped_item_quantity_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Quantity of Items dropped by [[MapBoss|Map Bosses]]
+}}

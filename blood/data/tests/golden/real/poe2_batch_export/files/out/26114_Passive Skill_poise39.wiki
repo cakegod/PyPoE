@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = poise39
+|name                                = Hoarfrost
+|is_notable                          = True
+|icon                                = RangerShearingBolts
+|stat1_id                            = fragment_skill_fires_X_additional_projectiles_if_no_fragments_triggered_recently
+|stat1_value                         = 3
+|stat2_id                            = fragment_skill_hit_damage_freeze_multiplier_+%
+|stat2_value                         = 25
+|stat_text                           = [[Fragment]] Skills fire 3 additional [[Projectile]]s if no [[Fragment]]s have been triggered [[Recently]]<br>[[Fragment]] Skills have 25% increased [[Freeze|Freeze Buildup]]
+|tree1_id                            = Default
+|tree1_connections                   = poise7,mastery_duration_6468
+|connections                         = poise7,mastery_duration_6468
+}}

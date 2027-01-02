@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalProjectileSpeed1
+|mod_groups                       = ProjectileSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ProjectileSpeed
+|tags                             = mutatedunique_vaal, speed
+|stat1_id                         = base_projectile_speed_+%
+|stat1_min                        = 24
+|stat1_max                        = 36
+|stat_text                        = (24-36)% increased [[Projectile]] Speed
+}}

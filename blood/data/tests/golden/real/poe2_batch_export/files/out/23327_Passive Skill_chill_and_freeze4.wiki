@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = chill_and_freeze4
+|name                                = Inescapable Cold
+|is_notable                          = True
+|icon                                = avoidchilling
+|stat1_id                            = hit_damage_freeze_multiplier_+%
+|stat1_value                         = 40
+|stat2_id                            = freeze_duration_+%
+|stat2_value                         = 20
+|stat_text                           = 40% increased [[Freeze]] Buildup<br>20% increased [[Freeze]] Duration on Enemies
+|tree1_id                            = Default
+|tree1_connections                   = cold10,cold5,jewel_slot1976,mastery_cold58
+|connections                         = cold10,cold5,jewel_slot1976,mastery_cold58
+}}

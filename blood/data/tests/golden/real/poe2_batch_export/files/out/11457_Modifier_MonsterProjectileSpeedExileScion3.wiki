@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterProjectileSpeedExileScion3
+|mod_groups                       = ProjectileSpeed
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ProjectileSpeed
+|tags                             = speed
+|stat1_id                         = base_projectile_speed_+%
+|stat1_min                        = 120
+|stat1_max                        = 120
+|stat_text                        = 120% increased [[Projectile]] Speed (Hidden)
+}}

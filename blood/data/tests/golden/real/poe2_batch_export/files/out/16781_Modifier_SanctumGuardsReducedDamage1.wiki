@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumGuardsReducedDamage1
+|mod_groups                       = SanctumGuardsReducedDamage
+|domain                           = 8
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Bulwark
+|mod_type                         = SanctumGuardsReducedDamage
+|stat1_id                         = map_sanctum_guard_sanctum_damage_+%
+|stat1_min                        = -5
+|stat1_max                        = -5
+|stat_text                        = [[Rare]] Monsters deal 5% reduced Damage
+|spawn_weight1_tag                = medium_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

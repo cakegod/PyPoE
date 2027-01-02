@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanHuntress3
+|mod_groups                       = CriticalWeakness
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = CriticalWeaknessOnParry
+|tags                             = block, soul_entrapment_soul, curse
+|stat1_id                         = apply_X_stacks_of_critical_weakness_on_parry
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = [[Parry]]ing applies 5 Stacks of [[Critical Weakness]]
+}}

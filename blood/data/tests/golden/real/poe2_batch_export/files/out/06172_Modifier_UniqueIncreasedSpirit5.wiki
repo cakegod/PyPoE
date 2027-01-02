@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueIncreasedSpirit5
+|mod_groups                       = BaseSpirit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BaseSpirit
+|stat1_id                         = base_spirit_from_equipment
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = +30 to [[Spirit]]
+}}

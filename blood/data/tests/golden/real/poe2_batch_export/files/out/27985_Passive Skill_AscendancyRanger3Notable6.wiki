@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable6
+|name                                = Enduring Elixirs
+|ascendancy_class                    = Pathfinder
+|is_notable                          = True
+|icon                                = PathfinderLifeFlasks (PathFinder)
+|stat1_id                            = life_flask_effects_are_not_removed_at_full_life
+|stat1_value                         = 1
+|stat_text                           = Life [[Flask]] Effects are not removed when [[Reservation|Unreserved]] Life is Filled<br>Life [[Flask]] Effects do not Queue
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger3Small6
+|connections                         = AscendancyRanger3Small6
+}}

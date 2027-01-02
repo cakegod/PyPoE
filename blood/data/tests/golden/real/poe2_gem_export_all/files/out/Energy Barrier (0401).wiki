@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Energy Barrier
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemEnergyBarrier
+|gem_effect_id                           = EnergyBarrierSupport
+|skill_id                                = SupportEnergyBarrierPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Energy Barrier
+|gem_description                         = Supports any Skill you use yourself, causing [[Energy Shield]] recharge to begin immediately if you are [[Stun]]ned while using it.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Energy Shield]] Recharge begins immediately and is not interrupted by Damage for 2 seconds when [[Stun]]ned while using Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_no_energy_shield_recharge_delay_for_duration_ms_on_stunned
+|static_stat1_value                      = 2000
+|level1                                  = 1
+}}

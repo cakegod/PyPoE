@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = kalguur_notable13
+|name                                = Stormtossed Voyager
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = KalguuranDexNotable
+|stat1_id                            = base_maximum_lightning_damage_resistance_%
+|stat1_min                           = 2
+|stat1_max                           = 2
+|stat2_id                            = base_self_ignite_duration_-%
+|stat2_min                           = 10
+|stat2_max                           = 10
+|stat_text                           = +2% to [[Maximum Lightning Resistance]]<br>10% reduced [[Ignite]] Duration on you
+}}

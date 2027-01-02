@@ -1,0 +1,13 @@
+{{Item
+|name = Breach Splinter
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyBreachShard
+|size_x = 1
+|size_y = 1
+|tags = breachstone_splinter, currency, default
+|drop_level = 1
+|help_text = Combine 300 Splinters to create a Revelatory Wombgift.
+|stack_size = 300
+|stack_size_currency_tab = 5000
+}}

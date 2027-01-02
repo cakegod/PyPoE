@@ -1,0 +1,13 @@
+{{Area
+|id                               = G3_9
+|name                             = The Molten Vault
+|act                              = 3
+|area_level                       = 41
+|tags                             = dungeon
+|loading_screen                   = Act3ForestExpedition
+|parent_area_id                   = G3_town
+|boss_monster_ids                 = Metadata/Monsters/VaalForgeMaster/VaalForgemaster
+|has_waypoint                     = True
+|connection_ids                   = G3_8
+|flavour_text                     = The cult of Kamasa exploited Utzaal long before its fall.
+}}

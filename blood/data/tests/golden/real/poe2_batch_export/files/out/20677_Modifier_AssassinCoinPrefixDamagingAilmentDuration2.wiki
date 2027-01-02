@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixDamagingAilmentDuration2
+|mod_groups                       = DamagingAilmentDuration
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = DamagingAilmentDuration
+|tags                             = ailment
+|domain_name                      = Assassin Coin
+|stat1_id                         = damaging_ailment_duration_+%
+|stat1_min                        = 14
+|stat1_max                        = 25
+|stat_text                        = (14-25)% increased Duration of [[Damaging Ailment]]s on Enemies
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

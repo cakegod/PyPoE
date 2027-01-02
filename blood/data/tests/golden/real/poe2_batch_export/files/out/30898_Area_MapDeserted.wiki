@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapDeserted
+|name                             = Deserted
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/BoneCultists/BoneCultist_Necromancer/BoneCultist_NecromancerBossMAPSOLO
+|is_map_area                      = True
+|flavour_text                     = A city ravaged by time and sands.
+}}

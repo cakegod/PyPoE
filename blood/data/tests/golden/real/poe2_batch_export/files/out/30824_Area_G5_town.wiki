@@ -1,0 +1,11 @@
+{{Area
+|id                               = G5_town
+|name                             = The Hideaway
+|act                              = 5
+|area_level                       = 60
+|loading_screen                   = Act5Town
+|is_town_area                     = True
+|has_waypoint                     = True
+|connection_ids                   = G5_1, G5_2
+|flavour_text                     = A dilapidated watchtower, sole stronghold against the Twilight Order.
+}}

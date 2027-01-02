@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = ailments38
+|name                                = Fast Acting Toxins
+|is_notable                          = True
+|icon                                = PhysicalDamageChaosNode
+|stat1_id                            = damaging_ailments_deal_damage_+%_faster
+|stat1_value                         = 12
+|stat_text                           = [[Damaging Ailment]]s deal damage 12% faster
+|tree1_id                            = Default
+|tree1_connections                   = ailments22
+|connections                         = ailments22
+}}

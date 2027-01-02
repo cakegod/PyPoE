@@ -1,0 +1,18 @@
+{{Item
+|name = Emergent Vigour
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/EmergentVigour
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 65
+|required_level = 60
+|help_text = Place into an empty [[Augment]] Socket in an Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[Ancient|Ancient Augment]]
+|augment_stat_text = Helmets: +1 to maximum Life per 8 [[ItemArmour|Armour]] on [[Equipped]] Helmet<br>Body Armours: Gain [[EnergyShield|Maximum Energy Shield]] equal to 50% of total<br>[[Strength]] Requirements of [[Armour (equipment)|Equipped Armour Items]]<br>Boots: [[Hit]]s against you have no [[CriticalDamageBonus|Critical Damage Bonus]] while on [[ConsecratedGround|Consecrated Ground]]
+|augment_stat_text_bonded = Helmets: +20 to [[Spirit]]<br>Body Armours: +20 to [[Strength]]<br>Boots: 20% increased Effect of [[ConsecratedGround|Consecrated Ground]] you create
+|augment_type = Rune
+|augment_type_id = Rune
+|flavour_text = The creature languished in Corruption, driven <br>by hunger alone. The sky opened, and<br>crushed the creature beneath its gift.
+}}

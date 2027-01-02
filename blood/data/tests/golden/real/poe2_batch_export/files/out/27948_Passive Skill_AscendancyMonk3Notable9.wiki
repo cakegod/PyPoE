@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Notable9
+|name                                = Herald of the Dreamer
+|ascendancy_class                    = Acolyte of Chayula
+|granted_skill                       = HeraldOfChayulaPlayer
+|is_notable                          = True
+|icon                                = AcolyteOfChayulaDarknessProtectsLonger (AcolyteofChayula)
+|stat_text                           = Grants Skill: [[Herald of Chayula]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk3Small10,AscendancyMonk3Small9
+|connections                         = AscendancyMonk3Small10,AscendancyMonk3Small9
+}}

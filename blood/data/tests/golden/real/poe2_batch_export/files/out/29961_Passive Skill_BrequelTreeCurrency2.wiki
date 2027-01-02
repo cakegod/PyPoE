@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency2
+|name                                = Overgrown Greed
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_convert_items_to_gold
+|stat1_value                         = 1
+|stat_text                           = All Birthed items are converted to Gold
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency1
+|connections                         = BrequelTreeCurrency1
+}}

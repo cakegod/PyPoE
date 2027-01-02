@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana_flasks8
+|name                                = Mana Flask Recovery
+|icon                                = flaskint
+|stat1_id                            = flask_mana_to_recover_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased Mana Recovery from [[Flask]]s
+|tree1_id                            = Default
+|tree1_connections                   = mana_flasks9,mana_flasks4_,dexterity43
+|connections                         = mana_flasks9,mana_flasks4_,dexterity43
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable8
+|name                                = Strategic Advantage
+|atlas_sub_tree                      = Expedition
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable5 (AtlasTrees)
+|stat1_id                            = dummy_display_expedition_explosive_bonus_selector
+|stat1_value                         = 1
+|stat_text                           = Improve Explosives used within [[ContainsExpedition|Expeditions]] and [[GrandExpedition|Grand Expeditions]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasExpeditionSmall6
+|connections                         = AtlasExpeditionSmall6
+}}

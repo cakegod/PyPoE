@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinSustainablePractices1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Sustainable Practices
+|mod_type                         = AssassinCoinSustainablePractices
+|domain_name                      = Assassin Coin
+|stat1_id                         = elemental_damage_reduction_%_from_evasion_rating
+|stat1_min                        = 25
+|stat1_max                        = 30
+|stat_text                        = (25-30)% of [[Evasion Rating]] also grants [[Elemental Damage]] reduction
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

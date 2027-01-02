@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_totems3_
+|name                                = Totem Elemental Resistance
+|icon                                = totemandbrandlife
+|stat1_id                            = totem_maximum_all_elemental_resistances_%
+|stat1_value                         = 2
+|stat_text                           = [[Totem]]s gain +2% to all [[Maximum Resistance|Maximum Elemental Resistances]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_totems8,oracle_totems4
+|connections                         = oracle_totems8,oracle_totems4
+}}

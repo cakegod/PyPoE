@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Vruun's Inevitability
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemVruunsInevitability
+|gem_effect_id                           = VruunsInevitabilitySupport
+|skill_id                                = SupportVruunsInevitability
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Attack, Melee, Conditional
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Increased Area of Effect
+|gem_description                         = Supports [[Melee]] [[Attack]]s, causing them to gain [[Combo]] when you successfully [[Strike]] targets with other [[Melee]] [[Attack]]s. Supported Skills expend their [[Combo]] when used, gaining more area of effect the higher [[Combo]] they had. Cannot Support Skills which already gain [[Combo]], or Skills used by [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "If you think you've won, it's only because you don't<br>understand their strategy. Each Vruun you kill only<br>teaches the next one how to endure against you."
+|stat_text                               = Supported Skills can gain up to 10 [[Combo]]<br>Supported Skills expend all [[Combo]] on use<br>Supported Skills have 6% increased area<br>of effect per [[Combo]] expended
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = skill_maximum_number_of_combo_stacks
+|static_stat1_value                      = 10
+|static_stat2_id                         = area_of_effect_+%_per_combo_stack
+|static_stat2_value                      = 6
+|level1                                  = 1
+}}

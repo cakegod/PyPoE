@@ -1,0 +1,12 @@
+{{Item
+|name = Ruby
+|class_id = Jewel
+|rarity_id = normal
+|metadata_id = Metadata/Items/Jewels/JewelStr
+|size_x = 1
+|size_y = 1
+|tags = jewel, strjewel, default
+|drop_level = 20
+|help_text = Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.
+|drop_rarities_ids = magic, rare, unique
+}}

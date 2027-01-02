@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AttackerTakesDamageShieldImplicit12
+|mod_groups                       = AttackerTakesDamageNoRange
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 66
+|mod_type                         = AttackerTakesDamageNoRange
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = physical_damage_to_return_to_melee_attacker
+|stat1_min                        = 221
+|stat1_max                        = 260
+|stat_text                        = Reflects (221-260) [[Physical]] Damage to [[Melee]] Attackers
+}}

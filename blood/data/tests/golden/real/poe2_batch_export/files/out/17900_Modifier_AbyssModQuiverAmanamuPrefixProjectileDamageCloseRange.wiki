@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModQuiverAmanamuPrefixProjectileDamageCloseRange
+|mod_groups                       = ProjectileDamage
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = ProjectileDamageCloseRange
+|tags                             = unveiled_mod, amanamu_mod, damage
+|stat1_id                         = projectile_damage_+%_vs_enemies_within_2m_distance
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Projectile]]s deal (20-30)% increased Damage with Hits against Enemies within 2m
+|spawn_weight1_tag                = quiver
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

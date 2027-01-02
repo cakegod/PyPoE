@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncreasedStunDurationOnSelfUnique_1
+|mod_groups                       = IncreasedStunDurationOnSelf
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedStunDurationOnSelf
+|stat1_id                         = stun_duration_on_self_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased Stun Duration on you
+}}

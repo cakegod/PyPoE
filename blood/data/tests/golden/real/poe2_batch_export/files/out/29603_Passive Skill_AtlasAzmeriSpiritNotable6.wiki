@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable6
+|name                                = Grip of the Wilds
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_tormented_spirits_maximum_power_+%
+|stat1_value                         = 50
+|stat_text                           = 50% increased maximum empowerment of [[Azmeri Spirit]]s
+}}

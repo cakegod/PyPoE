@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = knockback11
+|name                                = Knockback
+|icon                                = knockback
+|stat1_id                            = knockback_distance_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Knockback]] Distance
+}}

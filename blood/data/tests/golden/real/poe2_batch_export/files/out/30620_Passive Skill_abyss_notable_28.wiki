@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = abyss_notable_28
+|name                                = Resilient Wards
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = AbyssDexNotable
+|stat1_id                            = charm_effect_+%_per_10_tribute
+|stat1_min                           = 1
+|stat1_max                           = 1
+|stat2_id                            = charm_duration_+%_per_25_tribute
+|stat2_min                           = 3
+|stat2_max                           = 3
+|stat_text                           = [[Charm]]s applied to you have 1% increased Effect per 10 Tribute<br>3% increased [[Charm]] Effect Duration per 25 Tribute
+}}

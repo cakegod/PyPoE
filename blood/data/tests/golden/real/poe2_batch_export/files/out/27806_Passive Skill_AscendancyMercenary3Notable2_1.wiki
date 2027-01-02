@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyMercenary3Notable2_1
+|name                                = Bolstering Implants
+|ascendancy_class                    = Gemling Legionnaire
+|is_notable                          = True
+|icon                                = GemlingLevelStrSkillGems (Gemling)
+|stat1_id                            = strength_skill_gem_level_+
+|stat1_value                         = 2
+|stat_text                           = +2 to Level of all Skills with a [[Strength]] requirement
+}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = SpellCriticalStrikeChance3
+|mod_groups                       = SpellCriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 28
+|name                             = of Disaster
+|mod_type                         = SpellCriticalStrikeChance
+|tags                             = caster_critical, caster, critical
+|stat1_id                         = spell_critical_strike_chance_+%
+|stat1_min                        = 40
+|stat1_max                        = 46
+|stat_text                        = (40-46)% increased [[Critical Hit Chance]] for [[Spell]]s
+|spawn_weight1_tag                = focus
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = wand
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

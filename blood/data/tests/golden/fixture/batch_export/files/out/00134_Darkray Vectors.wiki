@@ -1,0 +1,12 @@
+{{Item
+|name = Darkray Vectors
+|class_id = Boots
+|rarity_id = unique
+|base_item = Braced Sabatons
+|explicit1_text = (50-100)% increased Armour and Evasion
+|explicit2_text = +(20-30)% to Lightning Resistance
+|explicit3_text = 25% reduced Light Radius
+|explicit4_text = 5% increased Movement Speed per Frenzy Charge
+|explicit5_text = +1 to Maximum Frenzy Charges
+|flavour_text = "Sirrius flew on wings of light, faster than wind, faster<br>than thought. But try as he might to outrun the darkness,<br>it was there, at every turn, waiting for him."<br>- Azmerian legend
+}}

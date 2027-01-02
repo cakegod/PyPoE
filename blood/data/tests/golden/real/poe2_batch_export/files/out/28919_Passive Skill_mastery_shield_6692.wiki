@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = mastery_shield_6692
+|name                                = Shield Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupShield
+|stat_text                           = 
+}}

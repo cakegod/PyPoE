@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = armour_break12
+|name                                = Armour Break Effect
+|icon                                = ArmourBreak1BuffIcon
+|stat1_id                            = broken_armour_and_sundered_armour_debuff_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased effect of [[Fully Broken Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = armour_break13,armour_break11
+|connections                         = armour_break13,armour_break11
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Dueling Wand
+|class_id = Wand
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand13
+|size_x = 1
+|size_y = 3
+|tags = wand, onehand, default
+|drop_level = 61
+|required_level = 61
+|required_intelligence = 108
+|drop_rarities_ids = normal, magic, rare, unique
+|inherent_skill1_id = MetaSpellslingerPlayer
+|inherent_skill1_max_level = 20
+}}

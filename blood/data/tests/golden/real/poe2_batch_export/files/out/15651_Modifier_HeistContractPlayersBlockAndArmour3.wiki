@@ -1,0 +1,35 @@
+{{Mod
+|id                               = HeistContractPlayersBlockAndArmour3
+|mod_groups                       = MapPlayersBlockAndArmour
+|domain                           = 23
+|generation_type                  = 2
+|required_level                   = 73
+|max_level                        = 77
+|name                             = of Rust
+|mod_type                         = HeistContractPlayersBlockAndArmour
+|tags                             = block, defences, armour
+|stat1_id                         = map_players_block_chance_+%
+|stat1_min                        = -30
+|stat1_max                        = -30
+|stat2_id                         = map_players_armour_+%_final
+|stat2_min                        = -25
+|stat2_max                        = -25
+|stat3_id                         = map_item_drop_quantity_+%
+|stat3_min                        = 13
+|stat3_max                        = 13
+|stat4_id                         = map_item_drop_rarity_+%
+|stat4_min                        = 8
+|stat4_max                        = 8
+|stat5_id                         = heist_monster_spawner_alive_limit_+%
+|stat5_min                        = 5
+|stat5_max                        = 5
+|stat6_id                         = heist_contract_alert_level_+%_final
+|stat6_min                        = -5
+|stat6_max                        = -5
+|stat7_id                         = heist_contract_lockdown_timer_+%
+|stat7_min                        = 5
+|stat7_max                        = 5
+|stat_text                        = Players have 30% reduced Chance to Block<br>Players have 25% less [[Armour]]<br>13% increased Quantity of Items found in this Area<br>8% increased [[Rarity]] of Items found in this Area<br>5% less raising of Alert Level<br>5% increased time before Lockdown
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

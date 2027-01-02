@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = oracle_lightning_mastery1
+|name                                = Lightning Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupLightning
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = oracle_flat_lightning3_
+|connections                         = oracle_flat_lightning3_
+}}

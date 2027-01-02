@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PowerChargeOnKnockbackUniqueStaff7
+|mod_groups                       = PowerChargeOnKnockback
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PowerChargeOnKnockback
+|tags                             = power_charge, attack
+|stat1_id                         = unique_add_power_charge_on_melee_knockback_%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% chance to gain a Power Charge if you Knock an Enemy Back with [[Melee]] Damage
+}}

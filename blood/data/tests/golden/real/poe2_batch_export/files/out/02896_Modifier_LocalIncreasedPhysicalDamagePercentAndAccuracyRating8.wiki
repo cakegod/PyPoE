@@ -1,0 +1,21 @@
+{{Mod
+|id                               = LocalIncreasedPhysicalDamagePercentAndAccuracyRating8
+|mod_groups                       = LocalIncreasedPhysicalDamagePercentAndAccuracyRating
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 81
+|name                             = Dictator's
+|mod_type                         = LocalIncreasedPhysicalDamagePercentAndAccuracyRating
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = local_physical_damage_+%
+|stat1_min                        = 75
+|stat1_max                        = 79
+|stat2_id                         = local_accuracy_rating
+|stat2_min                        = 175
+|stat2_max                        = 200
+|stat_text                        = (75-79)% increased [[Physical]] Damage<br>+(175-200) to [[Accuracy]] Rating
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Veilpiercer
+|class_id = Ring
+|rarity_id = unique
+|base_item = Amethyst Ring
+|drop_text = Dropped by The Raven Trickster
+|implicit1_text = +(7-13)% to Chaos Resistance
+|explicit1_text = +(60-100) to maximum Mana
+|explicit2_text = +(15-25) to Intelligence
+|explicit3_text = Curses you inflict can affect Hexproof Enemies
+|explicit4_text = Curses you inflict spread to enemies within 3 metres when Cursed enemy dies
+|explicit5_text = Gain 1 Dark Whisper every second there is a Cursed Enemy in your Presence
+|explicit6_text = (20-40)% increased Damage with Hits against targets in your Presence
+|flavour_text = The tribe revelled wildly, unaware that each fruit<br>they ate further bound their continuity to the fog's.<br>In time, the merest touch could break their reality.
+}}

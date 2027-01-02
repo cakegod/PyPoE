@@ -1,0 +1,14 @@
+{{Item
+|name = Arvil's Wheel
+|class_id = Targe
+|rarity_id = unique
+|base_item = Hardwood Targe
+|implicit1_text = Grants Skill: Parry
+|explicit1_text = (60-100)% increased Armour and Evasion
+|explicit2_text = +(40-60) to maximum Life
+|explicit3_text = +(40-60) to maximum Mana
+|explicit4_text = Lose 1% of maximum Life on Kill
+|explicit5_text = Lose 1% of maximum Mana on Kill
+|explicit6_text = (30-50)% increased Skill Effect Duration
+|flavour_text = The unending carnage of war<br>mercilessly grinds away<br>at body and mind.
+}}

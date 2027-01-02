@@ -1,0 +1,9 @@
+return {["fields"]={"Id","ButtonArt","Name","SubTab"},["types"]={"ref|string","ref|string","ref|string","bool"},["key"]="Id",["count"]=9,["links"]={},["rows"]={{"SanctumRelicLocker","Art/2DArt/UIImages/InGame/MTX/RelicStash/RelicStashButtonIconLocker","Locker",false},
+{"SanctumRelic1x2","Art/2DArt/UIImages/InGame/MTX/RelicStash/RelicStashButtonIconUrn","Urn Relic",true},
+{"SanctumRelic1x3","Art/2DArt/UIImages/InGame/MTX/RelicStash/RelicStashButtonIconAmphora","Amphora Relic",true},
+{"SanctumRelic1x4","Art/2DArt/UIImages/InGame/MTX/RelicStash/RelicStashButtonIconVase","Vase Relic",true},
+{"SanctumRelic2x1","Art/2DArt/UIImages/InGame/MTX/RelicStash/RelicStashButtonIconSeal","Seal Relic",true},
+{"SanctumRelic2x2","Art/2DArt/UIImages/InGame/MTX/RelicStash/RelicStashButtonIconCoffer","Coffer Relic",true},
+{"SanctumRelic3x1","Art/2DArt/UIImages/InGame/MTX/RelicStash/RelicStashButtonIconTapestry","Tapestry Relic",true},
+{"SanctumRelic4x1","Art/2DArt/UIImages/InGame/MTX/RelicStash/RelicStashButtonIconIncense","Incense Relic",true},
+{"SanctumUniqueRelics","Art/2DArt/UIImages/InGame/MTX/RelicStash/RelicStashButtonIconUnique","Unique Relics",true}},["ids"]={["SanctumRelicLocker"]=1,["SanctumRelic1x2"]=2,["SanctumRelic1x3"]=3,["SanctumRelic1x4"]=4,["SanctumRelic2x1"]=5,["SanctumRelic2x2"]=6,["SanctumRelic3x1"]=7,["SanctumRelic4x1"]=8,["SanctumUniqueRelics"]=9}}

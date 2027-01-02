@@ -1,0 +1,15 @@
+{{Mod
+|id                               = StrMissionMonsterChain
+|mod_groups                       = MapMonsterChain
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 55
+|mod_type                         = MapMonsterChain
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_monster_skills_chain_X_additional_times
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Monsters' skills Chain 1 additional times
+}}

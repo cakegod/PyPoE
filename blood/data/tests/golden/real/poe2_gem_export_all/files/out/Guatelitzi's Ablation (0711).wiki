@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Guatelitzi's Ablation
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemGuatelitzi
+|gem_effect_id                           = GuatelitzisAblationSupport
+|skill_id                                = SupportGuatelitzisAblationPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Sacrificial Offering
+|gem_description                         = Supports [[Offering]] Skills, causing them to [[Sacrifice (keyword)|Sacrifice]] a portion of your life. While [[Offering]] spikes from Supported Skills persist, you are periodically granted a [[Power Charge]]. When spikes from Supported Skills die, you Regenerate a percentage of your maximum Life and Mana per second based on the duration the [[Offering]] persisted.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Young Guatelitzi was found moving among the prisoners,<br>preparing their living bodies for sacrifice. The High Priests<br>recognised his inclinations, and gave him a higher calling.
+|stat_text                               = When an [[Offering]] from Supported Skills dies, Regenerate 5% of your Life and Mana per second, for as long as that [[Offering]] was alive<br>Supported Skills [[Sacrifice (keyword)|Sacrifice]] 25% of Life on use<br>[[Offering]]s from Supported Skills grant you a [[Power Charge]] every 4 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = recover_%_life_and_mana_per_minute_for_supported_offering_lifetime
+|static_stat1_value                      = 300
+|static_stat2_id                         = sacrifice_%_life_on_skill_use
+|static_stat2_value                      = 25
+|static_stat3_id                         = supported_offerings_grant_you_a_powercharge_every_x_ms
+|static_stat3_value                      = 4000
+|level1                                  = 1
+}}

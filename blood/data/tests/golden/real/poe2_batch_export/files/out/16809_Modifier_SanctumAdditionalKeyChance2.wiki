@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumAdditionalKeyChance2
+|mod_groups                       = SanctumAdditionalKeyChance
+|domain                           = 8
+|generation_type                  = 1
+|required_level                   = 60
+|name                             = Picklock's
+|mod_type                         = SanctumAdditionalKeyChance
+|stat1_id                         = sanctum_additional_key_chance_%
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = When you gain a [[Trial of the Sekhema Keys|Key]] (10-12)% chance to gain another
+|spawn_weight1_tag                = large_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

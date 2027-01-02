@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketAdditionalJewelleryRewardsFromRewardChests2
+|mod_groups                       = HeistTrinketAdditionalJewelleryRewardsFromRewardChests
+|domain                           = 25
+|generation_type                  = 2
+|required_level                   = 50
+|name                             = of Superstition
+|mod_type                         = HeistTrinketAdditionalJewelleryRewardsFromRewardChests
+|stat1_id                         = heist_additional_jewellery_rewards_from_reward_chests_%
+|stat1_min                        = 5
+|stat1_max                        = 6
+|stat_text                        = (5-6)% chance to receive additional [[Jewellery]] when opening a Reward Chest in a Heist
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

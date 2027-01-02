@@ -1,0 +1,28 @@
+{{Mod
+|id                               = ExpeditionMonsterModRuneVisionPower
+|mod_groups                       = ExpeditionMonsterModRuneVision
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Vision Rune
+|mod_type                         = ExpeditionMonsterModRuneVision
+|tags                             = expedition_monster_mod_rune
+|stat1_id                         = reflect_curses
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = reflect_shocks
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = reflect_chills
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = reflect_shocks_%_chance
+|stat4_min                        = 60
+|stat4_max                        = 60
+|stat5_id                         = reflect_chills_%_chance
+|stat5_min                        = 60
+|stat5_max                        = 60
+|stat_text                        = [[Curse]] Reflection (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

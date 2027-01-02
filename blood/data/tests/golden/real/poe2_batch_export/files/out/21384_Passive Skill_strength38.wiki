@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength38
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = strength39_,life_leech4,life_regeneration5,armour_and_evasion4,strength36
+|connections                         = strength39_,life_leech4,life_regeneration5,armour_and_evasion4,strength36
+}}

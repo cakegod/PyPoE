@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueIncreasedRingBonuses1
+|mod_groups                       = RingBonuses
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedRingBonuses
+|stat1_id                         = equipped_rings_effect_of_bonuses_+%
+|stat1_min                        = 40
+|stat1_max                        = 80
+|stat_text                        = (40-80)% increased bonuses gained from Equipped Rings
+}}

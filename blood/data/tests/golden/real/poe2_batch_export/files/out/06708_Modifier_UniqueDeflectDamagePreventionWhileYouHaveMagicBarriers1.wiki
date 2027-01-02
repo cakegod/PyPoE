@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDeflectDamagePreventionWhileYouHaveMagicBarriers1
+|mod_groups                       = DeflectDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PercentDeflectDamagePreventedWhileMagicBarrier
+|tags                             = defences
+|stat1_id                         = base_damage_%_deflected_if_you_have_magic_barrier
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = Prevent +(5-10)% of Damage from [[Deflect]]ed [[Hit Damage|Hits]] while you have a [[Magic Barrier]]
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueBlockPerUndeadMinion1
+|mod_groups                       = BonusesPerSpecificMinion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 57
+|mod_type                         = BlockPerUndeadMinion
+|tags                             = block
+|stat1_id                         = additional_block_%_per_active_undead_minion
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1% Chance to [[Block]] per [[Undead]] [[Minion]]
+}}

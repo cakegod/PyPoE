@@ -1,0 +1,24 @@
+{{Item
+|name = Jagged Spear
+|class_id = Spear
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear7Cruel
+|size_x = 1
+|size_y = 4
+|tags = spear, one_hand_weapon, onehand, weapon, default
+|drop_level = 59
+|required_level = 59
+|required_strength = 33
+|required_dexterity = 81
+|attack_speed = 1.5
+|critical_strike_chance = 6
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = SpearImplicitDisplaySpearThrow1
+|implicit2 = SpearImplicitFasterBleed1
+|inherent_skill1_id = SpearThrowPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|physical_damage_max = 61
+|physical_damage_min = 33
+|weapon_range = 1.5
+}}

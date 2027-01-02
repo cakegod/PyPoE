@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyRanger1Notable4
+|name                                = Mirage Deadeye
+|ascendancy_class                    = Deadeye
+|granted_skill                       = MetaMirageDeadeyePlayer
+|is_notable                          = True
+|icon                                = DeadeyeLingeringMirage (DeadEye)
+|stat_text                           = Grants Skill: [[Mirage Deadeye]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger1Small8
+|connections                         = AscendancyRanger1Small8
+}}

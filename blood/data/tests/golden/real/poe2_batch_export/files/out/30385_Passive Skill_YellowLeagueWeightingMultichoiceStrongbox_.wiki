@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowLeagueWeightingMultichoiceStrongbox_
+|name                                = The Chosen Path: Strongboxes
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_strongbox_chance_+%
+|stat1_value                         = 300
+|stat_text                           = 300% increased chance of [[Strongbox]]es
+}}

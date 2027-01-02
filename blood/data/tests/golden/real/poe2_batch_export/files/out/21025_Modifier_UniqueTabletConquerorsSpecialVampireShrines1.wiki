@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueTabletConquerorsSpecialVampireShrines1
+|mod_groups                       = HuntingGroundsMod
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ConquerorsSpecialVampireShrines
+|stat1_id                         = map_num_extra_vampire_shrines
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Contains 2 additional [[Shrine]]s to Romira
+}}

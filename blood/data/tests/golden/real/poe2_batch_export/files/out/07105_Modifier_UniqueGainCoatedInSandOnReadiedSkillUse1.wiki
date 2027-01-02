@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainCoatedInSandOnReadiedSkillUse1
+|mod_groups                       = SandCoating
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainCoatedInSandAfterReadiedSkillUse
+|stat1_id                         = gain_coated_in_sand_after_readied_skill_use
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain [[Sand-Ingrained]] after using a Skill from [[Ready Stance]]
+}}

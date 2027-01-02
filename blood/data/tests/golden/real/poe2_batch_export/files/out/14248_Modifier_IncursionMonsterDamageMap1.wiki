@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncursionMonsterDamageMap1
+|mod_groups                       = MapMonsterDamage
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionMonsterDamageMap
+|tags                             = damage
+|stat1_id                         = map_monsters_damage_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Monster Damage
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Sectioned Bracers
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesDex4
+|size_x = 2
+|size_y = 2
+|tags = dex_armour, maraketh_basetype, gloves, armour, default
+|drop_level = 28
+|required_level = 28
+|required_dexterity = 36
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 68
+|evasion_min = 68
+}}

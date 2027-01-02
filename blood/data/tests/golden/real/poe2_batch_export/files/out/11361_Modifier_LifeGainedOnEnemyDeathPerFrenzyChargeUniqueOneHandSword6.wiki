@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeGainedOnEnemyDeathPerFrenzyChargeUniqueOneHandSword6
+|mod_groups                       = LifeGainedOnEnemyDeathPerFrenzyCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeGainedOnEnemyDeathPerFrenzyCharge
+|tags                             = resource, life
+|stat1_id                         = life_gained_on_enemy_death_per_frenzy_charge
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20 Life gained on Kill per Frenzy Charge
+}}

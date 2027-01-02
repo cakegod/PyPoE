@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_acrobatics
+|name                                = Primal Hunger
+|flavour_text                        = The irrepressible spirit of the wilds burns within you, roaring to be let loose.
+|is_keystone                         = True
+|icon                                = DruidRageKeystone
+|stat1_id                            = keystone_druidic_rage
+|stat1_value                         = 1
+|stat_text                           = 100% more Maximum [[Rage]]<br>Regenerate 1 [[Rage]] per second per 4 [[Rage]] spent [[Recently]]<br>No [[Rage]] effect
+|tree1_id                            = Default
+|tree1_connections                   = strength47
+|connections                         = strength47
+}}

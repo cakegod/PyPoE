@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapOvergrown
+|name                             = Overgrown
+|act                              = 10
+|area_level                       = 65
+|tags                             = map, area_with_water
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/VaalBossStatue/VaalStatueBossMAP2
+|is_map_area                      = True
+|flavour_text                     = A garden bereft of its gardener still grows as it pleases.
+}}

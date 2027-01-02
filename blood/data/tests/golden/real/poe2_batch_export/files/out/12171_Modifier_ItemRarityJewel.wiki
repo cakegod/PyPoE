@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ItemRarityJewel
+|mod_groups                       = ItemFoundRarityIncrease
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Raiding
+|mod_type                         = ItemRarityForJewel
+|stat1_id                         = base_item_found_rarity_+%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% increased [[Rarity|Rarity of Items]] found
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

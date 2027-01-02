@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MapSimulacrumStunAilmentThresholdExperience
+|mod_groups                       = MapSimulacrumStunAilmentThresholdExperience
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumStunAilmentThresholdExperience
+|stat1_id                         = map_monsters_stun_threshold_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat2_id                         = map_monsters_ailment_threshold_+%
+|stat2_min                        = 50
+|stat2_max                        = 50
+|stat3_id                         = map_monster_slain_experience_+%
+|stat3_min                        = 60
+|stat3_max                        = 60
+|stat_text                        = Monsters have 50% increased Stun Threshold (Hidden)<br>Monsters have 50% increased Ailment Threshold (Hidden)<br>Monsters grant 60% increased Experience (Hidden)
+}}

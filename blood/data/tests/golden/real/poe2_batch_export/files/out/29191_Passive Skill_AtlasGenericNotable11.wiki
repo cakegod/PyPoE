@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable11
+|name                                = Fortunate Path
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNode2 (AtlasTrees)
+|stat1_id                            = map_dropped_maps_rarity_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased [[Rarity]] of [[Waystone]]s found
+}}

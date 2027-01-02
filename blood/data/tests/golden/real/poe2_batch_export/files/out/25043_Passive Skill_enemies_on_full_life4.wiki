@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = enemies_on_full_life4
+|name                                = Opening Strike Damage
+|icon                                = DexterityAttackDamageNode
+|stat1_id                            = opening_strike_damage_+%
+|stat1_value                         = 24
+|stat_text                           = [[OpeningBlow|Opening Blows]] deal 24% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = enemies_on_full_life7,attributes22_,enemies_on_full_life2
+|connections                         = enemies_on_full_life7,attributes22_,enemies_on_full_life2
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = InfectedMap
+|mod_groups                       = Nothing
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = InfectedMap
+|stat1_id                         = map_nuke_everything
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_spread_doodads_index
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = is_blighted_map
+|stat3_min                        = 1
+|stat3_max                        = 1
+|stat_text                        = Natural inhabitants of this area have been removed<br>Area is infested with Fungal Growths<br>Map's Item Quantity Modifiers also affect Blight Chest count at 25% value<br>Can be Anointed up to 3 times
+}}

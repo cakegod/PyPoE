@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MinionAccuracyRatingPerDevotion_
+|mod_groups                       = DevotionBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionAccuracyRatingPerDevotion
+|tags                             = attack, minion
+|stat1_id                         = minion_accuracy_rating_per_10_devotion
+|stat1_min                        = 60
+|stat1_max                        = 60
+|stat_text                        = Minions have +60 to Accuracy Rating per 10 Devotion
+}}

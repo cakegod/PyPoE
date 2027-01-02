@@ -1,0 +1,26 @@
+{{Mod
+|id                               = IncreasedAccuracy6
+|mod_groups                       = IncreasedAccuracy
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 48
+|name                             = Steady
+|mod_type                         = IncreasedAccuracy
+|tags                             = attack
+|stat1_id                         = accuracy_rating
+|stat1_min                        = 168
+|stat1_max                        = 236
+|stat_text                        = +(168-236) to [[Accuracy]] Rating
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = helmet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = ring
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = amulet
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = quiver
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

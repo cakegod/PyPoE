@@ -1,0 +1,15 @@
+{{Mod
+|id                               = FortifyEffectEssence1
+|mod_groups                       = FortifyEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = FortifyEffect
+|stat1_id                         = max_fortification_+1_per_5
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = +3 to maximum Fortification
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

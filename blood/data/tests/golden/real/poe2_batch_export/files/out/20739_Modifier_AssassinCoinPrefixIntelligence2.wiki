@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixIntelligence2
+|mod_groups                       = Intelligence
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = Intelligence
+|tags                             = attribute
+|domain_name                      = Assassin Coin
+|stat1_id                         = additional_intelligence
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = +(15-25) to [[Intelligence]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMovementVelocity9
+|mod_groups                       = MovementVelocity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MovementVelocity
+|tags                             = speed
+|stat1_id                         = base_movement_velocity_+%
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% increased Movement Speed
+}}

@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Ngamahu's Fire
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemNgamahusFire
+|gem_effect_id                           = NgamahusFireSupport
+|skill_id                                = SupportNgamahusFirePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Spell, Fire
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Fist of War
+|gem_description                         = Supports [[Fire]] [[Spell]]s you cast yourself, causing them to consume an [[Endurance Charge]] if possible to provide a powerful [[Ancestral Boost]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = We offer Ngamahu strength, and she lends us her fire.<br>It is her gift, but it is our choice how to wield it. <br>To warm our tribe. Or burn our enemies to ash.
+|stat_text                               = Supported [[Fire]] [[Spell]]s consume an [[Endurance Charge]] to become [[Ancestrally Boosted]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = spells_consume_x_endurance_charges_to_become_ancestrally_boosted
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

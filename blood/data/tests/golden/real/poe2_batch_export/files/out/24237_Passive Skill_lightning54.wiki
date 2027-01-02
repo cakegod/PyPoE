@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = lightning54
+|name                                = Archon of the Storm
+|is_notable                          = True
+|icon                                = ArchonGenericNotable
+|stat1_id                            = gain_archon_elemental_after_spending_100%_of_your_maximum_mana
+|stat1_value                         = 1
+|stat_text                           = Gain [[ElementalArchon|Elemental Archon]] after spending 100% of your Maximum Mana
+|tree1_id                            = Default
+|tree1_connections                   = mastery_lightning_6564,lightning53,lightning56
+|connections                         = mastery_lightning_6564,lightning53,lightning56
+}}

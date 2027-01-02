@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = shadow_class_start34_
+|name                                = Paralysed in Fear
+|is_notable                          = True
+|icon                                = DexteritySpeedrecoveryNotable
+|stat1_id                            = hit_damage_immobilisation_multiplier_+%
+|stat1_value                         = 20
+|stat2_id                            = blind_duration_+%
+|stat2_value                         = 20
+|stat3_id                            = enemies_intimidated_x_seconds_when_immobilised
+|stat3_value                         = 4
+|stat_text                           = 20% increased [[Immobilised|Immobilisation]] Buildup<br>20% increased [[Blind]] Duration<br>Enemies are [[Intimidate]]d for 4 seconds when you [[Immobilised|Immobilise]] them
+}}

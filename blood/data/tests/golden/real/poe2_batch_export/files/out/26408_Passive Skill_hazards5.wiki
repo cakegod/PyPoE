@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = hazards5
+|name                                = Hazard Rearm Chance
+|icon                                = trapsmax
+|stat1_id                            = hazard_rearm_surpassing_%_chance
+|stat1_value                         = 5
+|stat_text                           = [[Hazard]]s have 5% [[Surpassing|Surpassing Chance]] to [[Rearm]]
+|tree1_id                            = Default
+|tree1_connections                   = hazards4,hazards12,hazards7
+|connections                         = hazards4,hazards12,hazards7
+}}

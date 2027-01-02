@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = boosted_skills2
+|name                                = For Justice
+|is_notable                          = True
+|icon                                = MeleeAoENode
+|stat1_id                            = boosted_skills_%_chance_to_intimidate_on_hit
+|stat1_value                         = 50
+|stat2_id                            = effect_of_initimidate_applied_by_boosted_skills_+%
+|stat2_value                         = 30
+|stat_text                           = [[Boosted|Boosted Skills]] have a 50% chance to [[Intimidate]] on hit<br>30% increased effect of [[Intimidate]] inflicted by [[Boosted|Boosted Skills]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_sword226,boosted_skills6__
+|connections                         = mastery_sword226,boosted_skills6__
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePhysicalDamageMaximumLife1
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 75
+|mod_type                         = PhysicalDamageMaximumLife
+|tags                             = physical
+|stat1_id                         = attack_added_physical_damage_%_of_maximum_life
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = [[Attack]]s have added [[Physical]] damage equal to 3% of maximum Life
+}}

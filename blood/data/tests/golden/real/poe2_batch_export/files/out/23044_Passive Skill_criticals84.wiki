@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = criticals84
+|name                                = Careful Assassin
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = fishing_line_strength_+%
+|stat1_value                         = 50
+|stat_text                           = 50% increased Fishing Line [[Strength]]
+}}

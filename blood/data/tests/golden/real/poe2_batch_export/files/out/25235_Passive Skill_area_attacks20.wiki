@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = area_attacks20
+|name                                = Attack Area Damage and Area
+|icon                                = AreaDmgNode
+|stat1_id                            = attack_area_damage_+%
+|stat1_value                         = 6
+|stat2_id                            = attack_area_of_effect_+%
+|stat2_value                         = 4
+|stat_text                           = 6% increased [[Attack]] Area Damage<br>4% increased Area of Effect for [[Attack]]s
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks21,strength42
+|connections                         = area_attacks21,strength42
+}}

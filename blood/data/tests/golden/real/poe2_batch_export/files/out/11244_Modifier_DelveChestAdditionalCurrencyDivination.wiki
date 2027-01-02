@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DelveChestAdditionalCurrencyDivination
+|mod_groups                       = ChestDropsAddedCardsThatGiveCurrency
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestDropsAddedCardsThatGiveCurrency
+|stat1_id                         = chest_drop_additional_currency_item_divination_cards
+|stat1_min                        = 9
+|stat1_max                        = 17
+|stat_text                        = Contains additional Divination Cards that give Currency
+}}

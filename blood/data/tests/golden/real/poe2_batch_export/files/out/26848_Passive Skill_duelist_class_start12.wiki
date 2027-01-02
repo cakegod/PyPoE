@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duelist_class_start12
+|name                                = Combatant
+|icon                                = bulwark
+|stat1_id                            = attack_skills_damage_+%_while_holding_shield
+|stat1_value                         = 20
+|stat2_id                            = parried_magnitude_+%
+|stat2_value                         = 15
+|stat3_id                            = parry_skill_effect_duration_+%
+|stat3_value                         = 15
+|stat_text                           = [[Attack]] Skills deal 20% increased Damage while holding a [[Shield]]<br>15% increased [[Parried Debuff]] [[Magnitude]]<br>15% increased [[Parried Debuff]] Duration
+}}

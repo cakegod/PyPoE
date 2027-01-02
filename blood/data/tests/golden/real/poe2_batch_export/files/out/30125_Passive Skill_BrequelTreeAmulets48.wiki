@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets48
+|name                                = Disarmed
+|is_notable                          = True
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_no_attack_modifiers
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot have Attack Modifiers
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets41
+|connections                         = BrequelTreeAmulets41
+}}

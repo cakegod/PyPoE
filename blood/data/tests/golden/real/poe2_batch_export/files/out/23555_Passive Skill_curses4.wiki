@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = curses4
+|name                                = Curse Activation Speed and Effect
+|icon                                = CurseEffectNode
+|stat1_id                            = curse_effect_+%
+|stat1_value                         = 3
+|stat2_id                            = curse_delay_+%
+|stat2_value                         = -10
+|stat_text                           = 3% increased [[Curse]] [[Magnitude]]s<br>10% faster [[Curse]] Activation
+|tree1_id                            = Default
+|tree1_connections                   = intelligence64,curses2
+|connections                         = intelligence64,curses2
+}}

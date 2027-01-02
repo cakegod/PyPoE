@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CullingCriticalStrikes
+|mod_groups                       = CullingCriticalStrikes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CullingCriticalStrikes
+|tags                             = critical
+|stat1_id                         = crits_have_culling_strike
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Critical]] Strikes have [[Culling Strike]]
+}}

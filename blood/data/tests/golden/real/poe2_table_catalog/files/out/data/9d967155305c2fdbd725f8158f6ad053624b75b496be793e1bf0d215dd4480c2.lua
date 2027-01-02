@@ -1,0 +1,1 @@
+return {["fields"]={"WorldAreasKey","Unknown0","AchievementItemsKeys"},["types"]={"ref|out","int","ref|list|ref|out"},["key"]="WorldAreasKey",["count"]=0,["links"]={["WorldAreasKey"]={"WorldAreas",0,""},["AchievementItemsKeys"]={"AchievementItems",0,""}},["rows"]={},["ids"]={}}

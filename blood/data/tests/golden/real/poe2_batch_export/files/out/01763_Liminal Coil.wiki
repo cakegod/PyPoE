@@ -1,0 +1,15 @@
+{{Item
+|name = Liminal Coil
+|class_id = Wand
+|rarity_id = unique
+|base_item = Twisted Wand
+|drop_text = Dropped by The Bodach
+|implicit1_text = Grants Skill: Coiling Bolts
+|explicit1_text = Spell Hits Gain (23-31)% of Damage as Extra Chaos Damage per Curse on target
+|explicit2_text = Spell Hits Gain (23-31)% of Damage as Extra Physical Damage per Curse on target
+|explicit3_text = (71-113)% increased Spell Damage
+|explicit4_text = (7-13)% increased Cast Speed
+|explicit5_text = Magnitudes of Curses you inflict are zero
+|explicit6_text = Curses you inflict ignore Curse limit
+|flavour_text = In that moment, Viridi's bones became<br>branches, weaving over the Darkness.<br>She coiled around the nothing,<br>trapping it within her everything.
+}}

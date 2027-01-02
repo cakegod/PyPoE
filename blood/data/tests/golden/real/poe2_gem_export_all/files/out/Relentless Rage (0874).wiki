@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Relentless Rage
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemGrudge
+|gem_effect_id                           = RelentlessRageSupport
+|skill_id                                = SupportRelentlessRagePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Relentless Rage
+|gem_description                         = Supports Skills you use yourself. On spending [[Rage]] with any Skill you will gain a [[Buff]]. Using Supported Skills consumes this [[Buff]] to grant you [[Rage]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Spending 30 [[Rage]] grants you a Relentless Rage [[Buff]], causing the next use of Supported Skills to consume that Buff to grant 10 [[Rage]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 115
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_relentless_rage_spending_X_rage_grants_rage_on_next_skill_use
+|static_stat1_value                      = 30
+|static_stat2_id                         = support_relentless_rage_gain_X_rage_on_skill_use_if_enough_was_spent
+|static_stat2_value                      = 10
+|level1                                  = 1
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasCorruption4
+|name                                = Corruption Areas: Rare Monster Modifier Chance
+|is_atlas_passive                    = True
+|icon                                = Blood2
+|stat1_id                            = map_corrupted_rare_monster_modifiers_chance_%
+|stat1_value                         = 10
+|stat_text                           = [[Rare]] Monsters in [[ContainsCorruption|Corruption]] Areas have a 10% increased chance of [[Monster Modifier]]s
+}}

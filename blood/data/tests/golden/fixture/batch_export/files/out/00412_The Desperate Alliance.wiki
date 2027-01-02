@@ -1,0 +1,12 @@
+{{Item
+|name = The Desperate Alliance
+|class_id = Relic
+|rarity_id = unique
+|base_item = Vase Relic
+|drop_text = Dropped by Zarokh, the Temporal
+|explicit1_text = Zarokh, the Temporal drops Against the Darkness
+|explicit2_text = Zarokh, the Temporal deals 100% more Damage
+|explicit3_text = Zarokh, the Temporal takes 75% less Damage
+|explicit4_text = This item is destroyed when applied to a Trial
+|flavour_text = By fire and ice, perhaps the end of the world.<br>They did not fall on their knees and lament.
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Decree of Flight
+|class_id = Boots
+|rarity_id = unique
+|base_item = Ancient Leggings
+|drop_text = Dropped by The Arbiter of Divinity
+|explicit1_text = 30% increased Movement Speed
+|explicit2_text = (150-200)% increased Armour and Energy Shield
+|explicit3_text = (20-30)% faster Dodge Roll
+|explicit4_text = Gain Guard equal to (10-20)% of missing Energy Shield for 4 seconds when you Dodge Roll
+|explicit5_text = Maximum amount of Guard is based on maximum Energy Shield instead
+|explicit6_text = Divine Flight
+|explicit7_text = base is floating [1]
+|flavour_text = "Soar. Be swift. Let none trespass here, from<br>above or below, lest your purpose be forfeit."
+}}

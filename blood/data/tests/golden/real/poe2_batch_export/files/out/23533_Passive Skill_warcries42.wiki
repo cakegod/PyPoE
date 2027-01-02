@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = warcries42
+|name                                = Explosive Empowerment
+|is_notable                          = True
+|icon                                = WarCryEffect
+|stat1_id                            = explode_enemies_for_10%_life_as_fire_on_kill_with_empowered_attacks_chance_%
+|stat1_value                         = 10
+|stat2_id                            = empowered_attack_damage_+%
+|stat2_value                         = 20
+|stat_text                           = Enemies you kill with [[Empowered]] [[Attack]]s have a 10% chance to Explode, dealing a tenth of their maximum Life as [[Fire]] Damage<br>[[Empowered skill|Empowered Attacks]] deal 20% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = warcries41,mastery_warcry_6794,warcries45
+|connections                         = warcries41,mastery_warcry_6794,warcries45
+}}

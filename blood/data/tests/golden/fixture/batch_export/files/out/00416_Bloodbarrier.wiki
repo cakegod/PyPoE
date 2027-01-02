@@ -1,0 +1,13 @@
+{{Item
+|name = Bloodbarrier
+|class_id = Buckler
+|rarity_id = unique
+|base_item = Iron Buckler
+|implicit1_text = Grants Skill: Parry
+|explicit1_text = (10-15)% increased Block chance
+|explicit2_text = +(13-17)% to Chaos Resistance
+|explicit3_text = (5-10) Life Regeneration per second
+|explicit4_text = Inflict Corrupted Blood equal to 200% of your maximum Life when you Block
+|explicit5_text = Deal Physical damage equal to 5% of target's Corrupted Blood when inflicting Parried
+|flavour_text = A window onto a realm of red,<br>where countless voices scream...
+}}

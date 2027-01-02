@@ -1,0 +1,12 @@
+{{Mod
+|id                               = GainThaumaturgyBuffRotationUnique__1_
+|mod_groups                       = GainThaumaturgyBuffRotation
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainThaumaturgyBuffRotation
+|stat1_id                         = thaumaturgy_rotation_active
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Grants Malachai's Endurance, Frenzy and Power for 6 seconds each, in sequence
+}}

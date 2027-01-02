@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = lightning39
+|name                                = Lightning Quick
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = lightning_damage_+%
+|stat1_value                         = 14
+|stat2_id                            = attack_and_cast_speed_+%_with_lightning_skills
+|stat2_value                         = 6
+|stat_text                           = 14% increased [[Lightning]] Damage<br>6% increased [[Attack]] and Cast Speed with [[Lightning]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = lightning10
+|connections                         = lightning10
+}}

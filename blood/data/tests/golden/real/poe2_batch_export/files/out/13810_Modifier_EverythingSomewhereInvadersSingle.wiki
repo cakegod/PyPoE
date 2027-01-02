@@ -1,0 +1,20 @@
+{{Mod
+|id                               = EverythingSomewhereInvadersSingle
+|mod_groups                       = EverythingEverywhere
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EverythingEverywhereInvaders
+|stat1_id                         = map_num_extra_invasion_bosses
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat2_id                         = map_extra_content_weighting
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_league_allow_duplicate_selection_of_league_items
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat_text                        = Area is inhabited by 2 additional Invasion Bosses
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalAlwaysMinimumOrMaximum1
+|mod_groups                       = DamageRange
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalAlwaysMinimumOrMaximum
+|tags                             = damage
+|stat1_id                         = local_damage_roll_always_min_or_max
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Damage|Rolls only the minimum or maximum Damage value]] for each [[Damage Type]]
+}}

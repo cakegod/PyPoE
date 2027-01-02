@@ -1,0 +1,11 @@
+{{Item
+|name = Morior Invictus
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Grand Regalia
+|drop_text = Dropped by The Arbiter of Ash
+|explicit1_text = (300-400)% increased Armour, Evasion and Energy Shield
+|explicit2_text = [3 Random Socket Modifiers]
+|explicit3_text = Has 4 Augment Sockets (Hidden)
+|flavour_text = The Unblinking Eye did not cower and wail.<br>They stood against the end.
+}}

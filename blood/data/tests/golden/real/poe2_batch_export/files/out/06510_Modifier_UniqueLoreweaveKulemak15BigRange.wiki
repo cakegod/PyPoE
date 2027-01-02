@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveKulemak15BigRange
+|mod_groups                       = IncreasedAccuracyPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = YouAndAlliesInPresenceAccuracyRating
+|stat1_id                         = you_and_allies_in_presence_accuracy_rating_+%
+|stat1_min                        = 0
+|stat1_max                        = 50
+|stat_text                        = You and [[Allies]] in your [[Presence]] have (0-50)% increased [[Accuracy]] Rating
+}}

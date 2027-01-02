@@ -1,0 +1,19 @@
+{{Mod
+|id                               = JewelHazardRearmChance
+|mod_groups                       = HazardRearmChance
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Rearming
+|mod_type                         = HazardRearmChance
+|stat1_id                         = hazard_rearm_surpassing_%_chance
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = [[Hazard]]s have (4-6)% [[Surpassing Chance]] to [[Rearm]]
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = intjewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

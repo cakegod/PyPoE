@@ -1,0 +1,18 @@
+{{Item
+|name = Iron Crown
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStrInt1
+|size_x = 2
+|size_y = 2
+|tags = str_int_armour, ezomyte_basetype, helmet, armour, default
+|drop_level = 5
+|required_level = 5
+|required_strength = 7
+|required_intelligence = 7
+|armour_max = 26
+|armour_min = 26
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 13
+|energy_shield_min = 13
+}}

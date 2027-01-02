@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionUpgradeIncreasedSpirit1
+|mod_groups                       = BaseSpirit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BaseSpirit
+|tags                             = upgraded_corruption_mod
+|stat1_id                         = base_spirit_from_equipment
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = +(40-50) to [[Spirit]]
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

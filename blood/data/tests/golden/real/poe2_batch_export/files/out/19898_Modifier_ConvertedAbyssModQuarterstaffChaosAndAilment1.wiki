@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConvertedAbyssModQuarterstaffChaosAndAilment1
+|mod_groups                       = ChaosDamage, AilmentEffect
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Lich's
+|mod_type                         = ChaosDamageAndAilmentMagnitude
+|tags                             = poison, chaos, ailment
+|stat1_id                         = chaos_damage_+%
+|stat1_min                        = 86
+|stat1_max                        = 99
+|stat2_id                         = ailment_effect_+%
+|stat2_min                        = 14
+|stat2_max                        = 23
+|stat_text                        = (86-99)% increased [[Chaos]] Damage<br>(14-23)% increased [[Magnitude]] of [[Ailments]] you inflict
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

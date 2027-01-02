@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeRegenerationWhileFrozenUnique__1
+|mod_groups                       = LifeRegenerationWhileFrozen
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRegenerationWhileFrozen
+|tags                             = resource, life
+|stat1_id                         = life_regeneration_per_minute_%_while_frozen
+|stat1_min                        = 600
+|stat1_max                        = 600
+|stat_text                        = Regenerate 10% of maximum Life per second while [[Frozen]]
+}}

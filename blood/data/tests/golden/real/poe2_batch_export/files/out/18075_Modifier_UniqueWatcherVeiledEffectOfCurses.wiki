@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueWatcherVeiledEffectOfCurses
+|mod_groups                       = CurseEffect
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = UniqueEffectOfCurses
+|tags                             = unveiled_mod, watcher_abyss_suffix, curse
+|stat1_id                         = curse_effect_+%
+|stat1_min                        = 11
+|stat1_max                        = 18
+|stat_text                        = (11-18)% increased [[Curse]] [[Magnitude]]s
+|spawn_weight1_tag                = watcher_abyss_suffix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

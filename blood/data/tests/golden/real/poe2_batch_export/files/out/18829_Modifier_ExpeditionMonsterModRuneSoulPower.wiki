@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ExpeditionMonsterModRuneSoulPower
+|mod_groups                       = ExpeditionMonsterModRuneSoul
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Soul Rune
+|mod_type                         = ExpeditionMonsterModRuneSoul
+|tags                             = expedition_monster_mod_rune
+|stat1_id                         = monster_has_expedition2_remnant_union_of_souls
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanZalmarath6
+|mod_groups                       = ArmourPenetration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 25
+|mod_type                         = ArmourBreakAlsoAppliesToFireDamage
+|tags                             = elemental_damage, physical_damage, soul_entrapment_soul, damage, physical, elemental, fire
+|stat1_id                         = fully_broken_armour_and_sundered_armour_you_inflict_also_applies_to_fire_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Fully Broken Armour]] you inflict also increases [[Fire]] Damage Taken from [[Hit Damage|Hits]]
+}}

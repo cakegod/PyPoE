@@ -1,0 +1,14 @@
+{{Item
+|name = Obern's Bastion
+|class_id = Boots
+|rarity_id = unique
+|base_item = Stacked Sabatons
+|implicit1_text = Grants Skill: Level 9 Bastion of Light
+|explicit1_text = (150-200)% increased Armour and Evasion
+|explicit2_text = (20-25) Life Regeneration per second
+|explicit3_text = 200% increased Stun Recovery
+|explicit4_text = (30-50)% reduced Chill Duration on you
+|explicit5_text = (30-50)% reduced Freeze Duration on you
+|explicit6_text = (30-50)% reduced Shock duration on you
+|flavour_text = The storm cannot sway those of sure footing.
+}}

@@ -1,0 +1,1 @@
+return {["fields"]={"Conqueror","WorldArea"},["types"]={"ref|out","ref|out"},["key"]="",["count"]=0,["links"]={["Conqueror"]={"AtlasExiles",0,""},["WorldArea"]={"WorldAreas",0,""}},["rows"]={},["ids"]={}}

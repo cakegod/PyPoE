@@ -1,0 +1,19 @@
+{{Item
+|name = Bladed Quarterstaff
+|class_id = Warstaff
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Staves/FourQuarterstaff7Cruel
+|size_x = 2
+|size_y = 4
+|tags = warstaff, two_hand_weapon, twohand, weapon, default
+|drop_level = 59
+|required_level = 59
+|required_dexterity = 81
+|required_intelligence = 33
+|attack_speed = 1.35
+|critical_strike_chance = 10
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 91
+|physical_damage_min = 44
+|weapon_range = 1.4
+}}

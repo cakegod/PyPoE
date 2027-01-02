@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LocalAlwaysHeavyStunOnFullLifeUnique__1
+|mod_groups                       = AlwaysHeavyStun
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 76
+|mod_type                         = LocalAlwaysHeavyStunOnFullLife
+|stat1_id                         = local_always_heavy_stun_on_opening_strike
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Heavy Stun]]s targets with [[Opening Blows]]
+}}

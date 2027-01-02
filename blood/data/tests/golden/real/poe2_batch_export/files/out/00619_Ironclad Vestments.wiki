@@ -1,0 +1,19 @@
+{{Item
+|name = Ironclad Vestments
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrInt5
+|size_x = 2
+|size_y = 3
+|tags = str_int_armour, vaal_basetype, body_armour, armour, default
+|drop_level = 33
+|required_level = 33
+|required_strength = 31
+|required_intelligence = 31
+|armour_max = 149
+|armour_min = 149
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 46
+|energy_shield_min = 46
+|movement_speed = -4
+}}

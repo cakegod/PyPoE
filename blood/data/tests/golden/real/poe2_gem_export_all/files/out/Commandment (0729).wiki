@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Commandment
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemCommandment
+|gem_effect_id                           = CommandmentSupport
+|skill_id                                = SupportCommandment
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Minion, Command
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Commandment
+|gem_description                         = Supports [[Minion]]s which have [[Command]] Skills. Supported [[Minion]]s have massively increased Cooldown recovery speed for [[Command]] Skills they use, but deal no damage with non-[[Command]] Skills.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported [[Minion]]s have 100% increased [[Cooldown Recovery Rate]] for Command Skills<br>Supported [[Minion]]s deal 100% less Damage with non-command Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = minion_command_skill_cooldown_speed_+%
+|static_stat1_value                      = 100
+|static_stat2_id                         = support_minion_damage_with_non_command_skills_+%_final
+|static_stat2_value                      = -100
+|level1                                  = 1
+}}

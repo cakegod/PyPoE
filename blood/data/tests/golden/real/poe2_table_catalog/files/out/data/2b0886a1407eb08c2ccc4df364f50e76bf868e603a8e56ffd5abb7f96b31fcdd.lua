@@ -1,0 +1,1 @@
+return {["fields"]={"RegularLeague","Gauntlet"},["types"]={"ref|string","ref|string"},["key"]="RegularLeague",["count"]=0,["links"]={},["rows"]={},["ids"]={}}

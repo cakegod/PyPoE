@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes36
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity86,dexterity12_,dexterity34,dexterity85_
+|connections                         = dexterity86,dexterity12_,dexterity34,dexterity85_
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanAberration2
+|mod_groups                       = IncreasedMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = IncreasedMana
+|tags                             = resource, soul_entrapment_soul, mana
+|stat1_id                         = base_maximum_mana
+|stat1_min                        = 80
+|stat1_max                        = 120
+|stat_text                        = +(80-120) to maximum Mana
+}}

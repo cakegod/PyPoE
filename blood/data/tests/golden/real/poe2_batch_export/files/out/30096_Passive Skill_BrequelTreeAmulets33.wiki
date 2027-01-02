@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets33
+|name                                = Increased Lament Amulet Chance
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_lament_amulet_chance_+%
+|stat1_value                         = 100
+|stat_text                           = Birthed Items have 100% increased chance to be [[LamentAmulet|Lament Amulets]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets32
+|connections                         = BrequelTreeAmulets32
+}}

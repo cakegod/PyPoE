@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MaximumChaosResist2_
+|mod_groups                       = MaximumChaosResistance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Concord
+|mod_type                         = MaximumChaosResistance
+|tags                             = chaos_resistance, chaos, resistance
+|stat1_id                         = base_maximum_chaos_damage_resistance_%
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2% to [[Maximum Chaos Resistance]]
+|spawn_weight1_tag                = shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

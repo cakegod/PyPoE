@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress1Small5
+|name                                = Elemental Damage
+|ascendancy_class                    = Amazon
+|icon                                = AmazonNode (Amazon)
+|stat1_id                            = elemental_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Elemental Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress1Notable6,AscendancyHuntress1Start
+|connections                         = AscendancyHuntress1Notable6,AscendancyHuntress1Start
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = Soul Mantle
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Sacrificial Mantle
+|explicit1_text = (80-120)% increased Armour and Energy Shield
+|explicit2_text = +75 to Spirit
+|explicit3_text = +10 to Strength
+|explicit4_text = +15 to Intelligence
+|explicit5_text = +1 to maximum number of Summoned Totems
+|explicit6_text = Inflicts a random Curse on you when your Totems die, ignoring Curse limit
+|flavour_text = The greatest mistakes cause suffering<br>long after they have been made
+}}

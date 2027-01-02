@@ -1,0 +1,19 @@
+{{Item
+|name = Pelt Mantle
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrInt2
+|size_x = 2
+|size_y = 3
+|tags = str_int_armour, ezomyte_basetype, body_armour, armour, default
+|drop_level = 10
+|required_level = 10
+|required_strength = 12
+|required_intelligence = 12
+|armour_max = 59
+|armour_min = 59
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 24
+|energy_shield_min = 24
+|movement_speed = -4
+}}

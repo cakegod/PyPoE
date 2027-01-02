@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = WhiteStrongboxNotable
+|name                                = Bardiyan Craftsmanship
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_rare_strongboxes_have_+X_maximum_suffixes_mods
+|stat1_value                         = 1
+|stat2_id                            = map_rare_strongboxes_have_+X_maximum_prefixes_mods
+|stat2_value                         = 1
+|stat3_id                            = map_strongbox_monsters_chance_to_be_magic_+%
+|stat3_value                         = 50
+|stat4_id                            = map_strongbox_can_roll_drop_type_replacements
+|stat4_value                         = 1
+|stat_text                           = +1 to maximum Suffixes and total Modifiers on [[Rare]] [[Strongbox]]es<br>+1 to maximum Prefixes and total Modifiers on [[Rare]] [[Strongbox]]es<br>[[Strongbox]]es have 50% increased chance to be guarded by [[Magic]] Monster Packs<br>Arcane, Cartographer's, Jeweller's and Researcher's [[Strongbox]]es can roll additional Prefix Modifiers that change the types of items they contain
+|tree1_id                            = Atlas
+|tree1_connections                   = WhiteGenericNotable1,WhiteStrongboxMultichoice_,WhiteStrongboxSmall
+|connections                         = WhiteGenericNotable1,WhiteStrongboxMultichoice_,WhiteStrongboxSmall
+}}

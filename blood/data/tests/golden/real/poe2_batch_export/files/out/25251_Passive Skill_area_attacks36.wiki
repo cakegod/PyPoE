@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = area_attacks36
+|name                                = Tribal Fury
+|is_notable                          = True
+|icon                                = AreaDmgNode
+|stat1_id                            = melee_splash
+|stat1_value                         = 1
+|stat_text                           = [[Strike]]s deal [[MeleeSplash|Splash Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks35
+|connections                         = area_attacks35
+}}

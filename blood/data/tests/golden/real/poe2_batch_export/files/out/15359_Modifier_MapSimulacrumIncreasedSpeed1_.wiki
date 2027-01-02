@@ -1,0 +1,19 @@
+{{Mod
+|id                               = MapSimulacrumIncreasedSpeed1__
+|mod_groups                       = MapSimulacrumMonsterSpeed
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumIncreasedSpeed
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = map_monsters_movement_speed_+%
+|stat1_min                        = 8
+|stat1_max                        = 8
+|stat2_id                         = map_monsters_cast_speed_+%
+|stat2_min                        = 8
+|stat2_max                        = 8
+|stat3_id                         = map_monsters_attack_speed_+%
+|stat3_min                        = 8
+|stat3_max                        = 8
+|stat_text                        = 8% increased Monster Movement Speed<br>8% increased Monster Cast Speed<br>8% increased Monster [[Attack]] Speed
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = shock36
+|name                                = Conductive Embrace
+|is_notable                          = True
+|icon                                = lightningint
+|stat1_id                            = base_lightning_damage_resistance_%
+|stat1_value                         = 10
+|stat2_id                            = maximum_lightning_resistance_+%_if_at_least_5_green_supports_socketed
+|stat2_value                         = 2
+|stat_text                           = +10% to [[Lightning Resistance]]<br>+2% to [[Maximum Lightning Resistance]] if you have at least 5 Green [[Support Gem]]s Socketed
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot1966,shock23
+|connections                         = jewel_slot1966,shock23
+}}

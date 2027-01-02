@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapSimulacrumLife3_
+|mod_groups                       = MapSimulacrumMonsterLife
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumLife1
+|tags                             = resource, life
+|stat1_id                         = map_monsters_life_+%
+|stat1_min                        = 30
+|stat1_max                        = 35
+|stat_text                        = (30-35)% more Monster Life
+}}

@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Chance to Freeze
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemChanceToFreeze
+|gem_effect_id                           = ChanceToFreezeSupport
+|skill_id                                = SupportChanceToFreezePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 0
+|drop_level                              = 1
+|required_level                          = 1
+|dexterity_percent                       = 60
+|intelligence_percent                    = 40
+|is_support                              = True
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 10% chance to Freeze
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 130
+|static_damage_multiplier                = 100
+|level1                                  = 1
+|level1_stat_text                        = Supported Skills have 10% chance to Freeze
+|level1_stat1_id                         = base_chance_to_freeze_%
+|level1_stat1_value                      = 10
+}}

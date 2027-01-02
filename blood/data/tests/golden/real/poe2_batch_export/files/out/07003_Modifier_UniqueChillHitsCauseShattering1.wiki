@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueChillHitsCauseShattering1
+|mod_groups                       = ChillHitsCauseShattering
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChillHitsCauseShattering
+|stat1_id                         = chills_from_your_hits_cause_shattering
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Enemies [[Chill]]ed by your [[Hit Damage|Hits]] can be [[Shatter]]ed as though [[Frozen]]
+}}

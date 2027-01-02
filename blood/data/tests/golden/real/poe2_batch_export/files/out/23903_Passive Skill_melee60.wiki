@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = melee60
+|name                                = Ancestral Boosted Area and Damage
+|icon                                = MeleeAoENode
+|stat1_id                            = ancestral_boosted_area_of_effect_+%
+|stat1_value                         = 4
+|stat2_id                            = ancestral_boosted_attack_damage_+%
+|stat2_value                         = 8
+|stat_text                           = 4% increased Area of Effect of [[Ancestrally Boosted]] [[Attack]]s<br>[[Ancestrally Boosted]] [[Attack]]s deal 8% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = melee63,melee64,melee61
+|connections                         = melee63,melee64,melee61
+}}

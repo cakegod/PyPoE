@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueHitsTreatLightningResistance1
+|mod_groups                       = LightningResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HitsTreatLightningResistance
+|tags                             = elemental, lightning
+|stat1_id                         = hits_treat_enemy_lightning_resistance_as_x%
+|stat1_min                        = 15
+|stat1_max                        = 30
+|stat_text                        = [[Hit Damage|Hits]] are [[Resistance|Resisted by]] (15-30)% [[Lightning Resistance]] instead of target's value
+}}

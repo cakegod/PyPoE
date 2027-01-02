@@ -1,0 +1,14 @@
+{{Item
+|name = Refined Chayula's Catalyst
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyJewelQualityChaos
+|size_x = 1
+|size_y = 1
+|tags = jewel_catalyst, chaos_catalyst, currency, default
+|drop_level = 50
+|description = Adds [[quality]] that enhances [[Chaos]] modifiers on a jewel<br>Replaces other quality types
+|help_text = Right click this item then left click a jewel to apply it.
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

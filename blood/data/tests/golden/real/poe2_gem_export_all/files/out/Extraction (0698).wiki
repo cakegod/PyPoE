@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Extraction
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemExtraction
+|gem_effect_id                           = ExtractionSupport
+|skill_id                                = SupportExtractionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Chaos
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Extraction
+|gem_description                         = Supports [[Spell]]s you cast yourself which cause [[Hit Damage|Damaging Hits]]. Using Supported [[Spell]]s will cause you to [[Sacrifice (keyword)|Sacrifice]] a portion of your Life on use, gaining extra [[Chaos]] damage in exchange.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Gain]] 35% of Damage as extra [[Chaos]] Damage<br>Supported Skills [[Sacrifice (keyword)|Sacrifice]] 10% of Life on use
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = non_skill_base_all_damage_%_to_gain_as_chaos
+|static_stat1_value                      = 35
+|static_stat2_id                         = sacrifice_%_life_on_skill_use
+|static_stat2_value                      = 10
+|level1                                  = 1
+}}

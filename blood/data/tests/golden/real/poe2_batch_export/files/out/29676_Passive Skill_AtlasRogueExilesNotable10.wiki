@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRogueExilesNotable10
+|name                                = Competitive Archaeology
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_drops_additional_tablet_chance_%
+|stat1_value                         = 5
+|stat_text                           = 5% chance for [[Rogue Exiles]] to drop an additional [[Tablet]]
+}}

@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Fire Penetration II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFirePenetrationTwo
+|gem_effect_id                           = FirePenetrationSupportTwo
+|skill_id                                = SupportFirePenetrationPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Fire
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Fire Penetration
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], making those [[Hit Damage|Hits]] ignore the target's [[Fire]] resistance.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Hit Damage|Hits]] from Supported Skills ignore enemy [[Fire Damage|Fire Resistance]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = hits_ignore_enemy_fire_resistance
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

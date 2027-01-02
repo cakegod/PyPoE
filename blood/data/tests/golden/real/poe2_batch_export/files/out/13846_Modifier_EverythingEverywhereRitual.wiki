@@ -1,0 +1,21 @@
+{{Mod
+|id                               = EverythingEverywhereRitual
+|mod_groups                       = EverythingEverywhere
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EverythingEverywhereRitual
+|stat1_id                         = map_area_contains_rituals
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_ritual_tribute_+%
+|stat2_min                        = 40
+|stat2_max                        = 40
+|stat3_id                         = map_ritual_additional_reward_rerolls
+|stat3_min                        = 2
+|stat3_max                        = 2
+|stat4_id                         = map_extra_content_weighting
+|stat4_min                        = 1
+|stat4_max                        = 1
+|stat_text                        = Area contains [[Ritual|Ritual Altars]]<br>Monsters Sacrificed at [[Ritual|Ritual Altars]] in Area grant 40% increased Tribute<br>[[Ritual|Ritual Altars]] in Area allow rerolling Favours 2 additional times
+}}

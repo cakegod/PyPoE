@@ -1,0 +1,18 @@
+{{Mod
+|id                               = AdditionalPhysicalDamageReduction4
+|mod_groups                       = ReducedPhysicalDamageTaken
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 66
+|name                             = of the Protector
+|mod_type                         = ReducedPhysicalDamageTaken
+|tags                             = physical
+|stat1_id                         = base_additional_physical_damage_reduction_%
+|stat1_min                        = 7
+|stat1_max                        = 7
+|stat_text                        = 7% additional [[Physical]] Damage Reduction
+|spawn_weight1_tag                = str_shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

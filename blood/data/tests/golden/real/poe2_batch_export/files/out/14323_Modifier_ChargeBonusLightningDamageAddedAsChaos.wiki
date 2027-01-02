@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChargeBonusLightningDamageAddedAsChaos
+|mod_groups                       = ElementalDamagePercentAddedAsChaos
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningDamageAddedAsChaosPerPowerCharge
+|tags                             = chaos_damage, elemental_damage, damage, elemental, lightning, chaos
+|stat1_id                         = non_skill_lightning_damage_%_to_gain_as_chaos_per_power_charge
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Gain]] 1% of [[Lightning]] Damage as [[Chaos]] Damage per [[Power Charge]]
+}}

@@ -1,0 +1,15 @@
+Config file: {WORK}/profile.conf (using defaults)
+
+  language       English [default]  — Language for game data
+  poe2_data_dir  (auto) [default]  — PoE 2 game or downloaded build folder
+  ggpk_path      (auto) [default]  — PoE 1 game folder
+  distributor    ALL [default]  — Where to look for an installed PoE 1 client
+  theme          wraeclast [default]  — TUI color theme
+  icons          nerd [default]  — TUI icon set
+  artwork_bundles local [default]  — TUI artwork bundle downloads
+  game           2 [default]  — Last selected game
+  recent         (auto) [default]  — Recent TUI resources
+  build1         (auto) [default]  — Saved PoE 1 build
+  build2         (auto) [default]  — Saved PoE 2 build
+
+Run pypoe config set --help for accepted values.

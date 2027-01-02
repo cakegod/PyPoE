@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DisplaySocketedSkillsChainUniqueOneHandMace3
+|mod_groups                       = DisplaySocketedSkillsChain
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedSkillsChain
+|tags                             = skill, gem
+|stat1_id                         = local_display_socketed_gems_chain_X_additional_times
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Socketed Gems Chain 1 additional times
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_life_corruption7
+|name                                = Nurturing Nature
+|is_notable                          = True
+|icon                                = lifepercentage
+|stat1_id                            = mana_regeneration_rate_+%_on_full_life
+|stat1_value                         = 40
+|stat_text                           = 40% increased Mana Regeneration Rate while on Full Life
+|tree1_id                            = Default
+|tree1_connections                   = oracle_life_corruption_mastery1,oracle_life_corruption6
+|connections                         = oracle_life_corruption_mastery1,oracle_life_corruption6
+}}

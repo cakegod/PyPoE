@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency17
+|name                                = Settle for Less
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_jewellers_orb_chance_+%
+|stat1_value                         = 500
+|stat2_id                            = brequel_reward_no_perfect_jewellers_orbs
+|stat2_value                         = 1
+|stat_text                           = 500% increased chance to Birth Jeweller's Orbs<br>Cannot Birth [[JewellersOrbPerfect|Perfect Jeweller's Orbs]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency16
+|connections                         = BrequelTreeCurrency16
+}}

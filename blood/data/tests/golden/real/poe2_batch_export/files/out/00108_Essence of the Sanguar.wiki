@@ -1,0 +1,15 @@
+{{Item
+|name = Essence of the Sanguar
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyConquerorsSanguarEssence
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 1
+|description = Removes a random modifier and augments a [[Rare]] Caster Weapon with a<br>new guaranteed modifier<br>[[Staff]] or [[Wand]]: [[Empowered]] [[Spell]]s inflict [[CorruptedBlood|Corrupted Blood]] on<br>[[Hit]] equal to (20-30)% of Damage Dealt
+|help_text = Right click this item then left click a Rare item to apply it.
+|essence_monster_modifier_ids = MonsterConquerorsSanguarEssence
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

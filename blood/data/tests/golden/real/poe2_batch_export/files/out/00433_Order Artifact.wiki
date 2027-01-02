@@ -1,0 +1,13 @@
+{{Item
+|name = Order Artifact
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Expedition/ExpeditionVendorCurrencyFaction3
+|size_x = 1
+|size_y = 1
+|tags = expedition_currency_faction3, currency, default
+|drop_level = 1
+|help_text = This item is no longer usable.
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

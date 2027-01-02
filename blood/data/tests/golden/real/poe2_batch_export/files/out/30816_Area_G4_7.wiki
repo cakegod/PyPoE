@@ -1,0 +1,13 @@
+{{Area
+|id                               = G4_7
+|name                             = Shrike Island
+|act                              = 4
+|area_level                       = 46
+|tags                             = area_with_water
+|loading_screen                   = Act4ShrikeIsland
+|parent_area_id                   = G4_town
+|boss_monster_ids                 = Metadata/Monsters/Bird2/MutantBird2NOUltimatum
+|has_waypoint                     = True
+|connection_ids                   = G4_town
+|flavour_text                     = Corruption has made the Test deadlier with each passing year.
+}}

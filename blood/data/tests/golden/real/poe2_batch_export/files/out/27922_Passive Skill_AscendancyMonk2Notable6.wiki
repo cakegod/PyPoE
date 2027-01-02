@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Notable6
+|name                                = Sunder my Enemies...
+|ascendancy_class                    = Invoker
+|is_notable                          = True
+|icon                                = InvokerCriticalStrikesIgnoreResistances (Invoker)
+|stat1_id                            = critical_strikes_ignore_positive_elemental_resistances
+|stat1_value                         = 1
+|stat_text                           = [[Critical Hit]]s ignore non-negative Enemy Monster [[Elemental Resistance]]s
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Small7,AscendancyMonk2Small8
+|connections                         = AscendancyMonk2Small7,AscendancyMonk2Small8
+}}

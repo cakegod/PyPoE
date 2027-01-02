@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = templar_druid_notable1
+|name                                = Relentless Vindicator
+|is_notable                          = True
+|icon                                = PressurePoints
+|stat1_id                            = damage_+%
+|stat1_value                         = 10
+|stat2_id                            = stun_threshold_+%_if_stunned_recently
+|stat2_value                         = 15
+|stat3_id                            = base_strength_and_intelligence
+|stat3_value                         = 5
+|stat_text                           = 10% increased Damage<br>15% increased [[Stun Threshold]] if you've been [[Stun]]ned [[Recently]]<br>+5 to [[Strength]] and [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks4,spell_criticals6,strength6,life_regeneration12,area_of_effect1,mastery_elemental_6475,duration14
+|connections                         = area_attacks4,spell_criticals6,strength6,life_regeneration12,area_of_effect1,mastery_elemental_6475,duration14
+}}

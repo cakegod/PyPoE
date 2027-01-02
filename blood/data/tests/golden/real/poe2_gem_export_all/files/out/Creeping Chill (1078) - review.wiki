@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Creeping Chill
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemCreepingChill
+|gem_effect_id                           = CreepingChillSupport
+|skill_id                                = SupportCreepingChillPlayer
+|additional_skill_ids                    = TriggeredCreepingChillPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Trigger, AoE, Cold, Duration
+|gem_tier                                = 1
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Creeping Chill
+|gem_description                         = Supports any Skill that creates [[Ice Crystal]]s, causing that Skill to consume a [[Power Charge]] if possible to create [[Chilled Ground]] around the [[Ice Crystal|Crystal]]. Cannot Support Skills that already consume [[Power Charge]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Consume a [[Power Charge]] to [[Trigger]] Creeping Chill on an [[Ice Crystal]] created by Supported Skills<br><br><big>{{c|gem|Creeping Chill}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Creates spreading [[Chilled Ground]] around [[Ice Crystal]]s created by Supported Skills.<br>Deals (9.7-469.6) [[Cold]] damage per second<br>Gains +50% more Radius per second, up to a maximum of +300%<br>[[Chilled Ground]] radius is 1.2 metres<br>Created [[Chilled Ground]] [[Chill]]s as though dealing damage equal to 100% of the [[Ice Crystal]]'s maximum Life
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_creeping_chill_consume_X_power_charges_to_trigger_on_ice_crystals
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

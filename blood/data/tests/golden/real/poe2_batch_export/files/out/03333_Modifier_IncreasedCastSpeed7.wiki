@@ -1,0 +1,18 @@
+{{Mod
+|id                               = IncreasedCastSpeed7
+|mod_groups                       = IncreasedCastSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 80
+|name                             = of Finesse
+|mod_type                         = IncreasedCastSpeed
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = base_cast_speed_+%
+|stat1_min                        = 28
+|stat1_max                        = 30
+|stat_text                        = (28-30)% increased Cast Speed
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

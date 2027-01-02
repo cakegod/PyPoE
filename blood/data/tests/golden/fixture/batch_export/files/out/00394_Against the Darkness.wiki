@@ -1,0 +1,10 @@
+{{Item
+|name = Against the Darkness
+|class_id = Jewel
+|rarity_id = unique
+|base_item = Time-Lost Diamond
+|drop_text = Dropped by Zarokh, the Temporal
+|implicit1_text = local jewel effect base radius [1000]
+|explicit1_text = [2 Random Jewel Modifiers]
+|flavour_text = After the fires, in the depths of the Winter of the World, all life in the Vastiri banded together. Whether serpent, hyena, human, or golem, hated enemies clasped hand to claw, built refuge, and fought side by side against the Abyssals. Thus, the Third Pact was born.
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCIncreasedFlaskChargesGained1
+|mod_groups                       = BeltFlaskChargesGained
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Refilling
+|mod_type                         = BeltIncreasedFlaskChargesGained
+|tags                             = flask
+|stat1_id                         = flask_charges_gained_+%
+|stat1_min                        = 11
+|stat1_max                        = 15
+|stat_text                        = 
+|spawn_weight1_tag                = heist_equipment_ranged
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

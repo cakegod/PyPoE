@@ -1,0 +1,15 @@
+{{Item
+|name = Ominous Gloves
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesInt2Cruel
+|size_x = 2
+|size_y = 2
+|tags = int_armour, gloves, armour, default
+|drop_level = 45
+|required_level = 45
+|required_intelligence = 56
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 34
+|energy_shield_min = 34
+}}

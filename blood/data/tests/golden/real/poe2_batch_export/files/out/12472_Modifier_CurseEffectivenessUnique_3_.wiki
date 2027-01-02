@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CurseEffectivenessUnique__3_
+|mod_groups                       = CurseEffectiveness
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CurseEffectiveness
+|tags                             = caster, curse
+|stat1_id                         = curse_effect_+%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = (5-10)% increased [[Curse]] [[Magnitude]]s
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = attack_speed30
+|name                                = Tenfold Attacks
+|is_notable                          = True
+|icon                                = attackspeed
+|stat1_id                            = attack_speed_+%
+|stat1_value                         = 4
+|stat2_id                            = attack_speed_+%_if_have_been_hit_recently
+|stat2_value                         = 6
+|stat3_id                            = base_strength
+|stat3_value                         = 10
+|stat_text                           = 4% increased [[Attack]] Speed<br>6% increased [[Attack]] Speed if you've been Hit [[Recently]]<br>+10 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = attack_speed5,mastery_attack276_
+|connections                         = attack_speed5,mastery_attack276_
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = Heartbound Loop
+|class_id = Ring
+|rarity_id = unique
+|base_item = Pearl Ring
+|implicit1_text = (7-10)% increased Cast Speed
+|explicit1_text = Minions have (10-15)% increased maximum Life
+|explicit2_text = (10-15) Life Regeneration per second
+|explicit3_text = (20-40)% increased Mana Regeneration Rate
+|explicit4_text = 300 Physical Damage taken on Minion Death
+|explicit5_text = Minions Revive (10-15)% faster
+|flavour_text = When the axe finally fell, Seryl shared his pain,<br>and the last thought that flickered through his<br>fading mind was her broken, shattered scream.
+}}

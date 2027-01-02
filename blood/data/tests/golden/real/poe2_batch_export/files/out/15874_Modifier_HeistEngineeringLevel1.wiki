@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistEngineeringLevel1
+|mod_groups                       = HeistNPCSpecificJobLevel
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 83
+|name                             = Ingenious
+|mod_type                         = HeistEngineeringLevel
+|stat1_id                         = heist_job_engineering_level_+
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to Engineering Level for Heists
+|spawn_weight1_tag                = heist_equipment_engineering
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

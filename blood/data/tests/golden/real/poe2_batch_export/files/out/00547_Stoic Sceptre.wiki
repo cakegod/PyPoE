@@ -1,0 +1,16 @@
+{{Item
+|name = Stoic Sceptre
+|class_id = Sceptre
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre2
+|size_x = 2
+|size_y = 3
+|tags = sceptre, onehand, default
+|drop_level = 6
+|required_level = 6
+|required_intelligence = 12
+|drop_rarities_ids = normal, magic, rare, unique
+|inherent_skill1_id = DisciplinePlayer
+|inherent_skill1_max_level = 20
+|spirit = 100
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = stun_threshold18
+|name                                = Evasion Rating
+|icon                                = life1
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Evasion Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = stun_threshold16_,stun_threshold29
+|connections                         = stun_threshold16_,stun_threshold29
+}}

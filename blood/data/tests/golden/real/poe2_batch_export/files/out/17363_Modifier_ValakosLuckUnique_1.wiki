@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ValakosLuckUnique__1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ValakosLuck
+|granted_skill                    = ValakosChargePlayer
+|stat1_id                         = lightning_coil_replace_damage_hit_effect_index
+|stat1_min                        = 110
+|stat1_max                        = 110
+|stat_text                        = 
+}}

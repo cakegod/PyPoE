@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HeistNPCIncreasedRarityImplicit1
+|mod_groups                       = HeistNPCIncreasedRarity
+|domain                           = 24
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeistNPCIncreasedRarity
+|stat1_id                         = heist_item_rarity_+%
+|stat1_min                        = 11
+|stat1_max                        = 15
+|stat_text                        = (11-15)% increased Rarity of Items dropped in Heists
+}}

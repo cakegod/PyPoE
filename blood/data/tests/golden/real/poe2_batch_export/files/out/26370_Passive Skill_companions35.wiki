@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = companions35
+|name                                = Pack Encouragement
+|is_notable                          = True
+|icon                                = CompanionsNode1
+|stat1_id                            = gain_attack_damage_+%_for_each_your_minion_in_presence_capped
+|stat1_value                         = 5
+|stat_text                           = 5% increased [[Attack]] Damage for each [[Minion]] in your [[Presence]], up to a maximum of 80%
+|tree1_id                            = Default
+|tree1_connections                   = companions38,mastery_companion288,companions26
+|connections                         = companions38,mastery_companion288,companions26
+}}

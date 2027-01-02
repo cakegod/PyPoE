@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueCriticalStrikeMultiplierOverride1
+|mod_groups                       = AttackCritChanceOverride
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackCritChanceOverride
+|tags                             = attack, critical
+|stat1_id                         = attack_crit_chance_override_%
+|stat1_min                        = 25
+|stat1_max                        = 30
+|stat_text                        = [[Critical Hit]] chance for [[Attack]]s is (25-30)%
+}}

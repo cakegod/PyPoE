@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AttackerTakesDamageEssence5
+|mod_groups                       = AttackerTakesDamageNoRange
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 58
+|name                             = Essences
+|mod_type                         = AttackerTakesDamageNoRange
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = physical_damage_to_return_to_melee_attacker
+|stat1_min                        = 51
+|stat1_max                        = 100
+|stat_text                        = Reflects (51-100) [[Physical]] Damage to [[Melee]] Attackers
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

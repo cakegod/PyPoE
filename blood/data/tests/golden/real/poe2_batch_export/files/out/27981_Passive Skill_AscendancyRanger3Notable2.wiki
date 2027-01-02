@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable2
+|name                                = Relentless Pursuit
+|ascendancy_class                    = Pathfinder
+|is_notable                          = True
+|icon                                = PathfinderCannotBeSlowed (PathFinder)
+|stat1_id                            = slows_have_no_potency_on_you
+|stat1_value                         = 1
+|stat_text                           = Your speed is unaffected by [[Slow]]s
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger3Small3,AscendancyRanger3Small4
+|connections                         = AscendancyRanger3Small3,AscendancyRanger3Small4
+}}

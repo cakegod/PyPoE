@@ -1,0 +1,19 @@
+{{Item
+|name = Akoyan Club
+|class_id = One Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace10Endgame
+|size_x = 2
+|size_y = 3
+|tags = karui_basetype, mace, one_hand_weapon, onehand, weapon, default
+|drop_level = 78
+|required_level = 78
+|required_strength = 163
+|attack_speed = 1.4
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitGloryOnKill1
+|physical_damage_max = 83
+|physical_damage_min = 50
+|weapon_range = 1.3
+}}

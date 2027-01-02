@@ -1,0 +1,11 @@
+{{Area
+|id                               = ExpeditionLogBook_Wastes
+|name                             = Scorched Cay
+|act                              = 10
+|area_level                       = 65
+|tags                             = area_with_water
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|is_map_area                      = True
+|flavour_text                     = The past lies untouched where the living dare not tread.
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PassageUniqueKurgalSkillCostEfficiencyFromConsumingPower
+|mod_groups                       = SkillCostEfficiency
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SkillCostEfficiencyFromConsumingPower
+|stat1_id                         = skill_cost_efficiency_+%_if_consumed_power_charge_recently
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased Cost [[Efficiency]] of Skills if you've consumed a [[Power Charge]] [[Recently]]
+}}

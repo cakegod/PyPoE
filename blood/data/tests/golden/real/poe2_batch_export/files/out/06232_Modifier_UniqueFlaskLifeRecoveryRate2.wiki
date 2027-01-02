@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFlaskLifeRecoveryRate2
+|mod_groups                       = BeltFlaskRecoveryRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BeltFlaskLifeRecoveryRate
+|tags                             = flask, resource, life
+|stat1_id                         = flask_life_recovery_rate_+%
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = (40-60)% increased [[Flask]] Life Recovery rate
+}}

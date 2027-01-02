@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueGainUnholyMightWhenYourMinionsRevive1
+|mod_groups                       = UnholyMightBuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainUnholyMightWhenYourMinionsRevive
+|tags                             = minion
+|stat1_id                         = gain_unholy_might_for_X_ms_when_one_of_your_minions_is_revived
+|stat1_min                        = 10000
+|stat1_max                        = 10000
+|stat_text                        = Gain [[Unholy Might]] for 10 seconds when your [[Minion]]s [[Reviving Minions|Revive]]
+}}

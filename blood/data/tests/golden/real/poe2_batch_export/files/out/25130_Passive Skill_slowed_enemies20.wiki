@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = slowed_enemies20
+|name                                = Debuff Expiry Rate
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = debuff_time_passed_+%
+|stat1_value                         = 10
+|stat_text                           = [[Debuff]]s on you expire 10% faster
+|tree1_id                            = Default
+|tree1_connections                   = slowed_enemies21,slowed_enemies19
+|connections                         = slowed_enemies21,slowed_enemies19
+}}

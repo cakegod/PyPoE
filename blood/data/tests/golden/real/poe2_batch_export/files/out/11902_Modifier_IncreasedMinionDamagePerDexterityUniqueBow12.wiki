@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedMinionDamagePerDexterityUniqueBow12
+|mod_groups                       = IncreasedMinionDamagePerDexterity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedMinionDamagePerDexterity
+|tags                             = minion_damage, damage, minion
+|stat1_id                         = minion_damage_+%_per_5_dex
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Minions deal 1% increased Damage per 5 [[Dexterity]]
+}}

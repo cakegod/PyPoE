@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = abyss_notable_9
+|name                                = Abyssal Conduit
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = AbyssIntNotable
+|stat1_id                            = base_mana_cost_efficiency_+%_per_10_tribute
+|stat1_min                           = 2
+|stat1_max                           = 2
+|stat_text                           = 2% increased Mana Cost [[Efficiency]] per 10 Tribute
+}}

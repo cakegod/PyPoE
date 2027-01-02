@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = shock_mitigation9
+|name                                = Reduced Shock Duration on You
+|icon                                = lightningint
+|stat_text                           = 
+}}

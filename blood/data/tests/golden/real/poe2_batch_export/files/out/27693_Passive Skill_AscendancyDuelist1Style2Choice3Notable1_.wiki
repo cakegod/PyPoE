@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice3Notable1_
+|name                                = Deadly Current
+|flavour_text                        = The Brinerot can read the sea and sky, <br>and answer both in kind.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasterAtArmsBrinerot2 (MasterAtArms)
+|stat1_id                            = create_2_brinerot_conduits
+|stat1_value                         = 1
+|stat2_id                            = brinerot_conduit_additional_arcing_lightning_chains
+|stat2_value                         = 1
+|stat_text                           = Conduit of the Stormy Seas creates two Conduits<br>Brinerot Arc [[Chain]]s an additional time
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection2
+|connections                         = AscendancyDuelist1StyleSelection2
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCharmEnemyExtraLightningDamageRoll1
+|mod_groups                       = CharmUniqueBonuses
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmEnemyExtraLightningDamageRoll
+|tags                             = charm, elemental, lightning
+|stat1_id                         = charm_enemies_extra_damage_rolls_with_lightning_damage_during_effect
+|stat1_min                        = -1
+|stat1_max                        = -1
+|stat_text                        = [[Lightning]] Damage of Enemies [[Hit Damage|Hitting]] you is [[Unlucky]] during effect
+}}

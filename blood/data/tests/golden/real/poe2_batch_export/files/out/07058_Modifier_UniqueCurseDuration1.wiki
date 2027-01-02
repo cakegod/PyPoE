@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCurseDuration1
+|mod_groups                       = CurseDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 69
+|mod_type                         = CurseDuration
+|tags                             = caster, curse
+|stat1_id                         = curse_skill_effect_duration_+%
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = [[Curse]] Skills have (30-50)% increased Skill Effect Duration
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueManaFlaskChargeGeneration4
+|mod_groups                       = FlaskChargeGeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaFlaskChargeGeneration
+|stat1_id                         = generate_x_charges_for_mana_flasks_per_minute
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Mana [[Flask]]s gain 0.5 charges per Second
+}}

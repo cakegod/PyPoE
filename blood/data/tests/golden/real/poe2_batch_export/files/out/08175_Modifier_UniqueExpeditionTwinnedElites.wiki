@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueExpeditionTwinnedElites
+|mod_groups                       = TowerAddUniqueBonus
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ExpeditionTwinnedElites
+|domain_name                      = Tablet
+|stat1_id                         = map_expedition_twinned_elites
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Runic]] Monsters in your Maps are Duplicated
+}}

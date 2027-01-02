@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLuckyDeflectionIfBrokenStealthRecently1
+|mod_groups                       = LuckyDeflectionIfBrokenStealthRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LuckyDeflectionIfBrokenStealthRecently
+|stat1_id                         = deflect_chance_is_lucky_if_stealth_has_broken_recently
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Chance to [[Deflect]] [[Hit Damage|Hits]] is [[Lucky]] if [[Stealth]] has broken [[Recently]]
+}}

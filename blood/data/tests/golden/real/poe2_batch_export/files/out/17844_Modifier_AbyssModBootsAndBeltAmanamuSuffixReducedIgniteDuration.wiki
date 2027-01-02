@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModBootsAndBeltAmanamuSuffixReducedIgniteDuration
+|mod_groups                       = ReducedSelfIgniteDuration
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = ReducedIgniteDurationOnSelf
+|tags                             = unveiled_mod, amanamu_mod, elemental, fire, ailment
+|stat1_id                         = base_self_ignite_duration_-%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% reduced [[Ignite]] Duration on you
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = amanamu_mod
+|spawn_weight4_value              = 1
+}}

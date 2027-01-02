@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueConsumeManaFlaskChargesForChaosDamageOverTimeFinalOnSpellCast1
+|mod_groups                       = ConsumeManaFlaskChargesForChaosDamageOverTimeFinalOnSpellCast
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 67
+|mod_type                         = ConsumeManaFlaskChargesForChaosDamageOverTimeFinalOnSpellCast
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = consume_up_to_50%_mana_flask_charges_on_spell_cast_for_chaos_damage_over_time_+%_final_per_charge
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat2_id                         = feast_of_entropy_surge
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = When you cast a [[Spell]], set a Mana Flask with greater than 50% of maximum Charges remaining to 50%<br>That [[Spell]] deals 2% more [[Chaos]] Damage over Time per [[Flask]] Charge removed this way
+}}

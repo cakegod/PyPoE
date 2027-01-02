@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = fissure8
+|name                                = Fissure Duration
+|icon                                = UpheavalSupport
+|stat1_id                            = fissure_skill_duration_+%
+|stat1_value                         = 10
+|stat_text                           = Skills which create Fissures have 10% increased Duration
+|tree1_id                            = Default
+|tree1_connections                   = fissure11,strength64
+|connections                         = fissure11,strength64
+}}

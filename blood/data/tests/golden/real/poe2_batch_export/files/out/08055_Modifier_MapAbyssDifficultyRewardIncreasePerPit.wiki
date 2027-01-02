@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapAbyssDifficultyRewardIncreasePerPit
+|mod_groups                       = MapAbyssDifficultyRewardIncreasePerPit
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Abyssal
+|mod_type                         = MapAbyssDifficultyRewardIncreasePerPit
+|tags                             = unveiled_mod
+|stat1_id                         = map_abyss_monsters_enhanced_per_chasm_closed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat2_min                        = 20
+|stat2_max                        = 20
+|stat3_id                         = map_pack_size_+%_final_from_map
+|stat3_min                        = 12
+|stat3_max                        = 12
+|stat_text                        = [[Abyss]]al Monsters have increased Difficulty and Reward for each closed Pit<br>20% more [[Waystone]]s found in Area<br>12% more Pack size
+|spawn_weight1_tag                = map
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = ignite5
+|name                                = Immolation
+|is_notable                          = True
+|icon                                = firedamagestr
+|stat1_id                            = base_ignite_effect_+%
+|stat1_value                         = 25
+|stat2_id                            = base_strength
+|stat2_value                         = 10
+|stat_text                           = 25% increased [[Ignite]] [[Magnitude]]<br>+10 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = ignite2__,mastery_fire117
+|connections                         = ignite2__,mastery_fire117
+}}

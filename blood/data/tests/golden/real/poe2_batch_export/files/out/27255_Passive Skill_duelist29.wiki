@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist29
+|name                                = Buried Blade Limit
+|icon                                = BuriedBladesNode
+|stat1_id                            = base_maximum_number_of_blade_pillars_allowed
+|stat1_value                         = 1
+|stat_text                           = +1 to [[BuriedBlade|Buried Blade]] [[Limit]]
+|tree1_id                            = Default
+|tree1_connections                   = duelist27,duelist28
+|connections                         = duelist27,duelist28
+}}

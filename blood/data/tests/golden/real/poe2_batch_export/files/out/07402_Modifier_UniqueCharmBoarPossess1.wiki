@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCharmBoarPossess1
+|mod_groups                       = CharmUniqueBonuses
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmBoarPossess
+|tags                             = charm
+|stat1_id                         = charm_possesed_by_boar_spirit_for_x_seconds_when_used
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = [[Azmerian wisp|Possessed]] by [[Azmerian wisp|Spirit Of The Boar]] for (10-20) seconds on use
+}}

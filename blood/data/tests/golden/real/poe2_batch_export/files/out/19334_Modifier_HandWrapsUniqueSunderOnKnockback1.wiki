@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueSunderOnKnockback1
+|mod_groups                       = ArmourBreak
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArmourBreakOnStun
+|stat1_id                         = armour_break_%_of_armour_on_heavy_stunning
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = [[Break]] 40% of [[Armour]] on [[Heavy Stun]]ning an Enemy
+}}

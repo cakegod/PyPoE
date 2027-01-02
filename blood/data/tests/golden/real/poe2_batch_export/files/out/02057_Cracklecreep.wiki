@@ -1,0 +1,12 @@
+{{Item
+|name = Cracklecreep
+|class_id = Ring
+|rarity_id = unique
+|base_item = Ruby Ring
+|implicit1_text = +(20-30)% to Fire Resistance
+|explicit1_text = (20-30)% increased Fire Damage
+|explicit2_text = (3.1-6) Life Regeneration per second
+|explicit3_text = (20-30)% increased Mana Regeneration Rate
+|explicit4_text = Ignites you inflict spread to other Enemies that stay within 1.5 metres for 0.5 seconds
+|flavour_text = Fear the fire that spreads like a plague.
+}}

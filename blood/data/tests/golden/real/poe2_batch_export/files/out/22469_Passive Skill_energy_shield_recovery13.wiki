@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = energy_shield_recovery13
+|name                                = The Soul Meridian
+|is_notable                          = True
+|icon                                = EnergyShieldRechargeDeflect
+|stat1_id                            = energy_shield_delay_-%
+|stat1_value                         = 8
+|stat2_id                            = base_deflection_rating_%_of_evasion_rating
+|stat2_value                         = 8
+|stat3_id                            = base_mana_cost_efficiency_+%
+|stat3_value                         = 10
+|stat4_id                            = reservation_efficiency_+%_of_non_minion_skills
+|stat4_value                         = 10
+|stat_text                           = 8% [[Energy Shield|faster start of Energy Shield Recharge]]<br>Gain [[Deflect|Deflection Rating]] equal to 8% of [[Evasion Rating]]<br>10% increased Mana Cost [[Efficiency]]<br>10% increased [[Reservation]] [[Efficiency]] of non-[[Minion]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = energy_shield_recovery6,mastery_mana_6597,jewel_slot1996
+|connections                         = energy_shield_recovery6,mastery_mana_6597,jewel_slot1996
+}}

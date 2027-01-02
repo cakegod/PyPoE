@@ -1,0 +1,13 @@
+{{Item
+|name = An Audience with the King
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Endgame/RitualBossFragment
+|size_x = 1
+|size_y = 1
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|description = Required to reveal the Crux of Nothingness on the Atlas.
+|help_text = Required to reveal the Crux of Nothingness on the Atlas.
+|flavour_text = On the edge of existence, he watches with ire.
+}}

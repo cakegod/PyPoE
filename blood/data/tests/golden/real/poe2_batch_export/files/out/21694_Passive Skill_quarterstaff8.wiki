@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = quarterstaff8
+|name                                = Quarterstaff Speed
+|icon                                = DexterityDamagestaffNode2
+|stat1_id                            = quarterstaff_attack_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed with [[Quarterstaves]]
+|tree1_id                            = Default
+|tree1_connections                   = quarterstaff7,quarterstaff9_,dexterity47
+|connections                         = quarterstaff7,quarterstaff9_,dexterity47
+}}

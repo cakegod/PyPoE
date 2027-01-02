@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FireResistancePenetrationTwoHandEssence5
+|mod_groups                       = FireResistancePenetration
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 82
+|name                             = Essences
+|mod_type                         = FireResistancePenetration
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = base_reduce_enemy_fire_resistance_%
+|stat1_min                        = 15
+|stat1_max                        = 16
+|stat_text                        = Damage [[Resistance Penetration|Penetrates]] (15-16)% [[Fire Resistance]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

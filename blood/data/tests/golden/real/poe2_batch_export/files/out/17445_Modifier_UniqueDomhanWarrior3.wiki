@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanWarrior3
+|mod_groups                       = AttackDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = AttackDamageIncreasedIfBlockedRecently
+|tags                             = block, soul_entrapment_soul, damage, attack
+|stat1_id                         = attack_damage_+%_if_blocked_with_active_block_recently
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased [[Attack]] Damage if you've [[Block]]ed a [[Hit]] with a [[Blocking]] Skill [[Recently]]
+}}

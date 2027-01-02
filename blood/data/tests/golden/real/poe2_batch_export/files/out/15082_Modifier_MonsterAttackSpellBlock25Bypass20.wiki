@@ -1,0 +1,19 @@
+{{Mod
+|id                               = MonsterAttackSpellBlock25Bypass20
+|mod_groups                       = MonsterBlockAndBypass
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterBlockAttackSpellAndBypass
+|tags                             = block
+|stat1_id                         = monster_base_block_%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat2_id                         = dummy_stat_display_nothing
+|stat2_min                        = 25
+|stat2_max                        = 25
+|stat3_id                         = base_block_%_damage_taken
+|stat3_min                        = 20
+|stat3_max                        = 20
+|stat_text                        = 25% Chance to Block [[Attack]] Damage (Hidden)<br>You take 20% of damage from [[Block]]ed [[Hit Damage|Hits]] (Hidden)
+}}

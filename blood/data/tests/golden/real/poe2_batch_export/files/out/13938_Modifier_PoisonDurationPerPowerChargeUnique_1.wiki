@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PoisonDurationPerPowerChargeUnique__1
+|mod_groups                       = PoisonDurationPerPowerCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PoisonDurationPerPowerCharge
+|tags                             = poison, chaos, ailment
+|stat1_id                         = poison_duration_+%_per_power_charge
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 3% increased Poison Duration per Power Charge
+}}

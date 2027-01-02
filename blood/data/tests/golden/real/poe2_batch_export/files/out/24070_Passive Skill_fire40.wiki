@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = fire40
+|name                                = Fulmination
+|is_notable                          = True
+|icon                                = firedamageint
+|stat1_id                            = hit_damage_+%_vs_ignited_enemies
+|stat1_value                         = 40
+|stat2_id                            = ignite_chance_+%
+|stat2_value                         = 80
+|stat_text                           = 40% increased Damage with [[Hit]]s against [[Ignite]]d Enemies<br>80% increased [[Flammability]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_fire_6518,fire20,fire21_
+|connections                         = mastery_fire_6518,fire20,fire21_
+}}

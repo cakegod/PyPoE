@@ -1,0 +1,18 @@
+{{Item
+|name = Champion Helm
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStrDex5Endgame
+|size_x = 2
+|size_y = 2
+|tags = str_dex_armour, helmet, armour, default
+|drop_level = 75
+|required_level = 75
+|required_strength = 59
+|required_dexterity = 59
+|armour_max = 197
+|armour_min = 197
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 179
+|evasion_min = 179
+}}

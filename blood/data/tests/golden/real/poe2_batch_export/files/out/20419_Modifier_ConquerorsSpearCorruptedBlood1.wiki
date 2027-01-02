@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsSpearCorruptedBlood1
+|mod_groups                       = PhysicalDamageInflictsCorruptedBlood
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = LocalPhysicalDamageInflictsCorruptedBlood
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|stat1_id                         = local_inflict_%_of_physical_damage_as_corrupted_blood_on_hit
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = Inflicts [[Corrupted Blood]] equal to (25-35)% of [[Physical]] [[Hit]] Damage
+|spawn_weight1_tag                = spear
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

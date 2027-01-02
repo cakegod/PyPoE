@@ -1,0 +1,10 @@
+{{Area
+|id                               = Conquerors_NobleCemetery
+|name                             = Crimson Cemetery
+|act                              = 1
+|area_level                       = 8
+|loading_screen                   = ForestCampLoadingScreen
+|parent_area_id                   = G1_town
+|modifier_ids                     = MapContainsVampireBeyond
+|boss_monster_ids                 = Metadata/Monsters/Conquerors/Bosses/SentinelMaceConquerorsBoss, Metadata/Monsters/Conquerors/Bosses/SentinelUnarmedConquerorsBoss
+}}

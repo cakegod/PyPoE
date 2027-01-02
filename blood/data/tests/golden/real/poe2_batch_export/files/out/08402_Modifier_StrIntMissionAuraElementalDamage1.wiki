@@ -1,0 +1,15 @@
+{{Mod
+|id                               = StrIntMissionAuraElementalDamage1
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterAuraElementalDamage
+|tags                             = elemental_damage, damage, elemental
+|granted_buff_id                  = monster_aura_elemental_damage
+|granted_buff_value               = 30
+|stat1_id                         = elemental_damage_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 
+}}

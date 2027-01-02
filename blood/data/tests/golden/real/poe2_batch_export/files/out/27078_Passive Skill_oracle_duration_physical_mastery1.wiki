@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = oracle_duration_physical_mastery1
+|name                                = Physical Mastery
+|is_icon_only                        = True
+|icon                                = MasteryPhysicalDamage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = oracle_duration_physical9,oracle_duration_physical6
+|connections                         = oracle_duration_physical9,oracle_duration_physical6
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = StrMissionMonsterFrenzy
+|mod_groups                       = MapMonsterFrenzy
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 10
+|mod_type                         = MapMonsterFrenzy
+|tags                             = frenzy_charge
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_monsters_gain_x_frenzy_charges_every_20_seconds
+|stat2_min                        = 2
+|stat2_max                        = 2
+|stat_text                        = Monsters gain 2 Frenzy Charges every 20 seconds
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanArbiterOfAsh2
+|mod_groups                       = FireDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = DamageGainedAsFire
+|tags                             = elemental_damage, soul_entrapment_soul, damage, elemental, fire
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_fire
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Gain]] (20-30)% of Damage as Extra [[Fire]] Damage
+}}

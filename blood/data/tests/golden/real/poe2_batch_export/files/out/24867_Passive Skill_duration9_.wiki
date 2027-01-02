@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duration9_
+|name                                = Reduced Duration
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = skill_effect_duration_+%
+|stat1_value                         = -8
+|stat_text                           = 8% reduced Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = duration7,duration11
+|connections                         = duration7,duration11
+}}

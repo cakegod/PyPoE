@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency42
+|name                                = Additional Different Catalyst Chance
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_additional_catalyst_different_type_chance_%
+|stat1_value                         = 30
+|stat2_id                            = brequel_reward_additional_jewel_catalyst_different_type_chance_%
+|stat2_value                         = 30
+|stat_text                           = 30% [[Surpassing]] chance to Birth an additional [[Catalyst]] of a different type when Birthing [[Catalyst]]s
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency41
+|connections                         = BrequelTreeCurrency41
+}}

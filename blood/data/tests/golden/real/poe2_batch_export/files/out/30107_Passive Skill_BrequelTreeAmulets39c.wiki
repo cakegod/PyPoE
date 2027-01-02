@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets39c
+|name                                = Potential Ignored: Jade Amulet
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_no_jade_amulets
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot be Jade Amulets
+}}

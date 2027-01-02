@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Infiltrator
+|flavour_text = ''Wraeclast holds many secrets, begging to be stolen.''
+}}

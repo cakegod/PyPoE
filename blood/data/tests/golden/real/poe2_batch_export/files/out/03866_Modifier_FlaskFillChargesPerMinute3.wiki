@@ -1,0 +1,15 @@
+{{Mod
+|id                               = FlaskFillChargesPerMinute3
+|mod_groups                       = FlaskGainCharge
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of the Sylvan
+|mod_type                         = FlaskGainChargePerMinute
+|stat1_id                         = local_flask_gain_X_charges_every_minute
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = Gains 0.25 Charges per Second
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

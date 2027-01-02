@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueRemnantSkillSpiritReservationEfficiency1
+|mod_groups                       = RemnantSkillSpiritReservationEfficiency
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RemnantSkillSpiritReservationEfficiency
+|stat1_id                         = reservation_efficiency_+%_of_remnant_skills
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = (80-100)% increased [[Reservation]] [[Efficiency]] of [[Remnant]] Skills
+}}

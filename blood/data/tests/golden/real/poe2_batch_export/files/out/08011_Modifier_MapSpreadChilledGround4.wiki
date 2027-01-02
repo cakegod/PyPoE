@@ -1,0 +1,33 @@
+{{Mod
+|id                               = MapSpreadChilledGround4
+|mod_groups                       = MapSpreadGroundEffect
+|domain                           = 6
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Sleet
+|mod_type                         = MapSpreadChilledGround
+|tags                             = map_item_rarity
+|stat1_id                         = map_ground_ice_base_magnitude
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat2_id                         = map_ground_effect_patches_per_100_tiles
+|stat2_min                        = 6
+|stat2_max                        = 6
+|stat3_id                         = map_ground_effect_radius
+|stat3_min                        = 26
+|stat3_max                        = 26
+|stat4_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat4_min                        = 15
+|stat4_max                        = 15
+|stat5_id                         = map_item_drop_rarity_+%_final_from_map
+|stat5_min                        = 12
+|stat5_max                        = 12
+|stat6_id                         = ground_ice_art_variation
+|stat6_min                        = 1014
+|stat6_max                        = 1014
+|stat_text                        = Area has patches of [[Chilled Ground]]<br>15% more [[Waystone]]s found in Area<br>12% more [[Rarity]] of Items found in this Area
+|spawn_weight1_tag                = map_key_highest
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

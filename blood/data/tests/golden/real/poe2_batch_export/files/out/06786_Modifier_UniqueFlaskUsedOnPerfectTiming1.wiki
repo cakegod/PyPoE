@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFlaskUsedOnPerfectTiming1
+|mod_groups                       = AlternateFlaskUseCondition
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskUseOnPerfectTiming
+|tags                             = flask
+|stat1_id                         = local_flask_use_on_perfect_timing
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Used when you release a skill with [[Perfect Timing]]
+}}

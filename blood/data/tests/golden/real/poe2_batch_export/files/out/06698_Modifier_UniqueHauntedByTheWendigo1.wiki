@@ -1,0 +1,18 @@
+{{Mod
+|id                               = UniqueHauntedByTheWendigo1
+|mod_groups                       = ItemGrantsBuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueHauntedByTheWendigo
+|stat1_id                         = the_wendigo_manifests_every_x_seconds
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat2_id                         = the_wendigo_manifests_+%_faster_per_enemy_power_in_your_presence
+|stat2_min                        = 5
+|stat2_max                        = 5
+|stat3_id                         = the_wendigo_manifestation_delay_randomisation_ms
+|stat3_min                        = 500
+|stat3_max                        = 500
+|stat_text                        = The Bodach haunts your [[Presence]]
+}}

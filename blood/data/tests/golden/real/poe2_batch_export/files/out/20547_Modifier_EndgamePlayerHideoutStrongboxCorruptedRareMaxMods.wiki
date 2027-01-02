@@ -1,0 +1,17 @@
+{{Mod
+|id                               = EndgamePlayerHideoutStrongboxCorruptedRareMaxMods
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Strongbox
+|mod_type                         = EndgamePlayerHideoutMapStrongboxCorruptedRareMax
+|stat1_id                         = map_strongboxes_have_%_chance_to_be_rare_corrupted_max_mods
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = map_num_extra_strongboxes
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 100% chance for [[Strongbox]]es in your Maps to be [[Rare]], [[Corrupted]] and have maximum Modifiers<br>Your Maps contain an additional [[Strongbox]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

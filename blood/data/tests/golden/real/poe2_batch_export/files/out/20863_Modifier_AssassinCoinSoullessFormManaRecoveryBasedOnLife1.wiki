@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinSoullessFormManaRecoveryBasedOnLife1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Soulless Form
+|mod_type                         = AssassinCoinSoullessFormManaRecoveryBasedOnLife
+|domain_name                      = Assassin Coin
+|stat1_id                         = regenerate_mana_equal_to_x%_of_life_per_minute
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Regenerate Mana equal to 0.5% of maximum Life per second
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

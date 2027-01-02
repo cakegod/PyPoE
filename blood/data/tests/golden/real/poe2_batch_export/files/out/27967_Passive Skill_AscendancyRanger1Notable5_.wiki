@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyRanger1Notable5_
+|name                                = Avidity
+|ascendancy_class                    = Deadeye
+|is_notable                          = True
+|icon                                = DeadeyeFrenzyChargesGeneration (DeadEye)
+|stat1_id                            = chance_to_gain_1_more_frenzy_charge_%
+|stat1_value                         = 50
+|stat_text                           = 50% chance when you gain a [[Frenzy Charge]] to gain an additional [[Frenzy Charge]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger1Small6,AscendancyRanger1Small5
+|connections                         = AscendancyRanger1Small6,AscendancyRanger1Small5
+}}

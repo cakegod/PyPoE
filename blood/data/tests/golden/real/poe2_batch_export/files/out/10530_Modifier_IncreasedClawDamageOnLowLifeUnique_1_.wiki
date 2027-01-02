@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedClawDamageOnLowLifeUnique__1__
+|mod_groups                       = IncreasedClawDamageOnLowLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedClawAllDamageOnLowLife
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = claw_damage_+%_while_on_low_life
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat_text                        = 200% increased Damage with Claws while on [[Low Life]]
+}}

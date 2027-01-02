@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = companions66
+|name                                = Bond of the Ape
+|is_notable                          = True
+|icon                                = AzmeriPrimalMonkeyNotable
+|stat1_id                            = companion_area_of_effect_+%
+|stat1_value                         = 30
+|stat2_id                            = base_skill_area_of_effect_+%
+|stat2_value                         = 12
+|stat_text                           = [[Companion]]s have 30% increased Area of Effect<br>12% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = mastery_companion297,companions61
+|connections                         = mastery_companion297,companions61
+}}

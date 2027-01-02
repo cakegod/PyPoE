@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalLightRadiusModifiersApplyToAreaOfEffect
+|mod_groups                       = LightRadiusModifiersApplyToAreaOfEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightRadiusModifiersApplyToAreaOfEffect
+|tags                             = mutatedunique_vaal
+|stat1_id                         = light_radius_additive_modifiers_apply_to_area_%_value
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = Increases and Reductions to Light Radius also apply to Area of Effect at (25-50)% of their value
+}}

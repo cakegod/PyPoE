@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = fragment37
+|name                                = Avalanche
+|is_notable                          = True
+|icon                                = RangerShearingBolts
+|stat1_id                            = fragment_skill_detonation_time_+%
+|stat1_value                         = -30
+|stat2_id                            = fragment_skills_fire_X_additional_projectiles
+|stat2_value                         = 1
+|stat_text                           = [[Fragment]] Skills have 30% reduced [[DetonationTime|Detonation Time]]<br>[[Fragment]] Skills fire 1 additional [[Projectile]]s
+|tree1_id                            = Default
+|tree1_connections                   = poise5,mastery_duration_6468
+|connections                         = poise5,mastery_duration_6468
+}}

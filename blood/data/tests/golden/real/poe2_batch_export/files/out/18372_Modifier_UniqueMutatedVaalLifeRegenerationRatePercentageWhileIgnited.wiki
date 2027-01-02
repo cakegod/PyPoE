@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalLifeRegenerationRatePercentageWhileIgnited
+|mod_groups                       = LifeRegenerationRatePercentageWhileIgnited
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRegenerationRatePercentageWhileIgnited
+|tags                             = mutatedunique_vaal
+|stat1_id                         = life_regeneration_per_minute_%_while_ignited
+|stat1_min                        = 180
+|stat1_max                        = 180
+|stat_text                        = Regenerate 3% of maximum Life per second while [[Ignite]]d
+}}

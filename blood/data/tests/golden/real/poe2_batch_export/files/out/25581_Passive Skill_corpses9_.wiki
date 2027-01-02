@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = corpses9_
+|name                                = Stigmata
+|is_notable                          = True
+|icon                                = CorpseDamage
+|stat1_id                            = recover_%_life_when_you_create_an_offering
+|stat1_value                         = 3
+|stat2_id                            = offering_life_+%
+|stat2_value                         = 30
+|stat_text                           = Recover 3% of maximum Life when you create an [[Offering]]<br>[[Offering]]s have 30% increased Maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minionoffence184,corpses1
+|connections                         = mastery_minionoffence184,corpses1
+}}

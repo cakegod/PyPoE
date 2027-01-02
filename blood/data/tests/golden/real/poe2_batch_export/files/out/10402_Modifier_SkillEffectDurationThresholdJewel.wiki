@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SkillEffectDurationThresholdJewel
+|mod_groups                       = SparkSkillEffectDuration
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SparkSkillEffectDuration
+|tags                             = caster
+|stat1_id                         = spark_skill_effect_duration_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

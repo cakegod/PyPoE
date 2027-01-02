@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueNoBlockChance1
+|mod_groups                       = LocalShieldHasNoBlockChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalShieldHasNoBlockChance
+|tags                             = block
+|stat1_id                         = local_no_block_chance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

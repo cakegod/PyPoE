@@ -1,0 +1,12 @@
+{{Mod
+|id                               = TempestuousSteelSounds
+|mod_groups                       = TempestuousSteelSounds
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TempestuousSteelSounds
+|stat1_id                         = play_tempestuous_steel_sounds
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

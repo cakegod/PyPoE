@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BlindImmunityUnique__1
+|mod_groups                       = ImmunityToBlind
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ImmunityToBlind
+|stat1_id                         = cannot_be_blinded
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Cannot be [[Blind]]ed
+}}

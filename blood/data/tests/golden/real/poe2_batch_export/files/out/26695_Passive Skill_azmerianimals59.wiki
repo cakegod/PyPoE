@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals59
+|name                                = Intelligence
+|icon                                = AzmeriPrimalMonkey
+|stat1_id                            = base_intelligence
+|stat1_value                         = 10
+|stat_text                           = +10 to [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals57,azmerianimals56,dexterity50
+|connections                         = azmerianimals57,azmerianimals56,dexterity50
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Small7
+|name                                = Critical Damage
+|ascendancy_class                    = Invoker
+|icon                                = InvokerNode (Invoker)
+|stat1_id                            = base_critical_strike_multiplier_+
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Notable7_,AscendancyMonk2Notable6
+|connections                         = AscendancyMonk2Notable7_,AscendancyMonk2Notable6
+}}

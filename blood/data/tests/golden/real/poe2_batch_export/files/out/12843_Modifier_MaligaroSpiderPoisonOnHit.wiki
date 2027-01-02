@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MaligaroSpiderPoisonOnHit
+|mod_groups                       = RatTalismanPoisonOnHit
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RatTalismanPoisonOnHit
+|tags                             = poison, chaos, ailment
+|stat1_id                         = global_poison_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = base_poison_duration_+%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = [[Poison]] on [[Hit]] (Hidden)
+}}

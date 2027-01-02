@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = ranged21
+|name                                = Adaptable Assault
+|is_notable                          = True
+|icon                                = projectilespeed
+|stat1_id                            = projectiles_fork_chance_%_if_youve_dealt_melee_hit_recently
+|stat1_value                         = 25
+|stat2_id                            = melee_strike_range_+_if_youve_dealt_projectile_attack_hit_recently
+|stat2_value                         = 4
+|stat_text                           = [[Projectile]]s have 25% chance to [[Fork]] if you've dealt a [[Melee]] [[Hit]] in the past eight seconds<br>+0.4 metres to [[Melee]] [[Strike]] Range if you've dealt a [[Projectile]] [[Attack]] [[Hit]] in the past eight seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_projectile204,ranged18,ranged20
+|connections                         = mastery_projectile204,ranged18,ranged20
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Drakeskin Boots
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsDex6Endgame
+|size_x = 2
+|size_y = 2
+|tags = dex_armour, karui_basetype, boots, armour, default
+|drop_level = 80
+|required_level = 80
+|required_dexterity = 108
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 255
+|evasion_min = 255
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PhysicalDamageToSelfOnMinionDeathUniqueRing33
+|mod_groups                       = SelfPhysicalDamageOnMinionDeath
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 25
+|mod_type                         = SelfPhysicalDamageOnMinionDeath
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = physical_damage_taken_on_minion_death
+|stat1_min                        = 350
+|stat1_max                        = 350
+|stat_text                        = 350 [[Physical]] Damage taken on [[Minion]] Death
+}}

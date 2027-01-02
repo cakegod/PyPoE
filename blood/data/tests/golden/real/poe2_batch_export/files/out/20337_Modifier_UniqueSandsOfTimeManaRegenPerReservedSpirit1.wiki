@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSandsOfTimeManaRegenPerReservedSpirit1
+|mod_groups                       = ManaRegeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaRegenerationPerReservedSpirit
+|stat1_id                         = mana_regeneration_rate_+%_per_10_reserved_spirit
+|stat1_min                        = 3
+|stat1_max                        = 4
+|stat_text                        = (3-4)% increased Mana Regeneration Rate per 10 Reserved [[Spirit]]
+}}

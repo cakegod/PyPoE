@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueGiantsBlood1
+|mod_groups                       = KeystoneHollowPalmTechnique
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = KeystoneHollowPalmTechnique
+|tags                             = physical_damage, damage, physical, attack, speed
+|stat1_id                         = keystone_hollow_palm_technique
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Hollow Palm Technique]]
+}}

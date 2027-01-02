@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasContentTypeSelector1f
+|name                                = The Chosen Path: Azmeri Spirits
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StreamOfConsciousnessKeystone
+|stat1_id                            = map_tormented_spirit_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance of [[Azmeri Spirit]]s
+}}

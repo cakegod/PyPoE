@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueOnlySocketEmeraldJewel1
+|mod_groups                       = OnlySocketSpecificJewel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OnlySocketEmeraldJewel
+|tags                             = gem
+|stat1_id                         = local_can_only_socket_emerald_gems
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You can only Socket Emerald Jewels in this item
+}}

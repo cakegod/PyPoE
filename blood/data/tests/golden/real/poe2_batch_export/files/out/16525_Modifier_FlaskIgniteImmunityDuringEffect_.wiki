@@ -1,0 +1,19 @@
+{{Mod
+|id                               = FlaskIgniteImmunityDuringEffect_
+|mod_groups                       = FlaskIgniteImmunityDuringEffect
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 6
+|name                             = of the Urchin
+|mod_type                         = FlaskIgniteImmunityDuringEffect
+|tags                             = flask
+|stat1_id                         = local_flask_dispels_burning_and_ignite_immunity_during_effect
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = local_flask_duration_+%_final
+|stat2_min                        = -49
+|stat2_max                        = -45
+|stat_text                        = Immunity to Ignite during Effect<br>Removes Burning on use<br>(45-49)% less Duration
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

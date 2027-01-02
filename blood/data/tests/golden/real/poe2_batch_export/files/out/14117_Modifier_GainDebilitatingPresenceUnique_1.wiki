@@ -1,0 +1,12 @@
+{{Mod
+|id                               = GainDebilitatingPresenceUnique__1
+|mod_groups                       = GainDebilitatingPresence
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainDebilitatingPresence
+|stat1_id                         = gain_debilitating_presence_ms_on_kill_vs_rare_or_unique_enemy
+|stat1_min                        = 10000
+|stat1_max                        = 10000
+|stat_text                        = Gain Maddening Presence for 10 seconds when you Kill a Rare or Unique Enemy
+}}

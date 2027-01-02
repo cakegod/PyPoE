@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style3Choice3Notable3
+|name                                = Weapon Mastery: Conviction
+|flavour_text                        = No thrust, however practised, could match<br>the certainty of one guided by the ancestors.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|is_free                             = True
+|icon                                = MasterAtArmsSpear (MasterAtArms)
+|stat1_id                            = repeat_last_step_of_combo_attack
+|stat1_value                         = 1
+|stat2_id                            = leech_%_blood_loss_of_target_on_kill
+|stat2_value                         = 20
+|stat3_id                            = physical_damage_is_lucky
+|stat3_value                         = 1
+|stat_text                           = [[FinalStrike|Final Strikes]] can be performed twice in succession<br>20% of [[BloodLoss|Blood Loss]] on enemies [[Leech]]ed as Life on [[Killing Blow]]<br>[[Physical]] Damage with [[Hit]]s is [[Lucky]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1ThreeWeaponSetsNode_
+|connections                         = AscendancyDuelist1ThreeWeaponSetsNode_
+}}

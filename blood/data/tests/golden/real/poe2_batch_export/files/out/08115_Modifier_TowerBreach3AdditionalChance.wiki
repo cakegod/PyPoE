@@ -1,0 +1,18 @@
+{{Mod
+|id                               = TowerBreach3AdditionalChance
+|mod_groups                       = Breach3AdditionalChance
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Rupturing
+|mod_type                         = Breach3AdditionalChance
+|domain_name                      = Tablet
+|stat1_id                         = map_breach_%_chance_for_3_additional_breach
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = Map has (6-10)% chance to contain three additional [[Breach]]es
+|spawn_weight1_tag                = tower_augment_breach
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

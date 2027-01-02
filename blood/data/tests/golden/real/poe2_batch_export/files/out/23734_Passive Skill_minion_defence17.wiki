@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_defence17
+|name                                = Minion Life
+|icon                                = minionlife
+|stat1_id                            = minion_maximum_life_+%
+|stat1_value                         = 12
+|stat_text                           = [[Minion]]s have 12% increased maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = minion_defence16,minion_defence10
+|connections                         = minion_defence16,minion_defence10
+}}

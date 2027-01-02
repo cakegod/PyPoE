@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = attributes100_
+|name                                = Gem Enthusiast
+|is_notable                          = True
+|icon                                = GemlingNode (Gemling)
+|stat1_id                            = maximum_life_+%_if_10_red_supports_socketed
+|stat1_value                         = 5
+|stat2_id                            = movement_speed_+%_if_10_green_supports_socketed
+|stat2_value                         = 5
+|stat3_id                            = maximum_mana_+%_if_10_blue_supports_socketed
+|stat3_value                         = 5
+|stat_text                           = 5% increased Maximum Life if you have at least 10 Red [[Support Gem]]s Socketed<br>5% increased Movement Speed if you have at least 10 Green [[Support Gem]]s Socketed<br>5% increased Maximum Mana if you have at least 10 Blue [[Support Gem]]s Socketed
+|tree1_id                            = Default
+|tree1_connections                   = attributes102,attributes105,attributes101
+|connections                         = attributes102,attributes105,attributes101
+}}

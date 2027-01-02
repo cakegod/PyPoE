@@ -1,0 +1,19 @@
+{{Mod
+|id                               = CorruptionUpgradeLocalChanceToBlind1
+|mod_groups                       = BlindingHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlindingHit
+|tags                             = upgraded_corruption_mod
+|stat1_id                         = local_chance_to_blind_on_hit_%
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = (25-50)% chance to Blind Enemies on hit
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = crossbow
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

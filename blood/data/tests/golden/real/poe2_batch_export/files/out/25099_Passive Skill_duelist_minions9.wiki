@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = duelist_minions9
+|name                                = Nourishing Ally
+|is_notable                          = True
+|icon                                = CompanionsNotable1
+|stat1_id                            = life_recovery_rate_while_in_presence_of_companion_+%
+|stat1_value                         = 20
+|stat2_id                            = companion_maximum_life_+%
+|stat2_value                         = 20
+|stat_text                           = 20% increased Life Recovery Rate while your [[Companion]] is in your [[Presence]]<br>[[Companion]]s have 20% increased maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = duelist_minions5_,mastery_attack14
+|connections                         = duelist_minions5_,mastery_attack14
+}}

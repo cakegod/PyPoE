@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Ritualistic Curse
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemRitualisticCurse
+|gem_effect_id                           = RitualisticCurseSupport
+|skill_id                                = SupportRitualisticCursePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, AoE, Curse
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Ritualistic Curse
+|gem_description                         = Supports [[Curse]] Skills, causing them to cover a larger area but take longer to [[Curse]] targets.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 50% increased Area of Effect<br>[[Curse]] zones from Supported<br>Skills erupt after 30% more delay
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = curse_area_of_effect_+%
+|static_stat1_value                      = 50
+|static_stat2_id                         = support_ritual_curse_curse_delay_+%_final
+|static_stat2_value                      = 30
+|level1                                  = 1
+}}

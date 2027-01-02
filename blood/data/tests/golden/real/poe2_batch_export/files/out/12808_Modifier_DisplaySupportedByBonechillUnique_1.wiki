@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DisplaySupportedByBonechillUnique__1
+|mod_groups                       = Supported
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySupportedByBonechill
+|tags                             = support, gem
+|stat1_id                         = local_display_socketed_gems_supported_by_level_x_bonechill
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 
+}}

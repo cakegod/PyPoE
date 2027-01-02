@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable10
+|name                                = Sown Seeds
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable1 (AtlasTrees)
+|stat1_id                            = map_expedition_runic_monsters_logbook_chance_+%_per_runic_modifier
+|stat1_value                         = 50
+|stat_text                           = [[Runic|Runic Monsters]] have 50% increased chance to drop [[Logbook|Expedition Logbooks]] per Runic [[Monster modifier|Modifier]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasExpeditionSmall10,AtlasExpeditionSmall9
+|connections                         = AtlasExpeditionSmall10,AtlasExpeditionSmall9
+}}

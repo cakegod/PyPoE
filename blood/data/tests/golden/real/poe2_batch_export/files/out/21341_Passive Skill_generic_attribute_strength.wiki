@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = generic_attribute_strength
+|name                                = Strength
+|icon                                = plusstrength
+|stat1_id                            = base_strength
+|stat1_value                         = 5
+|stat_text                           = +5 to [[Strength]]
+}}

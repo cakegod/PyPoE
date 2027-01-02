@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapAtlasOverrideMapType
+|mod_groups                       = Nothing
+|domain                           = 12
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapAtlasOverrideMapType
+|stat1_id                         = map_atlas_override_map_type
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

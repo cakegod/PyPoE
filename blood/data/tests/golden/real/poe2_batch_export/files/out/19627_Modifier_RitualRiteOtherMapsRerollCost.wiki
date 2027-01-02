@@ -1,0 +1,15 @@
+{{Mod
+|id                               = RitualRiteOtherMapsRerollCost
+|mod_groups                       = RitualRiteOtherMapsRerollCost
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualRiteOtherMapsRerollCost
+|stat1_id                         = other_rite_maps_gain_ritual_rewards_reroll_cost_+%_final
+|stat1_min                        = -20
+|stat1_max                        = -20
+|stat2_id                         = ritual_additional_core_league_level
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = [[Foretold Proliferation]]: Rerolling Favours at [[Ritual|Ritual Altars]] in your Maps costs 20% reduced Tribute
+}}

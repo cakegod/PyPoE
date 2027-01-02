@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = slaying12_
+|name                                = Finish Them
+|is_notable                          = True
+|icon                                = executioner
+|stat1_id                            = culling_strike_threshold_+%_vs_immobilised_enemies
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[Culling Strike]] Threshold against [[Immobilised]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = slaying7,mastery_twohand243,slaying4
+|connections                         = slaying7,mastery_twohand243,slaying4
+}}

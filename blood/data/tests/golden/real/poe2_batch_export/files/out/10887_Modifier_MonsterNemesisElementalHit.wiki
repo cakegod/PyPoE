@@ -1,0 +1,21 @@
+{{Mod
+|id                               = MonsterNemesisElementalHit
+|mod_groups                       = MonsterNemesis
+|domain                           = 3
+|generation_type                  = 4
+|required_level                   = 25
+|name                             = Blessing of Elements
+|mod_type                         = MonsterNemesisElementalHit
+|tags                             = bleed, elemental_damage, physical_damage, damage, physical, elemental, ailment
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_random_element
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat2_id                         = dummy_stat_display_nothing
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Gain]] 50% of [[Physical]] Damage as Extra Damage of a random [[Elemental damage|Element]] (Hidden)
+|spawn_weight1_tag                = rare
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

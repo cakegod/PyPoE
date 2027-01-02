@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable14
+|name                                = Offerings to the Queen
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNode (AtlasTrees)
+|stat1_id                            = map_incursion_beacon_corrupts_rare_or_unique_monster_in_area_chance_%
+|stat1_value                         = 100
+|stat_text                           = Activating [[ContainsIncursion|Vaal Beacons]] [[CorruptedMonster|Corrupts]] a [[Rare]] or Unique Monster in the Area
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall11__,AtlasIncursionSmall13,AtlasIncursionSmall9
+|connections                         = AtlasIncursionSmall11__,AtlasIncursionSmall13,AtlasIncursionSmall9
+}}

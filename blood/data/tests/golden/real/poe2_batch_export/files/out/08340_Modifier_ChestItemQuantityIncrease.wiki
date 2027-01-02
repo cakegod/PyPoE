@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ChestItemQuantityIncrease
+|mod_groups                       = Other
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ItemQuantityIncrease
+|stat1_id                         = base_item_found_quantity_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased Quantity of Items found
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

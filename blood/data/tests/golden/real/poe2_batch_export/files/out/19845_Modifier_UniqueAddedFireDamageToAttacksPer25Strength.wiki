@@ -1,0 +1,15 @@
+{{Mod
+|id                               = UniqueAddedFireDamageToAttacksPer25Strength
+|mod_groups                       = AddedFireDamagePerStrength
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AddedFireDamagePer25Strength
+|stat1_id                         = minimum_added_fire_damage_to_attacks_per_25_strength
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat2_id                         = maximum_added_fire_damage_to_attacks_per_25_strength
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat_text                        = 5 to 10 Added [[Attack]] [[Fire]] Damage per 25 [[Strength]]
+}}

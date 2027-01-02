@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength41
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = strength42,rage8,accuracy49,strength40_
+|connections                         = strength42,rage8,accuracy49,strength40_
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWarrior3Notable3
+|name                                = Against the Anvil
+|ascendancy_class                    = Smith of Kitava
+|granted_skill                       = TemperWeaponPlayer
+|is_notable                          = True
+|icon                                = SmithOfKitavaImbueMainHandWeapon (SmithofKitava)
+|stat_text                           = Grants Skill: [[Temper Weapon]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior3Small3
+|connections                         = AscendancyWarrior3Small3
+}}

@@ -1,0 +1,12 @@
+{{Area
+|id                               = G2_12
+|name                             = Dreadnought
+|act                              = 2
+|area_level                       = 31
+|loading_screen                   = Act2Dreadnaught
+|parent_area_id                   = G2_town
+|boss_monster_ids                 = Metadata/Monsters/PerennialKingStage2/PerennialKing
+|has_waypoint                     = True
+|connection_ids                   = G2_town
+|flavour_text                     = History is written in the blood of tyrants.
+}}

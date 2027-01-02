@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = fire_penetration2
+|name                                = Fire Penetration
+|icon                                = firedamagestr
+|stat1_id                            = base_reduce_enemy_fire_resistance_%
+|stat1_value                         = 6
+|stat_text                           = Damage [[Penetration|Penetrates]] 6% [[Fire Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = fire_penetration22,fire_penetration5
+|connections                         = fire_penetration22,fire_penetration5
+}}

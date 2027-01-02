@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalPercentDamageGoesToMana
+|mod_groups                       = PercentDamageGoesToMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PercentDamageGoesToMana
+|tags                             = resource, mutatedunique_vaal, life, mana
+|stat1_id                         = damage_taken_goes_to_mana_%
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = (6-10)% of Damage taken [[Recoup]]ed as Mana
+}}

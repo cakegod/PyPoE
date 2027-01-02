@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasBiomeGenericNotable3
+|name                                = Between Sand and Sea
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = GemlingSkillsAdditionalSupport (Gemling)
+|stat1_id                            = map_desert_pack_size_+%
+|stat1_value                         = 5
+|stat2_id                            = map_water_pack_size_+%
+|stat2_value                         = 5
+|stat_text                           = 5% increased Pack Size in [[Biome|Desert]] Areas<br>5% increased Pack Size in [[Biome|Water]] Areas
+}}

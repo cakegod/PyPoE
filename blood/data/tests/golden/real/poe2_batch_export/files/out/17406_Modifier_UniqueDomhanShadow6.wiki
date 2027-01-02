@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanShadow6
+|mod_groups                       = PoisonEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = PoisonMagnitudePerShade
+|tags                             = poison, soul_entrapment_soul, chaos, ailment
+|stat1_id                         = poison_effect_+%_per_shade_you_have
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased [[Magnitude]] of [[Poison]] you inflict per [[Shade]] you have
+}}

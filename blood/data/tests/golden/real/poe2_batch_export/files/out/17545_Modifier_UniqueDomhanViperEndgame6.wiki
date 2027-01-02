@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanViperEndgame6
+|mod_groups                       = PoisonDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = PoisonStackCount
+|tags                             = soul_entrapment_soul
+|stat1_id                         = number_of_additional_poison_stacks
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = Targets can be affected by +(2-3) of your [[Poison]]s at the same time
+}}

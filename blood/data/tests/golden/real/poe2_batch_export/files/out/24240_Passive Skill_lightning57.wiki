@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = lightning57
+|name                                = Embodiment of Lightning
+|is_notable                          = True
+|icon                                = ArchonGenericNotable
+|stat1_id                            = immune_to_shock_while_archon
+|stat1_value                         = 1
+|stat_text                           = Immune to [[Shock]] while affected by an [[Archon]] [[Buff]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_lightning_6564,lightning56
+|connections                         = mastery_lightning_6564,lightning56
+}}

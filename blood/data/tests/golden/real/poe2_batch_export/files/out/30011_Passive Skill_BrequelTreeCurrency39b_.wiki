@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency39b_
+|name                                = Forgo the Flesh: Neural Catalysts
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_mana_catalysts
+|stat1_value                         = 1
+|stat_text                           = Cannot Birth Neural [[Catalyst]]s
+}}

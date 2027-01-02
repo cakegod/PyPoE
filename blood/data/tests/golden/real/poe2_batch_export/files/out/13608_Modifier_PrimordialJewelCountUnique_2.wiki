@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PrimordialJewelCountUnique__2
+|mod_groups                       = PrimordialJewelCount
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PrimordialJewelCount
+|tags                             = minion
+|stat1_id                         = primordial_jewel_count
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Primordial
+}}

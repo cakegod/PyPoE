@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyHuntress1Notable8
+|name                                = Stalking Panther
+|ascendancy_class                    = Amazon
+|is_notable                          = True
+|icon                                = AmazonDoubleEvasionfromGlovesBootsHelmsHalvedBodyArmour (Amazon)
+|stat1_id                            = double_evasion_rating_from_gloves_helmets_boots
+|stat1_value                         = 1
+|stat2_id                            = halve_evasion_rating_from_body
+|stat2_value                         = 1
+|stat_text                           = [[Evasion]] Rating from Equipped Helmet, Gloves and Boots is doubled<br>[[Evasion]] Rating from Equipped Body Armour is halved
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress1Small8
+|connections                         = AscendancyHuntress1Small8
+}}

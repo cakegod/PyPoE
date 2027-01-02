@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapDisableProphecies
+|mod_groups                       = MapDisableProphecies
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapDisableProphecies
+|stat1_id                         = disable_seek_seal_prophecies
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = warrior_class_start3
+|name                                = Armour
+|icon                                = dmgreduction
+|stat1_id                            = base_physical_damage_reduction_rating
+|stat1_value                         = 20
+|stat_text                           = +20 to [[Armour]]
+}}

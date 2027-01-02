@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable14
+|name                                = There's nowhere to hide...
+|atlas_sub_tree                      = Delirium
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable6 (AtlasTrees)
+|stat1_id                            = map_delirium_fog_bank_simulacrum_guaranteed_branch
+|stat1_value                         = 1
+|stat_text                           = [[ContainsDelirium|Delirium]] Fog always spreads to all maps surrounding Simulacrums
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasDeliriumSmall4_,AtlasDeliriumSmall11,AtlasDeliriumSmall3
+|connections                         = AtlasDeliriumSmall4_,AtlasDeliriumSmall11,AtlasDeliriumSmall3
+}}

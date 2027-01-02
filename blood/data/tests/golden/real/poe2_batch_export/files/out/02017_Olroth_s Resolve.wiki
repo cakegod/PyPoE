@@ -1,0 +1,10 @@
+{{Item
+|name = Olroth's Resolve
+|class_id = LifeFlask
+|rarity_id = unique
+|base_item = Ultimate Life Flask
+|drop_text = Dropped by Olroth, Origin of the Fall
+|explicit1_text = (100-150)% increased Charges per use
+|explicit2_text = Lose 50% of current Runic Ward when Effect ends to gain 200% of that amount as Guard for 10 seconds
+|flavour_text = Olroth the Gallant,<br>tireless and true,<br>he fights for me,<br>he fights for you!
+}}

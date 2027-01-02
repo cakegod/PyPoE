@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Puppet Master I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemPuppetMaster
+|gem_effect_id                           = PuppetMasterSupport
+|skill_id                                = SupportPuppetMasterPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Buff, Persistent
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Puppet Master
+|gem_description                         = Supports [[Persistent]] [[Buff]] Skills, granting you a chance to gain a [[Puppet Master]] stack when one of your [[Minion]]s is [[Reviving Minions|Revived]] while the Supported Skill is active.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = 30% [[Surpassing Chance]] to gain a [[Puppet Master]] stack when one of your [[Minion]]s is [[Reviving Minions|Revived]] while a Supported Skill is active
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 15
+|static_stat1_id                         = support_puppet_master_surpassing_chance_%_to_gain_1_puppeteer_stack_when_one_of_your_minions_is_revived
+|static_stat1_value                      = 30
+|level1                                  = 1
+}}

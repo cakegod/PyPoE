@@ -1,0 +1,12 @@
+{{Mod
+|id                               = QuiverImplicitArrowAdditionalPierce1
+|mod_groups                       = ChanceToPierce
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 69
+|mod_type                         = ChanceToPierce
+|stat1_id                         = base_chance_to_pierce_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = +100% [[Surpassing]] chance to [[Pierce]] a target
+}}

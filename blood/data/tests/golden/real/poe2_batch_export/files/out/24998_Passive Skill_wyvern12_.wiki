@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = wyvern12__
+|name                                = Shapeshifted Elemental Damage
+|icon                                = DruidShapeshiftWyvernNode
+|stat1_id                            = elemental_damage_+%_while_shapeshifted
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Elemental]] Damage while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = wyvern14,oracle_wyvern_addon1,wyvern1,wyvern5
+|connections                         = wyvern14,oracle_wyvern_addon1,wyvern1,wyvern5
+}}

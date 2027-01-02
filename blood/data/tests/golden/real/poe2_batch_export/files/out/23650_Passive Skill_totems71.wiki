@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = totems71
+|name                                = Area with Totem
+|icon                                = totemandbrandlife
+|stat1_id                            = area_of_effect_+%_while_totem_active
+|stat1_value                         = 8
+|stat_text                           = 8% increased Area of Effect while you have a Totem
+|tree1_id                            = Default
+|tree1_connections                   = totems72__,totems67,totems69,totems70
+|connections                         = totems72__,totems67,totems69,totems70
+}}

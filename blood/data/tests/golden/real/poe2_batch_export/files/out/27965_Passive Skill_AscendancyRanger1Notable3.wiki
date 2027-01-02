@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyRanger1Notable3
+|name                                = Gathering Winds
+|ascendancy_class                    = Deadeye
+|is_notable                          = True
+|icon                                = DeadeyeTailwind (DeadEye)
+|stat1_id                            = gain_tailwind_stack_on_skill_use
+|stat1_value                         = 1
+|stat_text                           = Gain [[Tailwind]] on Skill use
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger1Small3
+|connections                         = AscendancyRanger1Small3
+}}

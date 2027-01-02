@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLifeLeechToAllies1
+|mod_groups                       = LifeLeech
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeLeechToAllies
+|stat1_id                         = life_leeched_from_hits_also_leeches_same_amount_to_allies_in_presence
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Life Leech|Leeching Life]] from your [[Hit Damage|Hits]] causes Allies in your [[Presence]] to<br>also Leech the [[Allies Leech the same amount|same amount]] of Life
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGoldBuffOnStun1
+|mod_groups                       = UniqueGoldBuffOnStun
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueGoldBuffOnStun
+|stat1_id                         = unique_goldshaper_apply_molten_gold_on_hit_if_heavy_stunned_an_enemy_in_past_10_seconds
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Inflicts [[Molten Gold]] on [[Hit]] if you have [[Heavy Stun]]ned a target in the past 10 seconds
+}}

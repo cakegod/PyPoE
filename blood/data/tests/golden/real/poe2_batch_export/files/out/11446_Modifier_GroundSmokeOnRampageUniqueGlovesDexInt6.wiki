@@ -1,0 +1,12 @@
+{{Mod
+|id                               = GroundSmokeOnRampageUniqueGlovesDexInt6
+|mod_groups                       = GroundSmokeOnRampage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GroundSmokeOnRampage
+|stat1_id                         = ground_smoke_on_rampage_threshold_ms
+|stat1_min                        = 4000
+|stat1_max                        = 4000
+|stat_text                        = Creates a Smoke Cloud on Rampage
+}}

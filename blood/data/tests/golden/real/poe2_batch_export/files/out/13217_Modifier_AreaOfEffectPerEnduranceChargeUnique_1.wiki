@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AreaOfEffectPerEnduranceChargeUnique__1
+|mod_groups                       = AreaOfEffectPerEnduranceCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AreaOfEffectPerEnduranceCharge
+|stat1_id                         = area_of_effect_+%_per_endurance_charge
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = 2% increased Area of Effect per Endurance Charge
+}}

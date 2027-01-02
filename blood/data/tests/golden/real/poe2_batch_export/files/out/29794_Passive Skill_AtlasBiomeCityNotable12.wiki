@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeCityNotable12
+|name                                = History of the Vaal
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = dummy_display_vaal_city_biome_selector
+|stat1_value                         = 1
+|stat_text                           = Vaal [[Biome|Cities]] are also considered to be another Biome
+}}

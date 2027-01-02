@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ManaLeechPermyriadFromPhysicalDamagePerBlueSocketUniqueOneHandSword5
+|mod_groups                       = ManaLeechFromPhysicalDamagePerBlueSocket
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaLeechPermyriadFromPhysicalDamagePerBlueSocket
+|tags                             = resource, mana, attack
+|stat1_id                         = global_mana_leech_from_physical_attack_damage_permyriad_per_blue_socket_on_item
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 0.4% of Physical [[Attack]] Damage Leeched as Mana per Blue Socket
+}}

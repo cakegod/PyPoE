@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shapeshifting30
+|name                                = Shapeshifting Elemental Ailment Chance
+|icon                                = DruidGenericShapeshiftNode
+|stat1_id                            = elemental_ailment_chance_+%_if_youve_shapeshifted_to_animal_recently
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Elemental ailment|Elemental]] [[AilmentApplication|Ailment Application]] if you have [[Shapeshift]]ed to an Animal form [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = shapeshifting28,shapeshifting26
+|connections                         = shapeshifting28,shapeshifting26
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapItemsDropIdentified
+|mod_groups                       = ItemsDropIdentified
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ItemsDropIdentified
+|stat1_id                         = map_equipment_drops_identified
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Found Items drop Identified in Area
+}}

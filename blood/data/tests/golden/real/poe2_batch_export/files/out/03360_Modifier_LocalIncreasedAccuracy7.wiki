@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LocalIncreasedAccuracy7
+|mod_groups                       = IncreasedAccuracy
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 58
+|name                             = Hunter's
+|mod_type                         = LocalAccuracyRating
+|tags                             = attack
+|stat1_id                         = local_accuracy_rating
+|stat1_min                        = 237
+|stat1_max                        = 346
+|stat_text                        = +(237-346) to [[Accuracy]] Rating
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

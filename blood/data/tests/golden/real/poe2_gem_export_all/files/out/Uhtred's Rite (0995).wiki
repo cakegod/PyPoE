@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Uhtred's Rite
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemUhtredsRite
+|gem_effect_id                           = UhtredsRiteSupport
+|skill_id                                = SupportUhtredsRitePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Duration
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Uhtred's Rite
+|gem_description                         = Supports Skills with Cooldowns, causing them to grant [[Overflowing Chalice]] when used. Supported Skills deal more damage during the effect of your Life Flask and have increased Mana Cost [[Efficiency]] during the effect of your Mana Flask.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "To control the stars, we swallow the firmament.<br>We imbibe the truth. We are filled with the void.<br>We embrace the vast emptiness, or we die."
+|stat_text                               = Supported Skills grant [[Overflowing Chalice]] for 1 second per 1 second of their cooldown<br>Supported Skills deal 20% more damage if you've<br>used a Life [[Flask]] in the past 8 seconds<br>Supported Skills have 20% increased Mana Cost [[Efficiency]] if<br>you've used a Mana [[Flask]] in the past 8 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_uhtreds_chalice_buff_on_skill_use_duration_ms_per_1000_ms_cooldown
+|static_stat1_value                      = 1000
+|static_stat2_id                         = support_uhtreds_chalice_damage_+%_final_if_used_life_flask_in_past_8_seconds
+|static_stat2_value                      = 20
+|static_stat3_id                         = base_mana_cost_efficiency_+%_if_used_mana_flask_in_past_8_seconds
+|static_stat3_value                      = 20
+|level1                                  = 1
+}}

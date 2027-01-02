@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_caster_6356
+|name                                = Caster Mastery
+|is_icon_only                        = True
+|icon                                = AreaofEffectSpellsMastery
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = area_spells26,cast_speed32
+|connections                         = area_spells26,cast_speed32
+}}

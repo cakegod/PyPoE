@@ -1,0 +1,14 @@
+{{Mod
+|id                               = UniquePackleaderCompanion_1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 78
+|mod_type                         = AzmerianPackleader
+|tags                             = skill
+|granted_skill                    = SummonAzmerianWolfPlayer
+|stat1_id                         = discipline_art_variation
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

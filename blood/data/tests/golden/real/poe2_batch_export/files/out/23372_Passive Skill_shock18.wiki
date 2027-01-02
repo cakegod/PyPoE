@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = shock18
+|name                                = Rattled
+|is_notable                          = True
+|icon                                = lightningint
+|stat1_id                            = shock_duration_+%
+|stat1_value                         = 50
+|stat2_id                            = base_maximum_mana
+|stat2_value                         = 20
+|stat_text                           = 50% increased [[Shock]] Duration<br>+20 to maximum Mana
+|tree1_id                            = Default
+|tree1_connections                   = shock17
+|connections                         = shock17
+}}

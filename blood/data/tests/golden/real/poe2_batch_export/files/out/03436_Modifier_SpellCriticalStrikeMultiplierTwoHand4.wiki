@@ -1,0 +1,18 @@
+{{Mod
+|id                               = SpellCriticalStrikeMultiplierTwoHand4
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 44
+|name                             = of Fury
+|mod_type                         = SpellCriticalStrikeMultiplier
+|tags                             = caster_critical, caster, critical
+|stat1_id                         = base_spell_critical_strike_multiplier_+
+|stat1_min                        = 38
+|stat1_max                        = 44
+|stat_text                        = (38-44)% increased [[Critical Damage Bonus|Critical Spell Damage Bonus]]
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

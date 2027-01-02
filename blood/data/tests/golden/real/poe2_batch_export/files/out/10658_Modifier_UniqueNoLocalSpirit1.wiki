@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueNoLocalSpirit1
+|mod_groups                       = LocalNoSpirit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 33
+|mod_type                         = LocalNoSpirit
+|stat1_id                         = local_cannot_give_spirit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Has No Spirit
+}}

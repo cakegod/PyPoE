@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = marauder_brute_notable2
+|name                                = Relentless
+|is_notable                          = True
+|icon                                = Warrior
+|stat1_id                            = physical_damage_reduction_rating_+%
+|stat1_value                         = 15
+|stat2_id                            = life_regeneration_rate_per_minute_%
+|stat2_value                         = 30
+|stat3_id                            = base_strength
+|stat3_value                         = 10
+|stat_text                           = 15% increased [[Armour]]<br>Regenerate 0.5% of maximum Life per second<br>+10 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = strength24_,life_regeneration20,block7_,mastery_armour_6287,stun_threshold7,armour14,stun_threshold15
+|connections                         = strength24_,life_regeneration20,block7_,mastery_armour_6287,stun_threshold7,armour14,stun_threshold15
+}}

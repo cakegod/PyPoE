@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterExtraGore
+|mod_groups                       = ExtraGore
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ExtraGore
+|stat1_id                         = extra_gore
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Extra gore (Hidden)
+}}

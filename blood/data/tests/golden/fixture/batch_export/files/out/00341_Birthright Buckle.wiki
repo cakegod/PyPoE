@@ -1,0 +1,14 @@
+{{Item
+|name = Birthright Buckle
+|class_id = Belt
+|rarity_id = unique
+|base_item = Wide Belt
+|implicit1_text = Has (1-3) Charm Slots
+|implicit2_text = (20-30)% increased Flask Charges gained
+|explicit1_text = +(100-150) to Armour
+|explicit2_text = (10-15)% reduced Flask Charges used
+|explicit3_text = (20-30)% increased Flask Charges gained
+|explicit4_text = Life Flasks used while on Low Life apply Recovery Instantly
+|explicit5_text = Mana Flasks used while on Low Mana apply Recovery Instantly
+|flavour_text = Some families have peculiar gifts...
+}}

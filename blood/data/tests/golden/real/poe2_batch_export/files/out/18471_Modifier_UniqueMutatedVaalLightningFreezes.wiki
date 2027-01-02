@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalLightningFreezes
+|mod_groups                       = LightningFreezes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningFreezes
+|tags                             = mutatedunique_vaal, elemental, cold, lightning, ailment
+|stat1_id                         = unique_lightning_damage_freezes
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Lightning]] Damage from [[Hit Damage|Hits]] [[Contributes]] to [[Freeze]] Buildup instead of [[Shock]] Chance
+}}

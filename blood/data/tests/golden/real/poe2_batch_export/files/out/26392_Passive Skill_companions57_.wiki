@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = companions57__
+|name                                = Evasion and Companion Movement Speed
+|icon                                = AzmeriVividCat
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 10
+|stat2_id                            = companion_movement_speed_%
+|stat2_value                         = 8
+|stat_text                           = 10% increased [[Evasion Rating]]<br>[[Companion]]s have 8% increased Movement Speed
+|tree1_id                            = Default
+|tree1_connections                   = companions55,attributes74
+|connections                         = companions55,attributes74
+}}

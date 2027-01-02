@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyAilmentMagnitude1
+|mod_groups                       = AilmentEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of the Stars
+|mod_type                         = AilmentEffect
+|tags                             = damage, ailment
+|stat1_id                         = ailment_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Magnitude]] of [[Ailments]] you inflict
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

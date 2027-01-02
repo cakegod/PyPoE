@@ -1,0 +1,15 @@
+{{Item
+|name = Sacred Bloom
+|class_id = MapFragment
+|rarity_id = normal
+|metadata_id = Metadata/Items/MapFragments/CurrencyWildwoodFragment
+|size_x = 1
+|size_y = 1
+|tags = not_for_sale, default
+|drop_level = 65
+|description = Adds a Viridian Wildwood to a Map and all Maps connected to it
+|help_text = Right click this item then left click an Endgame World Area to apply it.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = It neither blooms nor withers.
+}}

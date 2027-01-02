@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ManaReservationPerAttributeUnique__1
+|mod_groups                       = ManaReservationReduced
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaReservationPerAttribute
+|tags                             = resource, mana
+|stat1_id                         = mana_reservation_efficiency_-2%_per_250_total_attributes
+|stat1_min                        = -1
+|stat1_max                        = -1
+|stat_text                        = 2% increased Mana Reservation Efficiency of Skills per 250 total [[Attributes]]
+}}

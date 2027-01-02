@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueTakeDamageEqualToPercentMaxLifeAsBloodLossOnAttack1
+|mod_groups                       = SelfDamageAsBloodloss
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueTakeDamageEqualToPercentMaxLifeAsBloodLossOnAttack
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = unique_take_damage_equal_to_%_of_maximum_life_inflicting_blood_loss_when_you_use_an_attack
+|stat1_min                        = 8
+|stat1_max                        = 8
+|stat_text                        = Take [[Physical]] Damage equal to 8% of your maximum Life when you use an [[Attack]]<br> [[Physical]] damage taken this way causes [[Blood Loss]]
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLifeCostAsManaCost1
+|mod_groups                       = LifeCostAsManaCost
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeCostAsManaCost
+|stat1_id                         = base_skill_gain_life_cost_%_of_mana_cost
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Skills [[Gain]] 100% of Mana Cost as [[Gain|Extra]] Life Cost
+}}

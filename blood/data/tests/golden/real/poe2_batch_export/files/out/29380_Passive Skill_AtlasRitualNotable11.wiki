@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable11
+|name                                = Bring Forth the Unseen
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RitualReducedCostDeferRewards (AtlasTrees)
+|stat1_id                            = map_ritual_encircled_chance_%
+|stat1_value                         = 15
+|stat_text                           = [[ContainsRitual|Ritual Altars]] have 15% chance to be built on [[StoneSummoningCircle|Summoning Circles]], summoning an additional Boss when activated
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall8
+|connections                         = AtlasRitualSmall8
+}}

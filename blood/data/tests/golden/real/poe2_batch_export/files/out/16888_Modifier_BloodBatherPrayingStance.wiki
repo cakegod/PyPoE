@@ -1,0 +1,15 @@
+{{Mod
+|id                               = BloodBatherPrayingStance
+|mod_groups                       = Stance
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BloodBatherPrayingStance
+|stat1_id                         = monster_aggro_radius_+%
+|stat1_min                        = -70
+|stat1_max                        = -70
+|stat2_id                         = base_damage_taken_+%
+|stat2_min                        = -80
+|stat2_max                        = -80
+|stat_text                        = 80% reduced Damage taken (Hidden)
+}}

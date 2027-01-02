@@ -1,0 +1,16 @@
+{{Mod
+|id                               = BeltFlaskLifeRecoveryRateEssence1
+|mod_groups                       = BeltFlaskRecoveryRate
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Essences
+|mod_type                         = BeltFlaskLifeRecoveryRate
+|tags                             = flask, resource, life
+|stat1_id                         = flask_life_recovery_rate_+%
+|stat1_min                        = 8
+|stat1_max                        = 11
+|stat_text                        = (8-11)% increased [[Flask]] Life Recovery rate
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

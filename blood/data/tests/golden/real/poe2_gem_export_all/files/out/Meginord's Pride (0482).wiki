@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Meginord's Pride
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemMeginordsPride
+|gem_effect_id                           = MeginordsPrideSupport
+|skill_id                                = SupportMeginordsPridePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Attack, Melee
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Meginord's Pride
+|gem_description                         = Supports [[Melee]] [[Attack]]s you use yourself, causing them to gain a [[Glory]] requirement and build [[Glory]] when [[Hit Damage|Hitting]] enemies. Supported Skills deal more Damage and inflict [[Sundered Armour]] on targets with [[Fully Broken Armour]]. Cannot support skills which already require [[Glory]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = When there were no men left to test him,<br>Meginord challenged the mountain.<br>With one strike, he split its face in twain.
+|stat_text                               = Supported Skills require 30 [[Glory]] to use<br>Supported skills generate 50% of [[Monster Power]] as [[Glory]] when you [[Hit]] with an [[Attack]]<br>Supported Skills deal 20% more Damage<br>Supported Skills inflict [[Sundered Armour]] on targets with [[Fully Broken Armour]] they [[Hit]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = active_skill_requires_X_glory
+|static_stat1_value                      = 30
+|static_stat2_id                         = active_skill_generates_mp_%_glory_per_attack_hit
+|static_stat2_value                      = 50
+|static_stat3_id                         = support_meginord_damage_+%_final
+|static_stat3_value                      = 20
+|static_stat4_id                         = support_hits_inflict_sundered_armour_on_hit
+|static_stat4_value                      = 1
+|level1                                  = 1
+}}

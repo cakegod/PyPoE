@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = undead4
+|name                                = Undead Spirit Cost
+|icon                                = minionint
+|stat_text                           = 
+}}

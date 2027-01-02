@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MaximumLightningResist1
+|mod_groups                       = MaximumLightningResistance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 68
+|name                             = of Impedance
+|mod_type                         = MaximumLightningResistance
+|tags                             = elemental_resistance, lightning_resistance, elemental, lightning, resistance
+|stat1_id                         = base_maximum_lightning_damage_resistance_%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1% to [[Maximum Lightning Resistance]]
+|spawn_weight1_tag                = shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

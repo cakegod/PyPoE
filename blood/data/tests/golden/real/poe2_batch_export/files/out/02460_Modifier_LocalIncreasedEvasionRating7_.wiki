@@ -1,0 +1,20 @@
+{{Mod
+|id                               = LocalIncreasedEvasionRating7_
+|mod_groups                       = BaseLocalDefences
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 54
+|name                             = Vaporous
+|mod_type                         = LocalEvasionRating
+|tags                             = defences, evasion
+|stat1_id                         = local_base_evasion_rating
+|stat1_min                        = 147
+|stat1_max                        = 176
+|stat_text                        = +(147-176) to [[Evasion]] Rating
+|spawn_weight1_tag                = dex_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = str_dex_int_armour
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

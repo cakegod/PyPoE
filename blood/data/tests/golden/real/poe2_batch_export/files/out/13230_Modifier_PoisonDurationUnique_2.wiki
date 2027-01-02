@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PoisonDurationUnique__2
+|mod_groups                       = PoisonDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PoisonDuration
+|tags                             = poison, chaos, ailment
+|stat1_id                         = base_poison_duration_+%
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat_text                        = (20-25)% increased [[Poison]] Duration
+}}

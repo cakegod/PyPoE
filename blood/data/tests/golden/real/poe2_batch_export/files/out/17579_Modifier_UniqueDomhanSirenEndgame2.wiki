@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSirenEndgame2
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = LocalBaseCriticalStrikeChance
+|tags                             = soul_entrapment_soul, attack, critical
+|stat1_id                         = local_critical_strike_chance
+|stat1_min                        = 700
+|stat1_max                        = 1000
+|stat_text                        = +(7-10)% to [[Critical Hit]] Chance
+}}

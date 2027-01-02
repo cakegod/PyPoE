@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = duelist41
+|name                                = Battle Dance
+|is_notable                          = True
+|icon                                = legstrength
+|stat1_id                            = movement_speed_penalty_+%_while_performing_action
+|stat1_value                         = 5
+|stat2_id                            = attack_damage_+%_while_moving
+|stat2_value                         = 35
+|stat_text                           = 5% increased Movement Speed Penalty from using Skills while moving<br>35% increased [[Attack]] Damage while moving
+|tree1_id                            = Default
+|tree1_connections                   = duelist107,duelist102,duelist98
+|connections                         = duelist107,duelist102,duelist98
+}}

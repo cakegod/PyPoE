@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = shadow_impale6
+|name                                = Necrosectomy
+|is_notable                          = True
+|icon                                = DexterityImpaleNotable
+|stat1_id                            = necrosectomy_passive_impale_magnitude_+%_per_necrotic_poison_on_target_up_to_cap
+|stat1_value                         = 15
+|stat2_id                            = necrosectomy_passive_impale_magnitude_+%_per_necrotic_poison_on_target_cap
+|stat2_value                         = 45
+|stat_text                           = 15% increased [[Impale]] [[Magnitude]] per [[NecroticPoison|Necrotic Poison]] on target, up to a maximum of 45%
+|tree1_id                            = Default
+|tree1_connections                   = shadow_impale10,shadow_impale13,mastery_impale2
+|connections                         = shadow_impale10,shadow_impale13,mastery_impale2
+}}

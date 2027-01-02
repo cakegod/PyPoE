@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable12
+|name                                = Provoke the Swarm
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = WheelofDisablingBreach (AtlasTrees)
+|stat1_id                            = map_breach_additional_skills_that_summon_enemies
+|stat1_value                         = 1
+|stat2_id                            = map_breach_hive_number_of_skills_+%
+|stat2_value                         = 25
+|stat_text                           = Ailith gains skills which can summon additional [[ContainsBreach|Breach]] Monsters<br>25% increased number of skills created by Ailith within [[ContainsBreach|Breach]] Hives
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall5,AtlasBreachSmall12
+|connections                         = AtlasBreachSmall5,AtlasBreachSmall12
+}}

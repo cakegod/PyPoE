@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shapeshifting35
+|name                                = Shapeshifting Armour applies to Elemental Damage Hits
+|icon                                = DruidGenericShapeshiftNode
+|stat1_id                            = x%_of_armour_applies_to_elemental_damage_while_shapeshifted
+|stat1_value                         = 8
+|stat_text                           = +8% of [[Armour]] also applies to [[Elemental Damage]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = shapeshifting36,strength7
+|connections                         = shapeshifting36,strength7
+}}

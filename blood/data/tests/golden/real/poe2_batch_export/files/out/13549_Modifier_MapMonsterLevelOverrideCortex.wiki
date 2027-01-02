@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapMonsterLevelOverrideCortex
+|mod_groups                       = MapMonsterLevelOverride
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapMonsterLevelOverride
+|stat1_id                         = map_item_level_override
+|stat1_min                        = 83
+|stat1_max                        = 83
+|stat_text                        = Monster Level: 83
+}}

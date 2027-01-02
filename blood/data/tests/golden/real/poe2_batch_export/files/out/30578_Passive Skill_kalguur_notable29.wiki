@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = kalguur_notable29
+|name                                = Summer Meadows
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = KalguuranIntNotable
+|stat1_id                            = minion_maximum_life_+%
+|stat1_min                           = 30
+|stat1_max                           = 30
+|stat2_id                            = evasion_rating_+%
+|stat2_min                           = 15
+|stat2_max                           = 15
+|stat_text                           = [[Minion]]s have 30% increased maximum Life<br>15% increased [[Evasion Rating]]
+}}

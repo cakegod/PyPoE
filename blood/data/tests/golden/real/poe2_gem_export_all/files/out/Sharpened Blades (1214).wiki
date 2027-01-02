@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Sharpened Blades
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemSharpenedBlades
+|gem_effect_id                           = SharpenedBladesSupport
+|skill_id                                = SupportSharpenedBladesPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Physical
+|gem_tier                                = 2
+|support_item_level                      = 16
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Sharpened Blades
+|gem_description                         = Supports [[Melee]] [[Attack]]s that [[Hit]] and are made with [[Bladed]] weapons. When Supported Skills [[Dismember]] a target, you gain a [[Buff]] that causes you to deal extra [[Physical]] damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Gain Honed Edge for 8 seconds when a Supported Skill [[Dismember]]s a target<br>Honed Edge grants 10% of damage [[Damage Gained as extra X|Gained]] as [[Physical]] damage<br>Maximum 3 Honed Edge
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = sharpened_blades_duration_ms
+|static_stat1_value                      = 8000
+|static_stat2_id                         = sharpened_blades_gain_%_of_damage_as_physical_on_slicing
+|static_stat2_value                      = 10
+|static_stat3_id                         = sharpened_blades_max_stacks
+|static_stat3_value                      = 3
+|level1                                  = 1
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk1Small6
+|name                                = Additional Power Charge Chance
+|ascendancy_class                    = Martial Artist
+|icon                                = MartialArtistNode (MartialArtist)
+|stat1_id                            = chance_to_gain_1_more_power_charge_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance when you gain a [[Power Charge]] to gain an additional [[Power Charge]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk1Notable7,AscendancyMonk1Start
+|connections                         = AscendancyMonk1Notable7,AscendancyMonk1Start
+}}

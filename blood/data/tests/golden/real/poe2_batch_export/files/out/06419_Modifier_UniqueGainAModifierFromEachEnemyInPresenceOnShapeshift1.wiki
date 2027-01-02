@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainAModifierFromEachEnemyInPresenceOnShapeshift1
+|mod_groups                       = GainMonsterModsOnShapeshift
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ShapeshiftCopyModsInPresence
+|stat1_id                         = gain_a_modifier_from_enemies_in_presence_when_shapeshifting_ms
+|stat1_min                        = 3000
+|stat1_max                        = 3000
+|stat_text                        = Copy a random [[Monster modifier|Modifier]] from each enemy in your [[Presence]] when<br>you [[Shapeshift]] to an Animal form<br>Modifiers gained this way are lost after 30 seconds or when you next [[Shapeshift]]
+}}

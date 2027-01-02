@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanArbiterOfAsh3
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = LocalIncreasedAttackSpeed
+|tags                             = soul_entrapment_soul, attack, speed
+|stat1_id                         = local_attack_speed_+%
+|stat1_min                        = 12
+|stat1_max                        = 20
+|stat_text                        = (12-20)% increased [[Attack]] Speed
+}}

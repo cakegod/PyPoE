@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueFullManaThreshold1
+|mod_groups                       = LowManaThreshold
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HandWrapsLowManaThreshold
+|tags                             = resource, mana
+|stat1_id                         = low_mana_threshold_%_override
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = You are considered on [[Low Mana]] while at 50% of maximum Mana or below instead
+}}

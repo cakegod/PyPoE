@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = totems65
+|name                                = Tawhoa's Overgrowth
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = melee_totems_can_be_overgrown
+|stat1_value                         = 1
+|stat_text                           = Your Melee [[Totem]]s can be [[Plant|Overgrown]]<br><br>Skills used by [[Plant|Overgrown]] [[Totem]]s have:<br>•Fissures Branch an additional time<br>•[[Strike]]s deal [[MeleeSplash|Splash Damage]]<br>•[[Slam]]s have 25% chance to cause an additional [[Aftershock]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_totem234,totems66
+|connections                         = mastery_totem234,totems66
+}}

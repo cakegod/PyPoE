@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueRecoverPercentOfExtractedDamageAsLife1
+|mod_groups                       = ExtractingImpaleRecoversLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RecoverPercentOfExtractedDamageAsLife
+|tags                             = resource, life
+|stat1_id                         = recover_x%_of_damage_you_extract_from_impales_as_life_over_4_seconds
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Impale|Extracting]] [[Impale]]s causes you to recover 1% of [[Impale|Extracted]] damage as life over 4 seconds
+}}

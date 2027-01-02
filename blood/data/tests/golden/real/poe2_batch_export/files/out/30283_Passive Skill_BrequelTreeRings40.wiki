@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeRings40
+|name                                = Caster Modifier Level
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_minimum_caster_modifier_levela
+|stat1_value                         = 35
+|stat_text                           = Caster Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 35
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings52,BrequelTreeRings41,BrequelTreeRings46,BrequelTreeRings43,BrequelTreeRings42
+|connections                         = BrequelTreeRings52,BrequelTreeRings41,BrequelTreeRings46,BrequelTreeRings43,BrequelTreeRings42
+}}

@@ -1,0 +1,26 @@
+{{Mod
+|id                               = AbyssModHelmKurgalSuffixArcaneSurgeEffect
+|mod_groups                       = ArcaneSurgeEffect
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = ArcaneSurgeEffect
+|tags                             = resource, unveiled_mod, kurgal_mod, mana, caster
+|stat1_id                         = arcane_surge_effect_on_self_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Buff|effect]] of [[Arcane Surge]] on you
+|spawn_weight1_tag                = str_armour
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = dex_armour
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = str_dex_armour
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = helmet
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = kurgal_mod
+|spawn_weight6_value              = 1
+}}

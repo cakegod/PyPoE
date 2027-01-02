@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModBowSpearKurgalPrefixChanceChainFromTerrain
+|mod_groups                       = ChainFromTerrain
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Kurgal's
+|mod_type                         = ChainFromTerrain
+|tags                             = unveiled_mod, kurgal_mod
+|stat1_id                         = projectile_chance_to_chain_1_extra_time_from_terrain_%
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = [[Projectile]]s have (25-35)% chance to [[Chain]] an additional time from terrain
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = spear
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = kurgal_mod
+|spawn_weight4_value              = 1
+}}

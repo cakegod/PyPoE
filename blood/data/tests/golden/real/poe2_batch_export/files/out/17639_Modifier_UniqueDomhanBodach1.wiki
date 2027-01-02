@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueDomhanBodach1
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = LocalPhysicalDamage
+|tags                             = physical_damage, soul_entrapment_soul, damage, physical, attack
+|stat1_id                         = local_minimum_added_physical_damage
+|stat1_min                        = 68
+|stat1_max                        = 76
+|stat2_id                         = local_maximum_added_physical_damage
+|stat2_min                        = 144
+|stat2_max                        = 162
+|stat_text                        = Adds (68-76) to (144-162) [[Physical]] Damage
+}}

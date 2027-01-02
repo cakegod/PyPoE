@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_companion290
+|name                                = Companion Mastery
+|is_icon_only                        = True
+|icon                                = AttackBlindMastery
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = companions4,duelist_minions10,duelist_minions11
+|connections                         = companions4,duelist_minions10,duelist_minions11
+}}

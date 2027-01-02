@@ -1,0 +1,12 @@
+{{Item
+|name = Deidbell
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Elite Greathelm
+|explicit1_text = (60-100)% increased Armour
+|explicit2_text = +(10-20) to Strength
+|explicit3_text = (20-30)% increased Warcry Speed
+|explicit4_text = Warcries Explode Corpses dealing 10% of their Life as Physical Damage
+|explicit5_text = Warcry Skills have (20-30)% increased Area of Effect
+|flavour_text = May you never hear it toll.
+}}

@@ -1,0 +1,22 @@
+{{Mod
+|id                               = PhysicalDamagePrefixOnWeapon1
+|mod_groups                       = WeaponDamageTypePrefix
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 2
+|name                             = Punishing
+|mod_type                         = PhysicalSpellDamageWeaponPrefix
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = spell_physical_damage_+%
+|stat1_min                        = 25
+|stat1_max                        = 34
+|stat_text                        = (25-34)% increased [[Spell]] [[Physical]] Damage
+|spawn_weight1_tag                = focus
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = no_physical_spell_mods
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = wand
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

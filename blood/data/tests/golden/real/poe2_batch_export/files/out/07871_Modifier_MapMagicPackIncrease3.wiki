@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapMagicPackIncrease3
+|mod_groups                       = MapMagicPackIncrease
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Teeming
+|mod_type                         = MapMagicPackIncrease
+|stat1_id                         = map_number_of_magic_packs_+%
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = (80-100)% increased number of [[Magic]] Monsters
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

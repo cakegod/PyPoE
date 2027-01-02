@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = daze_4
+|name                                = Damage vs Dazed Enemies
+|icon                                = DexterityDazeNode
+|stat1_id                            = damage_+%_vs_dazed_enemies
+|stat1_value                         = 15
+|stat_text                           = 15% increased Damage against [[Daze]]d Enemies
+|tree1_id                            = Default
+|tree1_connections                   = daze_2,daze_3
+|connections                         = daze_2,daze_3
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasCleansedNotable3
+|name                                = Restored Leylines
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ModifierTier (AtlasTrees)
+|stat1_id                            = map_cleansed_essence_monster_difficulty_tankiness_+%
+|stat1_value                         = -20
+|stat2_id                            = map_cleansed_shrine_granted_player_buff_effect_+%
+|stat2_value                         = 50
+|stat_text                           = 20% reduced [[Toughness]] of [[Essence (encounter)|Essence]] Monsters in [[Cleansed]] Areas<br>50% increased [[Buff|Effect]] of [[Buff]]s granted by [[Shrine]]s in [[Cleansed]] Areas
+}}

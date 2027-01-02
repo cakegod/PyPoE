@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_iron_reflexes_
+|name                                = Iron Reflexes
+|flavour_text                        = Why should I dodge blows that I do not fear?
+|is_keystone                         = True
+|icon                                = KeystoneIronReflexes
+|stat1_id                            = keystone_iron_reflexes
+|stat1_value                         = 1
+|stat_text                           = [[Stat conversion|Converts]] all [[Evasion Rating]] to [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = strength83
+|connections                         = strength83
+}}

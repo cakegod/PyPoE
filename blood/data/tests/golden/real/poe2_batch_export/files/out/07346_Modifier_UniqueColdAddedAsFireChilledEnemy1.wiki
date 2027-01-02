@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueColdAddedAsFireChilledEnemy1
+|mod_groups                       = ColdAddedAsFireChilledEnemy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ColdAddedAsFireChilledEnemy
+|stat1_id                         = non_skill_cold_damage_%_to_gain_as_fire_per_1%_chill_effect_on_enemy
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Gain]] 1% of [[Cold]] damage as Extra [[Fire]] damage per 1% [[Chill]] [[Magnitude]] on enemy
+}}

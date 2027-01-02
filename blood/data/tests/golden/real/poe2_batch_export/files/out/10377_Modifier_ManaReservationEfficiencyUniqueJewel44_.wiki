@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ManaReservationEfficiencyUniqueJewel44_
+|mod_groups                       = ReducedManaReservationsCost
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaReservationEfficiency
+|tags                             = resource, mana
+|stat1_id                         = base_mana_reservation_efficiency_+%
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = 4% increased Mana Reservation Efficiency of Skills
+}}

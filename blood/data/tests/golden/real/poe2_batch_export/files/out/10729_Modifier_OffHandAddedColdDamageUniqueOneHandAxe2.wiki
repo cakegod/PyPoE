@@ -1,0 +1,16 @@
+{{Mod
+|id                               = OffHandAddedColdDamageUniqueOneHandAxe2
+|mod_groups                       = OffHandAddedColdDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OffHandAddedColdDamage
+|tags                             = elemental_damage, damage, elemental, cold, attack
+|stat1_id                         = unique_local_minimum_added_cold_damage_when_in_off_hand
+|stat1_min                        = 255
+|stat1_max                        = 285
+|stat2_id                         = unique_local_maximum_added_cold_damage_when_in_off_hand
+|stat2_min                        = 300
+|stat2_max                        = 330
+|stat_text                        = Adds (255-285) to (300-330) [[Cold]] Damage in Off Hand
+}}

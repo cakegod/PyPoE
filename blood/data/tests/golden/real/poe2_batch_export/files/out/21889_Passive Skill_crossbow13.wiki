@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = crossbow13
+|name                                = Rapid Reload
+|is_notable                          = True
+|icon                                = CrossbowNotable
+|stat1_id                            = reload_speed_+%
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[Crossbow]] [[Reload]] speed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_grenade_6806,crossbow12
+|connections                         = mastery_grenade_6806,crossbow12
+}}

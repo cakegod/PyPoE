@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterPhysicalAddedAsChaosBreachMaps
+|mod_groups                       = NonChaosAddedAsChaos
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalAddedAsChaos
+|tags                             = chaos_damage, physical_damage, damage, physical, chaos
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_chaos
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = [[Gain]] 40% of [[Physical]] Damage as extra [[Chaos]] Damage (Hidden)
+}}

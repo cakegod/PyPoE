@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AviansFlightLifeRegenerationUnique__1
+|mod_groups                       = AvianModifiers
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AviansFlightLifeRegeneration
+|tags                             = resource, life
+|stat1_id                         = life_regeneration_per_minute_while_you_have_avians_flight
+|stat1_min                        = 6000
+|stat1_max                        = 6000
+|stat_text                        = Regenerate 100 Life per Second while you have Avian's Flight
+}}

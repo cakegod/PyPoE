@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ChestRaresSameBaseTypePerandusChest
+|mod_groups                       = ChestSameBaseTypeRares
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestSameBaseTypeRares
+|stat1_id                         = chest_drops_extra_rare_items_of_same_base_type
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = Contains (6-10) additional Rare Items of the same type
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

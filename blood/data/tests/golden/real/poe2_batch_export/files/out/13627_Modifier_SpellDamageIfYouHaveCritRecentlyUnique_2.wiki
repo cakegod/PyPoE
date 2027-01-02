@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SpellDamageIfYouHaveCritRecentlyUnique__2
+|mod_groups                       = SpellDamageIfYouHaveCritRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamageIfYouHaveCritRecently
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%_if_have_crit_recently
+|stat1_min                        = 120
+|stat1_max                        = 150
+|stat_text                        = (120-150)% increased [[Spell]] Damage if you've dealt a [[Critical Hit]] [[Recently]]
+}}

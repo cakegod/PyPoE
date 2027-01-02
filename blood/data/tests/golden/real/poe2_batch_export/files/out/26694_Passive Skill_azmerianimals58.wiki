@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals58
+|name                                = Aura Magnitude
+|icon                                = AzmeriPrimalMonkey
+|stat1_id                            = aura_effect_+%
+|stat1_value                         = 5
+|stat_text                           = [[Aura]] Skills have 5% increased [[Magnitude]]s
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals60_,azmerianimals57
+|connections                         = azmerianimals60_,azmerianimals57
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = attack_speed7
+|name                                = Attack Speed
+|icon                                = attackspeed
+|stat1_id                            = attack_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = ranger_huntress_notable2,attack_speed3
+|connections                         = ranger_huntress_notable2,attack_speed3
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable6
+|name                                = Symbiotic Strongboxes
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_strongbox_guarded_by_rare_implicit_%
+|stat1_value                         = 1
+|stat_text                           = 20% chance for [[Strongbox]]es to be [[SecuredStrongbox|Secured Strongboxes]]
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = kalguur_keystone_2
+|name                                = Circular Teachings
+|flavour_text                        = It is both despair and inspiration, to look back,<br>and see oneself in the cycles of Time.
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_keystone                         = True
+|icon                                = KalguuranDexKeystone
+|stat1_id                            = keystone_alternate_dexterity_bonus
+|stat1_min                           = 1
+|stat1_max                           = 1
+|stat_text                           = Gain no inherent bonus from [[Dexterity]]<br>1% increased [[Armour]] per 2 Dexterity
+}}

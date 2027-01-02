@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelCharmChargesGained
+|mod_groups                       = CharmChargesGained
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Thicker
+|mod_type                         = CharmChargesGained
+|tags                             = charm
+|stat1_id                         = charm_charges_gained_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased [[Charm]] Charges gained
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

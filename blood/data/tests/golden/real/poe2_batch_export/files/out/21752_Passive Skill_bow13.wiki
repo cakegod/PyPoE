@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = bow13
+|name                                = Feathered Fletching
+|is_notable                          = True
+|icon                                = BowDamage
+|stat1_id                            = arrow_speed_additive_modifiers_also_apply_to_bow_damage
+|stat1_value                         = 1
+|stat_text                           = Increases and Reductions to [[Projectile]] Speed also apply to Damage with [[Bow]]s
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot1957,bow11,bow8
+|connections                         = jewel_slot1957,bow11,bow8
+}}

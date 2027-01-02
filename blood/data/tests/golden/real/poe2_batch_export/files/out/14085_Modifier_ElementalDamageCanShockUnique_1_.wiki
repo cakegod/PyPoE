@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ElementalDamageCanShockUnique__1__
+|mod_groups                       = ElementalDamageCanShock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalDamageCanShock
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = elemental_damage_can_shock
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = All [[Elemental Damage]] from [[Hit Damage|Hits]] [[Contributes]] to [[Shock]] Chance
+}}

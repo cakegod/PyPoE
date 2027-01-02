@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketAdditionalLegionRewardsFromRewardChests2
+|mod_groups                       = HeistTrinketAdditionalLegionRewardsFromRewardChests
+|domain                           = 25
+|generation_type                  = 2
+|required_level                   = 50
+|name                             = of Superstition
+|mod_type                         = HeistTrinketAdditionalLegionRewardsFromRewardChests
+|stat1_id                         = heist_additional_legion_rewards_from_reward_chests_%
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = 2% chance to receive additional Legion items when opening a Reward Chest in a Heist
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

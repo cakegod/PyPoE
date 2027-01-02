@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueDomhanArbiterOfAsh1
+|mod_groups                       = FireDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = LocalFireDamage
+|tags                             = elemental_damage, soul_entrapment_soul, damage, elemental, fire, attack
+|stat1_id                         = local_minimum_added_fire_damage
+|stat1_min                        = 163
+|stat1_max                        = 182
+|stat2_id                         = local_maximum_added_fire_damage
+|stat2_min                        = 302
+|stat2_max                        = 353
+|stat_text                        = Adds (163-182) to (302-353) [[Fire]] Damage
+}}

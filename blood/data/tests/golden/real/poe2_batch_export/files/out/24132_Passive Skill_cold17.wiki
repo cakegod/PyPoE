@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = cold17
+|name                                = Archon of the Blizzard
+|is_notable                          = True
+|icon                                = ArchonGenericNotable
+|stat1_id                            = gain_archon_elemental_when_energy_shield_recharge_starts
+|stat1_value                         = 1
+|stat_text                           = Gain [[ElementalArchon|Elemental Archon]] when your [[Energy Shield Recharge]] begins
+|tree1_id                            = Default
+|tree1_connections                   = cold19,mastery_cold_6394,cold16
+|connections                         = cold19,mastery_cold_6394,cold16
+}}

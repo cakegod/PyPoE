@@ -1,0 +1,20 @@
+{{Passive skill
+|id                                  = oracle_hierarchy7
+|name                                = Cower Before the First Ones
+|is_notable                          = True
+|icon                                = damage_blue
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 30
+|stat2_id                            = fire_damage_+%
+|stat2_value                         = 30
+|stat3_id                            = cold_damage_+%
+|stat3_value                         = 30
+|stat4_id                            = lightning_damage_+%
+|stat4_value                         = 30
+|stat5_id                            = chaos_damage_+%
+|stat5_value                         = 30
+|stat_text                           = 30% increased [[Physical]] Damage<br>30% increased [[Fire]] Damage<br>30% increased [[Cold]] Damage<br>30% increased [[Lightning]] Damage<br>30% increased [[Chaos]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = oracle_hiearchy_mastery1,oracle_hierarchy2,oracle_hierarchy3,oracle_hierarchy4,oracle_hierarchy5_,oracle_hierarchy6
+|connections                         = oracle_hiearchy_mastery1,oracle_hierarchy2,oracle_hierarchy3,oracle_hierarchy4,oracle_hierarchy5_,oracle_hierarchy6
+}}

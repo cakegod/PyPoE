@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalLocalPhysicalDamageReductionRating2
+|mod_groups                       = BaseLocalDefences
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalPhysicalDamageReductionRating
+|tags                             = defences, mutatedunique_vaal, armour
+|stat1_id                         = local_base_physical_damage_reduction_rating
+|stat1_min                        = 220
+|stat1_max                        = 320
+|stat_text                        = +(220-320) to [[Armour]]
+}}

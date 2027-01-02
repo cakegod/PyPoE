@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = armour_break34
+|name                                = Breakage
+|is_notable                          = True
+|icon                                = ArmourBreak2BuffIcon
+|stat1_id                            = armour_break_amount_+%
+|stat1_value                         = 60
+|stat2_id                            = chance_to_double_armour_effect_on_hit_%
+|stat2_value                         = 10
+|stat_text                           = [[Break]] 60% increased [[Armour]]<br>10% chance to Defend with 200% of [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = armour_break6,armour_break5
+|connections                         = armour_break6,armour_break5
+}}

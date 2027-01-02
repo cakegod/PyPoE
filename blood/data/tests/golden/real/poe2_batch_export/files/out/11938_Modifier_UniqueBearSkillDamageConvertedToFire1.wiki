@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueBearSkillDamageConvertedToFire1
+|mod_groups                       = ShapeshiftSkillDamageConversion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueBearSkillDamageConvertedToFire
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = non_skill_physical_damage_%_to_convert_to_fire_with_bear_skills
+|stat1_min                        = 80
+|stat1_max                        = 80
+|stat_text                        = [[Bear]] Skills [[Damage conversion|Convert]] 80% of [[Physical]] Damage to [[Fire]] Damage
+}}

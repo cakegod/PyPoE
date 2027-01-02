@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = YellowPowerfulBossesLeagueMultichoice1
+|name                                = Overlord's Influence
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableDropMoreItems (AtlasTrees)
+|stat1_id                            = dummy_display_powerful_map_boss_added_content
+|stat1_value                         = 1
+|stat_text                           = Add additional content to areas with [[PowerfulMapBoss|Powerful Map Bosses]]
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowLeagueWeightingMultichoice_,RedCleansedNotable,YellowShrinesNotable_,YellowStrongboxNotable,YellowAzmeriSpiritNotable
+|connections                         = YellowLeagueWeightingMultichoice_,RedCleansedNotable,YellowShrinesNotable_,YellowStrongboxNotable,YellowAzmeriSpiritNotable
+}}

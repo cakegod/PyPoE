@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = power_charges20
+|name                                = Infusion of Power
+|is_notable                          = True
+|icon                                = chargeint
+|stat1_id                            = gain_a_power_charge_when_you_consume_an_elemental_infusion
+|stat1_value                         = 1
+|stat_text                           = Gain a [[Power Charge]] when you consume an [[Elemental Infusion]]
+|tree1_id                            = Default
+|tree1_connections                   = power_charges18
+|connections                         = power_charges18
+}}

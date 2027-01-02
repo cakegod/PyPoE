@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreaseLightningDamagePerFrenzyChargeUniqueOneHandSword6
+|mod_groups                       = IncreaseLightningDamagePerFrenzyCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreaseLightningDamagePerFrenzyCharge
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = lightning_damage_+%_per_frenzy_charge
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% increased Lightning Damage per Frenzy Charge
+}}

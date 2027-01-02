@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RitualRiteContainsOrbsOfChance
+|mod_groups                       = RitualRiteContainsOrbsOfChance
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualRiteContainsOrbsOfChance
+|stat1_id                         = map_ritual_contains_orbs_of_chance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Foretold Bounty]]: Orb of Chance
+}}

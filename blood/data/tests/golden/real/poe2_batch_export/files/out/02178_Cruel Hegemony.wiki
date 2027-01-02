@@ -1,0 +1,9 @@
+{{Item
+|name = Cruel Hegemony
+|class_id = TowerAugmentation
+|rarity_id = unique
+|base_item = Overseer Tablet
+|implicit1_text = Empowers the Map Boss of a Map 10 uses remaining
+|explicit1_text = Map Bosses have 1 additional Modifiers
+|flavour_text = The lash of the whip,<br>the ire of the tithe...<br>the press of the boot.
+}}

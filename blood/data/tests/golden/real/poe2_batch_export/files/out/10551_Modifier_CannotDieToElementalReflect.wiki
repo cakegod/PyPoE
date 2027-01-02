@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CannotDieToElementalReflect
+|mod_groups                       = CannotDieToElementalReflect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotDieToElementalReflect
+|stat1_id                         = cannot_be_killed_by_elemental_reflect
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You cannot be killed by reflected Elemental Damage
+}}

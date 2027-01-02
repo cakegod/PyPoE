@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Lasting Ground
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemDespoiler
+|gem_effect_id                           = LastingGroundSupport
+|skill_id                                = SupportLastingGroundPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Lasting Ground
+|gem_description                         = Supports Skills that create Ground Surfaces, causing those Surfaces to last longer.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = 50% increased duration of Ground Surfaces created by Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = ground_effect_duration_+%
+|static_stat1_value                      = 50
+|level1                                  = 1
+}}

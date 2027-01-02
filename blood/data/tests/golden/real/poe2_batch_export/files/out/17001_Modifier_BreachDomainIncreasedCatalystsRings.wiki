@@ -1,0 +1,15 @@
+{{Mod
+|id                               = BreachDomainIncreasedCatalystsRings
+|mod_groups                       = Nothing
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BreachDomainIncreasedCatalystsRings
+|stat1_id                         = map_breach_chest_ring_quantity_+%
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat2_id                         = map_breach_monster_catalyst_quantity_+%
+|stat2_min                        = 200
+|stat2_max                        = 200
+|stat_text                        = 
+}}

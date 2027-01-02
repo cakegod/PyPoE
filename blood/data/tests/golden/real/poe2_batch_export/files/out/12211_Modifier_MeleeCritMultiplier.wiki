@@ -1,0 +1,22 @@
+{{Mod
+|id                               = MeleeCritMultiplier
+|mod_groups                       = FormCritMultiplier
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Demolishing
+|mod_type                         = MeleeCritMultiplierForJewel
+|tags                             = damage, attack, critical
+|stat1_id                         = melee_weapon_critical_strike_multiplier_+
+|stat1_min                        = 12
+|stat1_max                        = 15
+|stat_text                        = +(12-15)% to [[Melee]] [[Critical Damage Bonus]]
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = wand
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = not_int
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style3Choice2Notable1
+|name                                = Maraketh Artefacts
+|flavour_text                        = Beneath the sands and storms of the desert lay secrets seldom shared by the Maraketh.<br>Artefacts trained with: Blueflame Bracers, Edge of Confluence, Titanrot Cataphract
+|ascendancy_class                    = Master at Arms
+|is_multiple_choice_option           = True
+|icon                                = MasterAtArmsMaraketh (MasterAtArms)
+|stat1_id                            = sand_disk_apply_x_wind_blade_stacks_on_hit
+|stat1_value                         = 1
+|stat2_id                            = strength_+%
+|stat2_value                         = 15
+|stat3_id                            = cold_damage_can_ignite
+|stat3_value                         = 1
+|stat_text                           = [[Hit]]s from your Sand Disks inflict 1 [[WindBlades|Wind Blade]]<br>15% increased [[Strength]]<br>[[Cold]] Damage from [[Hit]]s also [[Contributes]] to [[Flammability]] and [[Ignite]] [[Magnitude]]s
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection3
+|connections                         = AscendancyDuelist1StyleSelection3
+}}

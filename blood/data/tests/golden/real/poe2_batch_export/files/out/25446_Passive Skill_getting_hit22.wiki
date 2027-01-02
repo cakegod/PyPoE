@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = getting_hit22
+|name                                = Thorn Critical Damage
+|icon                                = ThornsNode1
+|stat1_id                            = base_thorns_critical_strike_multiplier_+
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Thorns]] [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = getting_hit14,getting_hit23
+|connections                         = getting_hit14,getting_hit23
+}}

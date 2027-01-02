@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueWatcherVeiledAlliesInPresenceCriticalHitChance
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = UniqueAlliesInPresenceCriticalHitChance
+|tags                             = unveiled_mod, watcher_abyss_suffix, critical, aura
+|stat1_id                         = allies_in_presence_critical_strike_chance_+%
+|stat1_min                        = 26
+|stat1_max                        = 41
+|stat_text                        = [[Allies]] in your [[Presence]] have (26-41)% increased [[Critical Hit]] Chance
+|spawn_weight1_tag                = watcher_abyss_suffix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Loyalty
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemLoyalty
+|gem_effect_id                           = LoyaltySupport
+|skill_id                                = SupportLoyaltyPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Minion
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Loyalty
+|gem_description                         = Supports Skills that create damageable [[Companion]]s. [[Minion]]s created by Supported Skills take a portion of [[Hit Damage|Hit damage]] you would otherwise have taken, but have lowered maximum Life.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = 10% of Damage you take from [[Hit Damage|Hits]] is taken from Supported [[Companion]]s' Life before you<br>[[Minion]]s from Supported Skills have 30% less maximum Life
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_loyalty_parent_damage_takes_%_from_companion_life
+|static_stat1_value                      = 10
+|static_stat2_id                         = support_trusty_companion_minion_life_+%_final
+|static_stat2_value                      = -30
+|level1                                  = 1
+}}

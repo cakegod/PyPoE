@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_StormsRebuke_
+|name                                = Storm's Rebuke
+|is_notable                          = True
+|icon                                = ArmourBreak1BuffIcon
+|stat1_id                            = fully_broken_armour_and_sundered_armour_you_inflict_also_applies_to_cold_and_lightning_damage
+|stat1_value                         = 1
+|stat_text                           = [[Fully Broken Armour]] you inflict also increases [[Cold]] and [[Lightning]] Damage Taken from [[Hit]]s
+}}

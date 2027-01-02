@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = enemies_on_full_life5
+|name                                = Enemies on Full Life
+|icon                                = damage
+|stat1_id                            = critical_strike_multiplier_vs_enemies_on_full_life_+
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[CriticalDamageBonus|Critical Damage Bonus]] against Enemies that are on Full Life
+}}

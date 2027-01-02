@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = mercenary_class_start23_
+|name                                = Remorseless
+|icon                                = newnewattackspeed
+|stat1_id                            = projectile_damage_+%
+|stat1_value                         = 15
+|stat2_id                            = hit_damage_stun_multiplier_+%_vs_enemies_at_close_range
+|stat2_value                         = 30
+|stat3_id                            = base_strength_and_dexterity
+|stat3_value                         = 5
+|stat_text                           = 15% increased [[Projectile]] Damage<br>30% increased [[Stun]] Buildup against enemies within 2 metres<br>+5 to [[Strength]] and [[Dexterity]]
+}}

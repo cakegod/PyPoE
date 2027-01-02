@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedGolemDamageIfGolemSummonedRecently__1_
+|mod_groups                       = IncreasedGolemDamageIfGolemSummonedRecently
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedGolemDamageIfGolemSummonedRecently
+|tags                             = minion_damage, damage, minion
+|stat1_id                         = golem_damage_+%_if_summoned_in_past_8_seconds
+|stat1_min                        = 35
+|stat1_max                        = 45
+|stat_text                        = Golems Summoned in the past 8 seconds deal (35-45)% increased Damage
+}}

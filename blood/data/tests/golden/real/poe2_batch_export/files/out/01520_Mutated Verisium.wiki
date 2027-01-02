@@ -1,0 +1,13 @@
+{{Item
+|name = Mutated Verisium
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyVerisiumMetalBreach1
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 65
+|help_text = Can be used at the Verisium Anvil to transform Equipment.
+|stack_size = 50
+|stack_size_currency_tab = 5000
+}}

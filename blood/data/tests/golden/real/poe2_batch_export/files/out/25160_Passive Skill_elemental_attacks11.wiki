@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = elemental_attacks11
+|name                                = Emboldened Avatar
+|is_notable                          = True
+|icon                                = ElementalDamagewithAttacks2
+|stat1_id                            = shock_chance_+%
+|stat1_value                         = 25
+|stat2_id                            = ignite_chance_+%
+|stat2_value                         = 50
+|stat3_id                            = hit_damage_freeze_multiplier_+%
+|stat3_value                         = 25
+|stat4_id                            = hit_damage_electrocute_multiplier_+%
+|stat4_value                         = 25
+|stat_text                           = 25% increased chance to [[Shock]]<br>50% increased [[Flammability]] [[Magnitude]]<br>25% increased [[Freeze]] Buildup<br>25% increased [[Electrocute|Electrocute Buildup]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_elemental96,elemental_attacks7
+|connections                         = mastery_elemental96,elemental_attacks7
+}}

@@ -1,0 +1,31 @@
+{{Mod
+|id                               = HeistNPCLevel4
+|mod_groups                       = HeistNPCLevel
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 83
+|name                             = Veteran
+|mod_type                         = HeistContractNPCLevel
+|stat1_id                         = heist_contract_npc_level_+
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat2_id                         = map_item_drop_quantity_+%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_item_drop_rarity_+%
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = heist_contract_alert_level_+%_final
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat5_id                         = heist_contract_lockdown_timer_+%
+|stat5_min                        = 0
+|stat5_max                        = 0
+|stat_text                        = +4 to Character Level
+|spawn_weight1_tag                = heist_equipment_utility
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = heist_equipment_tool
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

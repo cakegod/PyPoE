@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinAdvancedThaumaturgy1
+|mod_groups                       = GlobalSkillGemQuality
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Advanced Thaumaturgy
+|mod_type                         = GlobalSkillGemQuality
+|tags                             = gem
+|domain_name                      = Assassin Coin
+|stat1_id                         = all_skill_gem_quality_+
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = +(6-10)% to [[Quality]] of all Skills
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

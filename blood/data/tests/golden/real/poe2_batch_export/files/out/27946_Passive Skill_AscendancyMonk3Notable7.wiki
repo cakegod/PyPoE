@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Notable7
+|name                                = Shared Teachings
+|ascendancy_class                    = Acolyte of Chayula
+|granted_skill                       = ChayulaCloneBodySwapPlayer
+|is_notable                          = True
+|icon                                = AcolyteOfChayulaManaLeechEnergyShield (AcolyteofChayula)
+|stat1_id                            = melee_attack_hits_grant_your_clone_chayulas_teachings
+|stat1_value                         = 1
+|stat2_id                            = chayulas_teachings_%_damage_to_gain_as_chaos
+|stat2_value                         = 4
+|stat3_id                            = maximum_chayulas_teachings
+|stat3_value                         = 5
+|stat_text                           = Grants Skill: [[Dreamer's Path]]<br>You and your Keeper of the Flame [[Melee]] [[Hit]]s grant the other [[ChayulasTeachings|Flame Training]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk3Small7_
+|connections                         = AscendancyMonk3Small7_
+}}

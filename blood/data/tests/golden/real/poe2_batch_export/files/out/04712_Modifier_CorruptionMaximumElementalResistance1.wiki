@@ -1,0 +1,19 @@
+{{Mod
+|id                               = CorruptionMaximumElementalResistance1
+|mod_groups                       = MaximumResistances
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = MaximumElementalResistance
+|tags                             = cold_resistance, elemental_resistance, fire_resistance, lightning_resistance, elemental, fire, cold, lightning, resistance
+|stat1_id                         = additional_maximum_all_elemental_resistances_%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1% to all [[Maximum Resistance|Maximum Elemental Resistances]]
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

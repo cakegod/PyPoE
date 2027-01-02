@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = stun16
+|name                                = Perfect Opportunity
+|is_notable                          = True
+|icon                                = stunstr
+|stat1_id                            = hit_damage_stun_multiplier_+%
+|stat1_value                         = 30
+|stat2_id                            = damage_with_hits_is_lucky_vs_heavy_stunned_enemies
+|stat2_value                         = 1
+|stat_text                           = 30% increased [[Stun]] Buildup<br>[[Hit|Damage with Hits]] is [[Lucky]] against [[HeavyStun|Heavy Stunned]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = stun20,mastery_life141
+|connections                         = stun20,mastery_life141
+}}

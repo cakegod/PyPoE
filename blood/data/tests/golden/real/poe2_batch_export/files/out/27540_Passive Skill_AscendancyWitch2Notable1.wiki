@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Notable1
+|name                                = Sanguine Tides
+|ascendancy_class                    = Blood Mage
+|granted_skill                       = LeechBearerPlayer
+|is_notable                          = True
+|icon                                = BloodMageSaguineTides (Bloodmage)
+|stat1_id                            = base_life_leech_does_not_stop_at_full_life
+|stat1_value                         = 1
+|stat_text                           = Grants Skill: [[Blood Reservoir]]<br>[[LifeLeech|Life Leech]] effects are not removed when [[Reservation|Unreserved]] Life is Filled
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch2Small2
+|connections                         = AscendancyWitch2Small2
+}}

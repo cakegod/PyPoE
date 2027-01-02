@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModBodyShieldUlamanSuffixHitsAgainstYouReducedCriticalDamage
+|mod_groups                       = ChanceToTakeCriticalStrike
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = ChanceToTakeCriticalStrikeUpdated
+|tags                             = unveiled_mod, ulaman_mod, critical
+|stat1_id                         = base_enemy_critical_strike_chance_+%_against_self
+|stat1_min                        = -25
+|stat1_max                        = -17
+|stat_text                        = [[Hit Damage|Hits]] have (17-25)% reduced [[Critical Hit]] Chance against you
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = shield
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = ulaman_mod
+|spawn_weight4_value              = 1
+}}

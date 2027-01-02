@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Start
+|name                                = Blood Mage
+|ascendancy_class                    = Blood Mage
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch2Notable3,witch595
+|connections                         = AscendancyWitch2Notable3,witch595
+}}

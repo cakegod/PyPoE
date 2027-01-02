@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = life_leech10
+|name                                = Life Leech and Slower Leech
+|icon                                = lifeleech
+|stat1_id                            = base_life_leech_amount_+%
+|stat1_value                         = 12
+|stat2_id                            = base_life_leech_rate_+%
+|stat2_value                         = -5
+|stat_text                           = 12% increased amount of Life [[Leech]]ed<br>[[Leech]] Life 5% slower
+|tree1_id                            = Default
+|tree1_connections                   = life_leech9,life_leech8
+|connections                         = life_leech9,life_leech8
+}}

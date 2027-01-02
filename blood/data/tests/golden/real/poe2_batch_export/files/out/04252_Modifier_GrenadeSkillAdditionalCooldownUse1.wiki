@@ -1,0 +1,19 @@
+{{Mod
+|id                               = GrenadeSkillAdditionalCooldownUse1
+|mod_groups                       = GrenadeCooldownUse
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Stockpiling
+|mod_type                         = GrenadeCooldownUse
+|stat1_id                         = grenade_skill_cooldown_count_+
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Grenade]] Skills have +1 Cooldown Use
+|spawn_weight1_tag                = crossbow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = cannon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana35
+|name                                = Mana Regeneration while not on Low Mana
+|icon                                = manaregeneration
+|stat1_id                            = mana_regeneration_rate_+%_while_not_on_low_mana
+|stat1_value                         = 16
+|stat_text                           = 16% increased Mana Regeneration Rate while not on [[LowMana|Low Mana]]
+|tree1_id                            = Default
+|tree1_connections                   = mana36,mana33
+|connections                         = mana36,mana33
+}}

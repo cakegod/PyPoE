@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = duelist39
+|name                                = Perpetual Motion
+|is_notable                          = True
+|icon                                = legstrength
+|stat1_id                            = base_mana_cost_efficiency_+%_of_channelling_skills
+|stat1_value                         = 25
+|stat2_id                            = avoid_stun_%_while_channelling
+|stat2_value                         = 50
+|stat_text                           = 25% increased Mana Cost [[Efficiency]] of [[Channelling]] Skills<br>50% chance to Avoid being Stunned while Channelling
+|tree1_id                            = Default
+|tree1_connections                   = duelist98,duelist111
+|connections                         = duelist98,duelist111
+}}

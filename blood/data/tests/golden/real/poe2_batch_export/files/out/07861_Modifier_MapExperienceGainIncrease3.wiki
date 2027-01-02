@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapExperienceGainIncrease3
+|mod_groups                       = MapExperienceGainIncrease
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Elevated
+|mod_type                         = MapExperienceGainIncrease
+|stat1_id                         = map_experience_gain_+%
+|stat1_min                        = 35
+|stat1_max                        = 40
+|stat_text                        = (35-40)% increased Experience gain
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

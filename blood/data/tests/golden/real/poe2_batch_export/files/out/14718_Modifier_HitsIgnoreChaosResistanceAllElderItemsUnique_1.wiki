@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HitsIgnoreChaosResistanceAllElderItemsUnique__1
+|mod_groups                       = HitsIgnoreChaosResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HitsIgnoreChaosResistanceAllElderItems
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = hits_ignore_enemy_chaos_resistance_if_all_elder_items_equipped
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Hits ignore Enemy Monster Chaos Resistance if all Equipped Items are Elder Items
+}}

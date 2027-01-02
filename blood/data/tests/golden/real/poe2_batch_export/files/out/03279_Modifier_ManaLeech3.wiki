@@ -1,0 +1,20 @@
+{{Mod
+|id                               = ManaLeech3
+|mod_groups                       = ManaLeech
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 38
+|name                             = of the Arid
+|mod_type                         = ManaLeechPermyriad
+|tags                             = resource, mana, physical, attack
+|stat1_id                         = base_mana_leech_from_physical_attack_damage_permyriad
+|stat1_min                        = 600
+|stat1_max                        = 690
+|stat_text                        = [[Leech]] (6-6.9)% of [[Physical]] [[Attack]] Damage as Mana
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

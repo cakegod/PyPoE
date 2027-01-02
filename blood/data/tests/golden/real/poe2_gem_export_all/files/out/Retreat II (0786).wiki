@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Retreat II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemRetreatTwo
+|gem_effect_id                           = RetreatSupportTwo
+|skill_id                                = SupportRetreatPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Projectile
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Retreat
+|gem_description                         = Supports Skills which create [[Projectile]]s. Supported Skills deal more damage with [[Projectile]]s if you have struck with a damaging [[Melee]] [[Hit]] in the last eight seconds, but cannot themselves deal [[Melee]] damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills deal no [[Melee]] damage<br>Supported Skills deal 25% more [[Projectile]] Damage if you have Damaged an Enemy with a [[Melee]] [[Hit]] in the past 8 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_retreating_assault_melee_damage_+%_final
+|static_stat1_value                      = -100
+|static_stat2_id                         = support_retreating_assault_projectile_damage_+%_final_if_melee_hit_in_past_8_seconds
+|static_stat2_value                      = 25
+|level1                                  = 1
+}}

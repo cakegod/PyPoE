@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ReducedChillDuration1
+|mod_groups                       = ReducedAilmentDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 20
+|name                             = of Convection
+|mod_type                         = ReducedChillDuration
+|tags                             = elemental, cold, ailment
+|stat1_id                         = base_self_chill_duration_-%
+|stat1_min                        = 36
+|stat1_max                        = 40
+|stat_text                        = (36-40)% reduced [[Chill]] Duration on you
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = monkchakra29
+|name                                = Stun Recovery
+|icon                                = MonkStunChakra
+|stat1_id                            = base_stun_recovery_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[StunRecovery|Stun Recovery]]
+|tree1_id                            = Default
+|tree1_connections                   = monkchakra30,monkchakra28
+|connections                         = monkchakra30,monkchakra28
+}}

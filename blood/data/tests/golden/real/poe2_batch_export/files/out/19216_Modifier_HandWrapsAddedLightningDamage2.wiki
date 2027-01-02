@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsAddedLightningDamage2
+|mod_groups                       = AddedLightningDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Buzzing
+|mod_type                         = AttackDamageGainedAsLightning
+|tags                             = elemental, lightning, attack
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_lightning_with_attacks
+|stat1_min                        = 11
+|stat1_max                        = 11
+|stat_text                        = [[Attack]]s [[Gain]] 11% of Damage as Extra [[Lightning]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

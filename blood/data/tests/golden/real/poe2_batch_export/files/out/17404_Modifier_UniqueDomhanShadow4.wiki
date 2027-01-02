@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanShadow4
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = IncreasedCriticalDamageForAmbushingHits
+|tags                             = soul_entrapment_soul, critical
+|stat1_id                         = ambushing_skill_critical_strike_damage_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased [[Critical Damage Bonus]] with [[Ambushing]] Skills
+}}

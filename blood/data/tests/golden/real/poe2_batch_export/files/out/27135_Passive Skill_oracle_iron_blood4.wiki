@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = oracle_iron_blood4
+|name                                = Vale Dweller
+|is_notable                          = True
+|icon                                = dmgreduction
+|stat1_id                            = armour_+%_while_bleeding
+|stat1_value                         = 50
+|stat2_id                            = base_bleeding_magnitude_+%_on_self
+|stat2_value                         = -50
+|stat_text                           = 50% increased [[Armour]] while Bleeding<br>50% reduced [[Magnitude]] of [[Bleeding]] on You
+|tree1_id                            = Default
+|tree1_connections                   = oracle_iron_blood_mastery1,oracle_iron_blood3
+|connections                         = oracle_iron_blood_mastery1,oracle_iron_blood3
+}}

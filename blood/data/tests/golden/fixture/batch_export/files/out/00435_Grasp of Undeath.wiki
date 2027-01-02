@@ -1,0 +1,13 @@
+{{Item
+|name = Grasp of Undeath
+|class_id = Wand
+|rarity_id = unique
+|base_item = Galvanic Wand
+|implicit1_text = Grants Skill: Mana Drain
+|implicit2_text = Grants Skill: Level 7 Raise Husk
+|explicit1_text = +2 to Level of all Spell Skills
+|explicit2_text = 15% increased Cast Speed
+|explicit3_text = Minions have 50% reduced maximum Life
+|explicit4_text = Spells you cast remove 100% of your maximum Life from a nearby Minion to deal (40-60)% more Damage
+|explicit5_text = Trigger Raise Husk if a Minion is killed this way
+}}

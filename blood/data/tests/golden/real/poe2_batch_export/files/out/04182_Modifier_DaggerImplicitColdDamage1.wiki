@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DaggerImplicitColdDamage1
+|mod_groups                       = WeaponImplicitDamageType
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponImplicitDamageIsCold
+|stat1_id                         = local_weapon_implicit_hidden_%_base_damage_is_cold
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% of this Weapon's base Physical Damage Converted to Cold Damage (Hidden)
+}}

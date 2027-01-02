@@ -1,0 +1,26 @@
+{{Mod
+|id                               = ItemFoundRarityIncrease4
+|mod_groups                       = ItemFoundRarityIncrease
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of Excavation
+|mod_type                         = ItemFoundRarityIncrease
+|tags                             = drop
+|stat1_id                         = base_item_found_rarity_+%
+|stat1_min                        = 19
+|stat1_max                        = 21
+|stat_text                        = (19-21)% increased [[Rarity|Rarity of Items]] found
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = gloves
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = boots
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = helmet
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

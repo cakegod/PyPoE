@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall68
+|name                                = Kinetic Resonance
+|is_multiple_choice_option           = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_fire_chance_+%
+|stat1_value                         = 100
+|stat2_id                            = map_essence_cold_chance_+%
+|stat2_value                         = 100
+|stat3_id                            = map_essence_lightning_chance_+%
+|stat3_value                         = 100
+|stat4_id                            = map_essence_caster_chance_+%
+|stat4_value                         = 100
+|stat5_id                            = map_essence_ally_chance_+%
+|stat5_value                         = 100
+|stat_text                           = 100% increased chance for [[Essence (encounter)|Essences]] found in your Maps to add [[Fire]] modifiers<br>100% increased chance for [[Essence (encounter)|Essences]] found in your Maps to add [[Cold]] modifiers<br>100% increased chance for [[Essence (encounter)|Essences]] found in your Maps to add [[Lightning]] modifiers<br>100% increased chance for [[Essence (encounter)|Essences]] found in your Maps to add [[Spell|Caster]] modifiers<br>100% increased chance for [[Essence (encounter)|Essences]] found in your Maps to add [[Ally]] modifiers
+}}

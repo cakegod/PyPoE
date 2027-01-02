@@ -1,0 +1,13 @@
+{{Mod
+|id                               = VerisiumSacrificialGarbImplicitAllResistancePerCorruptedItem1
+|mod_groups                       = AllResistances
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AllResistancesPerCorruptedItem
+|tags                             = resistance
+|stat1_id                         = all_resistances_%_per_equipped_corrupted_item
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1% to all Resistances for each Corrupted Item [[Equipped]]
+}}

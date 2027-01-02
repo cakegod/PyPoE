@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ChanceToAvoidElementalStatusAilments3__
+|mod_groups                       = AvoidElementalStatusAilments
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 57
+|name                             = of Fortitude
+|mod_type                         = AvoidElementalStatusAilments
+|tags                             = elemental, fire, cold, lightning, ailment
+|stat1_id                         = avoid_all_elemental_status_%
+|stat1_min                        = 26
+|stat1_max                        = 30
+|stat_text                        = (26-30)% chance to Avoid Elemental Ailments
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

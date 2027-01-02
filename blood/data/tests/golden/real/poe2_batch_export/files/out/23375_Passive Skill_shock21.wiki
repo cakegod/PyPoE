@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = shock21
+|name                                = Harmonic Generator
+|is_notable                          = True
+|icon                                = lightningint
+|stat1_id                            = shock_effect_+%_with_critical_strikes
+|stat1_value                         = 40
+|stat2_id                            = power_charge_duration_+%
+|stat2_value                         = 40
+|stat_text                           = 40% increased [[Magnitude]] of [[Shock]] you inflict with [[Critical Hit]]s<br>40% increased [[Power Charge]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = shock19
+|connections                         = shock19
+}}

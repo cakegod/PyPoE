@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shield9
+|name                                = Greatest Defence
+|is_notable                          = True
+|icon                                = shieldblock
+|stat1_id                            = attack_damage_+%_per_75_armour_or_evasion_on_shield
+|stat1_value                         = 4
+|stat_text                           = 4% increased [[Attack]] Damage per 75 [[ItemArmour|Item Armour]] and [[ItemEvasion|Evasion]] on Equipped Shield
+|tree1_id                            = Default
+|tree1_connections                   = shield3
+|connections                         = shield3
+}}

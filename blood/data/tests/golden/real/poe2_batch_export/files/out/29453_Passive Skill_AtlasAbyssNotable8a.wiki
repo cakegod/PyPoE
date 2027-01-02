@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable8a
+|name                                = Balance of Power: Amanamu
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable1 (AtlasTrees)
+|stat1_id                            = map_abyss_faction_always_amanamu
+|stat1_value                         = 1
+|stat_text                           = [[ContainsAbyss|Abyssal]] monsters are loyal to Amanamu
+}}

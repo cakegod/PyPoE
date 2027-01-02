@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelSpearCriticalDamage
+|mod_groups                       = SpearCriticalDamage
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Hunting
+|mod_type                         = SpearCriticalDamage
+|tags                             = attack, critical
+|stat1_id                         = spear_critical_strike_multiplier_+
+|stat1_min                        = 12
+|stat1_max                        = 18
+|stat_text                        = (12-18)% increased [[Critical Damage Bonus]] with [[Spear]]s
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

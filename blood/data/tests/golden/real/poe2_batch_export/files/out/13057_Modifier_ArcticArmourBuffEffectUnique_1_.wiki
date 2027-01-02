@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ArcticArmourBuffEffectUnique__1_
+|mod_groups                       = ArcticArmourBuffEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArcticArmourBuffEffect
+|stat1_id                         = arctic_armour_buff_effect_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased Arctic Armour Buff Effect
+}}

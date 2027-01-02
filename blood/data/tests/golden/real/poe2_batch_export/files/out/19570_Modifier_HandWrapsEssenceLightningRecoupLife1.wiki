@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsEssenceLightningRecoupLife1
+|mod_groups                       = DeflectDamageTakenRecoupedAsLife
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Essence
+|mod_type                         = DeflectDamageTakenRecoupedAsLife
+|stat1_id                         = deflected_hit_damage_taken_%_recouped_as_life
+|stat1_min                        = 12
+|stat1_max                        = 23
+|stat_text                        = (12-23)% of Damage taken from [[Deflect]]ed [[Hit Damage|Hits]] [[Recoup]]ed as Life
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

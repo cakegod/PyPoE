@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyRanger1Start
+|name                                = Deadeye
+|ascendancy_class                    = Deadeye
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger1Small3,AscendancyRanger1Small8,AscendancyRanger1Small7,AscendancyRanger1Small5,AscendancyRanger1Small2,ranger596
+|connections                         = AscendancyRanger1Small3,AscendancyRanger1Small8,AscendancyRanger1Small7,AscendancyRanger1Small5,AscendancyRanger1Small2,ranger596
+}}

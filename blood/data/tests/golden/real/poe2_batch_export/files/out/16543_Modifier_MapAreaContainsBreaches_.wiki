@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapAreaContainsBreaches_
+|mod_groups                       = MapBreachLeague
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapAreaContainsBreaches
+|stat1_id                         = map_contains_additional_breaches
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat2_id                         = map_extra_content_weighting
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Area contains 3 additional Breaches
+}}

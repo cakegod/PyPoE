@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable11
+|name                                = Bloodrite Vestments
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable2 (AtlasTrees)
+|stat1_id                            = map_incursion_atziri_primary_chest_drop_sacrificial_regalia
+|stat1_value                         = 1
+|stat_text                           = Atziri's Vault will drop a [[SacrificialRegalia|Sacrificial Regalia]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall10,AtlasIncursionSmall12,AtlasIncursionSmall5
+|connections                         = AtlasIncursionSmall10,AtlasIncursionSmall12,AtlasIncursionSmall5
+}}

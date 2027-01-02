@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable14
+|name                                = Treasure Coves
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNode2 (AtlasTrees)
+|stat1_id                            = map_rare_chest_amount_+%
+|stat1_value                         = 20
+|stat2_id                            = map_magic_chest_amount_+%
+|stat2_value                         = 30
+|stat_text                           = 20% increased amount of [[Rare]] Chests<br>30% increased amount of [[Magic]] Chests
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = companions11
+|name                                = Companion Damage
+|icon                                = CompanionsNode1
+|stat1_id                            = companion_damage_+%
+|stat1_value                         = 12
+|stat_text                           = [[Companion]]s deal 12% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = companions9,companions10
+|connections                         = companions9,companions10
+}}

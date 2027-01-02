@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueChanceForNoBoltCostAfterEmptyReload1
+|mod_groups                       = CrossbowReloadSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = ChanceForNoBoltCostAfterEmptyReload
+|stat1_id                         = crossbow_attack_%_chance_to_not_consume_ammo_for_4_seconds_after_reloading_an_empty_clip
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% chance when you [[Reload]] an empty clip for that [[Crossbow]] skill to not expend [[Ammunition]] for 4 seconds
+}}

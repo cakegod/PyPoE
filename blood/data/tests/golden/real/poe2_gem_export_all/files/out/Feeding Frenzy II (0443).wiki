@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Feeding Frenzy II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFeedingFrenzyTwo
+|gem_effect_id                           = FeedingFrenzySupportTwo
+|skill_id                                = SupportFeedingFrenzyPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Minion
+|gem_tier                                = 4
+|support_item_level                      = 45
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Feeding Frenzy
+|gem_description                         = Supports Skills which create damageable [[Minion]]s, making those [[Minion]]s both deal and take more damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Minion]]s from Supported Skills deal 35% more Damage<br>[[Minion]]s from Supported Skills take 30% more Damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = feeding_frenzy_minion_damage_+%_final
+|static_stat1_value                      = 35
+|static_stat2_id                         = feeding_frenzy_minion_damage_taken_+%_final
+|static_stat2_value                      = 30
+|level1                                  = 1
+}}

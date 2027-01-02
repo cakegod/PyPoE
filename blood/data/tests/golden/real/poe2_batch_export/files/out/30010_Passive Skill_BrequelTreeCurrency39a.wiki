@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency39a
+|name                                = Forgo the Flesh: Flesh Catalysts
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_life_catalysts
+|stat1_value                         = 1
+|stat_text                           = Cannot Birth Flesh [[Catalyst]]s
+}}

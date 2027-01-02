@@ -1,0 +1,12 @@
+{{Item
+|name = The Brass Dome
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Champion Cuirass
+|implicit1_text = Grants (10-15)% of this item's Armour to Allies in your Presence
+|explicit1_text = (500-600)% increased Armour
+|explicit2_text = (-10--5)% to all Maximum Elemental Resistances
+|explicit3_text = +(200-300) to Stun Threshold
+|explicit4_text = Take no Extra Damage from Critical Hits
+|flavour_text = The turtle's shell one day becomes its tomb.
+}}

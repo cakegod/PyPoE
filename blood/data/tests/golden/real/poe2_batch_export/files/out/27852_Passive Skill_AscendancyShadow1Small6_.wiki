@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Small6_
+|name                                = Damage against Unique Targets
+|ascendancy_class                    = Assassin
+|icon                                = AssassinNode (Assassin)
+|stat1_id                            = hit_damage_+%_vs_unique_enemies
+|stat1_value                         = 20
+|stat_text                           = 20% increased damage with [[Hit]]s against [[Unique]] enemies
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Notable5,AscendancyShadow1Start
+|connections                         = AscendancyShadow1Notable5,AscendancyShadow1Start
+}}

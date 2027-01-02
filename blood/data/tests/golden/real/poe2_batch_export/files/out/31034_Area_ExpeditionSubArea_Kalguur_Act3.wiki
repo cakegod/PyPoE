@@ -1,0 +1,11 @@
+{{Area
+|id                               = ExpeditionSubArea_Kalguur_Act3
+|name                             = Mystic Refuge
+|act                              = 3
+|area_level                       = 35
+|loading_screen                   = Act3Sacrifice
+|parent_area_id                   = G3_town
+|has_waypoint                     = True
+|connection_ids                   = G3_2_1
+|flavour_text                     = Ancient Kalguurans sought means to enter Utzaal.
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanMonk3
+|mod_groups                       = AdditionalComboChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = ChanceToGenerateAdditionalCombo
+|tags                             = soul_entrapment_soul
+|stat1_id                         = additional_combo_gain_chance_%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% chance to build an additional [[Combo]] on [[Hit]]
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = strikes5
+|name                                = Strike Attack Speed
+|icon                                = StrikeRangeNode
+|stat1_id                            = melee_attack_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Melee]] [[Attack]] Speed
+}}

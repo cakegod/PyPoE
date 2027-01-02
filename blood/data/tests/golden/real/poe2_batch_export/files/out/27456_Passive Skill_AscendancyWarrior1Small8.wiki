@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWarrior1Small8
+|name                                = Armour
+|ascendancy_class                    = Titan
+|icon                                = TitanNode (Titan)
+|stat1_id                            = physical_damage_reduction_rating_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior1Notable8,AscendancyWarrior1Start
+|connections                         = AscendancyWarrior1Notable8,AscendancyWarrior1Start
+}}

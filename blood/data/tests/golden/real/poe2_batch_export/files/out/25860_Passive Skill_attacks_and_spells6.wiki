@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = attacks_and_spells6
+|name                                = Attack and Spell Damage
+|icon                                = IncreasedElementalDamageAttackCasteSpeed (Inquistitor)
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = spell_damage_+%
+|stat2_value                         = 8
+|stat_text                           = 8% increased [[Attack]] Damage<br>8% increased [[Spell]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = attacks_and_spells5_,attacks_and_spells20,attacks_and_spells4
+|connections                         = attacks_and_spells5_,attacks_and_spells20,attacks_and_spells4
+}}

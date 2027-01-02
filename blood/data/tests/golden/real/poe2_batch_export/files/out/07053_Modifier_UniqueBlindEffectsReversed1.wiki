@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueBlindEffectsReversed1
+|mod_groups                       = ReverseBlind
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlindEffectsReversed
+|stat1_id                         = effects_from_blinded_are_inverted
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = The Effect of [[Blind]] on you is reversed
+}}

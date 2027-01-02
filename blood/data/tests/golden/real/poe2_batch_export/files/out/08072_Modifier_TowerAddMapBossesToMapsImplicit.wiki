@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TowerAddMapBossesToMapsImplicit
+|mod_groups                       = TowerAddContent
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TowerAddMapBossesToMaps
+|domain_name                      = Tablet
+|stat1_id                         = tower_add_map_bosses_to_X_maps
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = [[Empowerment|Empowers]] the [[Map Boss]] of a Map <br>10 uses remaining
+}}

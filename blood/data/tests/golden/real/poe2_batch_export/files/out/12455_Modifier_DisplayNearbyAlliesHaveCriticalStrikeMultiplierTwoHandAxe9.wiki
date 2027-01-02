@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DisplayNearbyAlliesHaveCriticalStrikeMultiplierTwoHandAxe9
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplayGrantsCriticalStrikeMultiplier
+|tags                             = damage, critical
+|stat1_id                         = local_display_nearby_allies_critical_strike_multiplier_+
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = Nearby Allies have +50% to [[Critical Damage Bonus]]
+}}

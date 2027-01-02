@@ -1,0 +1,22 @@
+{{Mod
+|id                               = LabyrinthExtraIzaroScaling
+|mod_groups                       = Nothing
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LabyrinthExtraIzaroScaling
+|tags                             = caster_damage, caster_speed, resource, life, damage, attack, caster, speed
+|stat1_id                         = map_labyrinth_izaro_life_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = map_labyrinth_izaro_damage_+%
+|stat2_min                        = 30
+|stat2_max                        = 30
+|stat3_id                         = map_labyrinth_izaro_attack_cast_move_speed_+%
+|stat3_min                        = 30
+|stat3_max                        = 30
+|stat4_id                         = map_labyrinth_izaro_area_of_effect_+%
+|stat4_min                        = 50
+|stat4_max                        = 50
+|stat_text                        = Izaro has 100% increased maximum Life<br>Izaro deals 30% increased Damage<br>Izaro has 30% increased Attack, Cast, and Movement Speed<br>Izaro has 50% increased Area of Effect
+}}

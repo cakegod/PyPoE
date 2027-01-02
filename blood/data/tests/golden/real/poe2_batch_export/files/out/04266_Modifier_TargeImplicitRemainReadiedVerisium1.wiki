@@ -1,0 +1,15 @@
+{{Mod
+|id                               = TargeImplicitRemainReadiedVerisium1
+|mod_groups                       = ParryRemainReadied
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ParryRemainReadied
+|stat1_id                         = shield_parry_mantains_readied_stance_state
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = parry_cant_dash
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Maintain [[Ready Stance]] when you [[Parry]]
+}}

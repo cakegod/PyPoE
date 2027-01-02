@@ -1,0 +1,18 @@
+{{Mod
+|id                               = FireGemCastSpeedJewel
+|mod_groups                       = FireCastSpeed
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Pyromantic
+|mod_type                         = FireGemCastSpeedForJewel
+|tags                             = caster_speed, elemental, fire, caster, speed
+|stat1_id                         = cast_speed_for_fire_skills_+%
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = (3-5)% increased Cast Speed with Fire Skills
+|spawn_weight1_tag                = not_int
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

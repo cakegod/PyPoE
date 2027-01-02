@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = blind15_
+|name                                = Blinded Enemies Critical Chance
+|icon                                = EvasionNode
+|stat1_id                            = enemies_you_blind_have_critical_strike_chance_+%
+|stat1_value                         = -15
+|stat_text                           = Enemies [[Blind]]ed by you have 15% reduced [[Critical Hit]] Chance
+|tree1_id                            = Default
+|tree1_connections                   = blind13,blind18
+|connections                         = blind13,blind18
+}}

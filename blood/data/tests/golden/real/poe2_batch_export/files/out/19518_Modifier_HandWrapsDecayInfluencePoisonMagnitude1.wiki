@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsDecayInfluencePoisonMagnitude1
+|mod_groups                       = ExplodeOnKillChaos
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Katla's
+|mod_type                         = ExplodeOnKillChaos
+|tags                             = chaos
+|stat1_id                         = explode_enemies_for_25%_life_as_chaos_on_kill_chance_%
+|stat1_min                        = 5
+|stat1_max                        = 8
+|stat_text                        = Enemies you kill have a (5-8)% chance to explode, dealing a quarter of their maximum Life as [[Chaos]] damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

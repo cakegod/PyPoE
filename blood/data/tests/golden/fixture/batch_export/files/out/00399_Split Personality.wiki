@@ -1,0 +1,9 @@
+{{Item
+|name = Split Personality
+|class_id = Jewel
+|rarity_id = unique
+|base_item = Ruby
+|drop_text = Dropped by The Raven Trickster
+|explicit1_text = Can Allocate Passive Skills from the Sorceress's starting point
+|flavour_text = "Try on another life. See how it fits. You'll<br>find that your one life is utterly inadequate."<br>- He of Many Names and Many Faces
+}}

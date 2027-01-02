@@ -1,0 +1,12 @@
+{{Mod
+|id                               = GrantAviansAspectToAlliesUnique__1
+|mod_groups                       = AvianModifiers
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantAviansAspectToAllies
+|stat1_id                         = aspect_of_the_avian_grants_avians_might_and_avians_flight_to_nearby_allies
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Aspect of the Avian also grants Avian's Might and Avian's Flight to nearby Allies
+}}

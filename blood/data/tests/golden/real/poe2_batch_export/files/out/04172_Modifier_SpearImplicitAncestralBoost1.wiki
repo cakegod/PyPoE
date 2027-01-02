@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SpearImplicitAncestralBoost1
+|mod_groups                       = LocalAncestralBoost
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalAncestralBoost
+|stat1_id                         = local_weapon_implicit_strikes_are_ancestral_boosted_once_every_x_ms
+|stat1_min                        = 6000
+|stat1_max                        = 6000
+|stat_text                        = [[Strike]]s are [[Ancestrally Boosted]], no more than once every 6 seconds
+}}

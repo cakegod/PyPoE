@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ChestItemQuantityUniqueChest6
+|mod_groups                       = ChestItemQuantity
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestItemQuantity
+|stat1_id                         = chest_item_quantity_+%
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = (80-100)% increased Quantity of Contained Items
+}}

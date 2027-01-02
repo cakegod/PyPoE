@@ -1,0 +1,1 @@
+return {["fields"]={"Id","TDTFile","Unknown0","Unknown1","Unknown2"},["types"]={"ref|string","ref|string","int","int","int"},["key"]="Id",["count"]=0,["links"]={},["rows"]={},["ids"]={}}

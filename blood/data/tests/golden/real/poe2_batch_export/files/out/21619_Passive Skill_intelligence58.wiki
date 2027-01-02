@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence58
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = mana_flasks28,intelligence45,lightning51,curses15,lightning17,passive_keystone_whispers_of_doom,intelligence59
+|connections                         = mana_flasks28,intelligence45,lightning51,curses15,lightning17,passive_keystone_whispers_of_doom,intelligence59
+}}

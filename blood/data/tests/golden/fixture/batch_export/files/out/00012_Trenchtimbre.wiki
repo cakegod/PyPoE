@@ -1,0 +1,12 @@
+{{Item
+|name = Trenchtimbre
+|class_id = One Hand Mace
+|rarity_id = unique
+|base_item = Spiked Club
+|implicit1_text = 25% increased Melee Strike Range with this weapon
+|explicit1_text = Adds (13-15) to (22-25) Physical Damage
+|explicit2_text = (20-30)% increased Attack Speed
+|explicit3_text = +(1-2) to Level of all Minion Skills
+|explicit4_text = Increases and Reductions to Minion Attack Speed also affect you
+|flavour_text = Ezomyte loyalty was not given to distant leaders.<br>It was earned by comrades in arms.
+}}

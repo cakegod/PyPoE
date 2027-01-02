@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable9
+|name                                = Spoils of the Hunt
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_monster_dropped_item_rarity_permyriad_if_touched
+|stat1_value                         = 1500
+|stat_text                           = 15% increased Rarity of Items dropped by [[SpiritTouched|Spirit-Influenced]] Monsters
+}}

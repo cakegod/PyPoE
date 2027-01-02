@@ -1,0 +1,17 @@
+{{Mod
+|id                               = IncreasedSpirit7
+|mod_groups                       = BaseSpirit
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Princess'
+|mod_type                         = BaseSpirit
+|stat1_id                         = base_spirit_from_equipment
+|stat1_min                        = 54
+|stat1_max                        = 56
+|stat_text                        = +(54-56) to [[Spirit]]
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

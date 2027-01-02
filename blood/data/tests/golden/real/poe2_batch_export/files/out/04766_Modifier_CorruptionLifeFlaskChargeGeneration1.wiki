@@ -1,0 +1,16 @@
+{{Mod
+|id                               = CorruptionLifeFlaskChargeGeneration1
+|mod_groups                       = FlaskChargeGeneration
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = LifeFlaskChargeGeneration
+|stat1_id                         = generate_x_charges_for_life_flasks_per_minute
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = Life [[Flask]]s gain (0.08-0.17) charges per Second
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

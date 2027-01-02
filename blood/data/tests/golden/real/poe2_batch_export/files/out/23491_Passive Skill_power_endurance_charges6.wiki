@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = power_endurance_charges6
+|name                                = Thirst for Endurance
+|is_notable                          = True
+|icon                                = chargestr
+|stat1_id                            = chance_to_gain_1_more_endurance_charge_%
+|stat1_value                         = 25
+|stat_text                           = 25% chance when you gain an [[Endurance Charge]] to gain an additional [[Endurance Charge]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_endurance_charge_6478,power_endurance_charges5
+|connections                         = mastery_endurance_charge_6478,power_endurance_charges5
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapDisplayIncreasedBossExperienceUniqueMap13
+|mod_groups                       = MapDangerousBoss
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapDisplayIncreasedBossExperience
+|stat1_id                         = display_map_boss_gives_experience_+%
+|stat1_min                        = 20000
+|stat1_max                        = 20000
+|stat_text                        = Unique Boss gives 20000% increased Experience
+}}

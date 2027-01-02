@@ -1,0 +1,20 @@
+{{Mod
+|id                               = UniqueKulemakSpiritAndSpiritReservationEfficiency_1
+|mod_groups                       = BaseSpirit, SpiritReservationEfficiency
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = UniqueSpiritAndSpiritReservationEfficiency
+|tags                             = unveiled_mod, kulemak_abyss_special_prefix
+|stat1_id                         = base_spirit_from_equipment
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat2_id                         = base_spirit_reservation_efficiency_+%
+|stat2_min                        = 6
+|stat2_max                        = 10
+|stat_text                        = +(40-60) to [[Spirit]]<br>(6-10)% increased [[Spirit]] [[Reservation]] [[Efficiency]] of Skills
+|spawn_weight1_tag                = kulemak_abyss_special_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

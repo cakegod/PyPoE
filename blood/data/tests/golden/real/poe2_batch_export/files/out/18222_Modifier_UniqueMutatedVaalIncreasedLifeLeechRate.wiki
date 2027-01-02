@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalIncreasedLifeLeechRate
+|mod_groups                       = IncreasedLifeLeechRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedLifeLeechRate
+|tags                             = resource, mutatedunique_vaal, life
+|stat1_id                         = base_life_leech_rate_+%
+|stat1_min                        = -25
+|stat1_max                        = 25
+|stat_text                        = [[Leech]] Life (-25-25)% faster
+}}

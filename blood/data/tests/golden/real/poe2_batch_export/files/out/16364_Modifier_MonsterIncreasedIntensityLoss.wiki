@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterIncreasedIntensityLoss
+|mod_groups                       = Nothing
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterIncreasedIntensityLoss
+|stat1_id                         = intensity_loss_frequency_while_moving_+%
+|stat1_min                        = 1000
+|stat1_max                        = 1000
+|stat_text                        = Spells lose Intensity with 1000% increased frequency while moving (Hidden)
+}}

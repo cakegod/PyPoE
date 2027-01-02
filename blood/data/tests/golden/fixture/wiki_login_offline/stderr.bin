@@ -1,0 +1,2 @@
+pypoe wiki login: This action requires network access and cannot be used with --offline.
+Try: pypoe wiki login --help

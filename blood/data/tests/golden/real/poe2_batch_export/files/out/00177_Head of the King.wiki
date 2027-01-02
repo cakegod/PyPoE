@@ -1,0 +1,14 @@
+{{Item
+|name = Head of the King
+|class_id = MapFragment
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/Ritual/RitualPinnacleKey
+|size_x = 2
+|size_y = 1
+|tags = default
+|drop_level = 1
+|help_text = Bring this proof of your victory to Aoife in Caer Tarth.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = To bear the head of a king is to send a<br>message both concise and profound.
+}}

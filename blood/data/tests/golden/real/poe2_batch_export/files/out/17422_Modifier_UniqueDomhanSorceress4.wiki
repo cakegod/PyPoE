@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSorceress4
+|mod_groups                       = PresenceRadius
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = EnemiesInPresenceBlinded
+|tags                             = soul_entrapment_soul
+|stat1_id                         = enemies_in_presence_are_blinded
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Enemies in your [[Presence]] are [[Blind]]ed
+}}

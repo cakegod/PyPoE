@@ -1,0 +1,2 @@
+return {["fields"]={"Id","Type","Unknown0"},["types"]={"ref|string","ref|string","int"},["key"]="Id",["count"]=2,["links"]={},["rows"]={{"PrimaryVisuals","Skill Gem Effect",10000},
+{"TotemSkin","Totem Skin",0}},["ids"]={["PrimaryVisuals"]=1,["TotemSkin"]=2}}

@@ -1,0 +1,27 @@
+{{Mod
+|id                               = MapSimulacrumUberPerWave
+|mod_groups                       = Nothing
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumUberPerWave
+|stat1_id                         = map_simulacrum_reward_level_+
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_hidden_monster_damage_+%_final
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_experience_gain_+%
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = map_monsters_accuracy_rating_+%_hidden
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat5_id                         = simulacrum_unique_and_rare_monster_life_%
+|stat5_min                        = 0
+|stat5_max                        = 0
+|stat6_id                         = simulacrum_magic_and_normal_monster_life_%
+|stat6_min                        = 0
+|stat6_max                        = 0
+|stat_text                        = 
+}}

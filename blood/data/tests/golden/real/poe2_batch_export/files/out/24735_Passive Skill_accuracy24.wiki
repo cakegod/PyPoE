@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = accuracy24
+|name                                = Accuracy
+|icon                                = accuracydex
+|stat1_id                            = accuracy_rating_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Accuracy]] Rating
+|tree1_id                            = Default
+|tree1_connections                   = accuracy15,dexterity65_
+|connections                         = accuracy15,dexterity65_
+}}

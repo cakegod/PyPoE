@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConvertedLocalAddedChaosDamageTwoHand6
+|mod_groups                       = LocalChaosDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 54
+|name                             = Vile
+|mod_type                         = LocalChaosDamage
+|tags                             = chaos_damage, damage, chaos, attack
+|stat1_id                         = local_minimum_added_chaos_damage
+|stat1_min                        = 41
+|stat1_max                        = 53
+|stat2_id                         = local_maximum_added_chaos_damage
+|stat2_min                        = 59
+|stat2_max                        = 79
+|stat_text                        = Adds (41-53) to (59-79) [[Chaos]] damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

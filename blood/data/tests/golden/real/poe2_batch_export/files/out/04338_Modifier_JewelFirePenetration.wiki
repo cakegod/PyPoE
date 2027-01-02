@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelFirePenetration
+|mod_groups                       = FireResistancePenetration
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Searing
+|mod_type                         = FireResistancePenetration
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = base_reduce_enemy_fire_resistance_%
+|stat1_min                        = 6
+|stat1_max                        = 9
+|stat_text                        = Damage [[Resistance Penetration|Penetrates]] (6-9)% [[Fire Resistance]]
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

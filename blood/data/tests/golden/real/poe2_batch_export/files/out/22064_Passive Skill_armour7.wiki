@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = armour7
+|name                                = Armour
+|icon                                = dmgreduction
+|stat1_id                            = base_physical_damage_reduction_rating
+|stat1_value                         = 20
+|stat_text                           = +20 to [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = armour6,stun_threshold13,life_regeneration19
+|connections                         = armour6,stun_threshold13,life_regeneration19
+}}

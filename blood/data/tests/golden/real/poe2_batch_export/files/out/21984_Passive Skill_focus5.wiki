@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = focus5
+|name                                = Warding Fetish
+|is_notable                          = True
+|icon                                = ShieldNodeOffensive
+|stat1_id                            = energy_shield_from_focus_+%
+|stat1_value                         = 60
+|stat2_id                            = curse_effect_on_self_+%
+|stat2_value                         = -30
+|stat3_id                            = damage_+%_per_active_curse_on_self
+|stat3_value                         = 30
+|stat_text                           = 60% increased [[EnergyShield|Energy Shield]] from Equipped [[Focus]]<br>30% reduced [[Buff|effect]] of [[Curse]]s on you<br>30% increased Damage per [[Curse]] on you
+|tree1_id                            = Default
+|tree1_connections                   = focus3,focus2
+|connections                         = focus3,focus2
+}}

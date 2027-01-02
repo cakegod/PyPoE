@@ -1,0 +1,13 @@
+{{Item
+|name = Cospri's Will
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Assassin Garb
+|implicit1_text = Grants Skill: Level 17 Withering Presence
+|explicit1_text = (150-200)% increased Evasion and Energy Shield
+|explicit2_text = +(23-29)% to Chaos Resistance
+|explicit3_text = Curses you inflict have infinite Duration
+|explicit4_text = Curses you inflict can affect Hexproof Enemies
+|explicit5_text = Withered you inflict has infinite Duration
+|flavour_text = Curse their vile Council,<br>They cast me aside as if I am some bastard child.<br>If they only knew the power I possess.
+}}

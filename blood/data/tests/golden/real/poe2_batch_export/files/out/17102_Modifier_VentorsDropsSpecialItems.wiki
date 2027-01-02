@@ -1,0 +1,12 @@
+{{Mod
+|id                               = VentorsDropsSpecialItems
+|mod_groups                       = Nothing
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = VentorsDropsSpecialItems
+|stat1_id                         = ventors_drops_special_items
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Drops items from Ventor's Trove
+}}

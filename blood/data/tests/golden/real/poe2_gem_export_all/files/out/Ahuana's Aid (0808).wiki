@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Ahuana's Aid
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemAhuanasAid
+|gem_effect_id                           = AncestralCallSupportThree
+|skill_id                                = SupportAncestralCallPlayerThree
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Strike
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Boosted Strike
+|gem_description                         = Supports [[Strike]]s you use yourself, providing a powerful [[Ancestral Boost]], at the cost of a damage penalty. Cannot Support Skills used by [[Minion]]s or Skills with a [[Conditional|Usage Condition]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = There is no battle you must face alone.<br>The greatest feats of strength are made<br>when we rise to the challenge, together.
+|stat_text                               = Supported [[Strike]]s are [[Ancestrally Boosted]]<br>Supported Skills deal 50% less Damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = strikes_are_ancestrally_boosted
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_ancestral_call_damage_+%_final
+|static_stat2_value                      = -50
+|level1                                  = 1
+}}

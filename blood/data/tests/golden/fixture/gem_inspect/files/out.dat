@@ -1,0 +1,490 @@
+{
+  "bundle_index_sha256": "04fc984ebbecf400e64c98200f9c93f03b037ebfbd8c416a8fe60c6420c6691f",
+  "language": "English",
+  "patch": "1.0.0.5.2",
+  "pypoe_version": "2.0.0",
+  "report_version": 1,
+  "source": {
+    "commands": [],
+    "diagnostics": [
+      {
+        "row": {
+          "Id": "FireballPlayer",
+          "row": 0,
+          "table": "GrantedEffects.dat64"
+        },
+        "unresolved": "MinionType"
+      },
+      {
+        "row": {
+          "Id": "Any",
+          "row": 0,
+          "table": "ActiveSkillWeaponRequirement.dat64"
+        },
+        "unresolved": "String"
+      },
+      {
+        "row": {
+          "Id": "Fireball",
+          "row": 0,
+          "table": "GrantedEffectStatSets.dat64"
+        },
+        "unresolved": "Label"
+      }
+    ],
+    "item": {
+      "Id": "Metadata/Items/Gems/SkillGemFireball",
+      "row": 0,
+      "table": "BaseItemTypes.dat64"
+    },
+    "tables": {
+      "ActiveSkillWeaponRequirement.dat64": [
+        {
+          "fields": {
+            "Id": "Any",
+            "Stat": 18446744073709551615,
+            "String": 18446744073709551615,
+            "Unknown0": 0,
+            "WieldableClasses": [
+              0
+            ]
+          },
+          "ref": {
+            "Id": "Any",
+            "row": 0,
+            "table": "ActiveSkillWeaponRequirement.dat64"
+          },
+          "resolved": {
+            "String": null,
+            "WieldableClasses": [
+              {
+                "row": 0,
+                "table": "WieldableClasses.dat64"
+              }
+            ]
+          }
+        }
+      ],
+      "ActiveSkills.dat64": [
+        {
+          "fields": {
+            "AIFile": "",
+            "ActionType": 18446744073709551615,
+            "ActiveSkillTargetTypes": [],
+            "ActiveSkillTypes": [],
+            "AiScript": "",
+            "AlternateSkillTargetingBehaviour": 18446744073709551615,
+            "AudioEvent": 18446744073709551615,
+            "CharacterAudioEvent": 18446744073709551615,
+            "Description": "",
+            "DisplayedName": "",
+            "Flag0": false,
+            "Flag1": false,
+            "Flag2": false,
+            "Flag3": false,
+            "Flag4": false,
+            "Flag5": false,
+            "Flag6": false,
+            "Flag7": false,
+            "Flag8": false,
+            "GrantedEffect": "",
+            "HideOnWebsite": false,
+            "Icon_DDSFile": "",
+            "Id": "FireballPlayer",
+            "Input_Stats": [],
+            "IsGem": false,
+            "IsManuallyCasted": false,
+            "MinionActiveSkillTypes": [],
+            "Output_Stats": [],
+            "SecondarySkillSpecificStats": [],
+            "ShapeShiftForm": 18446744073709551615,
+            "ShortDescription": "",
+            "SkillMine": 0,
+            "SkillTotemId": 0,
+            "StatContextFlags": [],
+            "StatDescription": "gem_stat_descriptions.csd",
+            "StatDescriptionType": 0,
+            "Unknown0": 0,
+            "Unknown1": "",
+            "Unknown2": 0,
+            "Unknown3": 0,
+            "VideoClip": "",
+            "WeaponRequirements": 0,
+            "WebsiteDescription": "",
+            "WebsiteImage": ""
+          },
+          "ref": {
+            "Id": "FireballPlayer",
+            "row": 0,
+            "table": "ActiveSkills.dat64"
+          },
+          "resolved": {
+            "WeaponRequirements": {
+              "Id": "Any",
+              "row": 0,
+              "table": "ActiveSkillWeaponRequirement.dat64"
+            }
+          }
+        }
+      ],
+      "BaseItemTypes.dat64": [
+        {
+          "fields": {
+            "Achievement": [],
+            "Data0": [],
+            "Data1": [],
+            "Data2": [],
+            "DropLevel": 1,
+            "Equip_AchievementItem": 18446744073709551615,
+            "Flag0": false,
+            "Flag1": false,
+            "Flag2": false,
+            "FlavourText": 18446744073709551615,
+            "FragmentBaseItemType": 0,
+            "HASH32": 0,
+            "Height": 1,
+            "Id": "Metadata/Items/Gems/SkillGemFireball",
+            "IdentifyMagic_AchievementItems": [],
+            "Identify_AchievementItems": [],
+            "Implicit_Mods": [],
+            "Inflection": "",
+            "InheritsFrom": "",
+            "IsCorrupted": false,
+            "ItemClass": 0,
+            "ItemStance": 18446744073709551615,
+            "ItemVisualIdentity": 0,
+            "Key0": 18446744073709551615,
+            "ModDomain": 0,
+            "Name": "Fireball",
+            "ShopTag": 18446744073709551615,
+            "SizeOnGround": 0,
+            "SoundEffect": 18446744073709551615,
+            "Tags": [],
+            "UncutGemSoundEffect": 18446744073709551615,
+            "Unknown0": 0,
+            "Unknown1": 0,
+            "Unmodifiable": false,
+            "VendorRecipe_AchievementItems": [],
+            "Width": 1
+          },
+          "ref": {
+            "Id": "Metadata/Items/Gems/SkillGemFireball",
+            "row": 0,
+            "table": "BaseItemTypes.dat64"
+          },
+          "resolved": {
+            "ItemClass": {
+              "Id": "Active Skill Gem",
+              "row": 0,
+              "table": "ItemClasses.dat64"
+            }
+          }
+        }
+      ],
+      "GemEffects.dat64": [
+        {
+          "fields": {
+            "AdditionalGrantedEffects": [],
+            "Consumed_Mod": 18446744073709551615,
+            "Flag0": false,
+            "Flag1": false,
+            "GemTags": [],
+            "GrantedEffect": 0,
+            "GrantedEffectDisplayOrder": [],
+            "Id": "FireballPlayer",
+            "ItemColor": null,
+            "Keys0": [],
+            "Name": "Fireball",
+            "SupportName": "",
+            "SupportText": "",
+            "Unknown0": 0,
+            "Unknown1": 0,
+            "Unknown2": 0
+          },
+          "ref": {
+            "Id": "FireballPlayer",
+            "row": 0,
+            "table": "GemEffects.dat64"
+          },
+          "resolved": {
+            "GrantedEffect": {
+              "Id": "FireballPlayer",
+              "row": 0,
+              "table": "GrantedEffects.dat64"
+            }
+          }
+        }
+      ],
+      "GrantedEffectStatSets.dat64": [
+        {
+          "fields": {
+            "BaseEffectiveness": 0.0,
+            "ConstantStats": [],
+            "ConstantStatsValues": [],
+            "DamageIncrementalEffectiveness": 0.0,
+            "Id": "Fireball",
+            "IgnoredStats": [],
+            "ImplicitStats": [],
+            "IncrementalEffectiveness": 0.0,
+            "Label": 0,
+            "Unknown0": "",
+            "Unknown1": "",
+            "Unknown2": "",
+            "UseSetAttackMulti": false
+          },
+          "ref": {
+            "Id": "Fireball",
+            "row": 0,
+            "table": "GrantedEffectStatSets.dat64"
+          },
+          "resolved": {
+            "Label": null
+          }
+        }
+      ],
+      "GrantedEffectStatSetsPerLevel.dat64": [
+        {
+          "fields": {
+            "ActorLevel": 0.0,
+            "AdditionalFlags": [],
+            "AdditionalStats": [],
+            "AdditionalStatsValues": [],
+            "AttackCritChance": 500,
+            "BaseMultiplier": 10000,
+            "BaseResolvedValues": [],
+            "FloatStats": [],
+            "FloatStatsValues": [],
+            "GemLevel": 1,
+            "GrantedEffects": [],
+            "InterpolationBases": [],
+            "SpellCritChance": 500,
+            "StatInterpolations": [],
+            "StatSet": 0
+          },
+          "ref": {
+            "row": 0,
+            "table": "GrantedEffectStatSetsPerLevel.dat64"
+          },
+          "resolved": {
+            "StatSet": {
+              "Id": "Fireball",
+              "row": 0,
+              "table": "GrantedEffectStatSets.dat64"
+            }
+          }
+        }
+      ],
+      "GrantedEffects.dat64": [
+        {
+          "fields": {
+            "ActiveSkill": 0,
+            "AddedActiveSkillTypes": [],
+            "AddedMinionActiveSkillTypes": [],
+            "AdditionalStatSets": [],
+            "AllowedActiveSkillTypes": [],
+            "Animation": 18446744073709551615,
+            "Audio": "",
+            "CannotBeSupported": false,
+            "CastTime": 0,
+            "CooldownNotRecoverDuringActive": false,
+            "CostTypes": [],
+            "Data0": [],
+            "ExcludedActiveSkillTypes": [],
+            "Flag0": false,
+            "Flag1": false,
+            "Flag2": false,
+            "Flag3": false,
+            "HASH32": 0,
+            "Id": "FireballPlayer",
+            "IgnoreMinionTypes": false,
+            "IsSupport": false,
+            "LifeLeech": 0,
+            "MinionType": 18446744073709551615,
+            "MultiPartAchievement": 18446744073709551615,
+            "RegularVariant": 0,
+            "SkillID": 0,
+            "StatSet": 0,
+            "SupportGemLetter": "",
+            "SupportWeaponRestrictions": [],
+            "SupportsGemsOnly": false,
+            "Unknown0": 0,
+            "Unknown1": 0,
+            "Unknown2": 0,
+            "Unknown3": "",
+            "Unknown4": 0.0,
+            "Unknown5": 0.0,
+            "Unknown6": 0,
+            "Unknown7": false
+          },
+          "ref": {
+            "Id": "FireballPlayer",
+            "row": 0,
+            "table": "GrantedEffects.dat64"
+          },
+          "resolved": {
+            "ActiveSkill": {
+              "Id": "FireballPlayer",
+              "row": 0,
+              "table": "ActiveSkills.dat64"
+            },
+            "MinionType": null,
+            "StatSet": {
+              "Id": "Fireball",
+              "row": 0,
+              "table": "GrantedEffectStatSets.dat64"
+            }
+          }
+        }
+      ],
+      "GrantedEffectsPerLevel.dat64": [
+        {
+          "fields": {
+            "ActorLevel": 0.0,
+            "AttackSpeedMultiplier": 0,
+            "AttackTime": 0,
+            "Cooldown": 500,
+            "CooldownBypassType": 0,
+            "CooldownGroup": 0,
+            "CostAmounts": [],
+            "CostMultiplier": 100,
+            "GrantedEffect": 0,
+            "Level": 1,
+            "PvPDamageMultiplier": 0,
+            "Reservation": 0,
+            "ReservationMultiplier": 0,
+            "SoulGainPreventionDuration": 0,
+            "StoredUses": 1,
+            "Unknown0": 0,
+            "Unknown1": 0,
+            "Unknown2": 0,
+            "Unknown3": 0,
+            "Unknown4": 0,
+            "Unknown5": 0,
+            "Unknown6": 0,
+            "VaalSouls": 0,
+            "VaalStoredUses": 0
+          },
+          "ref": {
+            "row": 0,
+            "table": "GrantedEffectsPerLevel.dat64"
+          },
+          "resolved": {
+            "GrantedEffect": {
+              "Id": "FireballPlayer",
+              "row": 0,
+              "table": "GrantedEffects.dat64"
+            }
+          }
+        }
+      ],
+      "ItemExperiencePerLevel.dat64": [
+        {
+          "fields": {
+            "Experience": 0,
+            "ItemCurrentLevel": 1,
+            "ItemExperienceType": 0,
+            "Level": 1
+          },
+          "ref": {
+            "row": 0,
+            "table": "ItemExperiencePerLevel.dat64"
+          },
+          "resolved": {
+            "ItemExperienceType": {
+              "Id": "GemProgressionSingleLevel",
+              "row": 0,
+              "table": "ItemExperienceTypes.dat64"
+            }
+          }
+        }
+      ],
+      "ItemExperienceTypes.dat64": [
+        {
+          "fields": {
+            "Id": "GemProgressionSingleLevel"
+          },
+          "ref": {
+            "Id": "GemProgressionSingleLevel",
+            "row": 0,
+            "table": "ItemExperienceTypes.dat64"
+          },
+          "resolved": {}
+        }
+      ],
+      "SkillGems.dat64": [
+        {
+          "fields": {
+            "AwakenedVariant": 0,
+            "BaseItemType": 0,
+            "BaseSkillGem": 0,
+            "CraftingLevel": 1,
+            "CraftingTypes": [],
+            "Data0": [],
+            "DexterityRequirementPercent": 0,
+            "Flag0": false,
+            "Flag1": false,
+            "Flag2": false,
+            "Flag3": false,
+            "Flag4": false,
+            "Flag5": false,
+            "Flag6": false,
+            "GemColour": 0,
+            "GemEffects": [
+              0
+            ],
+            "GemType": 0,
+            "GlobalSkillLevelStat": 18446744073709551615,
+            "GroundEffect": [],
+            "IntelligenceRequirementPercent": 0,
+            "IsVaalVariant": false,
+            "ItemExperienceType": 0,
+            "MinLevelReq": 0,
+            "MtxSlotTypes": [],
+            "RegisterPrimaryGrantedEffect": false,
+            "RegisterSecondaryGrantedEffect": false,
+            "RegularVariant": 0,
+            "SearchTerms": [],
+            "StrengthRequirementPercent": 0,
+            "Tier": 0,
+            "TutorialVideo": "",
+            "UI_Image": "",
+            "Unknown0": 0,
+            "Unknown1": 0,
+            "VaalVariant_BaseItemType": 18446744073709551615
+          },
+          "ref": {
+            "row": 0,
+            "table": "SkillGems.dat64"
+          },
+          "resolved": {
+            "BaseItemType": {
+              "Id": "Metadata/Items/Gems/SkillGemFireball",
+              "row": 0,
+              "table": "BaseItemTypes.dat64"
+            },
+            "GemEffects": [
+              {
+                "Id": "FireballPlayer",
+                "row": 0,
+                "table": "GemEffects.dat64"
+              }
+            ],
+            "ItemExperienceType": {
+              "Id": "GemProgressionSingleLevel",
+              "row": 0,
+              "table": "ItemExperienceTypes.dat64"
+            }
+          }
+        }
+      ]
+    },
+    "variants": [
+      {
+        "Id": "FireballPlayer",
+        "row": 0,
+        "table": "GemEffects.dat64"
+      }
+    ]
+  },
+  "source_sha256": "b36d850fb2979309d68f0b5338f527ffde652a30a90154a9bde9dcc9687e4721"
+}

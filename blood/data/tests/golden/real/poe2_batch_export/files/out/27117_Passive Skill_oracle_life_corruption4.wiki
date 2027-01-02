@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = oracle_life_corruption4
+|name                                = Give Up Your Essence
+|is_notable                          = True
+|icon                                = manastr
+|stat1_id                            = base_life_cost_+%
+|stat1_value                         = 30
+|stat2_id                            = allies_in_presence_life_regeneration_rate_per_minute_equal_to_your_maximum_life_%
+|stat2_value                         = 120
+|stat_text                           = 30% increased Life Cost of Skills<br>[[Allies]] in your [[Presence]] Regenerate 2% of your Maximum Life per second
+|tree1_id                            = Default
+|tree1_connections                   = oracle_life_corruption_mastery1,oracle_life_corruption3
+|connections                         = oracle_life_corruption_mastery1,oracle_life_corruption3
+}}

@@ -1,0 +1,31 @@
+{{Mod
+|id                               = HeistContractMonsterPhysicalReflection3
+|mod_groups                       = MapMonsterPhysicalReflection
+|domain                           = 23
+|generation_type                  = 1
+|required_level                   = 78
+|name                             = Punishing
+|mod_type                         = HeistContractMonsterPhysicalReflection
+|tags                             = physical
+|stat1_id                         = map_monsters_reflect_%_physical_damage
+|stat1_min                        = 18
+|stat1_max                        = 18
+|stat2_id                         = map_item_drop_quantity_+%
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat3_id                         = map_item_drop_rarity_+%
+|stat3_min                        = 6
+|stat3_max                        = 6
+|stat4_id                         = heist_monster_spawner_alive_limit_+%
+|stat4_min                        = 4
+|stat4_max                        = 4
+|stat5_id                         = heist_contract_alert_level_+%_final
+|stat5_min                        = -4
+|stat5_max                        = -4
+|stat6_id                         = heist_contract_lockdown_timer_+%
+|stat6_min                        = 4
+|stat6_max                        = 4
+|stat_text                        = Monsters reflect 18% of Physical Damage<br>10% increased Quantity of Items found in this Area<br>6% increased [[Rarity]] of Items found in this Area<br>4% less raising of Alert Level<br>4% increased time before Lockdown
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

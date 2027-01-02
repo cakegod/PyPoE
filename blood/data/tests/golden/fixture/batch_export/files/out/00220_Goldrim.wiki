@@ -1,0 +1,10 @@
+{{Item
+|name = Goldrim
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Felt Cap
+|explicit1_text = +(30-50) to Evasion Rating
+|explicit2_text = 10% increased Rarity of Items found
+|explicit3_text = +(25-35)% to all Elemental Resistances
+|flavour_text = No metal slips as easily through the fingers as gold.
+}}

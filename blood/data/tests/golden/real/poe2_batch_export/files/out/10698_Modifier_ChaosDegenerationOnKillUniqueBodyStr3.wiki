@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ChaosDegenerationOnKillUniqueBodyStr3
+|mod_groups                       = ChaosDegenerationOnKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosDegenerationOnKill
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = deaths_oath_debuff_on_kill_base_chaos_damage_to_deal_per_minute
+|stat1_min                        = 27000
+|stat1_max                        = 27000
+|stat2_id                         = deaths_oath_debuff_on_kill_duration_ms
+|stat2_min                        = 3000
+|stat2_max                        = 3000
+|stat_text                        = You take 450 Chaos Damage per second for 3 seconds on Kill
+}}

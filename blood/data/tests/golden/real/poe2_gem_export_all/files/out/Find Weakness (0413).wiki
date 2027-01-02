@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Find Weakness
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemAmbush
+|gem_effect_id                           = AmbushSupport
+|skill_id                                = SupportAmbushPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 1
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Find Weakness
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing them to apply [[Critical Weakness]] to targets on full life.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|reservation_multiplier                  = 120
+|stat_text                               = Supported Skill inflicts 5 [[Critical Weakness]] on [[Hit]] against Enemies on Full Life
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = apply_X_stacks_of_critical_weakness_on_hit_vs_enemies_on_full_life
+|static_stat1_value                      = 5
+|level1                                  = 1
+}}

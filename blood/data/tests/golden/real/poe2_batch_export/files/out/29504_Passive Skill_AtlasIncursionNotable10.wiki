@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable10
+|name                                = Atziri's Assets
+|atlas_sub_tree                      = Incursion
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable3 (AtlasTrees)
+|stat1_id                            = dummy_display_incursion_atziri_bonus_drop
+|stat1_value                         = 1
+|stat_text                           = Atziri's Vault will contain an additional reward
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall10
+|connections                         = AtlasIncursionSmall10
+}}

@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Poison Spores
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemPoisonSpores
+|gem_effect_id                           = PoisonSporesSupport
+|skill_id                                = SupportPoisonSporesPlayer
+|additional_skill_ids                    = TriggeredPoisonSporesPustulePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Buff, Trigger, AoE, Physical, Chaos, Duration, Plant
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Poison Spores
+|gem_description                         = Supports [[Plant]] Skills which [[Hit]], making them [[Trigger]] Poison Pustule.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills [[Trigger]] Toxic Pustule on [[Hit Damage|Hitting]] an enemy<br><br><big>{{c|gem|Poison Pustule}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: 1s<br>Attack Damage: (38-110)% of base<br>Attach a Toxic Pustule to the enemy, which [[Detonate]]s after a delay, dealing [[Attack]] damage. Damage the enemy takes from [[Poison]] while the Pustule is attached will cause it to [[Detonate]] faster and more violently.<br>Attack Damage: (38-110)%<br>[[Detonation Time]] is 15 seconds<br>100% chance to [[Poison]] on [[Hit]]<br>Explosion radius is 1 metre<br>[[Plant Skills and Overgrowth|Overgrown]] Pustules gain bonuses as though target is taking (0.8-172.6) additional [[Poison]] damage per second<br>Each enemy can have up to 1 Pustule attached<br>Pustules [[Detonate]] 1% faster per (0.03-11.65) damage target has taken from [[Poison]]<br>[[Poison]] damage taken adds up to 1.5 metres to explosion radius<br>[[Poison]] damage taken grants up to 300% more damage<br>Pustules have maximum bonus to damage and radius once target has taken (85-17605) total damage from [[Poison]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = trigger_poison_spore_pustule
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

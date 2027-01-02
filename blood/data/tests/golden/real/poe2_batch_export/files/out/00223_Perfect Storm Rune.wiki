@@ -1,0 +1,18 @@
+{{Item
+|name = Perfect Storm Rune
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneLightningPerfect
+|size_x = 1
+|size_y = 1
+|tags = rune, rune_perfect, default
+|drop_level = 65
+|required_level = 50
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_stat_text = [[Martial Weapon]]: Adds 1 to 40 [[Lightning]] Damage<br>Wand or Staff: [[Gain]] 18% of Damage as Extra [[Lightning]] Damage<br>Armour: +22% to [[Lightning Resistance]]
+|augment_stat_text_bonded = [[Martial Weapon]]: 30% increased [[Magnitude]] of [[Shock]] you inflict<br>Wand or Staff: 30% increased [[Magnitude]] of [[Shock]] you inflict<br>Armour: +20 to maximum Life<br>+20 to maximum Mana
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

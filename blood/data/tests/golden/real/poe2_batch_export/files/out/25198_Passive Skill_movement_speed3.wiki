@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = movement_speed3
+|name                                = Movement Speed
+|icon                                = increasedrunspeeddex
+|stat1_id                            = base_movement_velocity_+%
+|stat1_value                         = 2
+|stat_text                           = 2% increased Movement Speed
+|tree1_id                            = Default
+|tree1_connections                   = ranger_huntress_notable1,movement_speed1
+|connections                         = ranger_huntress_notable1,movement_speed1
+}}

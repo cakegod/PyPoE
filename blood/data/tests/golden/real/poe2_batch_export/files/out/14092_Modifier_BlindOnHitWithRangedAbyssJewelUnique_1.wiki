@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BlindOnHitWithRangedAbyssJewelUnique__1
+|mod_groups                       = BlindOnHitWithRangedAbyssJewel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlindOnHitWithRangedAbyssJewel
+|tags                             = attack
+|stat1_id                         = local_blind_enemies_on_attack_hits_with_ranged_abyss_jewel_socketed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = With a Searching Eye Jewel Socketed, Blind Enemies for 4 seconds on Hit with [[Attack]]s
+}}

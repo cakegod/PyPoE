@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinThrillingChase1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Thrilling Chase
+|mod_type                         = AssassinCoinThrillingChase
+|domain_name                      = Assassin Coin
+|stat1_id                         = chance_%_to_double_effect_of_removing_frenzy_charges
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat_text                        = Benefits from consuming [[Frenzy Charge]]s for your Skills have (20-25)% chance to be doubled
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

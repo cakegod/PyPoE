@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FlaskManaRecoveryRateUniqueSceptre5
+|mod_groups                       = BeltFlaskRecoveryRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BeltFlaskManaRecoveryRate
+|tags                             = flask, resource, mana
+|stat1_id                         = flask_mana_recovery_rate_+%
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% increased [[Flask]] Mana Recovery rate
+}}

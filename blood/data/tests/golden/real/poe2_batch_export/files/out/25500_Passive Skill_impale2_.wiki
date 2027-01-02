@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = impale2_
+|name                                = Impale
+|icon                                = ImpaleNode2
+|stat_text                           = 
+}}

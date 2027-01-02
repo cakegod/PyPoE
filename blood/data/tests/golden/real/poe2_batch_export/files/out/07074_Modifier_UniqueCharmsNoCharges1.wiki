@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCharmsNoCharges1
+|mod_groups                       = BeltCharmChargesUsed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmsNoCharges
+|tags                             = charm
+|stat1_id                         = charms_use_no_charges
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Charm]]s use no Charges
+}}

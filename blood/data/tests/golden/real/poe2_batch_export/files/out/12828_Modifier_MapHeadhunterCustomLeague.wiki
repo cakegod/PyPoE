@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapHeadhunterCustomLeague
+|mod_groups                       = MapHeadhunter
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapHeadhunterCustomLeague
+|stat1_id                         = map_players_gain_1_random_rare_monster_mod_on_kill_ms
+|stat1_min                        = 20000
+|stat1_max                        = 20000
+|stat_text                        = Players gain a Random Mod from Slain Rare Monsters for 20 seconds
+}}

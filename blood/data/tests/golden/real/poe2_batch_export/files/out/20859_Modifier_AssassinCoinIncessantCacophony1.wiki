@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinIncessantCacophony1
+|mod_groups                       = CurseDuration
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Incessant Cacophony
+|mod_type                         = CurseDuration
+|tags                             = caster, curse
+|domain_name                      = Assassin Coin
+|stat1_id                         = curse_skill_effect_duration_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Curse]] Skills have 100% increased Skill Effect Duration
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

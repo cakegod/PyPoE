@@ -1,0 +1,15 @@
+{{Mod
+|id                               = StanceNoMoveNoKnockback
+|mod_groups                       = Stance
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StanceNoMoveNoKnockback
+|stat1_id                         = no_movement_speed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = cannot_be_knocked_back
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Cannot be Knocked Back (Hidden)
+}}

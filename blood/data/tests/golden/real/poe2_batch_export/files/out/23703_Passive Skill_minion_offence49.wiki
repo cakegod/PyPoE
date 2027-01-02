@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_offence49
+|name                                = Command Skill Cooldown
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_command_skill_cooldown_speed_+%
+|stat1_value                         = 20
+|stat_text                           = [[Minion]]s have 20% increased [[Cooldown Recovery Rate]] for [[Command]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = minion_offence45
+|connections                         = minion_offence45
+}}

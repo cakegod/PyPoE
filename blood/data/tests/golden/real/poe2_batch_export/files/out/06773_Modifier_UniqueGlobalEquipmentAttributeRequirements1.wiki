@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGlobalEquipmentAttributeRequirements1
+|mod_groups                       = GlobalEquipmentAttributeRequirements
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalNoEquipmentAttributeRequirements
+|stat1_id                         = global_equipment_no_attribute_requirements
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Equipment]] has no [[Attribute]] Requirements
+}}

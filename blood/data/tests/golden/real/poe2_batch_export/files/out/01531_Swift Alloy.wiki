@@ -1,0 +1,14 @@
+{{Item
+|name = Swift Alloy
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyVerisiumAlloy5
+|size_x = 1
+|size_y = 1
+|tags = verisium_uncommon, currency, default
+|drop_level = 45
+|description = Removes a random modifier and augments a [[Rare]] item with a new guaranteed modifier<br>Gloves: (9-12)% increased Cast Speed<br>Ring: (7-9)% increased [[Attack]] Speed<br>[[Shield]] or [[Focus]]: (30-49)% increased [[Totem]] Placement speed
+|help_text = Right click this item then left click a Rare item to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

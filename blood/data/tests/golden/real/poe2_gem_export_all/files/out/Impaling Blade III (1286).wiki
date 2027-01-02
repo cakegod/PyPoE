@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Impaling Blade III
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemImpalingBladeThree
+|gem_effect_id                           = ImpalingBladeSupportThree
+|skill_id                                = SupportImpalingBladePlayerThree
+|additional_skill_ids                    = TriggeredImpalingBladePlayerThree
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Trigger, Melee, Strike, AoE
+|gem_tier                                = 5
+|support_item_level                      = 55
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Impaling Blade
+|gem_description                         = Supports [[Strike]]s you use yourself, causing a gigantic sword to periodically erupt from the earth on [[Hit Damage|Hitting]] a target in front of you, [[Impale|Impaling]] them.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Impaling Blade}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: 5s<br>Attack Damage: (110-343)% of base<br>[[Impale]]s 3 times on [[Hit]]<br>Blade length is 4.5 metres
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_%_chance_to_trigger_forward_sword_on_attack_hit
+|static_stat1_value                      = 100
+|level1                                  = 1
+}}

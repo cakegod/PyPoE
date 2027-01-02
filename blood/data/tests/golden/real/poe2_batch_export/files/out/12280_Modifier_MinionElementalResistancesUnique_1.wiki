@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MinionElementalResistancesUnique__1
+|mod_groups                       = MinionElementalResistances
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionElementalResistancesForJewel
+|tags                             = elemental_resistance, minion_resistance, elemental, resistance, minion
+|stat1_id                         = minion_elemental_resistance_%
+|stat1_min                        = 7
+|stat1_max                        = 10
+|stat_text                        = [[Minion]]s have +(7-10)% to all Elemental [[Resistances]]
+}}

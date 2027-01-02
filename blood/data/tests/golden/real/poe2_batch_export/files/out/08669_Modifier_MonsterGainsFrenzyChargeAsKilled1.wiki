@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MonsterGainsFrenzyChargeAsKilled1
+|mod_groups                       = MonsterGrantsCharges
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Anger
+|mod_type                         = MonsterGainsFrenzyChargeAsKilled
+|tags                             = frenzy_charge
+|stat1_id                         = gain_frenzy_charge_for_each_quarter_life_removed
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

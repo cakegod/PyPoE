@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyMercenary2Notable6
+|name                                = Ceremonial Ablution
+|ascendancy_class                    = Witchhunter
+|is_notable                          = True
+|icon                                = WitchunterStrongerSpellAegis (Witchhunter)
+|stat1_id                            = sorcery_ward_applies_to_physical_chaos
+|stat1_value                         = 1
+|stat_text                           = Sorcery Ward's Barrier can also take [[Physical]] and [[Chaos]] Damage from [[Hit]]s
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary2Small6
+|connections                         = AscendancyMercenary2Small6
+}}

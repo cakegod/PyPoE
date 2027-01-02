@@ -1,0 +1,16 @@
+{{Mod
+|id                               = EssencePercentStrength1
+|mod_groups                       = PercentageStrength
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 72
+|name                             = of the Essence
+|mod_type                         = PercentageStrength
+|tags                             = attribute
+|stat1_id                         = strength_+%
+|stat1_min                        = 7
+|stat1_max                        = 10
+|stat_text                        = (7-10)% increased [[Strength]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

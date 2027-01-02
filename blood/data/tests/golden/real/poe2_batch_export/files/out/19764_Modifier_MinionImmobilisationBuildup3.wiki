@@ -1,0 +1,20 @@
+{{Mod
+|id                               = MinionImmobilisationBuildup3
+|mod_groups                       = MinionImmobilisationBuildup
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 48
+|name                             = of Gripping
+|mod_type                         = MinionImmobilisationBuildup
+|tags                             = minion
+|stat1_id                         = minion_hit_damage_immobilisation_multiplier_+%
+|stat1_min                        = 32
+|stat1_max                        = 37
+|stat_text                        = [[Minion]]s have (32-37)% increased [[Immobilised|Immobilisation]] buildup
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_minion
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

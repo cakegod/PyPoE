@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancySorceress2Start
+|name                                = Chronomancer
+|ascendancy_class                    = Chronomancer
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress2Small1,AscendancySorceress2Small3,AscendancySorceress2Small5,AscendancySorceress2Small7,AscendancySorceress2Small8,AscendancySorceress2Small4,witch595
+|connections                         = AscendancySorceress2Small1,AscendancySorceress2Small3,AscendancySorceress2Small5,AscendancySorceress2Small7,AscendancySorceress2Small8,AscendancySorceress2Small4,witch595
+}}

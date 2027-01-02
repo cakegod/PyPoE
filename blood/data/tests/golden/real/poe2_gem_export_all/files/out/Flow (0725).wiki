@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Flow
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemFlow
+|gem_effect_id                           = FlowSupport
+|skill_id                                = SupportFlowPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 0
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Flow
+|gem_description                         = Supports Skills which require [[Combo]] to use. Supported Skills lose their [[Combo]] stacks after a longer delay spent not gaining any [[Combo]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills lose [[Combo]] 60% slower
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = combo_falloff_speed_+%
+|static_stat1_value                      = -60
+|level1                                  = 1
+}}

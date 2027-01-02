@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = melee40
+|name                                = Initiative
+|is_notable                          = True
+|icon                                = ReadyStanceNotable
+|stat1_id                            = non_skill_base_all_damage_%_to_gain_as_physical_if_used_from_readied
+|stat1_value                         = 5
+|stat2_id                            = skill_area_of_effect_+%_if_used_from_readied
+|stat2_value                         = 10
+|stat_text                           = Skills used while [[ReadyStance|Readied]] [[Gain]] 5% of Damage as Extra [[Physical]] Damage<br>Skills used while [[ReadyStance|Readied]] have 10% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = mastery_dualwield90,melee43
+|connections                         = mastery_dualwield90,melee43
+}}

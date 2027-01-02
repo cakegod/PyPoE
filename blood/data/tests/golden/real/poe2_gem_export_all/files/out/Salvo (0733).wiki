@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Salvo
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemSalvo
+|gem_effect_id                           = SalvoSupport
+|skill_id                                = SupportSalvoPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Projectile
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Additional Projectiles, Seal
+|gem_description                         = Supports [[Attack]] Skills you use yourself which fire [[Projectile]]s, [[Seals and Sealed Skills|Sealing]] them over time. The [[Seals and Sealed Skills|Seals]] are broken when used, causing additional [[Projectile]]s to be fired. [[Projectile]]s from Supported Skills are fired in random directions. Cannot Support Skills which require [[Combo]], have a Cooldown, or already gain Seals.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills gain a [[Seal]] every 1 second<br>Supported Skills have a maximum of 6 [[Seals and Sealed Skills|Seals]]<br>Supported Skills fire 1 additional [[Projectile]] per [[Seal]] broken<br>[[Projectile]]s from Supported Skills are<br>fired in random directions
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_skill_is_sealed_skill
+|static_stat1_value                      = 1
+|static_stat2_id                         = base_skill_seal_gain_interval_ms
+|static_stat2_value                      = 1000
+|static_stat3_id                         = base_maximum_seals_for_skill
+|static_stat3_value                      = 6
+|static_stat4_id                         = skill_additional_projectiles_per_seal_broken
+|static_stat4_value                      = 1
+|static_stat5_id                         = random_projectile_direction
+|static_stat5_value                      = 1
+|level1                                  = 1
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterCorpseCannotBeDestroyed
+|mod_groups                       = CorpseCannotBeDestroyed
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CorpseCannotBeDestroyed
+|stat1_id                         = corpse_cannot_be_destroyed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

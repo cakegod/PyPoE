@@ -1,0 +1,19 @@
+{{Mod
+|id                               = FlaskFreezeAndChillImmunityDuringEffect
+|mod_groups                       = FlaskFreezeAndChillImmunityDuringEffect
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 4
+|name                             = of the Deer
+|mod_type                         = FlaskFreezeAndChillImmunityDuringEffect
+|tags                             = flask
+|stat1_id                         = local_flask_immune_to_freeze_and_chill_during_flask_effect
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = local_flask_duration_+%_final
+|stat2_min                        = -49
+|stat2_max                        = -45
+|stat_text                        = Immunity to Freeze and Chill during Effect<br>(45-49)% less Duration
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

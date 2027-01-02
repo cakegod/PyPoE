@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueGloryGeneration1
+|mod_groups                       = RageEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueStonefistRageEffect
+|stat1_id                         = ascendancy_martial_artist_rage_effect_+%_final
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = 50% less [[Rage]] effect
+}}

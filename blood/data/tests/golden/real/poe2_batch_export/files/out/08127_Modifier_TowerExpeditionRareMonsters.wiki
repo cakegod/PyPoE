@@ -1,0 +1,18 @@
+{{Mod
+|id                               = TowerExpeditionRareMonsters
+|mod_groups                       = ExpeditionRareMonsters
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Ancient Fiends
+|mod_type                         = ExpeditionRareMonsters
+|domain_name                      = Tablet
+|stat1_id                         = map_expedition_rare_monsters_+%
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = (25-35)% increased number of [[Rare]] [[Expedition]] Monsters in Map
+|spawn_weight1_tag                = tower_augment_expedition
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

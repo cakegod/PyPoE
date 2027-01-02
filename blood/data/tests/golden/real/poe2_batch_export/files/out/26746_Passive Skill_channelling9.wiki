@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = channelling9
+|name                                = Focused Channel
+|is_notable                          = True
+|icon                                = ChannellingDamage
+|stat1_id                            = channelled_skill_damage_+%
+|stat1_value                         = 25
+|stat2_id                            = stun_threshold_+%_while_channelling
+|stat2_value                         = 50
+|stat_text                           = [[Channelling]] Skills deal 25% increased Damage<br>50% increased [[Stun Threshold]] while [[Channelling]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_channelling_6377,channelling3,channelling5
+|connections                         = mastery_channelling_6377,channelling3,channelling5
+}}

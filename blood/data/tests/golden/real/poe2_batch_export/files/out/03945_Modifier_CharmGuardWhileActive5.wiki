@@ -1,0 +1,18 @@
+{{Mod
+|id                               = CharmGuardWhileActive5
+|mod_groups                       = FlaskRecoveryAmount
+|domain                           = 2
+|generation_type                  = 1
+|required_level                   = 60
+|name                             = Lustrous
+|mod_type                         = CharmGuardWhileActive
+|tags                             = charm
+|stat1_id                         = charm_gain_X_guard_for_duration
+|stat1_min                        = 265
+|stat1_max                        = 350
+|stat_text                        = Also grants (265-350) [[Guard]]
+|spawn_weight1_tag                = utility_flask
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

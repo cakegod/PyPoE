@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Notable8
+|name                                = Leave No Trace
+|flavour_text                        = Let them search through the ashes. They'll find no answers there.
+|ascendancy_class                    = Infiltrator
+|is_notable                          = True
+|icon                                = InflitratorLeaveNoTrace (Infiltrator)
+|stat1_id                            = non_persistent_area_fire_skills_are_detonators
+|stat1_value                         = 1
+|stat2_id                            = ascendancy_infiltrator_damage_+%_final_if_detonated_by_detonator
+|stat2_value                         = 20
+|stat_text                           = Non-[[Persistent]] Area [[Fire]] Skills are [[Detonator]]s<br>Skills detonated by [[Detonator]]s deal 20% more Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow2Small8
+|connections                         = AscendancyShadow2Small8
+}}

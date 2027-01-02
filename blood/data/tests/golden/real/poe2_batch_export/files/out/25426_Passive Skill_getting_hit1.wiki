@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = getting_hit1
+|name                                = Armour if Hit
+|icon                                = dmgreduction
+|stat1_id                            = armour_+%_if_have_been_hit_recently
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Armour]] if you have been [[Hit]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = getting_hit6,getting_hit2
+|connections                         = getting_hit6,getting_hit2
+}}

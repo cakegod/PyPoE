@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = totems15
+|name                                = Ramako's Solstice
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = attack_speed_+%_while_totem_active
+|stat1_value                         = 8
+|stat2_id                            = totems_grant_onslaught_to_allies_in_presence_after_X_ms
+|stat2_value                         = 4000
+|stat_text                           = 8% increased [[Attack]] Speed while you have a [[Totem]]<br>Your [[Totem]]s grant [[Onslaught]] to allies in their [[Presence]] if they have been Summoned for 4 seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_totem_6148,totems51,totems44
+|connections                         = mastery_totem_6148,totems51,totems44
+}}

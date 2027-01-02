@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UltimatumMapMonsterSpeed
+|mod_groups                       = UltimatimMapDownsideModifier
+|domain                           = 37
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Acceleration
+|mod_type                         = UltimatumMapMonsterSpeed
+|domain_name                      = Ultimatum Key
+|stat1_id                         = map_monster_attack_cast_and_movement_speed_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = Monsters have (20-30)% increased [[Attack]], Cast and Movement Speed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

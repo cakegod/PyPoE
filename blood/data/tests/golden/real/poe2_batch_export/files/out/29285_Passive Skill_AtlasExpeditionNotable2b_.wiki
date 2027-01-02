@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable2b_
+|name                                = Double or Nothing: Nothing
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable1 (AtlasTrees)
+|stat1_id                            = map_expedition_remnants_do_not_pass_runic_modifiers
+|stat1_value                         = 1
+|stat_text                           = Will not add Runic [[Monster modifier|Modifiers]]
+}}

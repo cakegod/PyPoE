@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterImplicitAuraMediumDamage1
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 4
+|mod_type                         = MonsterAuraMediumDamage
+|tags                             = physical_damage, damage, physical
+|granted_buff_id                  = monster_aura_medium_physical_damage
+|granted_buff_value               = 50
+|stat1_id                         = physical_damage_+%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalIncreasedAttackSpeed22
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalIncreasedAttackSpeed
+|tags                             = attack, speed
+|stat1_id                         = local_attack_speed_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased [[Attack]] Speed
+}}

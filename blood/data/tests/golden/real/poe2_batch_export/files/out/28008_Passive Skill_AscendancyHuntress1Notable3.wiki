@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyHuntress1Notable3
+|name                                = Predatory Instinct
+|ascendancy_class                    = Amazon
+|is_notable                          = True
+|icon                                = AmazonRareUniqueBloodlusted (Amazon)
+|stat1_id                            = bloodlust_reveal_weakness
+|stat1_value                         = 1
+|stat2_id                            = damage_+%_final_against_bloodlusting_enemies
+|stat2_value                         = 25
+|stat_text                           = [[RevealWeakness|Reveal]] [[Weakness]]es against [[Rarity|Rare and Unique]] enemies<br>25% more damage against enemies with an [[RevealWeakness|Open Weakness]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress1Small4_,AscendancyHuntress1Small3
+|connections                         = AscendancyHuntress1Small4_,AscendancyHuntress1Small3
+}}

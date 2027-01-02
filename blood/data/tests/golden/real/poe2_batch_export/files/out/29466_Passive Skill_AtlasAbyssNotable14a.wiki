@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable14a
+|name                                = Lord of the Pit: Proliferation
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssMonstersSpawn (AtlasTrees)
+|stat1_id                            = map_abyss_pits_spread_apart
+|stat1_value                         = 1
+|stat_text                           = [[ContainsAbyss|Abyss]] Pits are scattered throughout Areas with Abysses
+}}

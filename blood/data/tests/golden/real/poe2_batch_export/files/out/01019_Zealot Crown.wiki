@@ -1,0 +1,18 @@
+{{Item
+|name = Zealot Crown
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStrInt3Cruel
+|size_x = 2
+|size_y = 2
+|tags = str_int_armour, helmet, armour, default
+|drop_level = 51
+|required_level = 51
+|required_strength = 40
+|required_intelligence = 40
+|armour_max = 143
+|armour_min = 143
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 41
+|energy_shield_min = 41
+}}

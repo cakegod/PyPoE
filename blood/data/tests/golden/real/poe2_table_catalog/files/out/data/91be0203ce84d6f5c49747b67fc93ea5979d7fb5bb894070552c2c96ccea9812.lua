@@ -1,0 +1,12 @@
+return {["fields"]={"Id","Icon1","Icon2"},["types"]={"ref|string","ref|string","ref|string"},["key"]="Id",["count"]=12,["links"]={},["rows"]={{"Generic1Copy","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinPopUpGeneric1","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinGeneric1"},
+{"Generic2Copy","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinPopUpGeneric2","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinGeneric2"},
+{"Generic3Copy","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinPopUpGeneric3","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinGeneric3"},
+{"Boss","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinPopUpBoss","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinBoss"},
+{"Breach","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinPopUpBreach","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinBreach"},
+{"Citadel","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinPopUpCitadel","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinCitadel"},
+{"Corrupted","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinPopUpCorrupted","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinCorrupted"},
+{"Delirium","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinPopUpDelirium","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinDelirium"},
+{"Expedition","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinPopUpExpedition","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinExpedition"},
+{"Ritual","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinPopUpRitual","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinRitual"},
+{"Tower","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinPopUpTower","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinTower"},
+{"Unique","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinPopUpUnique","Art/2DArt/UIImages/InGame/MapPinsWindow/MapPinUnique"}},["ids"]={["Generic1Copy"]=1,["Generic2Copy"]=2,["Generic3Copy"]=3,["Boss"]=4,["Breach"]=5,["Citadel"]=6,["Corrupted"]=7,["Delirium"]=8,["Expedition"]=9,["Ritual"]=10,["Tower"]=11,["Unique"]=12}}

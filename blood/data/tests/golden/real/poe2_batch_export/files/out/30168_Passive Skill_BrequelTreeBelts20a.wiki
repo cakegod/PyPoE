@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts20a
+|name                                = Unfeeling: Fire
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_no_fire_modifiers
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot have Fire Modifiers
+}}

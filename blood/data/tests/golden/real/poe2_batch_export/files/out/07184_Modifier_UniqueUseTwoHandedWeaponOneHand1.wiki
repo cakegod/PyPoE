@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueUseTwoHandedWeaponOneHand1
+|mod_groups                       = UseTwoHandedWeaponOneHand
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UseTwoHandedWeaponOneHand
+|stat1_id                         = can_wield_2h_axe_sword_mace_in_one_hand
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You can wield [[Two-Handed]] [[Axe]]s, [[Mace]]s and [[Sword]]s in one hand
+}}

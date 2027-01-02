@@ -1,0 +1,18 @@
+{{Mod
+|id                               = DecayInfluenceExposureEffect2
+|mod_groups                       = ExposureEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Decay
+|mod_type                         = ElementalExposureEffect
+|tags                             = elemental, fire, cold, lightning
+|stat1_id                         = exposure_effect_+%
+|stat1_min                        = 35
+|stat1_max                        = 50
+|stat_text                        = (35-50)% increased [[Exposure]] Effect
+|spawn_weight1_tag                = decay
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

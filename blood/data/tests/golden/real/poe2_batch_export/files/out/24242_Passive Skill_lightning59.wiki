@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = lightning59
+|name                                = Electric Blood
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = shocked_effect_on_self_+%
+|stat1_value                         = -50
+|stat2_id                            = base_maximum_lightning_damage_resistance_%
+|stat2_value                         = 1
+|stat_text                           = 50% reduced [[Buff|effect]] of [[Shock]] on you<br>+1% to [[Maximum Lightning Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = lightning58
+|connections                         = lightning58
+}}

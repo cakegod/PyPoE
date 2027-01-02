@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = energy_shield36
+|name                                = Enhanced Barrier
+|is_notable                          = True
+|icon                                = energyshield
+|stat1_id                            = maximum_life_%_to_convert_to_maximum_energy_shield
+|stat1_value                         = 5
+|stat2_id                            = maximum_energy_shield_+%
+|stat2_value                         = 25
+|stat_text                           = 5% of Maximum Life [[Stat conversion|Converted]] to [[EnergyShield|Energy Shield]]<br>25% increased maximum [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = energy_shield22,energy_shield23,mastery_life139
+|connections                         = energy_shield22,energy_shield23,mastery_life139
+}}

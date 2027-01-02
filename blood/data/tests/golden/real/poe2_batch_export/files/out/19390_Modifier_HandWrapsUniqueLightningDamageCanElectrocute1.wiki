@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueLightningDamageCanElectrocute1
+|mod_groups                       = AllAttackDamageElectrocutes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AllAttackDamageElectrocutes
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = all_attack_damage_can_electrocute
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = All damage with [[Attack]]s [[Contributes]] to [[Electrocution]] Buildup
+}}

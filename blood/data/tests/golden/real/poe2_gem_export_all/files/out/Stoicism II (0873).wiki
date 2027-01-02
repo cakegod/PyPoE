@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Stoicism II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemStoicismTwo
+|gem_effect_id                           = StoicismSupportTwo
+|skill_id                                = SupportStoicismPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Stoicism
+|gem_description                         = Supports [[Attack]]s you use yourself that [[Hit]]. Supported Skills steadily gain more damage, up to a cap. This damage bonus is reset if you Dodge Roll or use a [[Travel]] Skill.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills gain 5% more Damage<br>every second, up to 20%<br>This Damage Bonus resets if you<br>Dodge Roll or use a [[Travel]] Skill
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = skill_using_no_fear
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_no_fear_damage_+%_final_per_second_up_to_30%
+|static_stat2_value                      = 5
+|level1                                  = 1
+}}

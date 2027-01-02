@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Wildfire
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemWildfire
+|gem_effect_id                           = WildfireSupport
+|skill_id                                = SupportWildfirePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, AoE, Fire
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Wildfire
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], [[Spread]]ing [[Ignite]]s it inflicts to nearby targets after a delay.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Ignite]]s inflicted by Supported Skills [[Spread]] to other<br>enemies that stay within 1.5 metres for 0.5 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_ignite_proliferation_radius
+|static_stat1_value                      = 15
+|level1                                  = 1
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueElementalDamageConvertToFire1
+|mod_groups                       = PhysicalDamageCanFreezeShockIgnite
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageCanFreezeShockIgnite
+|tags                             = elemental, fire, cold, lightning, ailment
+|stat1_id                         = physical_damage_can_ignite_freeze_shock
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Physical]] damage from [[Hit Damage|Hits]] [[Contributes]] to [[Flammability]] and<br>[[Ignite]] [[Magnitude]]s, [[Freeze]] Buildup, and [[Shock]] Chance
+}}

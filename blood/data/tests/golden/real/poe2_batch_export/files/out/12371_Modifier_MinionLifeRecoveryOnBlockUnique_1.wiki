@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MinionLifeRecoveryOnBlockUnique__1
+|mod_groups                       = MinionLifeRecoveryOnBlock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionLifeRecoveryOnBlock
+|tags                             = block, resource, life, minion
+|stat1_id                         = minion_recover_%_of_maximum_life_on_block
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Minions Recover 10% of their maximum Life when they Block
+}}

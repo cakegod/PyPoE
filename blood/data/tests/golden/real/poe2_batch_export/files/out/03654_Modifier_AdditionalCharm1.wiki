@@ -1,0 +1,18 @@
+{{Mod
+|id                               = AdditionalCharm1
+|mod_groups                       = AdditionalCharm
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Symbolism
+|mod_type                         = AdditionalCharm
+|tags                             = charm
+|stat1_id                         = local_additional_charm_slots
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Has +1 [[Charm]] Slot
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ManaCostReductionUniqueJewel44
+|mod_groups                       = ManaCostReduction
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaCostReductionForJewel
+|tags                             = resource, mana
+|stat1_id                         = base_mana_cost_-%
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 3% reduced Mana Cost of Skills
+}}

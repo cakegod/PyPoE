@@ -1,0 +1,13 @@
+{{Area
+|id                               = ExpeditionLeagueBoss
+|name                             = Kalguuran Tomb
+|act                              = 10
+|area_level                       = 80
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapPinnacleNoExperienceGainOrLoss
+|boss_monster_ids                 = Metadata/Monsters/LeagueExpeditionNew/Olroth/Olroth
+|is_map_area                      = True
+|is_unique_map_area               = True
+}}

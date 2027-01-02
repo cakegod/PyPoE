@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSandsOfTimeSpellDamagePerUnreservedSpirit1
+|mod_groups                       = SpellDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamagePerUnreservedSpirit
+|stat1_id                         = spell_damage_+%_per_10_unreserved_spirit
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased [[Spell]] Damage per 10 Unreserved [[Spirit]]
+}}

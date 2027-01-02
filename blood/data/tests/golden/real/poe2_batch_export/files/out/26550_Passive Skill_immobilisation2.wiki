@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = immobilisation2
+|name                                = Immobilisation Buildup
+|icon                                = trapsmax
+|stat1_id                            = hit_damage_immobilisation_multiplier_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Immobilised|Immobilisation]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = immobilisation6,immobilisation3
+|connections                         = immobilisation6,immobilisation3
+}}

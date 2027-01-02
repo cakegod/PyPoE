@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Small1
+|name                                = Spell Critical Chance
+|ascendancy_class                    = Blood Mage
+|icon                                = BloodMageNode (Bloodmage)
+|stat1_id                            = spell_critical_strike_chance_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Critical Hit Chance]] for [[Spell]]s
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch2Notable2_,AscendancyWitch2Notable3
+|connections                         = AscendancyWitch2Notable2_,AscendancyWitch2Notable3
+}}

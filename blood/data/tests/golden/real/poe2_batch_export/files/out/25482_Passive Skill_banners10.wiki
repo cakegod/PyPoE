@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = banners10
+|name                                = Inspiring Leader
+|is_notable                          = True
+|icon                                = BannerAreaNotable
+|stat1_id                            = base_banner_resist_all_elements_%_to_apply
+|stat1_value                         = 25
+|stat_text                           = [[Banner]]s also grant +25% to all [[Elemental]] [[Resistances]] for affected targets
+|tree1_id                            = Default
+|tree1_connections                   = banners17,mastery_banner304,banners16,jewel_slot1984
+|connections                         = banners17,mastery_banner304,banners16,jewel_slot1984
+}}

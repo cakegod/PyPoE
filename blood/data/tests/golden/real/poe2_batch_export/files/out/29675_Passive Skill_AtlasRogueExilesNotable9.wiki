@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRogueExilesNotable9
+|name                                = Wealthy Exiles
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_dropped_item_rarity_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased Rarity of Items Dropped by [[Rogue Exiles]]
+}}

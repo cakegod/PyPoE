@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress2Small8
+|name                                = Spirit
+|ascendancy_class                    = Spirit Walker
+|icon                                = WildspeakerNode (Wildspeaker)
+|stat1_id                            = base_spirit
+|stat1_value                         = 10
+|stat_text                           = +10 to [[Spirit]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress2Notable8,AscendancyHuntress2Start
+|connections                         = AscendancyHuntress2Notable8,AscendancyHuntress2Start
+}}

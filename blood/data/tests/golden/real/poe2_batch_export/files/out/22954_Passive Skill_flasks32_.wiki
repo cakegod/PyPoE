@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = flasks32_
+|name                                = Flask Charges and Physical Damage
+|icon                                = PlantPassiveNode1
+|stat1_id                            = flask_charges_gained_+%
+|stat1_value                         = 8
+|stat2_id                            = physical_damage_+%
+|stat2_value                         = 8
+|stat_text                           = 8% increased [[Flask]] Charges gained<br>8% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = flasks37,flasks36
+|connections                         = flasks37,flasks36
+}}

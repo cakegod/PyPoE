@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_2
+|name                                = Ancient Reserve
+|is_notable                          = True
+|icon                                = AbyssIntNotableConverted
+|stat1_id                            = added_cooldown_count_if_not_instant_and_you_have_at_least_100_tribute
+|stat1_value                         = 1
+|stat_text                           = Non-Instant skills with Cooldowns have +1 Cooldown use if you have at least 100 Tribute
+}}

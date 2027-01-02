@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable13a
+|name                                = Sole Purpose: Versatility
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachNotable3 (AtlasTrees)
+|stat1_id                            = map_breach_hive_skill_damage_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased damage of skills created by Ailith within [[ContainsBreach|Breach]] Hives
+}}

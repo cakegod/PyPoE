@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BodyArmourImplicitCharmEffect1
+|mod_groups                       = FlaskEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmEffect
+|tags                             = charm
+|stat1_id                         = charm_effect_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = [[Charm]]s applied to you have (15-25)% increased Effect
+}}

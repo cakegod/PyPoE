@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = WhiteRogueExilesMultichoice
+|name                                = Well-equipped Opponents
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = dummy_display_rogue_exile_attribute_selector
+|stat1_value                         = 100
+|stat2_id                            = dummy_display_rogue_exile_attribute_selector_rarity_increase
+|stat2_value                         = 20
+|stat_text                           = [[Rogue Exiles]] have 100% increased chance to be using items requiring certain attributes<br>20% increased Rarity of Items Dropped by [[Rogue Exiles]] of the chosen attribute
+|tree1_id                            = Atlas
+|tree1_connections                   = WhiteRogueExilesNotable
+|connections                         = WhiteRogueExilesNotable
+}}

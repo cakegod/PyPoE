@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_Dominion
+|name                                = Dominion
+|is_notable                          = True
+|icon                                = ArchonGeneric
+|stat1_id                            = archon_no_recovery_period
+|stat1_value                         = 1
+|stat2_id                            = archon_effect_on_you_+%_final_from_passive
+|stat2_value                         = -66
+|stat_text                           = [[Archon]] Buffs have no recovery period after you lose one<br>66% less effect of [[Archon]] [[Buff]]s on you
+}}

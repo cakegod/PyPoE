@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dexterity54
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity55,companions27,charms24,flasks27,dexterity12_,shock3,deflect51,attack6
+|connections                         = dexterity55,companions27,charms24,flasks27,dexterity12_,shock3,deflect51,attack6
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = StealRareModUniqueJewel3
+|mod_groups                       = PassiveJewelGrantsRadius
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = JewelStealRareMod
+|stat1_id                         = local_unique_jewel_with_4_notables_gain_X_random_rare_monster_mods_on_kill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = local_jewel_effect_base_radius
+|stat2_min                        = 800
+|stat2_max                        = 800
+|stat_text                        = With 4 Notables Allocated in Radius, When you Kill a Rare monster, you gain 1 of its Modifiers for 20 seconds
+}}

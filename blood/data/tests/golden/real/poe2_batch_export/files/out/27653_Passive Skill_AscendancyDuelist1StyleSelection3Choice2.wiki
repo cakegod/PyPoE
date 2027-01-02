@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1StyleSelection3Choice2
+|name                                = Abundance
+|flavour_text                        = When you are at your limit, push on.<br>Make waste of nothing.
+|ascendancy_class                    = Master at Arms
+|icon                                = MasterAtArmsArena1 (MasterAtArms)
+|stat1_id                            = life_leech_can_overcap_life
+|stat1_value                         = 1
+|stat2_id                            = weaponmaster_life_leech_+%_final_while_at_or_above_maximum_life
+|stat2_value                         = -80
+|stat_text                           = [[LifeLeech|Life Leech]] can [[Overflow]] maximum Life<br>80% less amount of [[LifeLeech|Life Leeched]] while on Full Life
+}}

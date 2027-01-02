@@ -1,0 +1,26 @@
+{{Mod
+|id                               = AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance
+|mod_groups                       = LightningAndChaosDamageResistance
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = LightningAndChaosDamageResistance
+|tags                             = chaos_resistance, elemental_resistance, lightning_resistance, unveiled_mod, ulaman_mod, elemental, lightning, chaos, resistance
+|stat1_id                         = lightning_and_chaos_damage_resistance_%
+|stat1_min                        = 13
+|stat1_max                        = 17
+|stat_text                        = +(13-17)% to Lightning and Chaos Resistances
+|spawn_weight1_tag                = armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = ring
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = amulet
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = ulaman_mod
+|spawn_weight6_value              = 1
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedRareMonsterAdditionalMapDrop1
+|mod_groups                       = MapSynthesisedMonsterAdditionalMapDrops
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 68
+|mod_type                         = MapSynthesisedRareMonsterAdditionalMapDrop
+|stat1_id                         = map_synthesised_rare_monster_additional_map_drop_chance_%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Synthesised Rare Monsters have 20% chance to drop a Map
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

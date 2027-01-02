@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DexterityUniqueJewel13
+|mod_groups                       = Dexterity
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = Dexterity
+|tags                             = attribute
+|stat1_id                         = additional_dexterity
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = +(16-24) to [[Dexterity]]
+}}

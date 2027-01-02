@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_trarthan_rebellion_technique
+|name                                = Trarthan Ingenuity
+|flavour_text                        = The Merchant Wars of Trarthus begat many<br>an innovation in the field of death-dealing.
+|is_keystone                         = True
+|icon                                = TrarthanRebellionTechnique
+|stat1_id                            = keystone_trarthan_rebellion_technique
+|stat1_value                         = 1
+|stat_text                           = You can use [[Grenade]] Skills with any Main Hand [[Martial Weapon]]<br>[[Grenade]] Skills require consuming 10 Mana [[Flask]] charges
+|tree1_id                            = Default
+|tree1_connections                   = dexterity73
+|connections                         = dexterity73
+}}

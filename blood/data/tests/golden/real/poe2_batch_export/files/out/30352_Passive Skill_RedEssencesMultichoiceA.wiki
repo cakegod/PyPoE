@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = RedEssencesMultichoiceA
+|name                                = Corrupted Lattices: Stable Prison
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_corruption_cannot_release_monsters
+|stat1_value                         = 1
+|stat_text                           = Corrupting [[Essence (encounter)|Essences]] cannot immediately release the Monster and will always change their Essences
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWarrior2Notable8
+|name                                = Renly's Training
+|ascendancy_class                    = Warbringer
+|is_notable                          = True
+|icon                                = WarbringerBlockChance (Warbringer)
+|stat1_id                            = block_chance_from_equipped_shield_is_%
+|stat1_value                         = 35
+|stat_text                           = Gain 35% Base Chance to [[Block]] from [[Equipped]] [[Shield]] instead of the Shield's value
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior2Small9,AscendancyWarrior2Small8
+|connections                         = AscendancyWarrior2Small9,AscendancyWarrior2Small8
+}}

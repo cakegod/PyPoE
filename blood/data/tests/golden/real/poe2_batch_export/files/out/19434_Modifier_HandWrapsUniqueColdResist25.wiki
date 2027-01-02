@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueColdResist25
+|mod_groups                       = VolatilityOnKillChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = VolatilityOnKillChance
+|stat1_id                         = volatility_on_kill_%_chance
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = (30-50)% chance to gain [[Volatility]] on Kill
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = enemies_on_full_life8
+|name                                = Damage vs Full Life
+|icon                                = damage
+|stat1_id                            = damage_+%_vs_enemies_on_full_life
+|stat1_value                         = 20
+|stat_text                           = 20% increased Damage with [[Hit]]s against Enemies that are on Full Life
+}}

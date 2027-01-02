@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueQuiverModifierEffect1
+|mod_groups                       = EquipmentModifierEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = QuiverModifierEffect
+|stat1_id                         = quiver_mod_effect_+%
+|stat1_min                        = 150
+|stat1_max                        = 250
+|stat_text                        = (150-250)% increased bonuses gained from Equipped [[Quiver]]
+}}

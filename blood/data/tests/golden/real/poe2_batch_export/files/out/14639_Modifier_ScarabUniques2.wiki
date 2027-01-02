@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ScarabUniques2
+|mod_groups                       = ScarabMod
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ScarabModUniques
+|stat1_id                         = map_unique_item_drop_chance_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% more Unique Items found in Area
+}}

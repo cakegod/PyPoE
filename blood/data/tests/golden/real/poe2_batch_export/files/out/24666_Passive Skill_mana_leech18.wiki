@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana_leech18
+|name                                = Siphon
+|is_notable                          = True
+|icon                                = ManaLeechThemedNode
+|stat1_id                            = base_mana_leech_amount_+%
+|stat1_value                         = 25
+|stat2_id                            = recover_%_maximum_mana_on_kill
+|stat2_value                         = 2
+|stat_text                           = 25% increased amount of Mana [[Leech]]ed<br>Recover 2% of maximum Mana on Kill
+|tree1_id                            = Default
+|tree1_connections                   = mana_leech10,mana_leech7
+|connections                         = mana_leech10,mana_leech7
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes6
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = strength70,strength71,endurance_charges3,life_flasks33,jagged_ground3,maximum_resistances9,fissure3,armour47
+|connections                         = strength70,strength71,endurance_charges3,life_flasks33,jagged_ground3,maximum_resistances9,fissure3,armour47
+}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModAmuletKurgalPrefixEnergyShieldFromEquippedBody
+|mod_groups                       = MaximumEnergyShieldFromBodyArmour
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Kurgal's
+|mod_type                         = MaximumEnergyShieldFromBodyArmour
+|tags                             = defences, unveiled_mod, kurgal_mod, energy_shield
+|stat1_id                         = maximum_energy_shield_from_body_armour_+%
+|stat1_min                        = 35
+|stat1_max                        = 50
+|stat_text                        = (35-50)% increased [[Energy Shield]] from Equipped Body Armour
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

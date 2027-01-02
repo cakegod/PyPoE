@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasTabletNotable6
+|name                                = Reverse Transcription
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = Watchstonenotable1 (AtlasTrees)
+|stat1_id                            = dummy_display_tablets_can_be_rare_and_have_+1_mod
+|stat1_value                         = 1
+|stat_text                           = Your [[Precursor tablet|Tablets]] may be upgraded to Rare and have +1 Maximum Modifier
+}}

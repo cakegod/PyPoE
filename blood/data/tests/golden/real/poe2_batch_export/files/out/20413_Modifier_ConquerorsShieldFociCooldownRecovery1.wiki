@@ -1,0 +1,21 @@
+{{Mod
+|id                               = ConquerorsShieldFociCooldownRecovery1
+|mod_groups                       = CooldownRecovery
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = GlobalCooldownRecovery
+|tags                             = conquerors_ezomyte_mod
+|domain_name                      = Conquerors
+|stat1_id                         = base_cooldown_speed_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Cooldown Recovery Rate]]
+|spawn_weight1_tag                = shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = focus
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

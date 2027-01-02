@@ -1,0 +1,15 @@
+{{Item
+|name = Elysium
+|class_id = One Hand Sword
+|rarity_id = unique
+|base_item = Sickle Sword
+|implicit1_text = Grants Skill: Parry
+|implicit2_text = Grants Skill: Level 8 Siege of Sands
+|implicit3_text = 25% increased Melee Strike Range with this weapon
+|explicit1_text = Adds (26-32) to (40-48) Physical Damage
+|explicit2_text = +(200-300) to Accuracy Rating
+|explicit3_text = (10-15)% increased Attack Speed
+|explicit4_text = (20-30)% increased Area of Effect
+|explicit5_text = Gain Sand-Ingrained after using a Skill from Ready Stance
+|explicit6_text = Breaks (100-150) Armour on Hit
+}}

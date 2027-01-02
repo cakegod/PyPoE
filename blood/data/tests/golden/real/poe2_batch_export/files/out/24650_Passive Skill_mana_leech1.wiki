@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana_leech1
+|name                                = Mana Leech and Cold Resistance
+|icon                                = ManaLeechThemedNode
+|stat1_id                            = base_mana_leech_rate_+%
+|stat1_value                         = 8
+|stat_text                           = [[Leech]] Mana 8% faster
+|tree1_id                            = Default
+|tree1_connections                   = mana_leech4,mana_leech5
+|connections                         = mana_leech4,mana_leech5
+}}

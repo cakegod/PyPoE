@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = azmerianimals6_
+|name                                = The Great Boar
+|is_notable                          = True
+|icon                                = AzmeriWildBoarNotable
+|stat1_id                            = X_life_per_4_dexterity
+|stat1_value                         = 1
+|stat2_id                            = stun_threshold_+_per_dexterity
+|stat2_value                         = 1
+|stat3_id                            = base_strength
+|stat3_value                         = 5
+|stat_text                           = +1 Life per 4 [[Dexterity]]<br>+1 to [[Stun Threshold]] per [[Dexterity]]<br>+5 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals1
+|connections                         = azmerianimals1
+}}

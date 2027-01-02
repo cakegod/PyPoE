@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Medved's Felling
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemMedvedsFelling
+|gem_effect_id                           = MedvedsFellingSupport
+|skill_id                                = SupportMedvedsFelling
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Attack, Melee
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Rage
+|gem_description                         = Supports [[Melee]] [[Attack]]s you use yourself, causing them to attack faster the more [[Rage]] you have and grant [[Rage]] on Hit, but also making you lose Life based on your [[Rage]] when using them. 
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "There is no zealotry like that of a mystic roused<br>to battle. He broke his own code, wielding weapons<br>long forbidden, to defend that which he loved."
+|stat_text                               = Supported Skills gain [[Medved's Felling]] if able to pay the cost of 1% of maximum Life per 5 [[Rage]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_medveds_felling_attack_speed_+%_per_5_rage
+|static_stat1_value                      = 5
+|static_stat2_id                         = support_medveds_felling_gain_x%_of_maximum_rage_on_melee_hit
+|static_stat2_value                      = 20
+|static_stat3_id                         = support_medveds_felling_lose_x%_of_life_per_5_rage_on_skill_use
+|static_stat3_value                      = 1
+|level1                                  = 1
+}}

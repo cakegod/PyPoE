@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueUnaffectedByCurses1
+|mod_groups                       = UnaffectedByCurses
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UnaffectedByCurses
+|tags                             = caster, curse
+|stat1_id                         = unaffected_by_curses
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You are [[Unaffected]] by [[Curse]]s
+}}

@@ -1,0 +1,14 @@
+{{Item
+|name = Medved's Crest of the Circle
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyVerisiumMetalUnique1
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 13
+|help_text = Can be used at the Verisium Anvil to transform [[Unique]] items.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+|flavour_text = In days of yore, the Druids of the Circle walked<br>the mountains and valleys of Middengard,<br>calming the lava flows and enriching the earth.
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LabyrinthExtraPackSize
+|mod_groups                       = MapLargePacks
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LabyrinthExtraPackSize
+|stat1_id                         = map_pack_size_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased Pack size
+}}

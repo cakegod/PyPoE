@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk1Small8
+|name                                = Immobilisation Buildup
+|ascendancy_class                    = Martial Artist
+|icon                                = MartialArtistNode (MartialArtist)
+|stat1_id                            = hit_damage_immobilisation_multiplier_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Immobilised|Immobilisation]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk1Notable6,AscendancyMonk1Start
+|connections                         = AscendancyMonk1Notable6,AscendancyMonk1Start
+}}

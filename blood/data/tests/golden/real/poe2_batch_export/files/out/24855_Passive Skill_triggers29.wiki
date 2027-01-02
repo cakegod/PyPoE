@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = triggers29
+|name                                = Invocation Critical Hits
+|icon                                = auraeffect
+|stat1_id                            = fishing_line_strength_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased Fishing Line [[Strength]]
+}}

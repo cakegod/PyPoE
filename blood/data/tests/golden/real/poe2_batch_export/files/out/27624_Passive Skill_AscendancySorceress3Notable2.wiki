@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Notable2
+|name                                = The Fourth Teaching
+|ascendancy_class                    = Disciple of Varashta
+|is_notable                          = True
+|icon                                = MoreEnergyShieldRechargeRate (DiscipleoftheDjinn)
+|stat1_id                            = djinn_ascendancy_energy_shield_recharge_rate_+%_final_on_low_energy_shield
+|stat1_value                         = 40
+|stat2_id                            = energy_shield_recharge_starts_X_ms_sooner
+|stat2_value                         = 1000
+|stat_text                           = 40% more [[Energy Shield|Energy Shield Recharge Rate]] while on [[LowEnergyShield|Low Energy Shield]]<br>-1 second to base [[Energy Shield Recharge]] delay
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Small1,AscendancySorceress3Small2
+|connections                         = AscendancySorceress3Small1,AscendancySorceress3Small2
+}}

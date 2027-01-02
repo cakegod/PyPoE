@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = evasion_and_energy_shield3
+|name                                = Evasion and Energy Shield
+|icon                                = EvasionandEnergyShieldNode
+|stat1_id                            = base_evasion_rating
+|stat1_value                         = 8
+|stat2_id                            = base_maximum_energy_shield
+|stat2_value                         = 5
+|stat_text                           = +8 to [[Evasion]] Rating<br>+5 to maximum [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = evasion_and_energy_shield2,mana10,evasion_and_energy_shield1
+|connections                         = evasion_and_energy_shield2,mana10,evasion_and_energy_shield1
+}}

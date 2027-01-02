@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterTwilightOrderChains1
+|mod_groups                       = MonsterTwilightOrderChains
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = MonsterTwilightOrderChains
+|granted_buff_id                  = visual_display_buff_removed_on_death
+|granted_buff_value               = 0
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

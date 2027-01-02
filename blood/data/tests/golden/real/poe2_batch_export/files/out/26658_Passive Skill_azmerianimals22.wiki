@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals22
+|name                                = Evasion while Moving
+|icon                                = AzmeriSacredFox
+|stat1_id                            = evasion_rating_+%_while_moving
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Evasion]] Rating while moving
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals23,azmerianimals19
+|connections                         = azmerianimals23,azmerianimals19
+}}

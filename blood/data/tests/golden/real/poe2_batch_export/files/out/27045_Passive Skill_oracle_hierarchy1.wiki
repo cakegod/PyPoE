@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_hierarchy1
+|name                                = Damage
+|icon                                = damage_blue
+|stat1_id                            = damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = oracle_hierarchy4,oracle_hierarchy2,oracle_hierarchy3,oracle_hierarchy5_,oracle_hierarchy6,attributes83
+|connections                         = oracle_hierarchy4,oracle_hierarchy2,oracle_hierarchy3,oracle_hierarchy5_,oracle_hierarchy6,attributes83
+}}

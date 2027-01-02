@@ -1,0 +1,11 @@
+{{Area
+|id                               = G5_2
+|name                             = Slums of Theopolis
+|act                              = 5
+|area_level                       = 54
+|loading_screen                   = Plaza
+|parent_area_id                   = G5_town
+|boss_monster_ids                 = Metadata/Monsters/MidWifeandBaby/Midwife/MidwifeBoss
+|connection_ids                   = G5_town, G5_3_1
+|flavour_text                     = The outskirts fester with abject poverty.
+}}

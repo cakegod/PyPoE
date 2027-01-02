@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = criticals33
+|name                                = Critical Damage Bonus on You
+|icon                                = criticalstrikechance
+|stat1_id                            = base_self_critical_strike_multiplier_-%
+|stat1_value                         = 15
+|stat_text                           = [[Hit]]s against you have 15% reduced [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = criticals31,criticals35
+|connections                         = criticals31,criticals35
+}}

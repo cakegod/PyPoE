@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_heartstopper
+|name                                = Heartstopper
+|flavour_text                        = Skip a beat, hold your breath. Too slow a poison, only death.
+|is_keystone                         = True
+|icon                                = HeartstopperKeystone
+|stat1_id                            = keystone_heartstopper
+|stat1_value                         = 1
+|stat_text                           = Take 50% less Damage over Time if you've started taking Damage over Time in the past second<br>Take 50% more Damage over Time if you haven't started taking Damage over Time in the past second
+|tree1_id                            = Default
+|tree1_connections                   = dexterity50
+|connections                         = dexterity50
+}}

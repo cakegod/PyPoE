@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cast_speed30
+|name                                = Final Barrage
+|is_notable                          = True
+|icon                                = castspeed
+|stat1_id                            = cast_speed_+%_when_on_full_life
+|stat1_value                         = -10
+|stat2_id                            = cast_speed_+%_when_on_low_life
+|stat2_value                         = 20
+|stat_text                           = 10% reduced Cast Speed when on Full Life<br>20% increased Cast Speed when on [[LowLife|Low Life]]
+|tree1_id                            = Default
+|tree1_connections                   = cast_speed1,mastery_shield215
+|connections                         = cast_speed1,mastery_shield215
+}}

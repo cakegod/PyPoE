@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueDamageBlockedRecoupedAsMana1
+|mod_groups                       = PercentDamageGoesToMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageBlockedRecoupedAsMana
+|stat1_id                         = damage_blocked_%_recouped_as_mana
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Damage [[Block]]ed is [[Recoup]]ed as Mana
+}}

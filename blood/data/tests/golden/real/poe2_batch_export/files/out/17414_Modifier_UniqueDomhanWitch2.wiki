@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanWitch2
+|mod_groups                       = BaseSpirit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = BaseSpirit
+|tags                             = soul_entrapment_soul
+|stat1_id                         = base_spirit_from_equipment
+|stat1_min                        = 75
+|stat1_max                        = 75
+|stat_text                        = +75 to [[Spirit]]
+}}

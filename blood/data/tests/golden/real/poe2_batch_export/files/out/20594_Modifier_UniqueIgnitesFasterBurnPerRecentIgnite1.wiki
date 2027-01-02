@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueIgnitesFasterBurnPerRecentIgnite1
+|mod_groups                       = IgniteEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IgnitesDealDamageFasterPerIgniteInflictedRecently
+|tags                             = elemental, fire, attack, ailment
+|stat1_id                         = ignites_you_inflict_deal_damage_+%_faster_per_ignite_inflicted_recently_up_to_200%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = [[Ignite]]s you inflict deal Damage 10% faster per [[Ignite]] you<br>have inflicted [[Recently]], up to a maximum of 200%
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency45
+|name                                = Complete Refinement
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_only_catalysts
+|stat1_value                         = 1
+|stat_text                           = Can only Birth [[Catalyst]]s
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency44,BrequelTreeCurrency47_,BrequelTreeCurrency43
+|connections                         = BrequelTreeCurrency44,BrequelTreeCurrency47_,BrequelTreeCurrency43
+}}

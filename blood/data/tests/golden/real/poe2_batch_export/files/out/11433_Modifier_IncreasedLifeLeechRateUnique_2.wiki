@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedLifeLeechRateUnique__2
+|mod_groups                       = IncreasedLifeLeechRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 52
+|mod_type                         = IncreasedLifeLeechRate
+|tags                             = resource, life
+|stat1_id                         = base_life_leech_rate_+%
+|stat1_min                        = 500
+|stat1_max                        = 1000
+|stat_text                        = [[Leech]] Life (500-1000)% faster
+}}

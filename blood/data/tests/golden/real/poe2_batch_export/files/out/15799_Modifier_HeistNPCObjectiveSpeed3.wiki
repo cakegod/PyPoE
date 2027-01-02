@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HeistNPCObjectiveSpeed3
+|mod_groups                       = HeistContractObjectiveSpeed
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Professional
+|mod_type                         = HeistNPCObjectiveSpeed
+|tags                             = speed
+|stat1_id                         = heist_contract_objective_completion_time_+%
+|stat1_min                        = 15
+|stat1_max                        = 17
+|stat_text                        = (15-17)% increased Job speed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_offence17
+|name                                = Minion Revive Speed
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_resummon_speed_+%
+|stat1_value                         = 10
+|stat_text                           = [[Minion]]s [[Reviving|Revive]] 10% faster
+|tree1_id                            = Default
+|tree1_connections                   = minion_offence18,minion_offence39
+|connections                         = minion_offence18,minion_offence39
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueMaximumRage1
+|mod_groups                       = MaximumRage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumRage
+|stat1_id                         = maximum_rage
+|stat1_min                        = -10
+|stat1_max                        = 10
+|stat_text                        = +(-10-10) to Maximum [[Rage]]
+}}

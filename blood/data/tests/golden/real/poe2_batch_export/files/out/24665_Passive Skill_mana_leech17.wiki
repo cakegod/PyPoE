@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana_leech17
+|name                                = Fuel the Fight
+|is_notable                          = True
+|icon                                = ManaLeechThemedNode
+|stat1_id                            = base_mana_leech_amount_+%
+|stat1_value                         = 30
+|stat2_id                            = base_mana_leech_rate_+%
+|stat2_value                         = 10
+|stat_text                           = 30% increased amount of Mana [[Leech]]ed<br>[[Leech]] Mana 10% faster
+|tree1_id                            = Default
+|tree1_connections                   = mana_leech4
+|connections                         = mana_leech4
+}}

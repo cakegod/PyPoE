@@ -1,0 +1,20 @@
+{{Mod
+|id                               = MinionElementalResistance6
+|mod_groups                       = MinionElementalResistances
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 73
+|name                             = of Adaptation
+|mod_type                         = MinionElementalResistance
+|tags                             = cold_resistance, elemental_resistance, fire_resistance, lightning_resistance, minion_resistance, elemental, fire, cold, lightning, resistance, minion
+|stat1_id                         = minion_elemental_resistance_%
+|stat1_min                        = 23
+|stat1_max                        = 25
+|stat_text                        = [[Minion]]s have +(23-25)% to all Elemental [[Resistances]]
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_minion
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeGlobalChanceToBlindOnHit
+|mod_groups                       = BlindOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalChanceToBlindOnHit
+|tags                             = upgraded_corruption_mod
+|stat1_id                         = global_chance_to_blind_on_hit_%
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = (30-50)% Global chance to [[Blind]] Enemies on [[Hit]]
+}}

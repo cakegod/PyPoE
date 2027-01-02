@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = warcries47
+|name                                = Extinguishing Exhalation
+|is_notable                          = True
+|icon                                = WarCryEffect
+|stat1_id                            = remove_ignite_on_warcry
+|stat1_value                         = 1
+|stat_text                           = Remove [[Ignite]] when you [[Warcry]]
+|tree1_id                            = Default
+|tree1_connections                   = warcries45,mastery_warcry_6794,warcries46
+|connections                         = warcries45,mastery_warcry_6794,warcries46
+}}

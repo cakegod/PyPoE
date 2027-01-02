@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueAllMinionDamageCanFreeze1
+|mod_groups                       = AllDamageCanFreeze
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AllMinionDamageCanFreeze1
+|tags                             = minion, ailment
+|stat1_id                         = minion_all_damage_can_freeze
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Damage type|All Damage]] dealt by [[Minion]]s [[Contributes]] to [[Freeze]] Buildup
+}}

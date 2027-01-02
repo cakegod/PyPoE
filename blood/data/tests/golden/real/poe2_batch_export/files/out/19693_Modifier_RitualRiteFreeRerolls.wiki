@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RitualRiteFreeRerolls
+|mod_groups                       = RitualNumFreeRerolls
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualNumFreeRerolls
+|stat1_id                         = map_ritual_number_of_free_rerolls
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Rerolling Favours at [[Ritual|Ritual Altars]] has no Cost the first time
+}}

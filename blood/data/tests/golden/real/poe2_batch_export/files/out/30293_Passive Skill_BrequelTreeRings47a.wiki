@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeRings47a
+|name                                = Beyond the Body: Burdensome
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_damage_taken_from_mana_before_life_crafted_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have 5% chance to be crafted with [[GenesisTreeRingDamageTakenFromManaBeforeLifeCrafted|''Burdensome'']]
+}}

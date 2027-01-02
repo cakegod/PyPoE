@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = monkchakra19
+|name                                = Elemental Damage
+|icon                                = MonkElementalChakra
+|stat1_id                            = elemental_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Elemental Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = monkchakra22,attributes23,monkchakra20_
+|connections                         = monkchakra22,attributes23,monkchakra20_
+}}

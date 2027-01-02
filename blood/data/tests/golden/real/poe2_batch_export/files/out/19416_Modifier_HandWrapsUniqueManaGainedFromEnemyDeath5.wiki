@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueManaGainedFromEnemyDeath5
+|mod_groups                       = MaximumManaOnKillPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumManaOnKillPercent
+|tags                             = resource, mana
+|stat1_id                         = recover_%_maximum_mana_on_kill
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Recover 3% of maximum Mana on Kill
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanGeonorEndgame5
+|mod_groups                       = ChillEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = ChillEffect
+|tags                             = soul_entrapment_soul, elemental, cold, ailment
+|stat1_id                         = chill_effect_+%
+|stat1_min                        = 50
+|stat1_max                        = 70
+|stat_text                        = (50-70)% increased [[Magnitude]] of [[Chill]] you inflict
+}}

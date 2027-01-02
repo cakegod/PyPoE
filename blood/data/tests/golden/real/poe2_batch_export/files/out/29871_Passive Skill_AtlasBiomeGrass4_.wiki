@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeGrass4_
+|name                                = Grass Biome: Drop Quantity
+|is_atlas_passive                    = True
+|icon                                = GrassBiomeNode (AtlasTrees)
+|stat1_id                            = map_grass_item_drop_quantity_+%
+|stat1_value                         = 2
+|stat_text                           = 2% increased Quantity of Items found in [[Biome|Grass]] Areas
+}}

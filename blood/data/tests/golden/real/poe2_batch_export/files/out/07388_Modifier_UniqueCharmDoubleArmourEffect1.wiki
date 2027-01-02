@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCharmDoubleArmourEffect1
+|mod_groups                       = CharmUniqueBonuses
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmDoubleArmourEffect
+|tags                             = charm, defences
+|stat1_id                         = charm_defend_with_double_armour_during_effect
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Defend with 200% of [[Armour]] during effect
+}}

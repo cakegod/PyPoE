@@ -1,0 +1,12 @@
+{{Area
+|id                               = G2_9_2
+|name                             = The Spires of Deshar
+|act                              = 2
+|area_level                       = 30
+|loading_screen                   = DesharCityofDead
+|parent_area_id                   = G2_town
+|boss_monster_ids                 = Metadata/Monsters/GiantSnakeSkeletonBoss/GiantSkeletonSnakeBoss_
+|has_waypoint                     = True
+|connection_ids                   = G2_9_1
+|flavour_text                     = The dead slowly become one with the wind.
+}}

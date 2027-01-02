@@ -1,0 +1,1 @@
+return {["fields"]={"WorldArea","MonsterPacks","Unknown0","Unknown1"},["types"]={"ref|out","ref|list|ref|out","int","int"},["key"]="",["count"]=0,["links"]={["WorldArea"]={"WorldAreas",0,""},["MonsterPacks"]={"MonsterPacks",0,""}},["rows"]={},["ids"]={}}

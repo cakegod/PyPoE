@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Spell Cascade
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemSpellCascade
+|gem_effect_id                           = SpellCascadeSupport
+|skill_id                                = SupportSpellCascadePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, AoE
+|gem_tier                                = 1
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Spell Cascade
+|gem_description                         = Supports [[Cascadable]] [[Spell]]s, causing them to [[Cascadable Skills|Cascade]] to either side of the target area, along a randomly chosen axis.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 20% less Area of Effect<br>[[Cascadable Skills|Cascades]] from Supported Skills have 20% less Area of Effect<br>Supported Skills deal 30% less Damage<br>Supported Skills [[Cascadable Skills|Cascade]] to either side of the targeted Area along a random axis
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_spell_cascade_area_of_effect_+%_final
+|static_stat1_value                      = -20
+|static_stat2_id                         = support_spell_cascade_area_of_effect_+%_for_cascade
+|static_stat2_value                      = -20
+|static_stat3_id                         = support_spell_cascade_damage_+%_final
+|static_stat3_value                      = -30
+|static_stat4_id                         = support_spell_cascade_number_of_cascades_per_side
+|static_stat4_value                      = 1
+|level1                                  = 1
+}}

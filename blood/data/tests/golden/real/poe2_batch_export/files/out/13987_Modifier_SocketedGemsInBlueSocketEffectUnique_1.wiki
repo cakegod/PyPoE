@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SocketedGemsInBlueSocketEffectUnique__1
+|mod_groups                       = SocketedGemsInColouredSocketEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SocketedGemsInBlueSocketEffect
+|tags                             = gem
+|stat1_id                         = local_socketed_gems_in_blue_sockets_experience_gained_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Gems Socketed in Blue Sockets gain 100% increased Experience
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueFlatCooldownRecovery1
+|mod_groups                       = CooldownRecovery
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlatCooldownRecovery
+|stat1_id                         = unique_cooldown_modifier_ms
+|stat1_min                        = -2000
+|stat1_max                        = -1000
+|stat_text                        = Skills have -(2-1) seconds to Cooldown
+}}

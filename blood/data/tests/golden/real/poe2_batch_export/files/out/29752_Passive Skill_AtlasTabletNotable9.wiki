@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasTabletNotable9
+|name                                = Eons of Contamination
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = Watchstonenotable1 (AtlasTrees)
+|stat1_id                            = map_can_drop_irradiated_tablets
+|stat1_value                         = 1
+|stat_text                           = [[GenericAugment|Irradiated Precursor Tablets]] may now be found
+}}

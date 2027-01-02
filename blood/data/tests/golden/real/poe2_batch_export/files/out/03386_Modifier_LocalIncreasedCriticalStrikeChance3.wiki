@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LocalIncreasedCriticalStrikeChance3
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 30
+|name                             = of Disaster
+|mod_type                         = LocalCriticalStrikeChance
+|tags                             = attack, critical
+|stat1_id                         = local_critical_strike_chance_+%
+|stat1_min                        = 27
+|stat1_max                        = 36
+|stat_text                        = (27-36)% increased [[Critical Hit]] Chance
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

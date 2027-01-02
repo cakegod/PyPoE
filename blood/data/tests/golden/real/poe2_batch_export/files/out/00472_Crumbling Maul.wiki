@@ -1,0 +1,19 @@
+{{Item
+|name = Crumbling Maul
+|class_id = Two Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace8
+|size_x = 2
+|size_y = 4
+|tags = vaal_basetype, mace, two_hand_weapon, twohand, weapon, default
+|drop_level = 38
+|required_level = 38
+|required_strength = 68
+|attack_speed = 1.1
+|critical_strike_chance = 8
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitEnemiesExplodeOnCrit1
+|physical_damage_max = 69
+|physical_damage_min = 56
+|weapon_range = 1.5
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = Gold
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/GoldCoin
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 1
+|description = Can be spent at Vendors.
+|stack_size = 10000
+|stack_size_currency_tab = 10000
+}}

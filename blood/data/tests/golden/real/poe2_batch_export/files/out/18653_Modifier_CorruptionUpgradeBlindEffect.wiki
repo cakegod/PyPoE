@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeBlindEffect
+|mod_groups                       = BlindEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlindEffect
+|tags                             = upgraded_corruption_mod
+|stat1_id                         = blind_effect_+%
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = (30-50)% increased [[Blind]] Effect
+}}

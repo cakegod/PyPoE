@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFlaskChargesUsed1
+|mod_groups                       = FlaskChargesUsed
+|domain                           = 2
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskChargesUsed
+|tags                             = flask
+|stat1_id                         = local_charges_used_+%
+|stat1_min                        = 100
+|stat1_max                        = 150
+|stat_text                        = (100-150)% increased Charges per use
+}}

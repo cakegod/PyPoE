@@ -1,0 +1,19 @@
+{{Mod
+|id                               = LocalAddedChaosDamageEssence1_
+|mod_groups                       = LocalChaosDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 62
+|name                             = Essences
+|mod_type                         = LocalChaosDamage
+|tags                             = chaos_damage, damage, chaos, attack
+|stat1_id                         = local_minimum_added_chaos_damage
+|stat1_min                        = 37
+|stat1_max                        = 59
+|stat2_id                         = local_maximum_added_chaos_damage
+|stat2_min                        = 79
+|stat2_max                        = 103
+|stat_text                        = Adds (37-59) to (79-103) [[Chaos]] damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

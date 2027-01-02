@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BeltImplicitPhysicalDamageReductionRating1
+|mod_groups                       = IncreasedPhysicalDamageReductionRating
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 31
+|mod_type                         = PhysicalDamageReductionRating
+|tags                             = defences, armour
+|stat1_id                         = base_physical_damage_reduction_rating
+|stat1_min                        = 140
+|stat1_max                        = 180
+|stat_text                        = +(140-180) to [[Armour]]
+}}

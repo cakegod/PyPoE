@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DisplayManaRegenerationAuaUniqueAmulet21
+|mod_groups                       = Other
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplayManaRegenerationAua
+|tags                             = resource, mana
+|stat1_id                         = shapers_seed_unique_aura_mana_regeneration_rate_+%
+|stat1_min                        = 80
+|stat1_max                        = 80
+|stat_text                        = Nearby [[Allies]] gain 80% increased Mana Regeneration Rate
+}}

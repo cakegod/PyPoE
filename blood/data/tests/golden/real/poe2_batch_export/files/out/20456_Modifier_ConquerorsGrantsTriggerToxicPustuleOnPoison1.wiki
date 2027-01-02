@@ -1,0 +1,22 @@
+{{Mod
+|id                               = ConquerorsGrantsTriggerToxicPustuleOnPoison1
+|mod_groups                       = GrantedSkill
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = GrantsTriggerToxicPustuleOnPoison
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|granted_skill                    = TriggeredToxicPustuleOnPoisonPlayer
+|stat1_id                         = display_trigger_toxic_pustule_on_poison
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Trigger]] Toxic Pustule when you [[Poison]] an enemy
+|spawn_weight1_tag                = dagger
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = bow
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = attack32_
+|name                                = Attack Damage and Accuracy
+|icon                                = accuracystr
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = accuracy_rating_+%
+|stat2_value                         = 5
+|stat_text                           = 8% increased [[Attack]] Damage<br>5% increased [[Accuracy]] Rating
+|tree1_id                            = Default
+|tree1_connections                   = attack33_,attack31
+|connections                         = attack33_,attack31
+}}

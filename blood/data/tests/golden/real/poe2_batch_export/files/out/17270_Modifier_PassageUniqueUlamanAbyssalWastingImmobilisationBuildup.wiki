@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PassageUniqueUlamanAbyssalWastingImmobilisationBuildup
+|mod_groups                       = AbyssalWasting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueAbyssalWastingImmobilisationBuildup
+|stat1_id                         = immobilisation_buildup_+%_against_enemies_with_abyssal_wasting
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% increased [[Immobilised|Immobilisation]] buildup against targets affected by [[Abyssal Wasting]]
+}}

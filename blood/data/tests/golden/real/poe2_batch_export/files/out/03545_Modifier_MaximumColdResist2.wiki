@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MaximumColdResist2
+|mod_groups                       = MaximumColdResist
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of the Tundra
+|mod_type                         = MaximumColdResist
+|tags                             = cold_resistance, elemental_resistance, elemental, cold, resistance
+|stat1_id                         = base_maximum_cold_damage_resistance_%
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2% to [[Maximum Cold Resistance]]
+|spawn_weight1_tag                = shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

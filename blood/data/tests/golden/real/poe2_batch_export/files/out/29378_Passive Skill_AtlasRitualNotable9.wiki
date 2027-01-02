@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable9
+|name                                = Altered Faith
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RitualNotable2 (AtlasTrees)
+|stat1_id                            = map_monster_dropped_item_rarity_+%_per_tablet_type_affecting_area_ritual
+|stat1_value                         = 15
+|stat2_id                            = map_monster_difficulty_tankiness_+%_if_tablet_type_not_affecting_area_ritual
+|stat2_value                         = -10
+|stat_text                           = [[RitualAugment|Ritual Tablets]] also provide 15% increased Rarity of Items Dropped by [[ContainsRitual|Ritual]] Monsters<br>10% reduced [[Toughness]] of [[ContainsRitual|Ritual]] Monsters from randomly appearing Ritual Altars in your Maps
+}}

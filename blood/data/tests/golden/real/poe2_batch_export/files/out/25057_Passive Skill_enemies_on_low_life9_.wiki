@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = enemies_on_low_life9_
+|name                                = Press the Advantage
+|is_notable                          = True
+|icon                                = 2handeddamage
+|stat1_id                            = area_of_effect_+%_if_enemy_stunned_with_two_handed_melee_weapon_recently
+|stat1_value                         = 20
+|stat_text                           = 20% increased Area of Effect if you've [[Stun]]ned an Enemy with a Two Handed [[Melee]] Weapon [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_two_hand_6773,jewel_slot1985,enemies_on_low_life6
+|connections                         = mastery_two_hand_6773,jewel_slot1985,enemies_on_low_life6
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch3Small3
+|name                                = Mana
+|ascendancy_class                    = Lich
+|icon                                = LichNode (Lich)
+|stat1_id                            = maximum_mana_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased maximum Mana
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch3Notable4,AscendancyWitch3Notable3
+|connections                         = AscendancyWitch3Notable4,AscendancyWitch3Notable3
+}}

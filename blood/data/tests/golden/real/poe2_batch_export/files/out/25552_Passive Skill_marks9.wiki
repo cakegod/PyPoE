@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = marks9
+|name                                = Marked for Death
+|is_notable                          = True
+|icon                                = MarkNode
+|stat1_id                            = culling_strike_vs_marked_enemy
+|stat1_value                         = 1
+|stat_text                           = [[Culling Strike]] against Enemies you [[Mark]]
+|tree1_id                            = Default
+|tree1_connections                   = marks5_,mastery_mark_6606
+|connections                         = marks5_,mastery_mark_6606
+}}

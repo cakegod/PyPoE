@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFlaskDealChaosDamageNova1
+|mod_groups                       = FlaskEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskDealChaosDamageNova
+|tags                             = flask, chaos
+|stat1_id                         = local_unique_flask_nova_with_chaos_damage_equal_to_%_mana_spent_during_flask_effect
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Every 3 seconds during Effect, deal 100% of Mana spent in those seconds as [[Chaos Damage]] to Enemies within 3 metres
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChaosDamageAsPortionOfFireDamageUnique__1
+|mod_groups                       = ChaosDamageAsPortionOfFireDamage
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosDamageAsPortionOfFireDamage
+|tags                             = chaos_damage, elemental_damage, damage, elemental, fire, chaos
+|stat1_id                         = non_skill_base_fire_damage_%_to_gain_as_chaos
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = [[Gain]] (6-10)% of [[Fire]] Damage as Extra [[Chaos]] Damage
+}}

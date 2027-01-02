@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSpellCriticalStrikeMultiplier1
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellCriticalStrikeMultiplier
+|tags                             = caster_critical, caster, critical
+|stat1_id                         = base_spell_critical_strike_multiplier_+
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = (30-50)% increased [[Critical Damage Bonus|Critical Spell Damage Bonus]]
+}}

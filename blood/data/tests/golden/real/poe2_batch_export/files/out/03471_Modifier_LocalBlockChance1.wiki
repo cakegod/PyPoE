@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LocalBlockChance1
+|mod_groups                       = IncreasedShieldBlockPercentage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Steadfast
+|mod_type                         = LocalIncreasedBlockPercentage
+|tags                             = block
+|stat1_id                         = local_block_chance_+%
+|stat1_min                        = 15
+|stat1_max                        = 19
+|stat_text                        = (15-19)% increased [[Block]] chance
+|spawn_weight1_tag                = shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

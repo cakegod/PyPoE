@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinAzmeriBrew1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Azmeri Brew
+|mod_type                         = LifeFlaskAppliesToMana
+|domain_name                      = Assassin Coin
+|stat1_id                         = mana_recovery_from_flasks_also_recovers_life_%
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = (80-100)% of Mana Recovery from [[Flask]]s also applies to Life
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

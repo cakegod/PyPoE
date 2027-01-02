@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ElementalDamageTakenAsChaosUniqueBodyStrInt5
+|mod_groups                       = ElementalDamageTakenAsChaos
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalDamageTakenAsChaos
+|tags                             = elemental, chaos
+|stat1_id                         = elemental_damage_taken_%_as_chaos
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% of [[Elemental]] damage from [[Hit Damage|Hits]] taken as [[Chaos]] damage
+}}

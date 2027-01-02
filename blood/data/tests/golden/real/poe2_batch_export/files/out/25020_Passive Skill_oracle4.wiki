@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle4
+|name                                = Cold Penetration
+|icon                                = ColdDamagenode
+|stat1_id                            = base_reduce_enemy_cold_resistance_%
+|stat1_value                         = 6
+|stat_text                           = Damage [[Penetration|Penetrates]] 6% [[Cold Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle12,oracle3
+|connections                         = oracle12,oracle3
+}}

@@ -1,0 +1,23 @@
+{{Mod
+|id                               = LocalBaseArmourAndEnergyShield1
+|mod_groups                       = BaseLocalDefences
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Blessed
+|mod_type                         = LocalBaseArmourAndEnergyShield
+|tags                             = defences, armour, energy_shield
+|stat1_id                         = local_base_physical_damage_reduction_rating
+|stat1_min                        = 9
+|stat1_max                        = 16
+|stat2_id                         = local_energy_shield
+|stat2_min                        = 5
+|stat2_max                        = 8
+|stat_text                        = +(9-16) to [[Armour]]<br>+(5-8) to maximum [[Energy Shield]]
+|spawn_weight1_tag                = str_int_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = str_dex_int_armour
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

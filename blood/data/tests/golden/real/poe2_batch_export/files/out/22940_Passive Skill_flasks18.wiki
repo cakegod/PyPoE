@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = flasks18
+|name                                = Savouring
+|is_notable                          = True
+|icon                                = flaskdex
+|stat1_id                            = flasks_%_chance_to_not_consume_charges
+|stat1_value                         = 20
+|stat2_id                            = flask_duration_+%
+|stat2_value                         = 20
+|stat_text                           = 20% chance for [[Flask]]s you use to not consume Charges<br>20% increased [[Flask]] Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = mastery_evasion_6507,flasks2
+|connections                         = mastery_evasion_6507,flasks2
+}}

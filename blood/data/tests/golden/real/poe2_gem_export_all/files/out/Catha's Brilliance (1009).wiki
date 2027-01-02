@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Catha's Brilliance
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemCathasBrilliance
+|gem_effect_id                           = CathasBrillianceSupport
+|skill_id                                = SupportCathasBrilliance
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Minion, AoE, Fire
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Infernal Legion
+|gem_description                         = Supports Skills which summon [[Companion]]s, causing enemies near those [[Companion]]s to be [[Blind]]ed and [[Ignite]]d. The damage of the [[Ignite]] is based on the Life of the Supported [[Minion]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|reservation_multiplier                  = 125
+|flavour_text                            = "The yellow sap... the Vivid flow... it is the energy of<br>harmony between disparate forces. They call it the<br>Catha, an aspect of the Goddess. It is so much more."
+|stat_text                               = Minions from Supported Skills [[Blind]] Enemies within a 2 metre radius<br>[[Minion]]s from Supported Skills [[Ignite]] Enemies within a radius of 2 metres as though dealing Base [[Fire]] Damage equal to 10% of [[Minion|Minion's]] Maximum Life
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = minion_cathas_brilliance_blind_aura_radius
+|static_stat1_value                      = 20
+|static_stat2_id                         = support_minions_ignite_for_%_max_life
+|static_stat2_value                      = 10
+|static_stat3_id                         = infernal_legion_minion_burning_effect_radius
+|static_stat3_value                      = 20
+|level1                                  = 1
+}}

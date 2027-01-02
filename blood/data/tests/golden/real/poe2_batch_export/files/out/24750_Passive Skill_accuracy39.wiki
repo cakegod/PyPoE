@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = accuracy39
+|name                                = Accuracy and Attack Speed
+|icon                                = accuracydex
+|stat1_id                            = accuracy_rating_+%
+|stat1_value                         = 5
+|stat2_id                            = attack_speed_+%
+|stat2_value                         = 2
+|stat_text                           = 5% increased [[Accuracy]] Rating<br>2% increased [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = accuracy40,accuracy38
+|connections                         = accuracy40,accuracy38
+}}

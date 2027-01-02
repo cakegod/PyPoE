@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Small5
+|name                                = Life Recovery Rate
+|ascendancy_class                    = Ritualist
+|icon                                = PrimalistNode (Primalist)
+|stat1_id                            = life_recovery_rate_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Life Recovery rate
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Notable5,AscendancyHuntress3Start
+|connections                         = AscendancyHuntress3Notable5,AscendancyHuntress3Start
+}}

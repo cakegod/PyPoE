@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCCriticalChanceNotEscaping3_
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Surprise
+|mod_type                         = HeistNPCCriticalChanceNotEscaping
+|tags                             = critical
+|stat1_id                         = critical_strike_chance_+%_while_not_escaping_heist
+|stat1_min                        = 20
+|stat1_max                        = 22
+|stat_text                        = (20-22)% increased [[Critical Hit]] Chance while area is not in Lockdown<br>Players have (20-22)% increased [[Critical Hit]] Chance while area is not in Lockdown
+|spawn_weight1_tag                = heist_equipment_utility
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

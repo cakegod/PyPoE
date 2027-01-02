@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveTattoo1Used
+|name                                = Dexterity Tattoo of Tawhoa
+|is_free                             = True
+|stat1_id                            = additional_dexterity
+|stat1_value                         = 5
+|stat_text                           = +5 to [[Dexterity]]
+}}

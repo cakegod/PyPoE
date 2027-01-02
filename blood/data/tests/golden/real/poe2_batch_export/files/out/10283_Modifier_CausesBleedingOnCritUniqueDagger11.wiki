@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CausesBleedingOnCritUniqueDagger11
+|mod_groups                       = CausesBleedingOnCrit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalCausesBleedingOnCrit50PercentChance
+|tags                             = bleed, physical, attack, ailment
+|stat1_id                         = local_chance_to_bleed_on_crit_50%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 50% chance to inflict Bleeding on [[Critical Hit]]
+}}

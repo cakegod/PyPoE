@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterDroppedItemsElderShaper
+|mod_groups                       = MonsterDroppedItemsInfluence
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterDroppedItemsElderShaper
+|stat1_id                         = dropped_items_have_shaper_or_elder_influence
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

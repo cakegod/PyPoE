@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = attack_speed22
+|name                                = Evasion Rating while Moving
+|icon                                = attackspeed
+|stat1_id                            = evasion_rating_+%_while_moving
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Evasion]] Rating while moving
+|tree1_id                            = Default
+|tree1_connections                   = attack_speed9,attack_speed24
+|connections                         = attack_speed9,attack_speed24
+}}

@@ -1,0 +1,11 @@
+{{Area
+|id                               = Delirium_Act3Town
+|name                             = Sunken Pyramid
+|act                              = 10
+|area_level                       = 65
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapSimulacrumHiddenReducedPackSize_, MapNoArrowAttachment, MapPinnacleNoExperienceGainOrLoss, MapDropNoLeagueTablets
+|is_map_area                      = True
+|flavour_text                     = Drown in the black waters of nightmare...
+}}

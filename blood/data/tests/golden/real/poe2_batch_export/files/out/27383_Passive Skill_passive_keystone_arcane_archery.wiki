@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_arcane_archery
+|name                                = Arcane Archery
+|flavour_text                        = Sorcerous ingenuity to empower arrows no quiver could hold.
+|is_keystone                         = True
+|icon                                = ArcaneArcheryKeystone
+|stat1_id                            = keystone_arcane_archery
+|stat1_value                         = 1
+|stat_text                           = You can equip a [[Wand]] while wielding a [[Bow]]<br>50% less bonuses gained from [[Equipped]] [[Wand]]
+|tree1_id                            = Default
+|tree1_connections                   = elemental27
+|connections                         = elemental27
+}}

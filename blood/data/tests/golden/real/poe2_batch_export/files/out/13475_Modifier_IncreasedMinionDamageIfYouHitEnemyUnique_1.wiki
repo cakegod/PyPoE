@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedMinionDamageIfYouHitEnemyUnique__1
+|mod_groups                       = IncreasedMinionDamageIfYouHitEnemy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedMinionDamageIfYouHitEnemy
+|tags                             = minion_damage, damage, minion
+|stat1_id                         = minion_damage_+%_if_enemy_hit_recently
+|stat1_min                        = 70
+|stat1_max                        = 70
+|stat_text                        = [[Minion]]s deal 70% increased Damage if you've [[Hit]] [[Recently]]
+}}

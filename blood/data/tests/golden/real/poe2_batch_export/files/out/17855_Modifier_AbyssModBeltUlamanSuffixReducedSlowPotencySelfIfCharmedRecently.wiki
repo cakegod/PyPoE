@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModBeltUlamanSuffixReducedSlowPotencySelfIfCharmedRecently
+|mod_groups                       = SlowEffect
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = SlowEffectIfCharmedRecently
+|tags                             = charm, unveiled_mod, ulaman_mod
+|stat1_id                         = slow_potency_+%_if_you_have_used_a_charm_recently
+|stat1_min                        = -25
+|stat1_max                        = -17
+|stat_text                        = (17-25)% reduced [[Slow]]ing Potency of [[Debuff]]s on You if you've used a [[Charm]] [[Recently]]
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

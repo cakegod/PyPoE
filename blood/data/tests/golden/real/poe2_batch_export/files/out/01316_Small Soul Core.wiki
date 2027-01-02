@@ -1,0 +1,10 @@
+{{Item
+|name = Small Soul Core
+|class_id = InstanceLocalItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGem
+|size_x = 1
+|size_y = 2
+|tags = quest_item, default
+|flavour_text = Ancient facets remain warm to the touch.
+}}

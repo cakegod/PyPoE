@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = oracle_beast_corruption_mastery1
+|name                                = Life Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupLife
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = oracle_beast_corruption14,oracle_beast_corruption15_,oracle_beast_corruption7
+|connections                         = oracle_beast_corruption14,oracle_beast_corruption15_,oracle_beast_corruption7
+}}

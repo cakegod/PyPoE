@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterBloodlinesGhostTotem5
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Heralds of the Obelisk
+|mod_type                         = MonsterBloodlinesGhostTotem
+|stat1_id                         = monster_spawn_bloodlines_ghost_totem_on_death
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = 
+}}

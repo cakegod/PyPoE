@@ -1,0 +1,17 @@
+{{Mod
+|id                               = GrenadeSkillCooldownRecovery4
+|mod_groups                       = CooldownRecovery
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 46
+|name                             = of Swiftness
+|mod_type                         = GrenadeSkillCooldownSpeed
+|stat1_id                         = grenade_skill_cooldown_speed_+%
+|stat1_min                        = 22
+|stat1_max                        = 26
+|stat_text                        = (22-26)% increased Cooldown Recovery Rate for [[Grenade]] Skills
+|spawn_weight1_tag                = cannon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

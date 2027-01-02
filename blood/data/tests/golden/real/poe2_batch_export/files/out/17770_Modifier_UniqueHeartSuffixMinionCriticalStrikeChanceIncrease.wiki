@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartSuffixMinionCriticalStrikeChanceIncrease
+|mod_groups                       = MinionCriticalStrikeChance
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionCriticalStrikeChanceIncrease
+|tags                             = unveiled_mod, heart_unique_jewel_suffix, minion, critical
+|stat1_id                         = minion_critical_strike_chance_+%
+|stat1_min                        = 6
+|stat1_max                        = 12
+|stat_text                        = [[Minion]]s have (6-12)% increased [[Critical Hit Chance]]
+|spawn_weight1_tag                = heart_unique_jewel_suffix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals53_
+|name                                = Intelligence
+|icon                                = AzmeriPrimalOwl
+|stat1_id                            = base_intelligence
+|stat1_value                         = 8
+|stat_text                           = +8 to [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals50,azmerianimals51,attributes10
+|connections                         = azmerianimals50,azmerianimals51,attributes10
+}}

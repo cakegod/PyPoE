@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChanceToBlindOnCriticalStrikesUnique__2_
+|mod_groups                       = ChanceToBlindOnCriticalStrikes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 38
+|mod_type                         = ChanceToBlindOnCriticalStrikes
+|tags                             = critical
+|stat1_id                         = %_chance_to_blind_on_critical_strike
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% chance to Blind Enemies on [[Critical Hit]]
+}}

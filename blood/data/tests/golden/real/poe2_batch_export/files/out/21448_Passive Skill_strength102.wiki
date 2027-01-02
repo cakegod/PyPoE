@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength102
+|name                                = Beef
+|is_notable                          = True
+|icon                                = plusstrength
+|stat1_id                            = base_strength
+|stat1_value                         = 25
+|stat_text                           = +25 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = strength107,strength104,strength106,strength105
+|connections                         = strength107,strength104,strength106,strength105
+}}

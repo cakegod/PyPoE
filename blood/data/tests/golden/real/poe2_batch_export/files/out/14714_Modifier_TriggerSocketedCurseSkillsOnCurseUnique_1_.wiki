@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TriggerSocketedCurseSkillsOnCurseUnique__1_
+|mod_groups                       = SupportedByTrigger
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TriggerCurseOnCurse
+|tags                             = skill, caster, gem, curse
+|stat1_id                         = local_display_trigger_socketed_curses_on_casting_curse_%_chance
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Trigger Socketed [[Curse]] Spell when you Cast a [[Curse]] Spell, with a 0.25 second Cooldown
+}}

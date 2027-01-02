@@ -1,0 +1,13 @@
+{{Item
+|name = Scarlet Pendant
+|class_id = Amulet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Amulets/FourAmuletUnique2
+|size_x = 1
+|size_y = 1
+|tags = amulet, default
+|drop_level = 60
+|required_level = 60
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = AmuletImplicitLifeCost1
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDaggerProjectilesChainFromBleedingEnemies1
+|mod_groups                       = DaggerProjectilesChainFromBleedingEnemies
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DaggerProjectilesChainFromBleedingEnemies
+|tags                             = attack
+|stat1_id                         = dagger_skill_projectiles_always_chain_from_bleeding_enemies
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Projectile]]s from [[Dagger]] Skills can [[Chain]] from any number of [[Bleeding]] targets
+}}

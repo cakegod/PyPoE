@@ -1,0 +1,15 @@
+{{Mod
+|id                               = UniqueDivineFlight1
+|mod_groups                       = Cosmetic
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DivineFlight
+|stat1_id                         = enable_unfettered_authority_roll_variation
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = base_is_floating
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Divine Flight
+}}

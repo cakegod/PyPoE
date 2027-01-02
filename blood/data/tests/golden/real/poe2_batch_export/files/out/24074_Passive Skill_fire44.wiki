@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = fire44
+|name                                = Archon of the Flame
+|is_notable                          = True
+|icon                                = ArchonFireNotable
+|stat1_id                            = gain_archon_elemental_when_you_ignite_enemy_chance_%
+|stat1_value                         = 20
+|stat_text                           = 20% chance to gain [[ElementalArchon|Elemental Archon]] when you [[Ignite]] an Enemy
+}}

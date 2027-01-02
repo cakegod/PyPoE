@@ -1,0 +1,30 @@
+{{Mod
+|id                               = HeistContractSideAreaIncreasedMonsters4
+|mod_groups                       = HeistContractSideAreaIncreasedMonsters
+|domain                           = 23
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Deployed
+|mod_type                         = HeistContractSideAreaIncreasedMonsters
+|stat1_id                         = heist_side_reward_room_monsters_+%
+|stat1_min                        = 23
+|stat1_max                        = 26
+|stat2_id                         = heist_contract_alert_level_+%_final
+|stat2_min                        = -5
+|stat2_max                        = -5
+|stat3_id                         = heist_contract_lockdown_timer_+%
+|stat3_min                        = 5
+|stat3_max                        = 5
+|stat4_id                         = heist_monster_spawner_alive_limit_+%
+|stat4_min                        = 5
+|stat4_max                        = 5
+|stat5_id                         = map_item_drop_quantity_+%
+|stat5_min                        = 13
+|stat5_max                        = 13
+|stat6_id                         = map_item_drop_rarity_+%
+|stat6_min                        = 8
+|stat6_max                        = 8
+|stat_text                        = Reward Rooms have (23-26)% increased Monsters<br>13% increased Quantity of Items found in this Area<br>8% increased [[Rarity]] of Items found in this Area<br>5% less raising of Alert Level<br>5% increased time before Lockdown
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

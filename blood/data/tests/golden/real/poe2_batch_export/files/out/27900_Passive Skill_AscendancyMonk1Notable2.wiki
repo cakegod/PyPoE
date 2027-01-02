@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyMonk1Notable2
+|name                                = Martial Master
+|ascendancy_class                    = Martial Artist
+|is_notable                          = True
+|icon                                = MartialArtistAllAttacksGenerateCombo (MartialArtist)
+|stat1_id                            = can_gain_combo_from_any_attack_hit
+|stat1_value                         = 1
+|stat2_id                            = share_combo_across_weapon_sets_and_weapon_types
+|stat2_value                         = 1
+|stat_text                           = Gain [[Combo]] from all [[Attack]] [[Hit]]s<br>Skills can build and retain [[Combo]] regardless of [[Weapon Set]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk1Small2
+|connections                         = AscendancyMonk1Small2
+}}

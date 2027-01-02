@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Notable6
+|name                                = First Blood
+|flavour_text                        = Prospero makes his choice. Their blood must be spilled.<br>Who am I to deny his wish?
+|ascendancy_class                    = Assassin
+|granted_skill                       = BloodstalkerPlayer
+|is_notable                          = True
+|icon                                = AssassinBloodstalker (Assassin)
+|stat_text                           = Grants Skill: [[Bloodstalker]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Small5,AscendancyShadow1Small7
+|connections                         = AscendancyShadow1Small5,AscendancyShadow1Small7
+}}

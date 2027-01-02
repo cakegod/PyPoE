@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice3Small1
+|name                                = Lightning Resistance
+|ascendancy_class                    = Master at Arms
+|icon                                = WeaponMasterNode (MasterAtArms)
+|stat1_id                            = base_lightning_damage_resistance_%
+|stat1_value                         = 8
+|stat_text                           = +8% to [[Lightning Resistance]]
+}}

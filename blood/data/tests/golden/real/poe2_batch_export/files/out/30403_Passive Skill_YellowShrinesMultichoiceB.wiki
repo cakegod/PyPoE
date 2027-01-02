@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = YellowShrinesMultichoiceB
+|name                                = Fabled Showdown: Favour the Villain
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = map_shrine_chance_to_instead_apply_boss_buff_%
+|stat1_value                         = 25
+|stat2_id                            = map_shrine_extra_drops_from_boss
+|stat2_value                         = 1
+|stat_text                           = 25% chance [[Shrine]] Buffs are instead applied to the [[MapBoss|Boss]] when activated, granting an additional reward
+}}

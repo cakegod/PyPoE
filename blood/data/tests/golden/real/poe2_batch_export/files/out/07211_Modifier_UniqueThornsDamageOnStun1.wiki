@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueThornsDamageOnStun1
+|mod_groups                       = Thorns
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 60
+|mod_type                         = ThornsDamageOnStun
+|stat1_id                         = deal_thorns_damage_on_stun
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Deal your [[Thorns]] Damage to Enemies you [[Stun]] with [[Melee]] [[Attack]]s
+}}

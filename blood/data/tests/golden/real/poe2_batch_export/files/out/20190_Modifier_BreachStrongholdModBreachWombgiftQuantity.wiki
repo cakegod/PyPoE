@@ -1,0 +1,17 @@
+{{Mod
+|id                               = BreachStrongholdModBreachWombgiftQuantity
+|mod_groups                       = BreachWombgiftQuantity
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BreachWombgiftQuantity
+|stat1_id                         = map_breach_wombgift_quantity_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = breach_additional_core_league_level
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = 100% increased Quantity of [[Wombgifts]] found
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

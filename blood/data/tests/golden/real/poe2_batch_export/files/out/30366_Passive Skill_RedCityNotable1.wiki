@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = RedCityNotable1
+|name                                = Civil Turmoil
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_city_additional_rare_in_rare_pack_chance_+%
+|stat1_value                         = 75
+|stat2_id                            = map_city_undead_overrun_chance_%
+|stat2_value                         = 15
+|stat3_id                            = map_city_pack_size_+%
+|stat3_value                         = 6
+|stat_text                           = [[Rare]] Monster [[Pack]]s in [[Biome|City]] Areas have a 75% increased chance to have an [[AdditionalRareMonster|Additional Rare Monster]]<br>[[Biome|City]] Areas have 15% chance to be [[AbandonedCityMap|Abandoned]] and occupied by the Undead<br>6% increased Pack Size in [[Biome|City]] Areas
+|tree1_id                            = Atlas
+|tree1_connections                   = RedStrongboxNotable,RedShrinesNotable,RedAzmeriSpiritNotable__,RedCityMultichoice,RedTowerNotable_,YellowBiomeMultichoice2,YellowBiomeMultichoice3,YellowBiomeMultichoice4
+|connections                         = RedStrongboxNotable,RedShrinesNotable,RedAzmeriSpiritNotable__,RedCityMultichoice,RedTowerNotable_,YellowBiomeMultichoice2,YellowBiomeMultichoice3,YellowBiomeMultichoice4
+}}

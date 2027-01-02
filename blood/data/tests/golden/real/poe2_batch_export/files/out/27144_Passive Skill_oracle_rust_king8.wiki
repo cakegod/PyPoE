@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_rust_king8
+|name                                = Unquenchable Iron
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = non_skill_base_physical_damage_%_to_gain_as_lightning
+|stat1_value                         = 18
+|stat_text                           = [[Gain]] 18% of [[Physical]] Damage as Extra [[Lightning]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = oracle_rust_king_mastery1,oracle_rust_king2,oracle_rust_king7
+|connections                         = oracle_rust_king_mastery1,oracle_rust_king2,oracle_rust_king7
+}}

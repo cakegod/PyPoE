@@ -1,0 +1,18 @@
+{{Mod
+|id                               = EndgameCorruptionRarityQuantity
+|mod_groups                       = EndgameCorruptionBonus
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EndgameCorruptionRarityQuantity
+|stat1_id                         = map_item_drop_rarity_+%
+|stat1_min                        = 50
+|stat1_max                        = 80
+|stat2_id                         = map_item_drop_quantity_+%
+|stat2_min                        = -40
+|stat2_max                        = -20
+|stat3_id                         = map_level_+
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat_text                        = (50-80)% increased [[Rarity]] of Items found in this Area<br>(20-40)% reduced Quantity of Items found in this Area
+}}

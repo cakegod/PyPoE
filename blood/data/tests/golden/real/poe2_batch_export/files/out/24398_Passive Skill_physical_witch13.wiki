@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = physical_witch13
+|name                                = Crypt Keeper
+|is_notable                          = True
+|icon                                = WitchBoneStorm
+|stat1_id                            = consume_nearby_corpse_every_3_seconds_to_gain_bones_buff
+|stat1_value                         = 1
+|stat_text                           = Every 3 seconds, Consume a [[Corpse]] in your [[Presence]] to gain 1 [[Defiler]]
+|tree1_id                            = Default
+|tree1_connections                   = physical_witch11,mastery_bleeding_6328_,physical_witch6,physical_witch7,physical_witch9
+|connections                         = physical_witch11,mastery_bleeding_6328_,physical_witch6,physical_witch7,physical_witch9
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedPhysicalDamagePerEnduranceChargeUnique__1
+|mod_groups                       = IncreasedPhysicalDamagePerEndurance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedPhysicalDamagePerEnduranceCharge
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = physical_damage_per_endurance_charge_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Physical Damage per Endurance Charge
+}}

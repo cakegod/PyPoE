@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Second Wind III
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemSecondWindThree
+|gem_effect_id                           = SecondWindSupportThree
+|skill_id                                = SupportSecondWindPlayerThree
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 5
+|support_item_level                      = 55
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Second Wind
+|gem_description                         = Supports non-instant Skills you use yourself which have a Cooldown, giving them extra uses of that Cooldown and causing them to recover your Life when a Skill is used and goes on Cooldown. 
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 40% less [[Cooldown Recovery Rate]]<br>When a Supported Skill is used and goes on cooldown, recover 1% of maximum Life per second of cooldown<br>Supported Skills have twice as many Cooldown Uses
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 150
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_cooldown_speed_+%_final
+|static_stat1_value                      = -40
+|static_stat2_id                         = restore_%_life_on_skill_use_per_1000_ms_cooldown
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_double_number_of_cooldown_uses
+|static_stat3_value                      = 1
+|level1                                  = 1
+}}

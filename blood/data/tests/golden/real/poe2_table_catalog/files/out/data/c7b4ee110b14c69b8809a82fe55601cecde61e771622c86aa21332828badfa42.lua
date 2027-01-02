@@ -1,0 +1,4 @@
+return {["fields"]={"Id","FrameImage","FrameHighlight"},["types"]={"ref|string","ref|string","ref|string"},["key"]="Id",["count"]=4,["links"]={},["rows"]={{"Tier1","Art/2DArt/UIImages/InGame/Harvest/RewardUIEnergyFrameBlue","Art/2DArt/UIImages/InGame/Harvest/RewardUIEnergyFrameBlueHighlight"},
+{"Tier2","Art/2DArt/UIImages/InGame/Harvest/RewardUIEnergyFrameRed","Art/2DArt/UIImages/InGame/Harvest/RewardUIEnergyFrameRedHighlight"},
+{"Tier3","Art/2DArt/UIImages/InGame/Harvest/RewardUIEnergyFrameYellow","Art/2DArt/UIImages/InGame/Harvest/RewardUIEnergyFrameYellowHighlight"},
+{"Tier4","Art/2DArt/UIImages/InGame/Harvest/RewardUIEnergyFrameTier4","Art/2DArt/UIImages/InGame/Harvest/RewardUIEnergyFrameTier4Highlight"}},["ids"]={["Tier1"]=1,["Tier2"]=2,["Tier3"]=3,["Tier4"]=4}}

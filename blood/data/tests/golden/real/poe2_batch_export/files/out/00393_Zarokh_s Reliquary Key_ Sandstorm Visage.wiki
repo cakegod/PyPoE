@@ -1,0 +1,14 @@
+{{Item
+|name = Zarokh's Reliquary Key: Sandstorm Visage
+|class_id = VaultKey
+|rarity_id = normal
+|metadata_id = Metadata/Items/MapFragments/VaultKeySanctumRelic3
+|size_x = 1
+|size_y = 1
+|tags = fake_currency, default
+|inventory_icon = Zarokh's Reliquary Key Sandstorm Visage
+|drop_level = 35
+|help_text = Open a Reliquary portal by using this item at The Reliquary Vault. Can only be used once.
+|implicit1 = VaultKeyReliquarySetSanctumRelic3
+|flavour_text = They knew the truth, but had no choice<br>Generations hence, perhaps, one day,<br>there would be a chance
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AttackCastMovementSpeedWhileYouDoNotHaveIronReflexesUnique__1
+|mod_groups                       = AttackCastMovementSpeedWhileYouDoNotHaveIronReflexes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackCastMovementSpeedWhileYouDoNotHaveIronReflexes
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = attack_cast_and_movement_speed_+%_while_do_not_have_iron_reflexes
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% increased Attack, Cast and Movement Speed while you do not have [[Iron Reflexes]]
+}}

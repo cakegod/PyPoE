@@ -1,0 +1,20 @@
+{{Mod
+|id                               = JewelIgniteChance
+|mod_groups                       = IgniteChanceIncrease
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Ignition
+|mod_type                         = IgniteChanceIncrease
+|tags                             = elemental, fire, ailment
+|stat1_id                         = ignite_chance_+%
+|stat1_min                        = 12
+|stat1_max                        = 18
+|stat_text                        = (12-18)% increased [[Flammability]] [[Magnitude]]
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = intjewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

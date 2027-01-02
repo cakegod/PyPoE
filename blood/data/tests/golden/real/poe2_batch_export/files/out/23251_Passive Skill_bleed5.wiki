@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = bleed5
+|name                                = Slicing Stance
+|is_notable                          = True
+|icon                                = Blood2
+|stat1_id                            = base_bleeding_effect_+%_if_used_from_readied
+|stat1_value                         = 40
+|stat_text                           = Skills used while [[ReadyStance|Readied]] have 40% increased [[Bleeding]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_bleed27,bleed19_,bleed4
+|connections                         = mastery_bleed27,bleed19_,bleed4
+}}

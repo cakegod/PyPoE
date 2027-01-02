@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HarvestAlternateWeaponQualityLocalCriticalStrikeChance__
+|mod_groups                       = AlternateWeaponQuality
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HarvestAlternateWeaponQualityLocalCriticalStrikeChance
+|tags                             = physical_damage, damage, physical, attack, critical
+|stat1_id                         = local_quality_does_not_increase_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = local_critical_strike_chance_+%_per_4%_quality
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Quality does not increase Damage<br>1% increased [[Critical Hit]] Chance per 4% Quality
+}}

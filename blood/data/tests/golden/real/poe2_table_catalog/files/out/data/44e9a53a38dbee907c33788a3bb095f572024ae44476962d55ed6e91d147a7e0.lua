@@ -1,0 +1,11 @@
+return {["fields"]={"Id","AOFile"},["types"]={"ref|string","ref|string"},["key"]="Id",["count"]=11,["links"]={},["rows"]={{"Red","Metadata/Effects/misc/item_filter/redItemFilter.ao"},
+{"Green","Metadata/Effects/misc/item_filter/greenItemFilter.ao"},
+{"Blue","Metadata/Effects/misc/item_filter/blueItemFilter.ao"},
+{"White","Metadata/Effects/misc/item_filter/WhiteFilter.ao"},
+{"Brown","Metadata/Effects/misc/item_filter/BrownFilter.ao"},
+{"Yellow","Metadata/Effects/misc/item_filter/yellowFilter.ao"},
+{"Cyan","Metadata/Effects/misc/item_filter/CyanFilter.ao"},
+{"Grey","Metadata/Effects/misc/item_filter/DarkGreyFilter.ao"},
+{"Orange","Metadata/Effects/misc/item_filter/OrangeFilter.ao"},
+{"Pink","Metadata/Effects/misc/item_filter/PinkFilter.ao"},
+{"Purple","Metadata/Effects/misc/item_filter/PurpleFilter.ao"}},["ids"]={["Red"]=1,["Green"]=2,["Blue"]=3,["White"]=4,["Brown"]=5,["Yellow"]=6,["Cyan"]=7,["Grey"]=8,["Orange"]=9,["Pink"]=10,["Purple"]=11}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyMercenary2Notable2
+|name                                = Judge, Jury, and Executioner
+|ascendancy_class                    = Witchhunter
+|is_notable                          = True
+|icon                                = WitchunterRemovePercentageFullLifeEnemies (Witchhunter)
+|stat1_id                            = decimating_strike
+|stat1_value                         = 1
+|stat_text                           = [[DecimatingStrike|Decimating Strike]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary2Small2
+|connections                         = AscendancyMercenary2Small2
+}}

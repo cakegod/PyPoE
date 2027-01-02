@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ChestExtraNormalItemsUniqueChestMap9
+|mod_groups                       = ChestExtraNormalItems
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestExtraNormalItems
+|stat1_id                         = chest_drop_additional_normal_items_up_to
+|stat1_min                        = 6
+|stat1_max                        = 7
+|stat_text                        = Contains (6-7) additional Items
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

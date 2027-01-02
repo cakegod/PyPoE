@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GainLifeOnBlockUniqueAmulet16
+|mod_groups                       = GainLifeOnBlock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainLifeOnBlock
+|tags                             = block, resource, life
+|stat1_id                         = life_gained_on_block
+|stat1_min                        = 34
+|stat1_max                        = 48
+|stat_text                        = (34-48) Life gained when you [[Block]]
+}}

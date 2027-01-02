@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueIncreasedMagesLegacyEffectPerDuplicateMagesLegacy
+|mod_groups                       = IncreasedMagesLegacyEffectPerDuplicateMagesLegacy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueIncreasedMagesLegacyEffectPerDuplicateMagesLegacy
+|stat1_id                         = local_unique_mages_legacy_effect_+%_per_duplicate_mages_legacy
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = All [[Mage's Legacy|Mage's Legacies]] have (25-50)% increased effect per duplicate [[Mage's Legacy]] you have
+}}

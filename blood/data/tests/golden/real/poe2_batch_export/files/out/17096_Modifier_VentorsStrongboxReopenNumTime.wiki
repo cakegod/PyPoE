@@ -1,0 +1,12 @@
+{{Mod
+|id                               = VentorsStrongboxReopenNumTime
+|mod_groups                       = Nothing
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestStrongboxReopenNumTime
+|stat1_id                         = strongbox_can_reopen_X_times
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = Can be reopened 4 times
+}}

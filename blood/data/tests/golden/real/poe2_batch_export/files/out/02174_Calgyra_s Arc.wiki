@@ -1,0 +1,14 @@
+{{Item
+|name = Calgyra's Arc
+|class_id = Buckler
+|rarity_id = unique
+|base_item = Ornate Buckler
+|implicit1_text = Grants Skill: Parry
+|explicit1_text = (60-100)% increased Evasion Rating
+|explicit2_text = +(60-100) to maximum Mana
+|explicit3_text = +(10-20) to Intelligence
+|explicit4_text = Infinite Parry Range
+|explicit5_text = 50% increased Parried Debuff Duration
+|explicit6_text = parry skill art variation from item [1]
+|flavour_text = "There is nowhere my vengeance cannot find you."
+}}

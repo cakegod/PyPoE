@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_channelling4
+|name                                = Channelling Life Recoup
+|icon                                = ChannellingDamage
+|stat1_id                            = x%_of_damage_taken_while_channelling_recouped_as_life
+|stat1_value                         = 10
+|stat_text                           = 10% of Damage taken Recouped as Life while [[Channelling]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_channelling5_,oracle_channelling3_
+|connections                         = oracle_channelling5_,oracle_channelling3_
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable2
+|name                                = Is that the best you've got?!
+|atlas_sub_tree                      = Delirium
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable2 (AtlasTrees)
+|stat1_id                            = map_delirium_special_event_escalation_chance_+%
+|stat1_value                         = 50
+|stat_text                           = 50% increased chance to manifest additional Escalation [[FracturingMirrorShard|Shards]] within [[ContainsDelirium|Delirium Fog]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasDeliriumSmall2_
+|connections                         = AtlasDeliriumSmall2_
+}}

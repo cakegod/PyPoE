@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = attack_speed28
+|name                                = Attack Speed
+|icon                                = attackspeed
+|stat1_id                            = attack_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = attack_speed13_,strength79,attack_speed29
+|connections                         = attack_speed13_,strength79,attack_speed29
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = EndgamePlayerHideoutGenericMapAdditionalModifier2
+|mod_groups                       = MapAdditionalModifier
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Generic
+|mod_type                         = MapAdditionalModifier
+|stat1_id                         = map_number_of_additional_mods
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Map has 2 additional random Modifiers
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,10 @@
+{{Item
+|name = Perfect Coalesced Essence
+|class_id = Currency
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Endgame/AbyssUnderworldBoatTokenLeftEye
+|size_x = 2
+|size_y = 2
+|tags = default
+|drop_level = 1
+}}

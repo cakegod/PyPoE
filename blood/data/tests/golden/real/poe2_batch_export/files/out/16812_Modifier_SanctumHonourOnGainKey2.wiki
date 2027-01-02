@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumHonourOnGainKey2
+|mod_groups                       = SanctumHonourOnGainKey
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Offering
+|mod_type                         = SanctumHonourOnGainKey
+|stat1_id                         = sanctum_restore_honour_on_gain_key
+|stat1_min                        = 30
+|stat1_max                        = 39
+|stat_text                        = Restore (30-39) [[Honour]] on picking up a [[Trial of the Sekhema Keys|Key]]
+|spawn_weight1_tag                = large_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

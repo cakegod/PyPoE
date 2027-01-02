@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TriggeredSummonLesserShrineUnique__1
+|mod_groups                       = TriggeredSummonLesserShrine
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TriggeredSummonLesserShrine
+|tags                             = skill
+|stat1_id                         = local_display_cast_level_1_summon_lesser_shrine_on_kill_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Trigger Level 1 Create Lesser Shrine when you Kill an Enemy
+}}

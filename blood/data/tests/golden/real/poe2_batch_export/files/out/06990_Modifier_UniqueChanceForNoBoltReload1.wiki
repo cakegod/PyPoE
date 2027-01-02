@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueChanceForNoBoltReload1
+|mod_groups                       = CrossbowReloadSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceForNoBoltReload
+|stat1_id                         = crossbow_attack_%_chance_to_not_consume_ammo_if_reloaded_recently
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Bolts fired by [[Crossbow]] [[Attack]]s have 100% chance to not<br>expend [[Ammunition]] if you've [[Crossbow Reloading|Reloaded]] [[Recently]]
+}}

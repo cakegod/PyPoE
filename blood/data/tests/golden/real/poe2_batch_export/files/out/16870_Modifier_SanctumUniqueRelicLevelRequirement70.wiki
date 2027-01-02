@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SanctumUniqueRelicLevelRequirement70
+|mod_groups                       = SanctumUniqueRelic
+|domain                           = 8
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SanctumUniqueRelicLevelRequirement
+|stat1_id                         = local_unique_relic_sanctum_level_restriction
+|stat1_min                        = 70
+|stat1_max                        = 70
+|stat_text                        = 
+}}

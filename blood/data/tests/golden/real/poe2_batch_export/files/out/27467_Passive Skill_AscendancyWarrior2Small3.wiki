@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWarrior2Small3
+|name                                = Armour
+|ascendancy_class                    = Warbringer
+|icon                                = WarbringerNode (Warbringer)
+|stat1_id                            = physical_damage_reduction_rating_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior2Notable3,AscendancyWarrior2Start
+|connections                         = AscendancyWarrior2Notable3,AscendancyWarrior2Start
+}}

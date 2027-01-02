@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CurseEffectivenessUniqueJewel45
+|mod_groups                       = CurseEffectiveness
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CurseEffectivenessForJewel
+|tags                             = caster, curse
+|stat1_id                         = curse_effect_+%
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = 4% increased [[Curse]] [[Magnitude]]s
+}}

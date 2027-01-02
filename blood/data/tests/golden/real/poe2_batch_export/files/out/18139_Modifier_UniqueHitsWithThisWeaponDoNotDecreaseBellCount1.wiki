@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueHitsWithThisWeaponDoNotDecreaseBellCount1
+|mod_groups                       = HitsWithThisWeaponDoNotDecrementBellCount
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HitsWithThisWeaponDoNotDecrementBellCount
+|stat1_id                         = local_weapon_hits_do_not_decrement_bell_hit_count_and_cannot_kill_bells
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Hit Damage|Hits]] with this weapon do not count towards the number of [[Hit Damage|Hits]] Bells take to destroy
+}}

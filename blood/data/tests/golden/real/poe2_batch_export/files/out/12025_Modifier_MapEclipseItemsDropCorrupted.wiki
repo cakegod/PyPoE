@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapEclipseItemsDropCorrupted
+|mod_groups                       = MapEclipse
+|domain                           = 6
+|generation_type                  = 8
+|required_level                   = 1
+|name                             = of Corruption
+|mod_type                         = MapEclipseItemsDropCorrupted
+|stat1_id                         = map_items_drop_corrupted
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Atziri's Influence
+}}

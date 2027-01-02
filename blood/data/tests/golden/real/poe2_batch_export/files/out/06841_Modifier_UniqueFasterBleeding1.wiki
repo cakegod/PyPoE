@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFasterBleeding1
+|mod_groups                       = FasterDamageAilments
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FasterBleedDamage
+|tags                             = bleed, physical_damage, damage, physical, attack, ailment
+|stat1_id                         = faster_bleed_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Bleeding]] you inflict deals damage 100% faster
+}}

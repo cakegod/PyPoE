@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts33_
+|name                                = Minion Prefix Modifier Level
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_minimum_minion_prefix_modifier_levela
+|stat1_value                         = 50
+|stat_text                           = [[Minion]] Prefix Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 50
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeBelts32
+|connections                         = BrequelTreeBelts32
+}}

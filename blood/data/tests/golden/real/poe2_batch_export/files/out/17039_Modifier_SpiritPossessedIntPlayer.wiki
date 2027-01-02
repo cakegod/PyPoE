@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SpiritPossessedIntPlayer
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|mod_type                         = SpiritPossessedIntPlayer
+|stat1_id                         = possessed_by_primal_spirit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

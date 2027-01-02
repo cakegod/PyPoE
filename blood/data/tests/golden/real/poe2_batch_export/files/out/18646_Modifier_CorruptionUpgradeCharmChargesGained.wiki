@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeCharmChargesGained
+|mod_groups                       = CharmChargesGained
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmChargesGained
+|tags                             = charm, upgraded_corruption_mod
+|stat1_id                         = charm_charges_gained_+%
+|stat1_min                        = 15
+|stat1_max                        = 30
+|stat_text                        = (15-30)% increased [[Charm]] Charges gained
+}}

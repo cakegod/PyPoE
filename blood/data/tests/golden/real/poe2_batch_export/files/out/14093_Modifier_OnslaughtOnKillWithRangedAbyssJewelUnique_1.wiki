@@ -1,0 +1,13 @@
+{{Mod
+|id                               = OnslaughtOnKillWithRangedAbyssJewelUnique__1
+|mod_groups                       = OnslaughtOnKillWithRangedAbyssJewel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OnslaughtOnKillWithRangedAbyssJewel
+|tags                             = attack
+|stat1_id                         = local_attacks_grant_onslaught_on_kill_chance_%_with_ranged_abyss_jewel_socketed
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = With a Searching Eye Jewel Socketed, [[Attack]]s have 25% chance to grant Onslaught On Kill
+}}

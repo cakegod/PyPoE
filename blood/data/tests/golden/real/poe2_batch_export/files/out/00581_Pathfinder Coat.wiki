@@ -1,0 +1,16 @@
+{{Item
+|name = Pathfinder Coat
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyDex3
+|size_x = 2
+|size_y = 3
+|tags = dex_armour, ezomyte_basetype, body_armour, armour, default
+|drop_level = 11
+|required_level = 11
+|required_dexterity = 21
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 96
+|evasion_min = 96
+|movement_speed = -3
+}}

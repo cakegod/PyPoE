@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanQueenOfFilth4
+|mod_groups                       = ConsumeCorpseRecoverLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 41
+|mod_type                         = ConsumeCorpseRecoverLife
+|tags                             = soul_entrapment_soul
+|stat1_id                         = consume_nearby_corpse_every_3_seconds_to_recover_%_maximum_life
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Every 3 seconds, Consume a nearby Corpse to Recover 5% of maximum Life
+}}

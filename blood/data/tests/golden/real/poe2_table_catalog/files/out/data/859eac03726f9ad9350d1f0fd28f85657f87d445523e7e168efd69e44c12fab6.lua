@@ -1,0 +1,1 @@
+return {["fields"]={"MapDevice","Unknown0","Unknown1","Unknown2","Unknown3","Unknown4"},["types"]={"ref|out","int","int","int","int","int"},["key"]="",["count"]=1,["links"]={["MapDevice"]={"StatisticTrackingMapDevices",0,""}},["rows"]={{0,25,100,114,285,46}},["ids"]={}}

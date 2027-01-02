@@ -1,0 +1,11 @@
+{{Item
+|name = The Blood Thorn
+|class_id = Warstaff
+|rarity_id = unique
+|base_item = Wrapped Quarterstaff
+|explicit1_text = Adds (8-12) to (16-18) Physical Damage
+|explicit2_text = +(10-15) to Strength
+|explicit3_text = Inflicts Bleeding on Hit
+|explicit4_text = (4-5) to (8-10) Physical Thorns damage
+|flavour_text = Touch not the thorn, for only blood and pain await.
+}}

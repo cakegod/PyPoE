@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Practical Magic II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemPracticalMagicTwo
+|gem_effect_id                           = PracticalMagicSupportTwo
+|skill_id                                = SupportPracticalMagicPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Duration
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Practical Magic
+|gem_description                         = Supports Skills which [[Hit]]. [[Heavy Stun]]ning a target with Supported Skills causes you to deal more [[Spell]] damage for a duration.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Gain 40% more [[Spell]] damage for 8 seconds on [[Heavy Stun]]ning an enemy with Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_stunning_magic_grant_spell_damage_+%_final_buff_on_heavy_stunning
+|static_stat1_value                      = 40
+|static_stat2_id                         = support_stunning_magic_buff_duration_ms
+|static_stat2_value                      = 8000
+|level1                                  = 1
+}}

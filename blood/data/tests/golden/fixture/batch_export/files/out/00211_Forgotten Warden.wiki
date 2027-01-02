@@ -1,0 +1,15 @@
+{{Item
+|name = Forgotten Warden
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Primal Markings
+|drop_text = Dropped by The Bodach
+|implicit1_text = Grants Skill: Level 16 Spirit Vessel
+|explicit1_text = +(70-100) to Deflection Rating per 50 missing Energy Shield
+|explicit2_text = (150-200)% increased Evasion and Energy Shield
+|explicit3_text = +(20-30) to Dexterity
+|explicit4_text = Companions have (30-50)% increased maximum Life
+|explicit5_text = (10-15)% of Damage from Deflected Hits is taken from Damageable Companion's Life before you
+|explicit6_text = enable ancient order task [1]
+|flavour_text = A gift from the Draíocht, lost in Darkness.<br>The bronze hums. The cloth sighs.<br>Living pieces of her, yearning to exist.
+}}

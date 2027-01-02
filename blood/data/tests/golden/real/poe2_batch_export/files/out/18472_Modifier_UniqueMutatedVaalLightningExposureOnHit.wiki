@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalLightningExposureOnHit
+|mod_groups                       = ExposureOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningExposureOnHit
+|tags                             = mutatedunique_vaal, elemental, lightning
+|stat1_id                         = base_inflict_lightning_exposure_on_hit_%_chance
+|stat1_min                        = 1
+|stat1_max                        = 100
+|stat_text                        = Inflict [[Exposure]] on [[Hit]]
+}}

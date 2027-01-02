@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Lifetap
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemLifetap
+|gem_effect_id                           = BloodMagicSupport
+|skill_id                                = SupportBloodMagicPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 2
+|support_item_level                      = 16
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Lifetap
+|gem_description                         = Supports any Skill, turning its Mana cost into a Life cost. Cannot Support Skills which reserve [[Spirit]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have Mana Costs [[Stat conversion|Converted]] to Life Costs
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_skill_cost_life_instead_of_mana_%
+|static_stat1_value                      = 100
+|level1                                  = 1
+}}

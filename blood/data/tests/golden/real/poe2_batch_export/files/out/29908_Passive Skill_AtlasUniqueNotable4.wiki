@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AtlasUniqueNotable4
+|name                                = Shattered Questions
+|is_free                             = True
+|is_atlas_passive                    = True
+|icon                                = MapDuplication (AtlasTrees)
+|stat1_id                            = map_unique_lake_rares_drop_additional_lake_jewellery_chance_%
+|stat1_value                         = 1
+|stat_text                           = [[Rare]] Monsters in [[ContainsUniqueMap|The Fractured Lake]] Map have 1% chance to drop additional [[FragmentedMirror|Fragmented Mirror]] Jewellery item
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowRareMultichoice__
+|connections                         = YellowRareMultichoice__
+}}

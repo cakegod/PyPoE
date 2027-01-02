@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalCriticalStrikeMultiplierIfConsumedPowerChargeRecently
+|mod_groups                       = CriticalStrikeMultiplierIfConsumedPowerChargeRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalStrikeMultiplierIfConsumedPowerChargeRecently
+|tags                             = mutatedunique_vaal
+|stat1_id                         = critical_hit_damage_bonus_+%_if_consumed_power_charge_recently
+|stat1_min                        = -60
+|stat1_max                        = 60
+|stat_text                        = (-60-60)% increased [[Critical Damage Bonus]] if you've consumed a [[Power Charge]] [[Recently]]
+}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = MinionAttackSpeedAndCastSpeed2
+|mod_groups                       = MinionAttackSpeedAndCastSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 53
+|name                             = of Direction
+|mod_type                         = MinionAttackSpeedAndCastSpeed
+|tags                             = caster_speed, minion_speed, attack, caster, speed, minion
+|stat1_id                         = minion_attack_and_cast_speed_+%
+|stat1_min                        = 5
+|stat1_max                        = 6
+|stat_text                        = [[Minion]]s have (5-6)% increased [[Attack]] and Cast Speed
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_minion
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

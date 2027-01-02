@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = buckler18
+|name                                = Projectile Parry Range
+|icon                                = BucklerNode1
+|stat1_id                            = active_block_maximum_distance_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Parry]] Range
+|tree1_id                            = Default
+|tree1_connections                   = buckler17,buckler20
+|connections                         = buckler17,buckler20
+}}

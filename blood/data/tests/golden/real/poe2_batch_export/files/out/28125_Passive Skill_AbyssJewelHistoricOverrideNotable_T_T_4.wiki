@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_4
+|name                                = Unbuckling Resilience
+|is_notable                          = True
+|icon                                = AbyssStrNotableConverted
+|stat1_id                            = maximum_endurance_charges_+_if_you_have_at_least_100_tribute
+|stat1_value                         = 1
+|stat_text                           = +1 to Maximum Endurance Charges if you have at least 100 Tribute
+}}

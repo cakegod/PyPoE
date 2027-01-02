@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Skittering Stone II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemSkitteringStoneTwo
+|gem_effect_id                           = SkitteringStoneSupportTwo
+|skill_id                                = SupportSkitteringStonePlayerTwo
+|additional_skill_ids                    = TriggeredSkitteringStonePlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Minion, Trigger, Physical, Duration
+|gem_tier                                = 4
+|support_item_level                      = 45
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Skittering Stone
+|gem_description                         = Supports Skills which create [[Earthen Formation]]s, causing formations created by Supported Skills to [[Trigger]] Skittering Stone [[Minion]]s when shattered.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>[[Earthen Formation]]s created by Supported Skills [[Trigger]] Skittering Stones when shattered<br><br><big>{{c|gem|Skittering Stone}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Creates Skittering Stone [[Minion]]s from shattered objects created by Supported Skill.<br>[[Minion]]s from this skill have 1% increased Damage<br>per 1 of your [[Strength]]<br>Creates 1 Skittering Stone<br>[[Minion]] duration is 20 seconds<br>[[Limit]] 12 Skittering Stones
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_hatching_elementals_triggered_on_shatter
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

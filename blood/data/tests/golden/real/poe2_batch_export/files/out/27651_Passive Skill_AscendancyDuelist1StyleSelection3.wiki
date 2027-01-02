@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1StyleSelection3
+|name                                = Traditions of Combat
+|flavour_text                        = After Oriath fell, you studied another culture's<br>methods of violence and adapted them as your own.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|is_multiple_choice                  = True
+|icon                                = MasterAtArmsCultureChoice (MasterAtArms)
+|stat1_id                            = dummy_display_weaponmaster_culture
+|stat1_value                         = 1
+|stat_text                           = Choose a culture from which to learn and unlock passive benefits
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1Style1Choice2Small1,AscendancyDuelist1Style3Choice3Notable1,AscendancyDuelist1Style3Choice1Notable1,AscendancyDuelist1Style3Choice2Notable1
+|connections                         = AscendancyDuelist1Style1Choice2Small1,AscendancyDuelist1Style3Choice3Notable1,AscendancyDuelist1Style3Choice1Notable1,AscendancyDuelist1Style3Choice2Notable1
+}}

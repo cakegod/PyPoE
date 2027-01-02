@@ -1,0 +1,32 @@
+{{Mod
+|id                               = LocalIncreasedEvasionAndEnergyShieldAndBase5
+|mod_groups                       = BaseLocalDefencesAndDefencePercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 60
+|name                             = Rogue's
+|mod_type                         = LocalIncreasedEvasionAndEnergyShieldAndBase
+|tags                             = defences, evasion, energy_shield
+|stat1_id                         = local_evasion_and_energy_shield_+%
+|stat1_min                        = 33
+|stat1_max                        = 38
+|stat2_id                         = local_base_evasion_rating
+|stat2_min                        = 30
+|stat2_max                        = 39
+|stat3_id                         = local_energy_shield
+|stat3_min                        = 11
+|stat3_max                        = 12
+|stat_text                        = (33-38)% increased [[Evasion]] and [[Energy Shield]]<br>+(30-39) to [[Evasion]] Rating<br>+(11-12) to maximum [[Energy Shield]]
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = gloves
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = boots
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = shield
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = dex_int_armour
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

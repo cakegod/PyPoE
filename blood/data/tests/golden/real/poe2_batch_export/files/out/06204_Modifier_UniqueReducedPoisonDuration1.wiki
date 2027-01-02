@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueReducedPoisonDuration1
+|mod_groups                       = ReducedAilmentDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedPoisonDuration
+|tags                             = poison, chaos, ailment
+|stat1_id                         = self_poison_duration_+%
+|stat1_min                        = -60
+|stat1_max                        = -40
+|stat_text                        = (40-60)% reduced [[Poison]] Duration on you
+}}

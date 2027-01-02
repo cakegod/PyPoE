@@ -1,0 +1,26 @@
+{{Mod
+|id                               = AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence
+|mod_groups                       = Dexterity, Intelligence
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = DexterityAndIntelligence
+|tags                             = unveiled_mod, kurgal_mod, attribute
+|stat1_id                         = additional_dexterity_and_intelligence
+|stat1_min                        = 9
+|stat1_max                        = 15
+|stat_text                        = +(9-15) to [[Dexterity]] and [[Intelligence]]
+|spawn_weight1_tag                = armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = ring
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = amulet
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = kurgal_mod
+|spawn_weight6_value              = 1
+}}

@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable8_2_
+|name                                = Thawing Campfire
+|ascendancy_class                    = Pathfinder
+|icon                                = PathfinderFreezeImmunity (PathFinder)
+|stat_text                           = 
+}}

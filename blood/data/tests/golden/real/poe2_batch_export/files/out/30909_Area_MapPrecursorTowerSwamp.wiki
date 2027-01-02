@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapPrecursorTowerSwamp
+|name                             = Precursor Tower
+|act                              = 10
+|area_level                       = 65
+|tags                             = map, map_tower, swamp_biome
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/PrecursorReactorGuardians/CorruptionProcessors/CorruptionProcessor2, Metadata/Monsters/PrecursorReactorGuardians/Centipedes/CentipedeReactorGuardian2
+|is_map_area                      = True
+|flavour_text                     = There is no how, or why, or when. Only awe.
+}}

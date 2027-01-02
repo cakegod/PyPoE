@@ -1,0 +1,20 @@
+{{Mod
+|id                               = GlobalMeleeSkillGemLevelTwoHandWeapon5
+|mod_groups                       = IncreaseSocketedGemLevel
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 81
+|name                             = of War
+|mod_type                         = GlobalIncreaseMeleeSkillGemLevelWeapon
+|tags                             = attack
+|stat1_id                         = melee_skill_gem_level_+
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = +5 to Level of all [[Melee]] Skills
+|spawn_weight1_tag                = ranged
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = two_hand_weapon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

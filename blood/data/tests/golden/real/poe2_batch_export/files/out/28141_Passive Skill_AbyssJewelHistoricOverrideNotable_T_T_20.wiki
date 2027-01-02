@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_20
+|name                                = Diabolical Opportunity
+|is_notable                          = True
+|icon                                = AbyssDexNotableConverted
+|stat1_id                            = maximum_mana_+%_if_you_have_at_least_100_tribute
+|stat1_value                         = 5
+|stat_text                           = 5% increased Maximum Mana if you have at least 100 Tribute
+}}

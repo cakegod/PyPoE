@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeCityNotable7
+|name                                = Warlord's Vendetta
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_city_chance_when_invaded_to_add_citadel_boss_to_boss_arena_%
+|stat1_value                         = 20
+|stat_text                           = [[InvadedCityMap|Invaded]] [[Biome|Cities]] have a 20% chance to include an invading [[Citadel]] Boss fighting the [[MapBoss|Map Boss]]
+}}

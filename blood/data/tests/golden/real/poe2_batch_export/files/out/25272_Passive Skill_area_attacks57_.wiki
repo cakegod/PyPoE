@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = area_attacks57_
+|name                                = Resolute Reach
+|is_notable                          = True
+|icon                                = DexterityAttackAreaofEffectNotable
+|stat1_id                            = attack_area_of_effect_+%
+|stat1_value                         = 15
+|stat2_id                            = base_movement_velocity_+%
+|stat2_value                         = -3
+|stat_text                           = 15% increased Area of Effect for [[Attack]]s<br>3% reduced Movement Speed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack_area2,area_attacks55
+|connections                         = mastery_attack_area2,area_attacks55
+}}

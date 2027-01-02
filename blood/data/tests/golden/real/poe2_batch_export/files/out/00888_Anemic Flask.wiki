@@ -1,0 +1,17 @@
+{{Item
+|name = Anemic Flask
+|class_id = ManaFlask
+|rarity_id = normal
+|metadata_id = Metadata/Items/Flasks/FourFlaskManaUnique1
+|size_x = 1
+|size_y = 2
+|tags = mana_flask, flask, default
+|drop_level = 60
+|required_level = 60
+|help_text = Right click to drink. Can only hold charges while in belt. Refill at [[Wells]] or by killing monsters.
+|charges_max = 50
+|charges_per_use = 10
+|drop_rarities_ids = normal, magic, unique
+|flask_duration = 3
+|flask_mana = 333
+}}

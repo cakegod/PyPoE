@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = marks10
+|name                                = No Escape
+|is_notable                          = True
+|icon                                = MarkNode
+|stat1_id                            = mark_skill_duration_+%
+|stat1_value                         = 60
+|stat_text                           = [[Mark]] Skills have 60% increased Skill Effect Duration
+}}

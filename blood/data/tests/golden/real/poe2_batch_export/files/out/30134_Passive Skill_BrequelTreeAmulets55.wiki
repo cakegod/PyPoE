@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets55
+|name                                = Life Modifier Level
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_minimum_life_modifier_level
+|stat1_value                         = 55
+|stat_text                           = Life Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 55
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets50
+|connections                         = BrequelTreeAmulets50
+}}

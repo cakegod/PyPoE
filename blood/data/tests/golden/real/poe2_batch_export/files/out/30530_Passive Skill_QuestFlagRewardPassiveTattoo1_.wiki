@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveTattoo1_
+|name                                = Tattoo of Tawhoa
+|is_free                             = True
+|stat_text                           = 
+}}

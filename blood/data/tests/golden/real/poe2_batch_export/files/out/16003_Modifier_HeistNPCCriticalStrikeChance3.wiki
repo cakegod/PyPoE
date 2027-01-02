@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCCriticalStrikeChance3
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Piercing
+|mod_type                         = CriticalStrikeChance
+|tags                             = critical
+|stat1_id                         = critical_strike_chance_+%
+|stat1_min                        = 81
+|stat1_max                        = 90
+|stat_text                        = (81-90)% increased [[Critical Hit]] Chance
+|spawn_weight1_tag                = heist_equipment_weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

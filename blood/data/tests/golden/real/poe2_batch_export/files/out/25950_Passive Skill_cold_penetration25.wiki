@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = cold_penetration25
+|name                                = Breath of Ice
+|is_notable                          = True
+|icon                                = ColdDamagenode
+|stat1_id                            = base_reduce_enemy_cold_resistance_%
+|stat1_value                         = 15
+|stat2_id                            = base_intelligence
+|stat2_value                         = 10
+|stat3_id                            = cold_damage_+%
+|stat3_value                         = 15
+|stat_text                           = Damage [[Penetration|Penetrates]] 15% [[Cold Resistance]]<br>+10 to [[Intelligence]]<br>15% increased [[Cold]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = cold_penetration9,mastery_elemental_6471
+|connections                         = cold_penetration9,mastery_elemental_6471
+}}

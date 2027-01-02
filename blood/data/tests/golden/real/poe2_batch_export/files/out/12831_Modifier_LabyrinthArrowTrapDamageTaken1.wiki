@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LabyrinthArrowTrapDamageTaken1
+|mod_groups                       = LabyrinthTrapDamage
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LabyrinthArrowTrapDamageTaken
+|stat1_id                         = damage_taken_+%_from_arrow_traps_final
+|stat1_min                        = -80
+|stat1_max                        = -80
+|stat_text                        = 
+}}

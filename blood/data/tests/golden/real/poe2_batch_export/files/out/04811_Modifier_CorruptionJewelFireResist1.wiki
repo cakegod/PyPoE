@@ -1,0 +1,15 @@
+{{Mod
+|id                               = CorruptionJewelFireResist1
+|mod_groups                       = FireResistance
+|domain                           = 11
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = FireResistance
+|tags                             = elemental_resistance, fire_resistance, elemental, fire, resistance
+|stat1_id                         = base_fire_damage_resistance_%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = +(5-10)% to [[Fire Resistance]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

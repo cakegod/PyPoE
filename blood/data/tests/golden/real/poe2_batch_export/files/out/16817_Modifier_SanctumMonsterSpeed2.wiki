@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumMonsterSpeed2
+|mod_groups                       = SanctumMonsterSpeed
+|domain                           = 8
+|generation_type                  = 1
+|required_level                   = 60
+|name                             = Chronomancy
+|mod_type                         = SanctumMonsterSpeed
+|stat1_id                         = map_monster_attack_cast_and_movement_speed_+%
+|stat1_min                        = -5
+|stat1_max                        = -5
+|stat_text                        = Monsters have 5% reduced [[Attack]], Cast and Movement Speed
+|spawn_weight1_tag                = large_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

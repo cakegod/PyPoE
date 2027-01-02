@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RitualRiteContainsGreaterExalt5
+|mod_groups                       = RitualRiteContainsGreaterExalt
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualRiteContainsGreaterExalt
+|stat1_id                         = map_ritual_contains_greater_exalt
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = [[Foretold Bounty]]: 5 Greater Exalted Orbs
+}}

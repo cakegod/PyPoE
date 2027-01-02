@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyWitch3Notable2
+|name                                = Rupture the Soul
+|ascendancy_class                    = Lich
+|is_notable                          = True
+|icon                                = LichCursedEnemiesExplodeChaos (Lich)
+|stat1_id                            = explode_cursed_enemies_for_25%_life_as_chaos_on_kill_chance_%
+|stat1_value                         = 33
+|stat2_id                            = allies_in_presence_have_explode_cursed_enemies_for_25%_life_as_chaos_on_kill_chance_%
+|stat2_value                         = 33
+|stat_text                           = [[Curse]]d Enemies killed by you, or by [[Allies]] in your [[Presence]], have a 33% chance to explode, dealing a quarter of their maximum Life as [[Chaos]] damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch3Small1,AscendancyWitch3Small2
+|connections                         = AscendancyWitch3Small1,AscendancyWitch3Small2
+}}

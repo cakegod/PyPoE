@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice1Small3_
+|name                                = Ignite Magnitude
+|ascendancy_class                    = Master at Arms
+|icon                                = WeaponMasterNode (MasterAtArms)
+|stat1_id                            = base_ignite_effect_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Ignite]] [[Magnitude]]
+}}

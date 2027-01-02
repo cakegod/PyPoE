@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyDruid2Notable1
+|name                                = Turning of the Seasons
+|ascendancy_class                    = Shaman
+|is_notable                          = True
+|icon                                = ShamanPickEleDmg (Shaman)
+|stat1_id                            = enemies_in_presence_have_exposure
+|stat1_value                         = 1
+|stat2_id                            = non_skill_base_all_damage_%_to_gain_as_random_element
+|stat2_value                         = 10
+|stat_text                           = Enemies in your [[Presence]] have [[Exposure]]<br>[[Gain]] 10% of Damage as Extra Damage of a random [[Elemental damage|Element]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid2Small2,AscendancyDruid2Small1
+|connections                         = AscendancyDruid2Small2,AscendancyDruid2Small1
+}}

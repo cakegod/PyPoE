@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasEssenceNotable1
+|name                                = Massive Crystals
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = HarvestNotable4 (AtlasTrees)
+|stat1_id                            = map_essence_double_pack_size_chance_%
+|stat1_value                         = 25
+|stat_text                           = 25% chance for [[Essence (encounter)|Essence]] Monsters to have double [[Pack]] Size
+}}

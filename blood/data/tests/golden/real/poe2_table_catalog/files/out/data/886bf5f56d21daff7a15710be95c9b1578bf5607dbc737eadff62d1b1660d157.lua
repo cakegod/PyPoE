@@ -1,0 +1,4 @@
+return {["fields"]={"Id","Whisper","InStash","IsPriced"},["types"]={"ref|string","ref|string","bool","bool"},["key"]="Id",["count"]=4,["links"]={},["rows"]={{"ItemInLeague","Hi, I would like to buy your {{ITEM}} in {{LEAGUE}}",false,false},
+{"ItemInLeaguePriced","Hi, I would like to buy your {{ITEM}} listed for {{PRICE}} in {{LEAGUE}}",false,true},
+{"ItemInLeagueInStash","Hi, I would like to buy your {{ITEM}} in {{LEAGUE}} (stash tab \"{{STASH}}\"; position: left {{LEFT}}, top {{TOP}})",true,false},
+{"ItemInLeaguePricedInStash","Hi, I would like to buy your {{ITEM}} listed for {{PRICE}} in {{LEAGUE}} (stash tab \"{{STASH}}\"; position: left {{LEFT}}, top {{TOP}})",true,true}},["ids"]={["ItemInLeague"]=1,["ItemInLeaguePriced"]=2,["ItemInLeagueInStash"]=3,["ItemInLeaguePricedInStash"]=4}}

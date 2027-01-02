@@ -1,0 +1,14 @@
+{{Item
+|name = Dustbloom
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Studded Vest
+|explicit1_text = (100-150)% increased Evasion Rating
+|explicit2_text = +(20-30)% to Cold Resistance
+|explicit3_text = (10-50)% increased Energy Shield Recharge Rate
+|explicit4_text = (10-50)% increased Life and Mana Recovery from Flasks
+|explicit5_text = Gain 1 Fragile Regrowth each second
+|explicit6_text = (10-50)% increased Life and Mana Regeneration Rate
+|explicit7_text = (10-50)% increased speed of Recoup Effects
+|flavour_text = Wraeclast has suffered many great disasters,<br>but life always springs back anew.
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Mark of Silas
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/ConquerorsBloodmoon
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 65
+|description = Apply a Bloodmoon to a Castle, draining the garrison power over time
+|help_text = Right click this item then left click a Castle to apply it.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = A captured command from Lord Silas to rouse the crimson tides.
+}}

@@ -1,0 +1,19 @@
+{{Mod
+|id                               = CorruptionUpgradeSpellDamageOnWeapon1
+|mod_groups                       = WeaponCasterDamagePrefix
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponSpellDamage
+|tags                             = caster_damage, upgraded_corruption_mod, damage, caster
+|stat1_id                         = spell_damage_+%
+|stat1_min                        = 60
+|stat1_max                        = 90
+|stat_text                        = (60-90)% increased [[Spell]] Damage
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = focus
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

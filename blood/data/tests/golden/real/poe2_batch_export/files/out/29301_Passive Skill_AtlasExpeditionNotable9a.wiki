@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable9a
+|name                                = Expanding Territory: Remnants
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable3 (AtlasTrees)
+|stat1_id                            = map_expedition2_additional_remnants_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance for an additional [[ContainsExpedition2|Verisium Remnant]] Encounter
+}}

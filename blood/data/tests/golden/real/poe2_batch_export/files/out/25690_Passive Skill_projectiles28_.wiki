@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = projectiles28_
+|name                                = Ricochet
+|is_notable                          = True
+|icon                                = ChainingProjectiles
+|stat1_id                            = projectile_damage_+%
+|stat1_value                         = 15
+|stat2_id                            = projectile_chance_to_chain_1_extra_time_from_terrain_%
+|stat2_value                         = 10
+|stat_text                           = 15% increased [[Projectile]] Damage<br>[[Projectile]]s have 10% chance to [[Chain]] an additional time from terrain
+|tree1_id                            = Default
+|tree1_connections                   = mastery_projectile_6646,projectiles4__,projectiles6__
+|connections                         = mastery_projectile_6646,projectiles4__,projectiles6__
+}}

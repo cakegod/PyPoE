@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ElementalResistancesPerDevotion
+|mod_groups                       = DevotionBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalResistancesPerDevotion
+|tags                             = elemental_resistance, elemental, resistance
+|stat1_id                         = elemental_resistance_%_per_10_devotion
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2% to all Elemental Resistances per 10 Devotion
+}}

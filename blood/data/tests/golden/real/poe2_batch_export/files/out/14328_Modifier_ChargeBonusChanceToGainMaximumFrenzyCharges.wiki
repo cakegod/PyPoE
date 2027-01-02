@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChargeBonusChanceToGainMaximumFrenzyCharges
+|mod_groups                       = ChanceToGainMaximumFrenzyCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToGainMaximumFrenzyCharges
+|tags                             = frenzy_charge
+|stat1_id                         = gain_maximum_frenzy_charges_on_frenzy_charge_gained_%_chance
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% chance that if you would gain [[Frenzy Charge]]s, you instead gain up to your maximum number of [[Frenzy Charge]]s
+}}

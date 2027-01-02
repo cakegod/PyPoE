@@ -1,0 +1,1 @@
+return {["fields"]={"Id","Unknown0","Data0","UnlockType","CraftingItemClassCategories","ObtainingDescription"},["types"]={"ref|string","int","ref|list|int","ref|string","ref|list|ref|out","ref|string"},["key"]="Id",["count"]=0,["links"]={["CraftingItemClassCategories"]={"CraftingItemClassCategories",0,""}},["rows"]={},["ids"]={}}

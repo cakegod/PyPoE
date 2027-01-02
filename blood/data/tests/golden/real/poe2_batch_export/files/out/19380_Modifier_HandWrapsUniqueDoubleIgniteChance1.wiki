@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueDoubleIgniteChance1
+|mod_groups                       = IgnitedChilledEnemyResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IgnitedChilledEnemyResistance
+|tags                             = elemental, fire, cold, ailment
+|stat1_id                         = ignites_and_chill_apply_elemental_resistance_+
+|stat1_min                        = -25
+|stat1_max                        = -15
+|stat_text                        = Enemies [[Ignite]]d or [[Chill]]ed by you have -(25-15)% to [[Elemental Resistance]]s
+}}

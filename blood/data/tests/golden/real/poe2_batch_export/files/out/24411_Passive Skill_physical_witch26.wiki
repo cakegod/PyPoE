@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = physical_witch26
+|name                                = Damage against Pinned Enemies
+|icon                                = WitchBoneStorm
+|stat1_id                            = hit_damage_+%_against_pinned_enemies
+|stat1_value                         = 15
+|stat_text                           = 15% increased Damage with [[Hit]]s against [[Pinned]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = physical_witch27,physical_witch28,intelligence2
+|connections                         = physical_witch27,physical_witch28,intelligence2
+}}

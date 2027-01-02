@@ -1,0 +1,4 @@
+return {["fields"]={"Unknown0","Unknown1","Unknown2","Unknown3"},["types"]={"int","int","ref|string","ref|string"},["key"]="",["count"]=4,["links"]={},["rows"]={{20,1,"Use one random variation for every portal","Art/2DArt/UIImages/InGame/RandomPortalMode1"},
+{20,2,"Use random variations for all portals","Art/2DArt/UIImages/InGame/RandomPortalMode2"},
+{20,3,"Use one random favourite variation for every portal.\013\010If you have none favourited, a random portal will be used.","Art/2DArt/UIImages/InGame/RandomPortalModeFavourite1"},
+{20,4,"Use random favourite variations for all portals.\013\010If you have none favourited, a random portal will be used.","Art/2DArt/UIImages/InGame/RandomPortalModeFavourite2"}},["ids"]={}}

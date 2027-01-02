@@ -1,0 +1,17 @@
+{{Mod
+|id                               = MoreSpellDamageOnTwoHandWeapon1
+|mod_groups                       = WeaponCasterDamagePrefix
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Apprentice's
+|mod_type                         = StaffMoreSpellDamage
+|stat1_id                         = staff_mod_all_spell_damage_+%_final
+|stat1_min                        = 32
+|stat1_max                        = 37
+|stat_text                        = (32-37)% more [[Spell]] Damage
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SculptedSufferingVerisiumImplicitArmourBreakEffect1
+|mod_groups                       = ArmourBreakEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArmourBreakEffect
+|tags                             = physical
+|stat1_id                         = broken_armour_and_sundered_armour_debuff_effect_+%
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% increased effect of [[Fully Broken Armour]]
+}}

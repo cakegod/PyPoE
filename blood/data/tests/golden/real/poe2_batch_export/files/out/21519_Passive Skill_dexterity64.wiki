@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dexterity64
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes43,attributes47,bleed9,passive_keystone_crimson_dance_,duelist_minions3_,strength87,fire_penetration5,evasion8,attributes19
+|connections                         = attributes43,attributes47,bleed9,passive_keystone_crimson_dance_,duelist_minions3_,strength87,fire_penetration5,evasion8,attributes19
+}}

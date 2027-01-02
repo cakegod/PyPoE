@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsGlovesBlindEffect1
+|mod_groups                       = BlindEffect
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = BlindEffect
+|tags                             = conquerors_ezomyte_mod
+|domain_name                      = Conquerors
+|stat1_id                         = blind_effect_+%
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased [[Blind]] Effect
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

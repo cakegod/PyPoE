@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeGlobalSkillGemQuality
+|mod_groups                       = GlobalSkillGemQuality
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalSkillGemQuality
+|tags                             = upgraded_corruption_mod, gem
+|stat1_id                         = all_skill_gem_quality_+
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = +10% to [[Quality]] of all Skills
+}}

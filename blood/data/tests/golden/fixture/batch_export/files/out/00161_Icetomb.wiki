@@ -1,0 +1,13 @@
+{{Item
+|name = Icetomb
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Mail Vestments
+|implicit1_text = Grants Skill: Level 5 Arctic Tomb
+|explicit1_text = (120-160)% increased Armour and Energy Shield
+|explicit2_text = +(60-100) to maximum Mana
+|explicit3_text = +(20-30) to Strength
+|explicit4_text = +(20-30) to Intelligence
+|explicit5_text = +75% to Cold Resistance
+|flavour_text = When Solaris closes her burning eye<br>At the end of time,<br>the world will perish in ice.
+}}

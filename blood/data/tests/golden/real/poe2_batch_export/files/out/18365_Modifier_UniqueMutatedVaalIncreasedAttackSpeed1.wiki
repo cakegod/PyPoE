@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalIncreasedAttackSpeed1
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedAttackSpeed
+|tags                             = mutatedunique_vaal, attack, speed
+|stat1_id                         = attack_speed_+%
+|stat1_min                        = 6
+|stat1_max                        = 12
+|stat_text                        = (6-12)% increased [[Attack]] Speed
+}}

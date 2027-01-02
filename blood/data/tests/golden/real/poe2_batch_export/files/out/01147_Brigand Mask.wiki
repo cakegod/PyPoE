@@ -1,0 +1,18 @@
+{{Item
+|name = Brigand Mask
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetDexInt2Endgame
+|size_x = 2
+|size_y = 2
+|tags = dex_int_armour, helmet, armour, default
+|drop_level = 65
+|required_level = 65
+|required_dexterity = 50
+|required_intelligence = 50
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 50
+|energy_shield_min = 50
+|evasion_max = 163
+|evasion_min = 163
+}}

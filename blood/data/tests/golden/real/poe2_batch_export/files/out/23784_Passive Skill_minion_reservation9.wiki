@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_reservation9
+|name                                = Minion Duration
+|icon                                = MinionsandManaNode
+|stat1_id                            = base_minion_duration_+%
+|stat1_value                         = 16
+|stat_text                           = 16% increased Minion Duration
+|tree1_id                            = Default
+|tree1_connections                   = minion_reservation2___
+|connections                         = minion_reservation2___
+}}

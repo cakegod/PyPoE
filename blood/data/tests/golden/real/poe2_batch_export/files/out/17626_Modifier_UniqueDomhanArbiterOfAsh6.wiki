@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanArbiterOfAsh6
+|mod_groups                       = IgnoreEnemyFireResistWhileIgnited
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = IgnoreEnemyFireResistWhileIgnited
+|tags                             = elemental_damage, soul_entrapment_soul, damage, elemental, fire
+|stat1_id                         = hits_ignore_enemy_fire_resistance_while_you_are_ignited
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Hits ignore Enemy Monster Fire Resistance while you are Ignited
+}}

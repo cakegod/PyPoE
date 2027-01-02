@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBossNotable7
+|name                                = Directed Worship
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableSpawnAdditionalShrine (AtlasTrees)
+|stat1_id                            = maps_with_powerful_bosses_additional_shrine_+
+|stat1_value                         = 1
+|stat_text                           = Areas with [[PowerfulMapBoss|Powerful Map Bosses]] contain an additional [[Shrine]]
+}}

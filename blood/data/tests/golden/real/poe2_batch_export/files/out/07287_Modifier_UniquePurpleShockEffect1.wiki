@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniquePurpleShockEffect1
+|mod_groups                       = PurpleShockEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PurpleShockEffect
+|stat1_id                         = use_unique_purple_shock_effect
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

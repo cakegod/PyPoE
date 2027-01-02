@@ -1,0 +1,23 @@
+{{Item
+|name = Soaring Spear
+|class_id = Spear
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear4Endgame
+|size_x = 1
+|size_y = 4
+|tags = maraketh_basetype, spear, one_hand_weapon, onehand, weapon, default
+|drop_level = 70
+|required_level = 70
+|required_strength = 41
+|required_dexterity = 115
+|attack_speed = 1.6
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = SpearImplicitDisplaySpearThrow1
+|inherent_skill1_id = SpearThrowPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|physical_damage_max = 69
+|physical_damage_min = 37
+|weapon_range = 1.5
+}}

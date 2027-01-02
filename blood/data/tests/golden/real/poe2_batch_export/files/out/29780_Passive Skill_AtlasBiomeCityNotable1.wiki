@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeCityNotable1
+|name                                = Industrial Improvements
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = dummy_display_city_extra_tablet_slot
+|stat1_value                         = 1
+|stat_text                           = An additional [[Tablet]] may be used on [[Biome|City]] Maps
+}}

@@ -1,0 +1,9 @@
+{{Mod
+|id                               = MapRitualLeague
+|mod_groups                       = RitualLeague
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualLeague
+|stat_text                        = 
+}}

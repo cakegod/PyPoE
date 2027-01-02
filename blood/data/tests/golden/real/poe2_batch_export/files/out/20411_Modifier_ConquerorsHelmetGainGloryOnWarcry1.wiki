@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsHelmetGainGloryOnWarcry1
+|mod_groups                       = GloryOnWarcry
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = GloryOnWarcry
+|tags                             = conquerors_ezomyte_mod
+|domain_name                      = Conquerors
+|stat1_id                         = glory_skills_generate_X_glory_when_you_warcry
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = Skills generate (3-5) [[Glory]] when you [[Warcry]]
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

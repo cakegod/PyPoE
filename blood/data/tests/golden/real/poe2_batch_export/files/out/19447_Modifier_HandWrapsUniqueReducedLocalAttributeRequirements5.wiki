@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueReducedLocalAttributeRequirements5
+|mod_groups                       = LocalAttributeRequirements
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalAttributeRequirements
+|stat1_id                         = local_attribute_requirements_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased [[Attribute]] Requirements
+}}

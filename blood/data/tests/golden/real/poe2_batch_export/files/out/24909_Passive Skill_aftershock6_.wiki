@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = aftershock6_
+|name                                = Area Damage
+|icon                                = AreaDmgNode
+|stat1_id                            = attack_area_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Attack]] Area Damage
+|tree1_id                            = Default
+|tree1_connections                   = aftershock2,melee52
+|connections                         = aftershock2,melee52
+}}

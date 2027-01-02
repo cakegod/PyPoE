@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shaman1
+|name                                = Shaman
+|icon                                = ElementalDominion2
+|stat1_id                            = base_resist_all_elements_%
+|stat1_value                         = 3
+|stat_text                           = +3% to all [[Elemental]] [[Resistances]]
+|tree1_id                            = Default
+|tree1_connections                   = shaman4,shaman7,shaman6__,strength47
+|connections                         = shaman4,shaman7,shaman6__,strength47
+}}

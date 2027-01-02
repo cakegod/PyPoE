@@ -1,0 +1,13 @@
+return {["fields"]={"Id","BaseItemTypesKey","HasSpecificBaseItem"},["types"]={"ref|string","ref|out","bool"},["key"]="Id",["count"]=13,["links"]={["BaseItemTypesKey"]={"BaseItemTypes",0,""}},["rows"]={{"Transmute",13,false},
+{"Alteration",16,false},
+{"Augmentation",24,false},
+{"Regal",21,false},
+{"Exalted",18,false},
+{"Divine",36,false},
+{"Vaal",52,false},
+{"Scouring",17,false},
+{"Alchemy",9,false},
+{"Chaos",3,false},
+{"Blessed",37,false},
+{"Annulment",198,false},
+{"Essence",nil,true}},["ids"]={["Transmute"]=1,["Alteration"]=2,["Augmentation"]=3,["Regal"]=4,["Exalted"]=5,["Divine"]=6,["Vaal"]=7,["Scouring"]=8,["Alchemy"]=9,["Chaos"]=10,["Blessed"]=11,["Annulment"]=12,["Essence"]=13}}

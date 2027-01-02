@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedDamageIfGolemSummonedRecently__1
+|mod_groups                       = IncreasedDamageIfGolemSummonedRecently
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedDamageIfGolemSummonedRecently
+|tags                             = damage
+|stat1_id                         = damage_+%_if_golem_summoned_in_past_8_seconds
+|stat1_min                        = 25
+|stat1_max                        = 30
+|stat_text                        = (25-30)% increased Damage if you Summoned a Golem in the past 8 seconds
+}}

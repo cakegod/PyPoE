@@ -1,0 +1,19 @@
+{{Item
+|name = Warpick
+|class_id = One Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace5
+|size_x = 2
+|size_y = 3
+|tags = maraketh_basetype, mace, one_hand_weapon, onehand, weapon, default
+|drop_level = 22
+|required_level = 22
+|required_strength = 41
+|attack_speed = 1.4
+|critical_strike_chance = 7
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitCriticalMultiplier1
+|physical_damage_max = 25
+|physical_damage_min = 19
+|weapon_range = 1.3
+}}

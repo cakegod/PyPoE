@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ProjectileAttackDamageImplicitGloves1
+|mod_groups                       = ProjectileAttackDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ProjectileAttackDamage
+|tags                             = damage, attack
+|stat1_id                         = projectile_attack_damage_+%
+|stat1_min                        = 14
+|stat1_max                        = 18
+|stat_text                        = (14-18)% increased Projectile [[Attack]] Damage
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanDuelist4
+|mod_groups                       = BleedDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = BleedEffectIfSkillFromReadyStance
+|tags                             = bleed, physical_damage, soul_entrapment_soul, damage, physical, ailment
+|stat1_id                         = base_bleeding_effect_+%_if_used_from_readied
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Skills used while [[Ready Stance|Readied]] have 30% increased [[Bleeding]] [[Magnitude]]
+}}

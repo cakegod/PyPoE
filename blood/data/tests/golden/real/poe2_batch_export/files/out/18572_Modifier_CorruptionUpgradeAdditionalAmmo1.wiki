@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionUpgradeAdditionalAmmo1
+|mod_groups                       = AdditionalAmmo
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalAmmo
+|tags                             = upgraded_corruption_mod, attack
+|stat1_id                         = base_number_of_crossbow_bolts
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Loads 2 additional bolts
+|spawn_weight1_tag                = crossbow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

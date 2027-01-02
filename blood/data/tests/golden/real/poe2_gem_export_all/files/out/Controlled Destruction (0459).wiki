@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Controlled Destruction
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemControlledDestruction
+|gem_effect_id                           = ControlledDestructionSupport
+|skill_id                                = SupportControlledDestructionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell
+|gem_tier                                = 1
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Controlled Destruction
+|gem_description                         = Supports [[Spell]]s that [[Hit]], boosting their damage but preventing them from dealing [[Critical Hit]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported [[Spell]]s deal 30% more [[Hit]] Damage<br>Supported Skills cannot deal [[Critical Hit]]s
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_controlled_destruction_spell_damage_+%_final
+|static_stat1_value                      = 30
+|static_stat2_id                         = global_cannot_crit
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

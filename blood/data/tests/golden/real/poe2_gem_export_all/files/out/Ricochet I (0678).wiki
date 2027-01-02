@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Ricochet I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemRicochet
+|gem_effect_id                           = TerrainChainSupport
+|skill_id                                = SupportRicochetPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Projectile
+|gem_tier                                = 2
+|support_item_level                      = 16
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Ricochet
+|gem_description                         = Supports any Skill which creates [[Projectile]]s, giving those [[Projectile]]s a chance to [[Chain]] when impacting terrain.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Projectile]]s from Supported Skills have 75% chance to [[Chain]] an additional time from terrain
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = projectile_chance_to_chain_1_extra_time_from_terrain_%
+|static_stat1_value                      = 75
+|level1                                  = 1
+}}

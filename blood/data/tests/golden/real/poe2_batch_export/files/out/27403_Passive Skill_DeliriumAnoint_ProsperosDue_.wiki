@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_ProsperosDue_
+|name                                = Prospero's Due
+|is_notable                          = True
+|icon                                = prestidigitation
+|stat1_id                            = gain_power_charge_on_shade_death_%_chance
+|stat1_value                         = 20
+|stat2_id                            = consume_all_power_charges_to_create_an_additional_shade_per_power_charge_consumed
+|stat2_value                         = 1
+|stat_text                           = 20% chance to gain a [[Power Charge]] when your [[Shade]]s die<br>When you create a [[Shade]] consume all your [[Power Charge]]s to create an additional [[Shade]] per [[Power Charge]] consumed
+}}

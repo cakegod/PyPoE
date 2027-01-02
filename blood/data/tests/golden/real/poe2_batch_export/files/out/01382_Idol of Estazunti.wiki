@@ -1,0 +1,15 @@
+{{Item
+|name = Idol of Estazunti
+|class_id = MapFragment
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/Atlas/VaalAtlasKey
+|size_x = 1
+|size_y = 1
+|tags = default
+|drop_level = 1
+|description = Grants access to a Sealed Vault on the Atlas
+|help_text = Place in the Map Device alongside a Waystone to access a Sealed Vault.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+|flavour_text = "The perfect harmony of architecture and thaumaturgy.<br>My vaults were impenetrable....until it was<br>decided that they wanted to be able to leave."<br>--Estazunti, Architect of the Vault
+}}

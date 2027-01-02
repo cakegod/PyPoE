@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist12
+|name                                = Sand Disk Travel Distance
+|icon                                = SandStanceNode
+|stat1_id                            = sand_disk_movement_speed_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased Sand Disk Travel Distance
+|tree1_id                            = Default
+|tree1_connections                   = duelist40,duelist11
+|connections                         = duelist40,duelist11
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCChestDoubleCatalyst4
+|mod_groups                       = HeistNPCChestDoubleCatalyst
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 83
+|name                             = of Catalysts
+|mod_type                         = HeistNPCChestDoubleCatalyst
+|stat1_id                         = heist_chests_double_catalysts_%
+|stat1_min                        = 13
+|stat1_max                        = 15
+|stat_text                        = Heist Chests have a (13-15)% chance to Duplicate contained Catalysts
+|spawn_weight1_tag                = heist_equipment_reward
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

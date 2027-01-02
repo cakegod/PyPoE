@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = azmerianimals60_
+|name                                = The Howling Primate
+|is_notable                          = True
+|icon                                = AzmeriPrimalMonkeyNotable
+|stat1_id                            = presence_area_+%
+|stat1_value                         = 15
+|stat2_id                            = aura_effect_+%
+|stat2_value                         = 10
+|stat3_id                            = base_intelligence
+|stat3_value                         = 10
+|stat_text                           = 15% increased [[Presence]] Area of Effect<br>[[Aura]] Skills have 10% increased [[Magnitude]]s<br>+10 to [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals56,azmerianimals58
+|connections                         = azmerianimals56,azmerianimals58
+}}

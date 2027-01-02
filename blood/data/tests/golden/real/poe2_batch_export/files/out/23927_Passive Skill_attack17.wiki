@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = attack17
+|name                                = Poison Duration
+|icon                                = Poison
+|stat1_id                            = base_poison_duration_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Poison]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = melee31,mana_leech2,accuracy30,mana_leech6
+|connections                         = melee31,mana_leech2,accuracy30,mana_leech6
+}}

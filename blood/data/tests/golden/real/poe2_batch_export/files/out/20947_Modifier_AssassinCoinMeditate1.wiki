@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinMeditate1
+|mod_groups                       = EnergyShieldRegeneration
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Meditate
+|mod_type                         = EnergyShieldRegeneration
+|tags                             = defences, energy_shield
+|domain_name                      = Assassin Coin
+|stat1_id                         = energy_shield_recharge_rate_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Energy Shield Recharge Rate]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

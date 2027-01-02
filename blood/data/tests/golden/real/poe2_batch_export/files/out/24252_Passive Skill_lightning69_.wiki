@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = lightning69_
+|name                                = Lightning Storm
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = non_skill_base_lightning_damage_%_to_gain_as_cold
+|stat1_value                         = 6
+|stat2_id                            = shocked_effect_on_self_+%
+|stat2_value                         = -15
+|stat3_id                            = shock_effect_+%
+|stat3_value                         = 15
+|stat_text                           = [[Gain]] 6% of [[Lightning]] damage as Extra [[Cold]] damage<br>15% reduced [[Buff|effect]] of [[Shock]] on you<br>15% increased [[Magnitude]] of [[Shock]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = elemental47,mastery_lightning_6570,lightning63
+|connections                         = elemental47,mastery_lightning_6570,lightning63
+}}

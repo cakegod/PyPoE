@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable14
+|name                                = Reality Wound
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachNotable5 (AtlasTrees)
+|stat1_id                            = map_unstable_breach_additional_x_seconds_before_collapse
+|stat1_value                         = 10
+|stat_text                           = Unstable [[ContainsBreach|Breaches]] take 10 additional seconds to collapse after timer is filled
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall14,AtlasBreachSmall4
+|connections                         = AtlasBreachSmall14,AtlasBreachSmall4
+}}

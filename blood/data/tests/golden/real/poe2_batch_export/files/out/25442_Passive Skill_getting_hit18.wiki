@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = getting_hit18
+|name                                = Thorns Ignore Armour
+|icon                                = ThornsNode1
+|stat1_id                            = thorns_damage_has_%_chance_to_ignore_armour
+|stat1_value                         = 25
+|stat_text                           = [[Thorns|Thorns Damage]] has 25% chance to ignore Enemy [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = getting_hit16,getting_hit20
+|connections                         = getting_hit16,getting_hit20
+}}

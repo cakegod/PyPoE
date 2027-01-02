@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanPrisoner3
+|mod_groups                       = IncreasedStunThreshold
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 46
+|mod_type                         = IncreasedStunThreshold
+|tags                             = soul_entrapment_soul
+|stat1_id                         = stun_threshold_+%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% increased [[Stun Threshold]]
+}}

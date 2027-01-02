@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinEnduringElixers1
+|mod_groups                       = FlaskDuration
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Enduring Elixirs
+|mod_type                         = FlaskDuration
+|tags                             = flask
+|domain_name                      = Assassin Coin
+|stat1_id                         = flask_duration_+%
+|stat1_min                        = 60
+|stat1_max                        = 80
+|stat_text                        = (60-80)% increased [[Flask]] Effect Duration
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

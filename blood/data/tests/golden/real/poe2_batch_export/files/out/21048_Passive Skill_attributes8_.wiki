@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes8_
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity77,armour_break22,ballista3,fire62,area_attacks62,armour_break17,lightning24,boss_slaying2_,dexterity76
+|connections                         = dexterity77,armour_break22,ballista3,fire62,area_attacks62,armour_break17,lightning24,boss_slaying2_,dexterity76
+}}

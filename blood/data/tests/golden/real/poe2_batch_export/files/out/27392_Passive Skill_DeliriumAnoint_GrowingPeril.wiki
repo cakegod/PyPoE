@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_GrowingPeril
+|name                                = Growing Peril
+|is_notable                          = True
+|icon                                = CursemitigationclusterNode
+|stat1_id                            = chaos_damage_over_time_+%_per_x_capped_chaos_damage_resistance_for_growing_peril
+|stat1_value                         = 1
+|stat_text                           = 1% increased [[Chaos|Chaos Damage over Time]] per 1% Capped [[Chaos|Chaos Resistance]]
+}}

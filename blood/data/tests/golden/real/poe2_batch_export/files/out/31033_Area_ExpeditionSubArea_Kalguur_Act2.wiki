@@ -1,0 +1,11 @@
+{{Area
+|id                               = ExpeditionSubArea_Kalguur_Act2
+|name                             = Skull of the Titan
+|act                              = 2
+|area_level                       = 28
+|loading_screen                   = CaravanLandscape
+|parent_area_id                   = G2_town
+|has_waypoint                     = True
+|connection_ids                   = G2_town
+|flavour_text                     = Runic weapons abandoned within the Titan's vestiges.
+}}

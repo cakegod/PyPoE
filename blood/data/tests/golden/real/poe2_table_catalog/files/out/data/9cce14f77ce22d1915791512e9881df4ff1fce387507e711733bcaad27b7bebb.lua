@@ -1,0 +1,2 @@
+return {["fields"]={"Unknown0","Unknown1"},["types"]={"ref|string","ref|string"},["key"]="Unknown0",["count"]=2,["links"]={},["rows"]={{"Left","LeftStick2"},
+{"Right","RightStick2"}},["ids"]={["Left"]=1,["Right"]=2}}

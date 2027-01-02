@@ -1,0 +1,14 @@
+{{Item
+|name = The Prisoner's Manacles
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Kalguuran Cuffs
+|explicit1_text = (200-300)% increased Armour and Energy Shield
+|explicit2_text = +100 to maximum Life
+|explicit3_text = 100% increased Attribute Requirements
+|explicit4_text = +(20-40)% to Lightning Resistance
+|explicit5_text = (15-30) Life Regeneration per second
+|explicit6_text = Debuffs you inflict have (20-30)% increased Slow Magnitude
+|explicit7_text = Cannot Immobilise enemies
+|flavour_text = Only once did Maligaro wonder if he'd gone too far.<br>His greatest success took three entire legions to capture.
+}}

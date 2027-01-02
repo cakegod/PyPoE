@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapAlpineRidge
+|name                             = Alpine Ridge
+|act                              = 10
+|area_level                       = 65
+|tags                             = map, map_tower
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/IgnagdukBogWitch/IgnagdukBogWitchHagBattleMap, Metadata/Monsters/Hags/UrchinHagBossHagBattleMap
+|is_map_area                      = True
+|flavour_text                     = The path grows treacherous as the world falls away.
+}}

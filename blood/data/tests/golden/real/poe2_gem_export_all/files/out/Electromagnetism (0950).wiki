@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Electromagnetism
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemShockingRift
+|gem_effect_id                           = ShockingRiftSupport
+|skill_id                                = SupportShockingRiftPlayer
+|additional_skill_ids                    = TriggeredShockingRiftPlayer, TriggeredShockingRiftAttackPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Attack, Trigger, AoE, Sustained, Lightning, Payoff
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Electromagnetism
+|gem_description                         = Supports Skills that [[Hit]]. When Supported Skills [[Hit]] a target that is near [[Shock]]ed or [[Electrocute]]d targets, trigger Shocking Rift, sucking in nearby targets, [[Hinder]]ing them, and dealing [[Lightning]] damage at an interval.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>On [[Hit Damage|Hitting]] an enemy where there are at least 3<br>[[Shock]]ed or [[Electrocute]]d enemies within 4 metres that are not already in a Shocking Rift, Supported Skills [[Consume]] [[Shock]] of all enemies within 4 metres to [[Trigger]] the [[Matching]] Shocking Rift skill<br><br><big>{{c|gem|Pulse (Spell)}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cast Time: Instant<br>[[Critical Hit]] Chance: 9%<br>Pull enemies in and pulse [[Lightning]] damage, [[Hinder]]ing enemies [[Hit]]. Each pulse increases in damage, with the final pulse dealing additional damage.<br>Deals (1-8) to (6-153) [[Lightning]] Damage<br>Cannot [[Damage Contributing to Ailments|Contribute]] to [[Electrocution]] Buildup<br>Cannot [[Shock]]<br>Shocking Rift radius is 2 metres<br>Shocking Rift pull radius is 2.5 metres<br>[[Limit]] 3 Shocking Rifts<br>20% more Damage per pulse performed<br>Pulses apply [[Hinder]] for 0.9 seconds<br>Shocking Rift pulses every 0.85 seconds, up to 5 times<br>25% increased pulse speed for each [[Shock]] [[Effect Consumption|Consumed]] by the rift<br><br><big>{{c|gem|Final Pulse (Spell)}}</big><br>Deals (2-24) to (17-460) [[Lightning]] Damage<br>Cannot [[Damage Contributing to Ailments|Contribute]] to [[Electrocution]] Buildup<br>Cannot [[Shock]]<br>Shocking Rift radius is 2 metres<br>20% more Damage per pulse performed<br>Pulses apply [[Hinder]] for 0.9 seconds<br><br><big>{{c|gem|Pulse (Attack)}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Attack Damage: (20-58)% of base<br>Pull enemies in and pulse [[Lightning]] damage, [[Hinder]]ing enemies [[Hit]]. Each pulse increases in damage, with the final pulse dealing additional damage.<br>[[Damage conversion|Converts]] 100% of [[Physical]] damage to [[Lightning]] damage<br>Cannot [[Damage Contributing to Ailments|Contribute]] to [[Electrocution]] Buildup<br>Cannot [[Shock]]<br>Shocking Rift radius is 2 metres<br>Shocking Rift pull radius is 2.5 metres<br>[[Limit]] 3 Shocking Rifts<br>20% more Damage per pulse performed<br>Pulses apply [[Hinder]] for 0.9 seconds<br>Shocking Rift pulses every 0.85 seconds, up to 5 times<br>25% increased pulse speed for each [[Shock]] [[Effect Consumption|Consumed]] by the rift<br><br><big>{{c|gem|Final Pulse (Attack)}}</big><br>Attack Damage: (45-131)%<br>Cannot [[Damage Contributing to Ailments|Contribute]] to [[Electrocution]] Buildup<br>Cannot [[Shock]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = try_consuming_shock_or_electrocute_to_trigger_shocking_rift_in_radius_on_hit
+|static_stat1_value                      = 40
+|static_stat2_id                         = consume_shock_or_electrocute_of_X_enemies_to_trigger_shocking_rift
+|static_stat2_value                      = 3
+|level1                                  = 1
+}}

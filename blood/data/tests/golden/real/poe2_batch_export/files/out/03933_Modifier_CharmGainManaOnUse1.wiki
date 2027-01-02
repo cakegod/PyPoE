@@ -1,0 +1,18 @@
+{{Mod
+|id                               = CharmGainManaOnUse1
+|mod_groups                       = FlaskRecoveryAmount
+|domain                           = 2
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Drizzling
+|mod_type                         = CharmGainManaOnUse
+|tags                             = charm, resource, mana
+|stat1_id                         = charm_recover_X_mana_when_used
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = Recover (16-24) Mana when Used
+|spawn_weight1_tag                = utility_flask
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

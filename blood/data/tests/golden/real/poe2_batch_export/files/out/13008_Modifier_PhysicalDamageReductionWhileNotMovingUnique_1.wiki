@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PhysicalDamageReductionWhileNotMovingUnique__1
+|mod_groups                       = PhysicalDamageReductionWhileNotMoving
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageReductionWhileNotMoving
+|tags                             = physical
+|stat1_id                         = physical_damage_reduction_rating_%_while_not_moving
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% additional Physical Damage Reduction while stationary
+}}

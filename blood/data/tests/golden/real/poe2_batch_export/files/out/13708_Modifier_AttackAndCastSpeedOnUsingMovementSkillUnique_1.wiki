@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AttackAndCastSpeedOnUsingMovementSkillUnique__1
+|mod_groups                       = AttackAndCastSpeedOnUsingMovementSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackAndCastSpeedOnUsingMovementSkill
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = attack_and_cast_speed_+%_for_4_seconds_on_movement_skill_use
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% increased [[Attack]] and Cast Speed if you've used a Movement Skill [[Recently]]
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable2
+|name                                = Abyssal Ire
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable2 (AtlasTrees)
+|stat1_id                            = map_abyss_boss_depths_enabled
+|stat1_value                         = 1
+|stat2_id                            = map_abyss_spawn_near_boss_chance_+
+|stat2_value                         = 20
+|stat_text                           = 25% chance for [[AbyssalDepths|Abyssal Depths]] in Level 78+ Areas to contain a Boss<br>25% chance for an Ulaman pit near the [[MapBoss|Map Boss]] to have the Incubator Queen
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall12,AtlasAbyssSmall3
+|connections                         = AtlasAbyssSmall12,AtlasAbyssSmall3
+}}

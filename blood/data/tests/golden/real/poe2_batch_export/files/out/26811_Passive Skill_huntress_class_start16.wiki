@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = huntress_class_start16
+|name                                = Reflex Action
+|is_notable                          = True
+|icon                                = BucklersNotable1
+|stat1_id                            = parry_damage_+%
+|stat1_value                         = 30
+|stat2_id                            = parry_evasion_rating_+%_during_parry
+|stat2_value                         = 30
+|stat_text                           = 30% increased [[Parry]] Damage<br>30% increased [[Evasion Rating]] while [[Parry]]ing
+}}

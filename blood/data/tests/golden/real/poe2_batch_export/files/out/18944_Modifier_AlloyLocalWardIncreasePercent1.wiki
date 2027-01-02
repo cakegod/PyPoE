@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AlloyLocalWardIncreasePercent1
+|mod_groups                       = LocalRunicWardPercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 25
+|name                             = Verisium
+|mod_type                         = LocalRunicWardIncreasePercent
+|stat1_id                         = local_ward_+%
+|stat1_min                        = 24
+|stat1_max                        = 30
+|stat_text                        = (24-30)% increased [[Runic Ward]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

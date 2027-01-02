@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = life_on_kill6
+|name                                = Life on Kill
+|icon                                = HiredKiller2
+|stat1_id                            = recover_%_maximum_life_on_kill
+|stat1_value                         = 1
+|stat_text                           = Recover 1% of maximum Life on Kill
+}}

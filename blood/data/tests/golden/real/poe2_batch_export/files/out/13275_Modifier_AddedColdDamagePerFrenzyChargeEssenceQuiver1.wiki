@@ -1,0 +1,19 @@
+{{Mod
+|id                               = AddedColdDamagePerFrenzyChargeEssenceQuiver1
+|mod_groups                       = AddedColdDamagePerFrenzyCharge
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 63
+|name                             = Essences
+|mod_type                         = AddedColdDamagePerFrenzyCharge
+|tags                             = elemental_damage, damage, elemental, cold
+|stat1_id                         = minimum_added_cold_damage_per_frenzy_charge
+|stat1_min                        = 8
+|stat1_max                        = 8
+|stat2_id                         = maximum_added_cold_damage_per_frenzy_charge
+|stat2_min                        = 12
+|stat2_max                        = 12
+|stat_text                        = 8 to 12 Added [[Cold]] Damage per Frenzy Charge
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

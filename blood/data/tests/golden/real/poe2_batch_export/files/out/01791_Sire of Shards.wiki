@@ -1,0 +1,13 @@
+{{Item
+|name = Sire of Shards
+|class_id = Staff
+|rarity_id = unique
+|base_item = Chiming Staff
+|implicit1_text = Grants Skill: Sigil of Power
+|explicit1_text = (50-60)% more Spell Damage
+|explicit2_text = (10-20)% increased Cast Speed
+|explicit3_text = +(5-10)% to all Elemental Resistances
+|explicit4_text = 20% increased Light Radius
+|explicit5_text = Spells fire 4 additional Projectiles Spells fire Projectiles in a circle
+|flavour_text = That which was broken may yet break.
+}}

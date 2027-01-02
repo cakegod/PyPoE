@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueOneHandMaceSkillsUsableUnarmed1
+|mod_groups                       = FacebreakerPhysicalUnarmedDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FacebreakerUseMaceSkillsUnarmed
+|stat1_id                         = unique_facebreaker_can_use_mace_attacks_with_both_hands_empty_using_facebreaker_base_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Can [[Attack]] as though using a [[Mace|One Handed Mace]] while both of your hand slots are empty<br>[[Unarmed Attacks]] that would use an [[Equipped]] [[Mace|One Hand Mace]]'s damage use this Item's damage
+}}

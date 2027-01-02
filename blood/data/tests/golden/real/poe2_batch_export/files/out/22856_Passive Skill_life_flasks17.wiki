@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_flasks17
+|name                                = Life Flasks
+|icon                                = flaskstr
+|stat1_id                            = life_recovery_+%_from_flasks_while_on_low_life
+|stat1_value                         = 40
+|stat_text                           = 40% increased Life Recovery from [[Flask]]s used when on [[LowLife|Low Life]]
+|tree1_id                            = Default
+|tree1_connections                   = life_flasks14,life_flasks16,life_flasks19
+|connections                         = life_flasks14,life_flasks16,life_flasks19
+}}

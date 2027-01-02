@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = companions4
+|name                                = Captivating Companionship
+|is_notable                          = True
+|icon                                = CompanionsNotable1
+|stat1_id                            = global_armour_evasion_energy_shield_while_in_presence_of_companion_+%
+|stat1_value                         = 20
+|stat2_id                            = companion_takes_%_damage_before_you
+|stat2_value                         = 5
+|stat_text                           = 20% increased [[Armour]], [[Evasion]] and [[EnergyShield|Energy Shield]] while your [[Companion]] is in your [[Presence]]<br>5% of Damage from [[Hit]]s is taken from your Damageable [[Companion]]'s Life before you
+|tree1_id                            = Default
+|tree1_connections                   = companions33,mastery_companion290,companions34
+|connections                         = companions33,mastery_companion290,companions34
+}}

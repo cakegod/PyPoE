@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TwistedEmpyreanVerisiumImplicitAdditionalFissures1
+|mod_groups                       = FissureChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalFissureChance
+|tags                             = attack
+|stat1_id                         = skill_additional_fissure_chance_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = Skills which create Fissures have a 50% chance to create an additional Fissure
+}}

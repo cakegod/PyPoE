@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = lightning_penetration18
+|name                                = Lightning Penetration
+|icon                                = LightningDamagenode
+|stat1_id                            = base_reduce_enemy_lightning_resistance_%
+|stat1_value                         = 6
+|stat_text                           = Damage [[Penetration|Penetrates]] 6% [[Lightning Resistance]]
+}}

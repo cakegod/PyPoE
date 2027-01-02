@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsUniqueMutatedVaalIncreasedAttackSpeed
+|mod_groups                       = AttackLightningDamageMaximumMana
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = AttackLightningDamageMaximumMana
+|tags                             = elemental_damage, mutatedunique_vaal, damage, elemental, lightning, attack
+|stat1_id                         = attack_skills_have_added_lightning_damage_equal_to_%_of_maximum_mana
+|stat1_min                        = 1
+|stat1_max                        = 5
+|stat_text                        = [[Attack]] Skills have Added Lightning Damage equal to (1-5)% of maximum Mana
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

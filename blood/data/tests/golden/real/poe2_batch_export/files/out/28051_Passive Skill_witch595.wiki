@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = witch595
+|name                                = WITCH
+|icon                                = blankInt
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch3Start_,AscendancyWitch2Start,AscendancyWitch1Start__,AscendancySorceress1Start_,AscendancySorceress2Start,AscendancySorceress3Start,spells18,energy_shield15
+|connections                         = AscendancyWitch3Start_,AscendancyWitch2Start,AscendancyWitch1Start__,AscendancySorceress1Start_,AscendancySorceress2Start,AscendancySorceress3Start,spells18,energy_shield15
+}}

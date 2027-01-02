@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartSuffixBaseChanceToPoison
+|mod_groups                       = PoisonChanceIncrease
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BaseChanceToPoison
+|tags                             = unveiled_mod, heart_unique_jewel_suffix, ailment
+|stat1_id                         = base_chance_to_poison_on_hit_%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = (5-10)% chance to [[Poison]] on [[Hit]]
+|spawn_weight1_tag                = heart_unique_jewel_suffix
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

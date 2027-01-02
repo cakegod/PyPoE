@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = chill_and_freeze26
+|name                                = Freeze Buildup and Skill Effect Duration
+|icon                                = avoidchilling
+|stat1_id                            = hit_damage_freeze_multiplier_+%
+|stat1_value                         = 10
+|stat2_id                            = skill_effect_duration_+%
+|stat2_value                         = 6
+|stat_text                           = 10% increased [[Freeze]] Buildup<br>6% increased Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = chill_and_freeze29,chill_and_freeze27,intelligence41__
+|connections                         = chill_and_freeze29,chill_and_freeze27,intelligence41__
+}}

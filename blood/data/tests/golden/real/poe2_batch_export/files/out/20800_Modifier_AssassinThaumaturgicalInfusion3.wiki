@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinThaumaturgicalInfusion3
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Thaumaturgical Infusion
+|mod_type                         = AssassinThaumaturgicalInfusionLightning
+|domain_name                      = Assassin Coin
+|stat1_id                         = maximum_cold_resistance_+1_per_X_corresponding_support
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = +1% to [[Maximum Cold Resistance]] per 3 Blue [[Support Gem]]s Socketed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

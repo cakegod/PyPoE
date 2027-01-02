@@ -1,0 +1,19 @@
+{{Item
+|name = Wildwood Talisman
+|class_id = Talisman
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Talismans/Talisman8Endgame
+|size_x = 2
+|size_y = 2
+|tags = vaal_basetype, talisman, two_hand_weapon, twohand, weapon, default
+|drop_level = 70
+|required_level = 70
+|required_strength = 98
+|required_intelligence = 72
+|attack_speed = 1.25
+|critical_strike_chance = 8
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 114
+|physical_damage_min = 68
+|weapon_range = 1.2
+}}

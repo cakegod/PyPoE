@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = melee51_
+|name                                = Honourless
+|is_notable                          = True
+|icon                                = MeleeAoENode
+|stat1_id                            = melee_damage_+%_vs_immobilised_enemies
+|stat1_value                         = 50
+|stat2_id                            = armour_+%_if_hit_enemy_with_melee_attack_recently
+|stat2_value                         = 25
+|stat_text                           = 50% increased [[Melee|Melee Damage]] against [[Immobilised]] Enemies<br>25% increased [[Armour]] if you've [[Hit]] an Enemy with a [[Melee|Melee Attack]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot1991,mastery_attack3,melee53
+|connections                         = jewel_slot1991,mastery_attack3,melee53
+}}

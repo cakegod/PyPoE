@@ -1,0 +1,29 @@
+{{Mod
+|id                               = LocalIncreasedArmourAndMana6
+|mod_groups                       = BaseLocalDefencesAndMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 78
+|name                             = Ancestral
+|mod_type                         = LocalIncreasedArmourAndMana
+|tags                             = defences, resource, mana, armour
+|stat1_id                         = local_physical_damage_reduction_rating_+%
+|stat1_min                        = 39
+|stat1_max                        = 42
+|stat2_id                         = base_maximum_mana
+|stat2_min                        = 33
+|stat2_max                        = 39
+|stat_text                        = (39-42)% increased [[Armour]]<br>+(33-39) to maximum Mana
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = shield
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = gloves
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = boots
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = str_armour
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

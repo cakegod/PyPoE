@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskPoisonImmunity1__
+|mod_groups                       = FlaskDispellPoison
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 16
+|name                             = of the Antitoxin
+|mod_type                         = FlaskPoisonImmunity
+|tags                             = flask
+|stat1_id                         = local_flask_poison_immunity_if_poisoned_s
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = Grants Immunity to [[Poison]] for (6-8) seconds if used while [[Poison]]ed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

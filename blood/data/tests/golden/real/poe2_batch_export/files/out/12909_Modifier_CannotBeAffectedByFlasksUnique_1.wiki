@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CannotBeAffectedByFlasksUnique__1
+|mod_groups                       = CannotBeAffectedByFlasks
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 38
+|mod_type                         = CannotBeAffectedByFlasks
+|tags                             = flask
+|stat1_id                         = cannot_be_affected_by_flasks
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Flask]]s do not apply to you
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ChestGemsExperienceGrandmasterGemcutterChest1
+|mod_groups                       = ChestGemsExperience
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestGemsExperience
+|stat1_id                         = chest_gems_drop_with_experience
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contained Gems have Experience
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = AscendancyDruid2Notable4
+|name                                = Reactive Growth
+|ascendancy_class                    = Shaman
+|is_notable                          = True
+|icon                                = ShamanAdaptToElements (Shaman)
+|stat1_id                            = base_max_adaptations
+|stat1_value                         = 3
+|stat2_id                            = gain_X_adaptation_matching_type_when_hit_by_elemental_damage
+|stat2_value                         = 1
+|stat3_id                            = ascendancy_druid_shaman_elemental_damage_taken_+%_final_per_matching_adaptation
+|stat3_value                         = -10
+|stat4_id                            = ascendancy_shaman_reactive_growth_elemental_damage_taken_+%_final
+|stat4_value                         = -10
+|stat_text                           = [[Adaptation|Adapt]] to the highest [[Elemental damage|Elemental Damage Type]] of each [[Hit]] you take<br>10% less Damage taken of each [[Elemental damage|Elemental Damage Type]] per matching [[Adaptation]]<br>10% less [[Elemental Damage]] taken
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid2Small5,AscendancyDruid2Small4_
+|connections                         = AscendancyDruid2Small5,AscendancyDruid2Small4_
+}}

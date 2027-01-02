@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = being_surrounded9
+|name                                = In the Thick of It
+|is_notable                          = True
+|icon                                = PhysicalDamageOverTimeNode
+|stat1_id                            = life_regeneration_rate_per_minute_%_while_surrounded
+|stat1_value                         = 150
+|stat_text                           = Regenerate 2.5% of maximum Life per second while [[Surrounded]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_fortify7,being_surrounded4
+|connections                         = mastery_fortify7,being_surrounded4
+}}

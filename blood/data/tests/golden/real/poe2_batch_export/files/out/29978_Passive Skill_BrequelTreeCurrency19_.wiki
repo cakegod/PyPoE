@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency19_
+|name                                = Virtueless
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_quality_currency_chance_+%
+|stat1_value                         = 500
+|stat2_id                            = brequel_reward_no_gem_cutters_prisms
+|stat2_value                         = 1
+|stat_text                           = 500% increased chance to Birth Quality Currency<br>Cannot Birth [[GemcuttersPrism|Gemcutter's Prisms]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency18
+|connections                         = BrequelTreeCurrency18
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedMonsterCorruptDrops1
+|mod_groups                       = MapSynthesisedMonsterCorruptDrops
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 1
+|mod_type                         = MapSynthesisedMonsterCorruptDrops
+|stat1_id                         = map_synthesised_monster_items_drop_corrupted_%
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Items dropped by Synthesised Monsters have 5% chance to be Corrupted
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

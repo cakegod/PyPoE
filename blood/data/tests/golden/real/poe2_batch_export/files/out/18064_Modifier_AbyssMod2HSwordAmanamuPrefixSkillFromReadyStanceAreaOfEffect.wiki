@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssMod2HSwordAmanamuPrefixSkillFromReadyStanceAreaOfEffect
+|mod_groups                       = AreaOfEffect
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = ReadiedAttackAreaOfEffect
+|tags                             = unveiled_mod, amanamu_mod
+|stat1_id                         = skill_area_of_effect_+%_if_used_from_readied
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = Skills used while [[Ready Stance|Readied]] have (10-20)% increased Area of Effect
+|spawn_weight1_tag                = one_hand_weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = sword
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = amanamu_mod
+|spawn_weight4_value              = 1
+}}

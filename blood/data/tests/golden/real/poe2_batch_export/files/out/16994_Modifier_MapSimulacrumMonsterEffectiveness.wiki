@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapSimulacrumMonsterEffectiveness
+|mod_groups                       = MapSimulacrumMonsterEffectiveness
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumMonsterEffectiveness
+|stat1_id                         = map_monster_potency_+%_final_from_map
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalFreezeOnFullLife1
+|mod_groups                       = ChanceToFreeze
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalFreezeOnOpeningStrike
+|tags                             = elemental, cold, ailment
+|stat1_id                         = local_always_freeze_on_opening_strike
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Freeze]]s targets with [[Opening Blows]], no more than once per enemy
+}}

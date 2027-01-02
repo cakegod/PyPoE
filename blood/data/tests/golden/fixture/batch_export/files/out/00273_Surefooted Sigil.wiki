@@ -1,0 +1,13 @@
+{{Item
+|name = Surefooted Sigil
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Jade Amulet
+|implicit1_text = +(10-15) to Dexterity
+|explicit1_text = +(40-60) to maximum Life
+|explicit2_text = +(10-15) to Dexterity
+|explicit3_text = +1 metre to Dodge Roll distance
+|explicit4_text = 50% increased Evasion Rating if you've Dodge Rolled Recently
+|explicit5_text = Skills which leap into the air grant Agility when you land
+|flavour_text = Natural grace is born, not earned.
+}}

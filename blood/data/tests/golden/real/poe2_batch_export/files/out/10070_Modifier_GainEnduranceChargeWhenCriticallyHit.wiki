@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GainEnduranceChargeWhenCriticallyHit
+|mod_groups                       = GainEnduranceChargeWhenCriticallyHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainEnduranceChargeWhenCriticallyHit
+|tags                             = endurance_charge, critical
+|stat1_id                         = add_endurance_charge_on_enemy_critical_strike
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain an Endurance Charge when you take a [[Critical Hit]]
+}}

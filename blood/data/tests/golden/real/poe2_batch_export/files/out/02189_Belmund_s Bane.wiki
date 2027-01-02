@@ -1,0 +1,14 @@
+{{Item
+|name = Belmund's Bane
+|class_id = Dagger
+|rarity_id = unique
+|base_item = Winged Dagger
+|implicit1_text = Grants Skill: Level 14 Batwing Brume
+|implicit2_text = Projectile Attacks Chain an additional time
+|explicit1_text = (200-300)% increased Physical Damage
+|explicit2_text = +(5-7)% to Critical Hit Chance
+|explicit3_text = Hits with this Weapon Impale 5 times
+|explicit4_text = Extracting Impales causes you to recover 1% of Extracted damage as life over 4 seconds
+|explicit5_text = Targets you have Extracted Impale from cannot ever recover life
+|explicit6_text = Projectiles from Spells Chain +1 times
+}}

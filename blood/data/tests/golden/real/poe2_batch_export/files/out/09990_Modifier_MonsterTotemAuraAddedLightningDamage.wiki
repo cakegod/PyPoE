@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterTotemAuraAddedLightningDamage
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterAuraAddedLightningDamage
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, lightning
+|granted_buff_id                  = monster_aura_lightning_damage
+|granted_buff_value               = 60
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_lightning
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 
+}}

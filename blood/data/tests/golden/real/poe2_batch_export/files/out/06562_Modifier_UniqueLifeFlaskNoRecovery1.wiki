@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLifeFlaskNoRecovery1
+|mod_groups                       = FlaskLifeRecovery
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeFlaskNoRecovery
+|stat1_id                         = base_life_flasks_do_not_recover_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Flask]]s do not recover Life
+}}

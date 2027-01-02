@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana_flasks11
+|name                                = Wellspring
+|is_notable                          = True
+|icon                                = flaskint
+|stat1_id                            = flask_mana_to_recover_+%
+|stat1_value                         = 40
+|stat2_id                            = mana_recovery_from_flasks_also_recovers_life_%
+|stat2_value                         = 30
+|stat_text                           = 40% increased Mana Recovery from [[Flask]]s<br>30% of Mana Recovery from [[Flask]]s also applies to Life
+|tree1_id                            = Default
+|tree1_connections                   = mastery_flask_6540,mana_flasks1,mana_flasks2
+|connections                         = mastery_flask_6540,mana_flasks1,mana_flasks2
+}}

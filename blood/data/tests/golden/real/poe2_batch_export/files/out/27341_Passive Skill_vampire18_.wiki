@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = vampire18_
+|name                                = Sanguinic Corruption
+|is_notable                          = True
+|icon                                = FasterBleeding2
+|stat1_id                            = blood_ground_applies_%_target_max_life_as_corrupted_blood_per_minute
+|stat1_value                         = 120
+|stat_text                           = Your [[BloodGround|Blood Ground]] applies [[BloodFever|Blood Fever]] on enemies, causing them to gain 2% of their maximum Life as [[CorruptedBlood|Corrupted Blood]] per second
+|tree1_id                            = Default
+|tree1_connections                   = vampire20,mastery_bleeding_6330,vampire19
+|connections                         = vampire20,mastery_bleeding_6330,vampire19
+}}

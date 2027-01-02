@@ -1,0 +1,13 @@
+{{Item
+|name = Redemption
+|class_id = Crossbow
+|rarity_id = unique
+|base_item = Trarthan Cannon
+|implicit1_text = Cannot load or fire Ammunition
+|implicit2_text = (25-35)% increased Cooldown Recovery Rate for Grenade Skills
+|explicit1_text = (300-400)% increased Physical Damage
+|explicit2_text = Hits with this Weapon have no Critical Damage Bonus
+|explicit3_text = (20-40)% reduced Cooldown Recovery Rate
+|explicit4_text = Gain 1 Explosive Rhythm every (1-2) time you use a Grenade Skill Remove all Explosive Rhythm on reaching 10 to gain Explosive Fervour for 10 Seconds
+|flavour_text = "The time has passed for diplomacy!<br>If they will not respect House Azadi,<br>then let them die gloriously... and loudly.<br>We are the masters of the Death Trades!"<br>- Ratha Azadi
+}}

@@ -1,0 +1,11 @@
+{{Mod
+|id                               = MapFailedSimulacrum
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapFailedSimulacrum
+|stat1_id                         = map_failed_simulacrum_fog_bank_id
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

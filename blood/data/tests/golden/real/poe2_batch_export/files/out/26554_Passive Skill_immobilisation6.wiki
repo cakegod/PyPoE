@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = immobilisation6
+|name                                = Fearful Paralysis
+|is_notable                          = True
+|icon                                = trapsmax
+|stat1_id                            = enemies_intimidated_x_seconds_when_immobilised
+|stat1_value                         = 4
+|stat_text                           = Enemies are [[Intimidate]]d for 4 seconds when you [[Immobilised|Immobilise]] them
+|tree1_id                            = Default
+|tree1_connections                   = mastery_trap_6765,immobilisation2,immobilisation5
+|connections                         = mastery_trap_6765,immobilisation2,immobilisation5
+}}

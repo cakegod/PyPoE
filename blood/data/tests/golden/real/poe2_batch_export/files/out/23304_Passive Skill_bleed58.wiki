@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = bleed58
+|name                                = Short Temper
+|is_notable                          = True
+|icon                                = Rage
+|stat1_id                            = gain_x_rage_on_melee_hit_if_consumed_frenzy_charge_recently
+|stat1_value                         = 5
+|stat_text                           = Gain 5 [[Rage]] on [[Melee]] [[Hit]] if you've spent a [[Frenzy Charge]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = bleed57
+|connections                         = bleed57
+}}

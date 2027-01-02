@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanPrisonerEndgame4
+|mod_groups                       = LifeRecoveryRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = LifeRecoveryRate
+|tags                             = resource, soul_entrapment_soul, life
+|stat1_id                         = life_recovery_rate_+%
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% increased Life Recovery rate
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = GenesisTreeRingSpellImpaleEffectCrafted
+|mod_groups                       = ImpaleEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Lancing
+|mod_type                         = SpellImpaleEffect
+|tags                             = physical, caster
+|stat1_id                         = spell_impale_magnitude_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Magnitude]] of [[Impale]]s inflicted with Spells
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 0
+}}

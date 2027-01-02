@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveTattoo2
+|name                                = Tattoo of Tasalio
+|is_free                             = True
+|stat_text                           = 
+}}

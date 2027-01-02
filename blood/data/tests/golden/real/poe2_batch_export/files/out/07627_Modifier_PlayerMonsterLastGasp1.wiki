@@ -1,0 +1,20 @@
+{{Mod
+|id                               = PlayerMonsterLastGasp1
+|mod_groups                       = MonsterModFinalGasp
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = MonsterModFinalGasp
+|stat1_id                         = retaliation_godmode_ghost_duration_ms
+|stat1_min                        = 10000
+|stat1_max                        = 10000
+|stat2_id                         = corpse_cannot_be_destroyed
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = cannot_be_dominated
+|stat3_min                        = 1
+|stat3_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyMercenary2Start
+|name                                = Witchhunter
+|ascendancy_class                    = Witchhunter
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary2Small1,AscendancyMercenary2Small7,AscendancyMercenary2Small5,AscendancyMercenary2Small8_,AscendancyMercenary2Small3,duelist597
+|connections                         = AscendancyMercenary2Small1,AscendancyMercenary2Small7,AscendancyMercenary2Small5,AscendancyMercenary2Small8_,AscendancyMercenary2Small3,duelist597
+}}

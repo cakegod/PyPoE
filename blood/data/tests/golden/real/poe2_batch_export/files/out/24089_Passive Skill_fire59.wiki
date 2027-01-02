@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = fire59
+|name                                = Faster Ignites and Flammability Magnitude
+|icon                                = firedamagestr
+|stat1_id                            = faster_burn_%
+|stat1_value                         = 4
+|stat2_id                            = ignite_chance_+%
+|stat2_value                         = 15
+|stat_text                           = [[Ignite]]s you inflict deal Damage 4% faster<br>15% increased [[Flammability]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = fire63_,fire62
+|connections                         = fire63_,fire62
+}}

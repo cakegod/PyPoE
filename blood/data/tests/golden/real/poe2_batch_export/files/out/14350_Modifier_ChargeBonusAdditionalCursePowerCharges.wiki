@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChargeBonusAdditionalCursePowerCharges
+|mod_groups                       = AdditionalCurseOnEnemies
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalCurseMaximumPowerCharge
+|tags                             = caster, curse
+|stat1_id                         = number_of_additional_curses_allowed_while_at_maximum_power_charges
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You can apply an additional [[Curse]] while at maximum Power Charges
+}}

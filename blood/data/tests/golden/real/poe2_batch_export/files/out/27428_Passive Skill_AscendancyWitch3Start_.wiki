@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyWitch3Start_
+|name                                = Necromancer
+|ascendancy_class                    = Lich
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch3Small9,AscendancyWitch3Small8,AscendancyWitch3Small4,AscendancyWitch3Small7,AscendancyWitch3Small6_,AscendancyWitch3Small2,witch595
+|connections                         = AscendancyWitch3Small9,AscendancyWitch3Small8,AscendancyWitch3Small4,AscendancyWitch3Small7,AscendancyWitch3Small6_,AscendancyWitch3Small2,witch595
+}}

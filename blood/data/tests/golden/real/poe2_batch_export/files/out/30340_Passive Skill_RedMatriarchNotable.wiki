@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = RedMatriarchNotable
+|name                                = Matriarch's Power
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = tablet_effect_+%_when_opening_a_map_per_tablet_affecting_area
+|stat1_value                         = 5
+|stat2_id                            = map_boss_dropped_item_quantity_+%
+|stat2_value                         = 15
+|stat3_id                            = map_item_drop_rarity_+%
+|stat3_value                         = 12
+|stat_text                           = 5% increased effect of Explicit Modifiers on [[Precursor tablet|Tablets]] for each Tablet affecting Map area<br>15% increased Quantity of Items dropped by [[MapBoss|Map Bosses]]<br>12% increased [[Rarity]] of Items found
+|tree1_id                            = Atlas
+|tree1_connections                   = RedDivinityNotable,RedAzmeriSpiritNotable__,RedShrinesNotable,RedStrongboxNotable
+|connections                         = RedDivinityNotable,RedAzmeriSpiritNotable__,RedShrinesNotable,RedStrongboxNotable
+}}

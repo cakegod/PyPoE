@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeRegenerationPerMinuteWhileNoCorruptedItemsUnique__1
+|mod_groups                       = LifeRegenerationPerMinuteWhileNoCorruptedItems
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRegenerationPerMinuteWhileNoCorruptedItems
+|tags                             = resource, life
+|stat1_id                         = life_regeneration_per_minute_with_no_corrupted_equipped_items
+|stat1_min                        = 24000
+|stat1_max                        = 24000
+|stat_text                        = Regenerate 400 Life per second if no [[Equipped]] Items are Corrupted
+}}

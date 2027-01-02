@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeAdditionalChainChance
+|mod_groups                       = Chain
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalChainChance
+|tags                             = upgraded_corruption_mod
+|stat1_id                         = base_additional_chain_chance_%
+|stat1_min                        = 20
+|stat1_max                        = 40
+|stat_text                        = [[Projectile]]s have (20-40)% additional chance to [[Chain]]
+}}

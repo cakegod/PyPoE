@@ -1,0 +1,1 @@
+return {["fields"]={"MonsterVarietiesKey","GameStat"},["types"]={"ref|out","ref|out"},["key"]="",["count"]=0,["links"]={["MonsterVarietiesKey"]={"MonsterVarieties",0,""},["GameStat"]={"GameStats",0,""}},["rows"]={},["ids"]={}}

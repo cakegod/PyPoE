@@ -1,0 +1,13 @@
+{{Mod
+|id                               = StrDexMasterTransformOnLowLife
+|mod_groups                       = MonsterNemesis
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Berserker
+|mod_type                         = MonsterNemesisTransformOnLowLife
+|stat1_id                         = nemesis_transform_on_low_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

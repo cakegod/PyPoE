@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCCriticalStrikeChance4
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 82
+|name                             = of Rupturing
+|mod_type                         = CriticalStrikeChance
+|tags                             = critical
+|stat1_id                         = critical_strike_chance_+%
+|stat1_min                        = 91
+|stat1_max                        = 100
+|stat_text                        = (91-100)% increased [[Critical Hit]] Chance
+|spawn_weight1_tag                = heist_equipment_weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

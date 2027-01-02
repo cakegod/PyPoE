@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = criticals80
+|name                                = Dispatch Foes
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = critical_strike_damage_+%_against_low_life_monsters
+|stat1_value                         = 50
+|stat_text                           = 50% increased [[CriticalDamageBonus|Critical Damage Bonus]] against Enemies that are on [[LowLife|Low Life]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_critical_6413,criticals82
+|connections                         = mastery_critical_6413,criticals82
+}}

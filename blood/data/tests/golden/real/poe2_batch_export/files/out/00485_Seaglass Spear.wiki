@@ -1,0 +1,25 @@
+{{Item
+|name = Seaglass Spear
+|class_id = Spear
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear10
+|size_x = 1
+|size_y = 4
+|tags = karui_basetype, spear, one_hand_weapon, onehand, weapon, default
+|drop_level = 51
+|required_level = 51
+|required_strength = 29
+|required_dexterity = 71
+|required_intelligence = 50
+|attack_speed = 1.55
+|critical_strike_chance = 7.5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = SpearImplicitDisplaySpearThrow1
+|implicit2 = SpearImplicitAncestralBoost1
+|inherent_skill1_id = SpearThrowPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|physical_damage_max = 49
+|physical_damage_min = 26
+|weapon_range = 1.5
+}}

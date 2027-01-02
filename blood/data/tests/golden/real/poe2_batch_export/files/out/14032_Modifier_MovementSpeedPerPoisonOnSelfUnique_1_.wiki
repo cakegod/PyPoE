@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MovementSpeedPerPoisonOnSelfUnique__1_
+|mod_groups                       = MovementSpeedPerPoisonOnSelf
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MovementSpeedPerPoisonOnSelf
+|tags                             = speed
+|stat1_id                         = movement_speed_+%_per_poison_up_to_50%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Movement Speed for each [[Poison]] on you up to a maximum of 50%
+}}

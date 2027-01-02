@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterMagic7
+|mod_groups                       = MonsterDoesNotFlee
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterDoesNotFlee
+|stat1_id                         = monster_chance_to_not_flee_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 
+}}

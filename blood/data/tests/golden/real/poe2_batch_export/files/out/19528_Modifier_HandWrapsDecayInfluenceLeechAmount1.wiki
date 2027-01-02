@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsDecayInfluenceLeechAmount1
+|mod_groups                       = LifeLeech
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Decay
+|mod_type                         = LifeLeechPermyriad
+|tags                             = resource, life, physical, attack
+|stat1_id                         = base_life_leech_from_physical_attack_damage_permyriad
+|stat1_min                        = 1200
+|stat1_max                        = 1600
+|stat_text                        = [[Leech]] (12-16)% of [[Physical]] [[Attack]] Damage as Life
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeForest2
+|name                                = Forest Biome: Rare Beast Modifiers Chance
+|is_atlas_passive                    = True
+|icon                                = ForestBiomeNode (AtlasTrees)
+|stat1_id                            = map_rare_beast_monster_modifiers_chance_%
+|stat1_value                         = 15
+|stat_text                           = [[Rare]] [[Monster category|Beast]] Monsters in your Maps have a 15% increased chance of [[Monster Modifier]]s
+}}

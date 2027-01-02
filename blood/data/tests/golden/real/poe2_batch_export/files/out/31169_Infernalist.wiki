@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Infernalist
+|flavour_text = ''You seek power at any cost... and there is no price too high to pay.''
+}}

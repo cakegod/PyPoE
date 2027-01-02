@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapSimulacrumReducedCurseEffect
+|mod_groups                       = MapSimulacrumMonsterOther
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumReducedCurseEffect
+|stat1_id                         = map_monsters_curse_effect_on_self_+%_final
+|stat1_min                        = -60
+|stat1_max                        = -40
+|stat_text                        = (40-60)% less [[Buff|effect]] of [[Curse]]s on Monsters (Hidden)
+}}

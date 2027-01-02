@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueDamageFromDeflectedHitsTakenFromCompanion1
+|mod_groups                       = DamageRemovedFromMinion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DeflectedDamageRemovedFromCompanion
+|stat1_id                         = companion_takes_%_damage_from_deflected_hits_before_you
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% of Damage from [[Deflect]]ed [[Hit Damage|Hits]] is taken from Damageable [[Companion]]'s Life before you
+}}

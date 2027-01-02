@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = shadow_stealth2
+|name                                = Teachings of the Brotherhood
+|is_notable                          = True
+|icon                                = DexterityStealthNotable
+|stat1_id                            = mana_regeneration_+%_while_in_stealth
+|stat1_value                         = 40
+|stat2_id                            = energy_shield_recharge_current_delay_+ms_on_entering_stealth
+|stat2_value                         = -1000
+|stat_text                           = 40% increased Mana Regeneration rate while in [[Stealth]]<br>-1 second to [[EnergyShield|Energy Shield]] [[Energy Shield|Recharge Delay]] when you enter [[Stealth]]
+|tree1_id                            = Default
+|tree1_connections                   = shadow_stealth17,shadow_stealth14,shadow_stealth16
+|connections                         = shadow_stealth17,shadow_stealth14,shadow_stealth16
+}}

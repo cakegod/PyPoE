@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanPaleAngel4
+|mod_groups                       = LifeLeech
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = LifeLeechPermyriad
+|tags                             = resource, soul_entrapment_soul, life, physical, attack
+|stat1_id                         = base_life_leech_from_physical_attack_damage_permyriad
+|stat1_min                        = 1000
+|stat1_max                        = 2000
+|stat_text                        = [[Leech]] (10-20)% of [[Physical]] [[Attack]] Damage as Life
+}}

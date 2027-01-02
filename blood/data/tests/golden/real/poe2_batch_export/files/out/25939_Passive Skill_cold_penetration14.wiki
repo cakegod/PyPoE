@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = cold_penetration14
+|name                                = Shattered Crystal
+|is_notable                          = True
+|icon                                = ColdDamagenode
+|stat1_id                            = ice_crystal_maximum_life_+%
+|stat1_value                         = -60
+|stat_text                           = 60% reduced [[Ice Crystal]] Life
+|tree1_id                            = Default
+|tree1_connections                   = mastery_cold_6395,cold_penetration13
+|connections                         = mastery_cold_6395,cold_penetration13
+}}

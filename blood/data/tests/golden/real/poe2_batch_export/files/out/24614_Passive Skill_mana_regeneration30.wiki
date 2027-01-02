@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana_regeneration30
+|name                                = Arcane Surge on Critical Hit
+|icon                                = manaregeneration
+|stat1_id                            = gain_arcane_surge_on_crit_%_chance
+|stat1_value                         = 5
+|stat_text                           = 5% chance to Gain [[ArcaneSurge|Arcane Surge]] when you deal a [[Critical Hit]]
+|tree1_id                            = Default
+|tree1_connections                   = mana_regeneration28_,mana_regeneration29
+|connections                         = mana_regeneration28_,mana_regeneration29
+}}

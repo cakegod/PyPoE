@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalHitsInfinitePenColdRes1
+|mod_groups                       = HitsIgnoreColdResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalHitsInfinitePenColdResAgainstChilledEnemies
+|tags                             = elemental_damage, damage, elemental, cold
+|stat1_id                         = local_hits_with_weapon_penetrate_infinite_cold_resistance_on_chilled_monsters
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Hit Damage|Hits]] with this weapon [[Resistance Penetration|Penetrate]] infinite [[Cold]] [[Resistance]] of [[Chill]]ed monsters
+}}

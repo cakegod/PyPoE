@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = fissure20_
+|name                                = Cataclysm
+|is_notable                          = True
+|icon                                = UpheavalSupport
+|stat1_id                            = molten_fissures_aftershock_every_4_seconds
+|stat1_value                         = 1
+|stat_text                           = Your [[Molten Fissure]]s [[Aftershock]] every 4 seconds
+|tree1_id                            = Default
+|tree1_connections                   = fissure7
+|connections                         = fissure7
+}}

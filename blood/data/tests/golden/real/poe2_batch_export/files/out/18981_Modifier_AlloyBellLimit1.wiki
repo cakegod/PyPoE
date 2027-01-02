@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyBellLimit1
+|mod_groups                       = BellHitLimit
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of the Stars
+|mod_type                         = BellHitLimit
+|tags                             = attack
+|stat1_id                         = bell_hit_limit
+|stat1_min                        = 4
+|stat1_max                        = 5
+|stat_text                        = Tempest Bells are destroyed after an additional (4-5) [[Hit Damage|Hits]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

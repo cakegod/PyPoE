@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals52
+|name                                = Flammability Magnitude
+|icon                                = firedamagestr
+|stat1_id                            = ignite_chance_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Flammability]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals49,azmerianimals55
+|connections                         = azmerianimals49,azmerianimals55
+}}

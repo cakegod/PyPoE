@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes10
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity50,dexterity51,spell_suppression11+,companions10,cold44,cold46,azmerianimals53_
+|connections                         = dexterity50,dexterity51,spell_suppression11+,companions10,cold44,cold46,azmerianimals53_
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = TimeInfluenceSprintSpeed2
+|mod_groups                       = MovementVelocityWhileSprinting
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 78
+|name                             = Uhtred's
+|mod_type                         = MovementVelocityWhileSprinting
+|tags                             = speed
+|stat1_id                         = sprint_movement_speed_+%
+|stat1_min                        = 17
+|stat1_max                        = 23
+|stat_text                        = (17-23)% increased Movement Speed while [[Sprint]]ing
+|spawn_weight1_tag                = chronomancy
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

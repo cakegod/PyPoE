@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Fiery Death
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFieryDeath
+|gem_effect_id                           = FieryDeathSupport
+|skill_id                                = SupportFieryDeathPlayer
+|additional_skill_ids                    = TriggeredFieryDeathPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Trigger, AoE, Fire
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Fiery Death
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing targets it [[Ignite]]s to have a chance to explode on death.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Enemies [[Ignite]]d by Supported Skills have 60% chance to<br>explode on death<br><br><big>{{c|gem|Explosion}}</big><br>Cost Multiplier: 120%<br>Cast Time: 1s<br>[[Critical Hit]] Chance: 8%<br>Explosion deals base [[Fire]] Damage equal to 10% of the [[Corpse|Corpse's]] Maximum Life<br>Explosion radius is 2 metres
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = chance_to_trigger_fiery_death_on_ignited_enemy_death_%
+|static_stat1_value                      = 60
+|level1                                  = 1
+}}

@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Intense Agony
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemIntenseAgony
+|gem_effect_id                           = IntenseAgonySupport
+|skill_id                                = SupportIntenseAgonyPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Duration
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Intense Agony
+|gem_description                         = Supports [[Spell]]s that deal non-[[Ailment]] damage over time, causing them to have a shorter duration but deal substantially more damage over time with [[Debuff]]s inflicted against targets on full Life.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Damage over time with non-[[Ailment]] [[Debuff]]s inflicted on full-life enemies by Supported Skills deal 50% more damage<br>Supported Skills have 25% less Skill Effect Duration
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_chaotic_assassination_damage_over_time_+%_final_against_full_life_enemies
+|static_stat1_value                      = 50
+|static_stat2_id                         = support_chaotic_assassination_skill_effect_duration_+%_final
+|static_stat2_value                      = -25
+|level1                                  = 1
+}}

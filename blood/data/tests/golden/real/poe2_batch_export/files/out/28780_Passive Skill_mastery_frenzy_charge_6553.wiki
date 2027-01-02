@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = mastery_frenzy_charge_6553
+|name                                = Frenzy Charge Mastery
+|is_icon_only                        = True
+|icon                                = EnduranceFrenzyChargeMastery
+|stat_text                           = 
+}}

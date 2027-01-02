@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = armour_break5
+|name                                = Armour Break Duration
+|icon                                = ArmourBreak1BuffIcon
+|stat1_id                            = armour_break_and_sundered_armour_duration_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Armour Break]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = armour_break34,armour_break2
+|connections                         = armour_break34,armour_break2
+}}

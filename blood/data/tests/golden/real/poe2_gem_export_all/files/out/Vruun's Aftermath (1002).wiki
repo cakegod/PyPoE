@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Vruun's Aftermath
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemVruunsAftermath
+|gem_effect_id                           = VruunsAftermathSupport
+|skill_id                                = SupportVruunsAftermath
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Warcry
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Vruun's Aftermath
+|gem_description                         = Supports [[Warcries]], causing them to destroy [[Ice Crystal]]s and [[Fragment|Ice Fragments]]. Supported Skills [[Empower]] additional [[Attack]]s if they destroy enough [[Ice Crystal]]s and [[Fragment|Ice Fragments]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Vruun tore through Tul's preserved, shattering their<br>bodies with reckless malice. "The will of the Lords!"<br>he roared over his decimation. "All broods must serve."
+|stat_text                               = Supported [[Warcries]] cause [[Ice Crystal]]s to explode<br>Supported [[Warcries]] [[Detonator|Detonate]] your Ice [[Fragment]]s<br>Supported [[Warcries]] [[Empower]] 3 additional [[Attack]]s if they destroy at least 5 total [[Ice Crystal]]s and Ice [[Fragment]]s
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_warcries_explode_ice_crystals
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_warcries_detonate_your_ice_fragments
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_warcries_empower_x_additional_per_5_total_ice_crystals_or_fragments_destroyed
+|static_stat3_value                      = 3
+|level1                                  = 1
+}}

@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = reduced_attack_cost12_
+|name                                = Reduced Attack Cost
+|icon                                = manastr
+|stat_text                           = 
+}}

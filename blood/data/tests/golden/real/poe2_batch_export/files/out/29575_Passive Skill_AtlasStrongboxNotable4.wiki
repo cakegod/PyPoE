@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable4
+|name                                = Enchanted Locks
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_rare_strongboxes_have_+X_maximum_prefixes_mods
+|stat1_value                         = 1
+|stat_text                           = +1 to maximum Prefixes and total Modifiers on [[Rare]] [[Strongbox]]es
+}}

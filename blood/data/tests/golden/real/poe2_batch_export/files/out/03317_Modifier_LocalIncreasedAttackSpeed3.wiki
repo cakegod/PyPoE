@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LocalIncreasedAttackSpeed3
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 22
+|name                             = of Mastery
+|mod_type                         = LocalIncreasedAttackSpeed
+|tags                             = attack, speed
+|stat1_id                         = local_attack_speed_+%
+|stat1_min                        = 11
+|stat1_max                        = 13
+|stat_text                        = (11-13)% increased [[Attack]] Speed
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

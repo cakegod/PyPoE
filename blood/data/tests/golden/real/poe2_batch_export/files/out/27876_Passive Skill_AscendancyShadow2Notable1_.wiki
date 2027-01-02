@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Notable1_
+|name                                = Target: Maligaro's Workshop
+|flavour_text                        = Inquisitor Maligaro was among the most innovative thaumaturgists of the Eternal Empire.<br>His black venom was known to cripple with even the smallest of doses.
+|ascendancy_class                    = Infiltrator
+|is_notable                          = True
+|icon                                = InflitratorTargetThaumaturgeLaboratory (Infiltrator)
+|stat1_id                            = impales_are_spectral
+|stat1_value                         = 1
+|stat2_id                            = your_impale_explosions_apply_paralysis
+|stat2_value                         = 1
+|stat3_id                            = dummy_description_black_venom_impales
+|stat3_value                         = 1
+|stat_text                           = • [[Impale]]s inflicted are [[SpectralImpale|Spectral]]<br>• [[Chaos]] area damage dealt when Extracting [[Impale]]s inflicts [[Neurotoxin]]<br>You discovered Maligaro's Workshop and stole the Black Venom, granting:
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow2Small4,AscendancyShadow2Small1
+|connections                         = AscendancyShadow2Small4,AscendancyShadow2Small1
+}}

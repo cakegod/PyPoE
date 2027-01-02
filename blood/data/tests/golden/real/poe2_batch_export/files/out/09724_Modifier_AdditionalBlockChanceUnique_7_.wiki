@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AdditionalBlockChanceUnique__7__
+|mod_groups                       = IncreasedShieldBlockPercentage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedShieldBlockPercentage
+|tags                             = block
+|stat1_id                         = local_additional_block_chance_%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = +(8-12)% Chance to Block
+}}

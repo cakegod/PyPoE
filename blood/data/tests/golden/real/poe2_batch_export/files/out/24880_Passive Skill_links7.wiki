@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = links7
+|name                                = Link Effect
+|icon                                = clustersLinknode2
+|stat1_id                            = link_skill_buff_effect_+%
+|stat1_value                         = 10
+|stat_text                           = [[Link]] Skills have 10% increased [[Buff|Buff Effect]]
+}}

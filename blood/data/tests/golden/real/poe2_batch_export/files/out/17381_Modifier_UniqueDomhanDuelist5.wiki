@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanDuelist5
+|mod_groups                       = ReadyStanceDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = DamageIfSkillUsedFromReadyStanceRecently
+|tags                             = soul_entrapment_soul, damage, attack
+|stat1_id                         = damage_+%_if_you_have_used_a_skill_from_readied_stance_recently
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased Damage if you have used a skill from [[Ready Stance]] [[Recently]]
+}}

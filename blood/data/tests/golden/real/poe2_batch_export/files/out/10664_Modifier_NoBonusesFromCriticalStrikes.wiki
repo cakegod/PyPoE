@@ -1,0 +1,13 @@
+{{Mod
+|id                               = NoBonusesFromCriticalStrikes
+|mod_groups                       = NoBonusesFromCriticalStrikes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = NoBonusesFromCriticalStrikes
+|tags                             = damage, critical
+|stat1_id                         = no_critical_strike_multiplier
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You have no [[Critical Damage Bonus]]
+}}

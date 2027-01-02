@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MonsterPeriodicEnrage2
+|mod_groups                       = MonsterModFrenzied
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 45
+|name                             = Berserking
+|mod_type                         = MonsterModFrenzied
+|stat_text                        = 
+|spawn_weight1_tag                = magic
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

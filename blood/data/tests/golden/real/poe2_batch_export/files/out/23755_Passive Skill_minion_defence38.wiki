@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_defence38
+|name                                = Minion Fire Resistance
+|icon                                = FireResistNode
+|stat1_id                            = minion_fire_damage_resistance_%
+|stat1_value                         = 20
+|stat_text                           = [[Minion]]s have +20% to Fire [[Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = minion_defence41,minion_defence24
+|connections                         = minion_defence41,minion_defence24
+}}

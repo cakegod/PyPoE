@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChanceForEnemyToFleeOnBlockUniqueShieldDex4
+|mod_groups                       = ChanceForEnemyToFleeOnBlock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceForEnemyToFleeOnBlock
+|tags                             = block
+|stat1_id                         = block_causes_monster_flee_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% Chance to Cause Monster to Flee on Block
+}}

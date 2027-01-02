@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = huntress_class_start11
+|name                                = Ailment Threshold
+|icon                                = SpellSuppresionNode
+|stat1_id                            = ailment_threshold_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Ailment|Elemental Ailment Threshold]]
+}}

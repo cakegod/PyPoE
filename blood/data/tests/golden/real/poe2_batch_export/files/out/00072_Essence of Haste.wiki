@@ -1,0 +1,15 @@
+{{Item
+|name = Essence of Haste
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyEssenceSpeed
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 40
+|description = Upgrades a [[Magic]] item to a [[Rare]] item, adding a guaranteed modifier<br>[[Melee]] [[MartialWeapon|Weapon]]: (17-19)% increased [[Attack]] Speed<br>Ranged [[MartialWeapon|Weapon]]: (11-13)% increased [[Attack]] Speed
+|help_text = Right click this item then left click a Magic item to apply it.
+|essence_monster_modifier_ids = MonsterEssenceModSpeed1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

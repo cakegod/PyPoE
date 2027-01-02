@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dexterity47
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes11,quarterstaff8,evasion_and_energy_shield33,monkelemental4,dexterity46,cold_penetration2
+|connections                         = attributes11,quarterstaff8,evasion_and_energy_shield33,monkelemental4,dexterity46,cold_penetration2
+}}

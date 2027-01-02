@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapSimulacrumArmourBreak
+|mod_groups                       = MapSimulacrumMonsterOffence
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumArmourBreak
+|stat1_id                         = map_monsters_armour_break_physical_damage_%_dealt_as_armour_break
+|stat1_min                        = 50
+|stat1_max                        = 100
+|stat_text                        = Monsters [[Break Armour]] equal to (50-100)% of [[Physical Damage]] dealt (Hidden)
+}}

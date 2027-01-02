@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = boosted_skills13_
+|name                                = Boosted Skill Damage
+|icon                                = MeleeAoENode
+|stat1_id                            = boosted_skills_damage_+%
+|stat1_value                         = 15
+|stat_text                           = [[Boosted|Boosted Skills]] deal 15% increased Damage
+}}

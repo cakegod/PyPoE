@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketCurrencyTransmutationDropsAsChaos2
+|mod_groups                       = HeistTrinketCurrencyTransmutationDropsAsChaos
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 50
+|name                             = Lucky
+|mod_type                         = HeistTrinketCurrencyTransmutationDropsAsChaos
+|stat1_id                         = heist_currency_transmutation_drops_as_chaos_%
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 3% chance in Heists for Orbs of Transmutation to drop as Chaos Orbs instead
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

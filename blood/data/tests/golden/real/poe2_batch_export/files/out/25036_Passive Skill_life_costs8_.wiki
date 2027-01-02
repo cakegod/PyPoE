@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = life_costs8_
+|name                                = Life Spell Costs
+|icon                                = manastr
+|stat1_id                            = spells_cost_life_instead_of_mana_%
+|stat1_value                         = 10
+|stat_text                           = 10% of [[Spell]] Mana Cost [[Stat conversion|Converted]] to Life Cost
+}}

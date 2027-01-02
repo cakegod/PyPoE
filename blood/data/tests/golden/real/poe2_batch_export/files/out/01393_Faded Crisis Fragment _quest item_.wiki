@@ -1,0 +1,11 @@
+{{Item
+|name = Faded Crisis Fragment
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/Quest/BurningMonolithKey2Quest
+|size_x = 1
+|size_y = 1
+|tags = quest_item, default
+|drop_level = 1
+|flavour_text = The carvings it holds are too worn to decipher.
+}}

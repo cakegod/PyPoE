@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Desperation
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDesperation
+|gem_effect_id                           = DesperationSupport
+|skill_id                                = SupportDesperationPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Desperation
+|gem_description                         = Supports [[Melee]] [[Attack]]s you use yourself. Insufficient Mana doesn't prevent Supported Skills from being used while [[Surrounded]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Insufficient Mana doesn't prevent the use of Supported Skills while [[Surrounded]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = skills_are_usable_without_mana_cost_while_surrounded
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

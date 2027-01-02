@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChargeBonusChanceToGainMaximumPowerCharges
+|mod_groups                       = ChanceToGainMaximumPowerCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToGainMaximumPowerCharges
+|tags                             = power_charge
+|stat1_id                         = gain_maximum_power_charges_on_power_charge_gained_%_chance
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% chance that if you would gain [[Power Charge]]s, you instead gain up to<br>your maximum number of [[Power Charge]]s
+}}

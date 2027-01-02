@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChillEnemiesWhenHitUnique__1
+|mod_groups                       = ChillEnemiesWhenHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChillEnemiesWhenHit
+|tags                             = elemental, cold, ailment
+|stat1_id                         = chill_enemy_when_hit_duration_ms
+|stat1_min                        = 1000
+|stat1_max                        = 1000
+|stat_text                        = Chill Enemy for 1 second when Hit, reducing their Action Speed by 30%
+}}

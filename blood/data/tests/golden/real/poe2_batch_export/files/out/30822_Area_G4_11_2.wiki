@@ -1,0 +1,13 @@
+{{Area
+|id                               = G4_11_2
+|name                             = Heart of the Tribe
+|act                              = 4
+|area_level                       = 53
+|tags                             = area_with_water
+|loading_screen                   = Act4Sailing
+|parent_area_id                   = G4_town
+|boss_monster_ids                 = Metadata/Monsters/KaruiChieftain/KaruiCaptainBoss
+|has_waypoint                     = True
+|connection_ids                   = G4_11_1b
+|flavour_text                     = Blood fever rages in the flame-cast night.
+}}

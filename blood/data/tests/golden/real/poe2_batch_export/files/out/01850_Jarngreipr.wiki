@@ -1,0 +1,12 @@
+{{Item
+|name = Jarngreipr
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Ringmail Gauntlets
+|explicit1_text = 50% increased Armour and Evasion
+|explicit2_text = Adds (2-3) to (5-6) Physical Damage to Attacks
+|explicit3_text = +(30-50) to maximum Life
+|explicit4_text = (4-8)% increased Attack Speed
+|explicit5_text = Strength can satisfy other Attribute Requirements of Melee Weapons and Melee Skills
+|flavour_text = The whispers of the old gods hum through the iron. They demand a hero.
+}}

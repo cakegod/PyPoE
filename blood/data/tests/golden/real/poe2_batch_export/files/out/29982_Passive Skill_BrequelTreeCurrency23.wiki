@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency23
+|name                                = Cut Off the Lesser
+|is_notable                          = True
+|icon                                = KeepersCurrencyNotable
+|stat1_id                            = brequel_display_birthed_items_always_greater_or_perfect
+|stat1_value                         = 1
+|stat_text                           = Birthed Items are always Greater or Perfect
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency25,BrequelTreeCurrency29,BrequelTreeCurrency14
+|connections                         = BrequelTreeCurrency25,BrequelTreeCurrency29,BrequelTreeCurrency14
+}}

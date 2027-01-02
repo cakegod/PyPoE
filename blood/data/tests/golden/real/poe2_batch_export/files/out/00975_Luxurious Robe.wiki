@@ -1,0 +1,16 @@
+{{Item
+|name = Luxurious Robe
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyInt5Cruel
+|size_x = 2
+|size_y = 3
+|tags = int_armour, body_armour, armour, default
+|drop_level = 51
+|required_level = 51
+|required_intelligence = 82
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 114
+|energy_shield_min = 114
+|movement_speed = -3
+}}

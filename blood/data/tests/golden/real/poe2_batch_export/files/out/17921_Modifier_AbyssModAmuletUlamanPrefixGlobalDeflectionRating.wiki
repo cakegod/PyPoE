@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModAmuletUlamanPrefixGlobalDeflectionRating
+|mod_groups                       = GlobalDeflectionRating
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Ulaman's
+|mod_type                         = GlobalDeflectionRating
+|tags                             = defences, unveiled_mod, ulaman_mod, evasion
+|stat1_id                         = deflection_rating_+%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased [[Deflect|Deflection Rating]]
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

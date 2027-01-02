@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGlobalChanceToBleed1
+|mod_groups                       = ChanceToBleed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalChanceToBleed
+|stat1_id                         = base_chance_to_inflict_bleeding_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% chance to inflict [[Bleeding]]
+}}

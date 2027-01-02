@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncursionMonsterAddedAsFire3
+|mod_groups                       = IncursionMonsterAddedAsFire
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionMonsterAddedAsFire
+|tags                             = elemental_resistance, fire_resistance, physical, elemental, fire, resistance
+|stat1_id                         = map_monsters_%_physical_damage_to_gain_as_fire
+|stat1_min                        = 90
+|stat1_max                        = 90
+|stat_text                        = Monsters deal 90% of Physical Damage as Extra Fire
+}}

@@ -1,0 +1,1 @@
+return {["fields"]={"Key0","Chest","HardmodeChest","Unknown0","Faction"},["types"]={"ref|out","ref|out","ref|out","int","ref|out"},["key"]="",["count"]=0,["links"]={["Key0"]={"MonsterVarieties",0,""},["Chest"]={"Chests",0,""},["HardmodeChest"]={"Chests",0,""},["Faction"]={"LegionFactions",0,""}},["rows"]={},["ids"]={}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = FireDamageOverTimeMultiplierUber2
+|mod_groups                       = DamageOverTimeMultiplier
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 80
+|name                             = of Shaping
+|mod_type                         = FireDamageOverTimeMultiplier
+|tags                             = dot_multi, elemental_damage, damage, elemental, fire
+|stat1_id                         = fire_dot_multiplier_+
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = +(16-20)% to Fire Damage over Time Multiplier
+|spawn_weight1_tag                = gloves_shaper
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet_shaper
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

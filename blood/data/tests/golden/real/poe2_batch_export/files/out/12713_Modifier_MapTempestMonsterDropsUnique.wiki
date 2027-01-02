@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapTempestMonsterDropsUnique
+|mod_groups                       = MapEclipse
+|domain                           = 6
+|generation_type                  = 8
+|required_level                   = 1
+|name                             = of Fortune
+|mod_type                         = MapTempestMonsterDropsUnique
+|stat1_id                         = map_tempest_random_monster_drops_unique
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

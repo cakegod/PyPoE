@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBossNotable11
+|name                                = Lost Techniques
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableDropMoreGems (AtlasTrees)
+|stat1_id                            = map_pinnacle_boss_special_gem_drop_chance_%
+|stat1_value                         = 10
+|stat_text                           = Arbiter has 10% chance to drop a valuable Gem
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = TalismanImplicitMaximumRage1
+|mod_groups                       = WeaponImplicit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponImplicitMaximumRage
+|stat1_id                         = maximum_rage
+|stat1_min                        = 7
+|stat1_max                        = 10
+|stat_text                        = +(7-10) to Maximum [[Rage]]
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusEmpoweredAttackDamage
+|mod_groups                       = ExertedAttackDamage
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Empowering
+|mod_type                         = ExertedAttackDamage
+|tags                             = damage, attack
+|stat1_id                         = empowered_attack_damage_+%
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = [[Empowered skill|Empowered Attacks]] deal (2-3)% increased Damage
+|spawn_weight1_tag                = str_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModStaffAmanamuPrefixDamageAsChaos
+|mod_groups                       = ChaosDamage
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = DamageGainedAsChaos
+|tags                             = chaos_damage, unveiled_mod, amanamu_mod, damage, chaos
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_chaos
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = [[Gain]] (40-50)% of Damage as Extra [[Chaos]] Damage
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

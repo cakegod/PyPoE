@@ -1,0 +1,21 @@
+{{Mod
+|id                               = TowerRitualOmenChance
+|mod_groups                       = RitualOmenChance
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Omens
+|mod_type                         = RitualOmenChance
+|domain_name                      = Tablet
+|stat1_id                         = map_ritual_omen_chance_+%
+|stat1_min                        = 35
+|stat1_max                        = 70
+|stat2_id                         = ritual_additional_core_league_level
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = [[Ritual]] Favours in Map have (35-70)% increased chance to be [[Omen]]s
+|spawn_weight1_tag                = tower_augment_ritual
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

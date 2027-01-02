@@ -1,0 +1,12 @@
+{{Mod
+|id                               = EndgameCorruptionMonstersAlwaysElite
+|mod_groups                       = EndgameCorruptionBonus
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EndgameCorruptionMonstersAlwaysElite
+|stat1_id                         = map_beyond_demon_always_elite
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Amalgamations of Corruption always spawn with stronger varieties
+}}

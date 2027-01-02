@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueColdIgnites1
+|mod_groups                       = ColdIgnites
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ColdIgnites
+|tags                             = elemental, fire, cold, ailment
+|stat1_id                         = unique_cold_damage_ignites
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Cold]] Damage from [[Hit Damage|Hits]] [[Contributes]] to [[Flammability]] and [[Ignite]] [[Magnitude]]s instead of [[Chill]] Magnitude or [[Freeze]] Buildup
+}}

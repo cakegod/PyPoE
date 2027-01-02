@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AlloyNaturesArchon1
+|mod_groups                       = ChanceToGainNaturesArchon
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of the Stars
+|mod_type                         = ChanceToGainNaturesArchon
+|stat1_id                         = chance_%_to_gain_archon_of_nature_on_overgrowing_plant
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = (25-50)% chance to gain [[Nature's Archon]] when your [[Plant Skills and Overgrowth|Plants]] Overgrow
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

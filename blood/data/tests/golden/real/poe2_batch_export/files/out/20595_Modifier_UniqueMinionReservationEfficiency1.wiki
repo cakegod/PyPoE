@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMinionReservationEfficiency1
+|mod_groups                       = MinionReservationEfficiency
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionReservationEfficiency
+|stat1_id                         = reservation_efficiency_+%_of_minion_skills
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = (40-60)% increased [[Reservation]] [[Efficiency]] of [[Minion]] Skills
+}}

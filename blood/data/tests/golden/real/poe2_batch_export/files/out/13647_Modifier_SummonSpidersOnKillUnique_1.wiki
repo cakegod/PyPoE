@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SummonSpidersOnKillUnique__1
+|mod_groups                       = GrantsMinion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsSpiderMinion
+|tags                             = skill
+|stat1_id                         = local_display_raise_spider_on_kill_%_chance
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% chance to Trigger Level 1 Raise Spiders on Kill
+}}

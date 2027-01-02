@@ -1,0 +1,17 @@
+{{Mod
+|id                               = FishingPoolConsumption
+|mod_groups                       = FishingPoolConsumption
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Calming
+|mod_type                         = FishingPoolConsumption
+|stat1_id                         = fishing_pool_consumption_+%
+|stat1_min                        = -30
+|stat1_max                        = -15
+|stat_text                        = (15-30)% reduced Fishing Pool Consumption
+|spawn_weight1_tag                = fishing_rod
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

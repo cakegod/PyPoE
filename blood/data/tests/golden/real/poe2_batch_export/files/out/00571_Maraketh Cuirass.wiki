@@ -1,0 +1,16 @@
+{{Item
+|name = Maraketh Cuirass
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStr5
+|size_x = 2
+|size_y = 3
+|tags = str_armour, maraketh_basetype, body_armour, armour, default
+|drop_level = 20
+|required_level = 20
+|required_strength = 34
+|armour_max = 178
+|armour_min = 178
+|drop_rarities_ids = normal, magic, rare, unique
+|movement_speed = -5
+}}

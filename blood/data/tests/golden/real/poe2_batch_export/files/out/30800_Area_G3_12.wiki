@@ -1,0 +1,12 @@
+{{Area
+|id                               = G3_12
+|name                             = Temple of Kopec
+|act                              = 3
+|area_level                       = 42
+|tags                             = dungeon
+|loading_screen                   = Act3ForestExpedition
+|parent_area_id                   = G3_town
+|boss_monster_ids                 = Metadata/Monsters/VaalSunWorshipper/VaalSunWorshipperBoss
+|connection_ids                   = G3_town
+|flavour_text                     = Wet stone emanates an inner warmth. Vaal brilliance lies in wait.
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = flasks10
+|name                                = Flask Duration
+|icon                                = flaskdex
+|stat1_id                            = flask_duration_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Flask]] Effect Duration
+}}

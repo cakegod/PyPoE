@@ -1,0 +1,14 @@
+{{Mod
+|id                               = UniqueTriggerGasCloudOnMainHandHit1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsTriggeredGasCloud
+|tags                             = skill
+|granted_skill                    = TriggeredGasCloudPlayer
+|stat1_id                         = local_display_triggers_level_x_gas_cloud_on_main_hand_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Triggers Gas Cloud on [[Hit]]
+}}

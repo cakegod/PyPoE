@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCAgilityCost4
+|mod_groups                       = HeistNPCJobSpecificCost
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 82
+|name                             = of Markdown
+|mod_type                         = HeistNPCAgilityCost
+|stat1_id                         = heist_contract_npc_agility_cost_+%
+|stat1_min                        = -15
+|stat1_max                        = -13
+|stat_text                        = (13-15)% reduced Hiring Fee for Agility Jobs
+|spawn_weight1_tag                = heist_equipment_agility
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

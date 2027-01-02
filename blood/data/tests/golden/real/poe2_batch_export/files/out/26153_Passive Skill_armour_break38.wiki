@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = armour_break38
+|name                                = Blistering Sandstorm
+|is_notable                          = True
+|icon                                = SandStanceNotable
+|stat1_id                            = physical_damage_+%_per_blind_enemy_in_your_presence
+|stat1_value                         = 5
+|stat_text                           = 5% increased [[Physical]] Damage per [[Blind]]ed Enemy in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = armour_break30,jewel_slot1986,armour_break29
+|connections                         = armour_break30,jewel_slot1986,armour_break29
+}}

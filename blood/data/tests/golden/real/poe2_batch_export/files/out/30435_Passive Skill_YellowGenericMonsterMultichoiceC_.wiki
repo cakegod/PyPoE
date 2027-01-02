@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = YellowGenericMonsterMultichoiceC_
+|name                                = The Journey Ahead: Rarity
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = map_item_drop_rarity_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Rarity]] of Items found
+}}

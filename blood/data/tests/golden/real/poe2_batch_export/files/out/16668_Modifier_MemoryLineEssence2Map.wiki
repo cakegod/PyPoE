@@ -1,0 +1,30 @@
+{{Mod
+|id                               = MemoryLineEssence2Map
+|mod_groups                       = MemoryLineMap
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MemoryLineEssence2Map
+|stat1_id                         = map_essences_contains_rogue_exiles
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_essence_monsters_drop_rare_item_with_random_essence_mod_%_chance
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_essence_corruption_cannot_release_monsters
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = map_duplicate_essence_monsters_with_shrieking_essence
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat5_id                         = map_essences_are_1_tier_higher_chance_%
+|stat5_min                        = 0
+|stat5_max                        = 0
+|stat6_id                         = memory_line_essence_monster_number_of_essences
+|stat6_min                        = 0
+|stat6_max                        = 0
+|stat7_id                         = memory_line_number_of_essences
+|stat7_min                        = 0
+|stat7_max                        = 0
+|stat_text                        = 
+}}

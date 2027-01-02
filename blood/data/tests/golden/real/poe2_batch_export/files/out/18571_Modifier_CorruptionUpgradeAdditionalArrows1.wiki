@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionUpgradeAdditionalArrows1
+|mod_groups                       = AdditionalArrows
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalArrows
+|tags                             = upgraded_corruption_mod, attack
+|stat1_id                         = number_of_additional_arrows
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Bow [[Attack]]s fire 2 additional Arrows
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

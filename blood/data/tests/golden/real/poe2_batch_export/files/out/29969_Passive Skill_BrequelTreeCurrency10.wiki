@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency10
+|name                                = Crystallised Form
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_essence_chance_%
+|stat1_value                         = 2
+|stat_text                           = 2% chance for Birthed Currency to be an [[EssenceOfTheBreach|Essence of the Breach]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency3
+|connections                         = BrequelTreeCurrency3
+}}

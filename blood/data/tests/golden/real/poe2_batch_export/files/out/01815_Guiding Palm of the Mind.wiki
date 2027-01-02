@@ -1,0 +1,15 @@
+{{Item
+|name = Guiding Palm of the Mind
+|class_id = Sceptre
+|rarity_id = unique
+|base_item = Shrine Sceptre
+|implicit1_text = Grants Skill: Purity of Lightning
+|explicit1_text = 50% reduced Spirit
+|explicit2_text = Gain 25% of Damage as Extra Lightning Damage
+|explicit3_text = Allies in your Presence deal 1 to (56-70) added Attack Lightning Damage
+|explicit4_text = 50% of your Base Life Regeneration is granted to Allies in your Presence
+|explicit5_text = +(20-30) to Dexterity
+|explicit6_text = 25% increased Light Radius
+|explicit7_text = Grants effect of Guided Tempest Shrine
+|flavour_text = "Deep in thought, you would tremble the very air before you.<br>Wreathed in light, you nurtured them all.<br>And yet... Your nature became you."<br>The Dreamer mused with aching heart, as remnants of forking tendrils burst forth.
+}}

@@ -1,0 +1,22 @@
+{{Mod
+|id                               = CriticalStrikeChance5
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 58
+|name                             = of Ruin
+|mod_type                         = CriticalStrikeChance
+|tags                             = critical
+|stat1_id                         = critical_strike_chance_+%
+|stat1_min                        = 30
+|stat1_max                        = 34
+|stat_text                        = (30-34)% increased [[Critical Hit]] Chance
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = helmet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = amulet
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

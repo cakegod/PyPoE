@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsUniqueMutatedVaalShockEffect
+|mod_groups                       = AvoidShock
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = AvoidShock
+|tags                             = mutatedunique_vaal, elemental, lightning, ailment
+|stat1_id                         = base_avoid_shock_%
+|stat1_min                        = 20
+|stat1_max                        = 50
+|stat_text                        = (20-50)% chance to Avoid being [[Shock]]ed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

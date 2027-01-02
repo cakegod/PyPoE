@@ -1,0 +1,12 @@
+{{Mod
+|id                               = StanceMovementSpeed20
+|mod_groups                       = Stance
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StanceMovementSpeed
+|stat1_id                         = stance_movement_speed_+%_final
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 
+}}

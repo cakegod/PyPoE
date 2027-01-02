@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapDelveLeague
+|mod_groups                       = MapDelveLeague
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapDelveLeague
+|stat1_id                         = map_delve_rules
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Areas contain deposits of Voltaxic Sulphite
+}}

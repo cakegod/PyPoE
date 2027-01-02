@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterChanceToTemporalChainsOnHit1
+|mod_groups                       = MonsterChanceToTemporalChainsOnHit
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterChanceToTemporalChainsOnHit
+|tags                             = caster, curse
+|stat1_id                         = curse_on_hit_%_temporal_chains
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Curse]] Enemies with Temporal Chains on Hit (Hidden)
+}}

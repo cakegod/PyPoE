@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = energy_shield_and_armour11
+|name                                = Ancient Aegis
+|is_notable                          = True
+|icon                                = ArmourAndEnergyShieldNode
+|stat1_id                            = body_armour_+%
+|stat1_value                         = 60
+|stat2_id                            = maximum_energy_shield_from_body_armour_+%
+|stat2_value                         = 60
+|stat_text                           = 60% increased [[Armour]] from Equipped Body Armour<br>60% increased [[EnergyShield|Energy Shield]] from Equipped Body Armour
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot1969,mastery_armour_and_energy_shield_6274,energy_shield_and_armour7
+|connections                         = jewel_slot1969,mastery_armour_and_energy_shield_6274,energy_shield_and_armour7
+}}

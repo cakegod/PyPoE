@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistEngineeringExperienceGain2
+|mod_groups                       = HeistNPCSpecificJobExperience
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 45
+|name                             = Complicated
+|mod_type                         = HeistEngineeringExperienceGain
+|stat1_id                         = heist_contract_npc_engineering_experience_gain_+%
+|stat1_min                        = 5
+|stat1_max                        = 6
+|stat_text                        = (5-6)% increased Engineering Experience gained
+|spawn_weight1_tag                = heist_equipment_engineering
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

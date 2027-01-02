@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalManaLeechPermyriad
+|mod_groups                       = ManaLeech
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaLeechPermyriad
+|tags                             = resource, mutatedunique_vaal, mana, physical, attack
+|stat1_id                         = base_mana_leech_from_physical_attack_damage_permyriad
+|stat1_min                        = 400
+|stat1_max                        = 600
+|stat_text                        = [[Leech]] (4-6)% of [[Physical]] [[Attack]] Damage as Mana
+}}

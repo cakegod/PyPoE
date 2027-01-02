@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_16
+|name                                = Heightened Shadows
+|is_notable                          = True
+|icon                                = AbyssIntNotableConverted
+|stat1_id                            = aura_effect_+%_if_you_have_at_least_100_tribute
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Aura]] [[Magnitude]]s if you have at least 100 Tribute
+}}

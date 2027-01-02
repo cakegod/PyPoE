@@ -1,0 +1,1 @@
+return {["fields"]={"UniqueMap","BaseItem","HASH16"},["types"]={"ref|out","ref|out","ushort"},["key"]="",["count"]=0,["links"]={["UniqueMap"]={"UniqueMaps",0,""},["BaseItem"]={"BaseItemTypes",0,""}},["rows"]={},["ids"]={}}

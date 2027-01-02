@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Enduring Impact II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemEnduringImpactTwo
+|gem_effect_id                           = HeavyStunEnduranceSupportTwo
+|skill_id                                = SupportHeavyStunEndurancePlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 4
+|support_item_level                      = 45
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Enduring Impact
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], giving it a chance to grant an [[Endurance Charge]] when causing a [[Heavy Stun]]. 
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = 15% [[Surpassing Chance]] per enemy [[Power]] to gain an [[Endurance Charge]] on [[Heavy Stun]]ning with Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = surpassing_chance_x%_to_gain_endurance_charge_per_monster_power_on_heavy_stun
+|static_stat1_value                      = 15
+|level1                                  = 1
+}}

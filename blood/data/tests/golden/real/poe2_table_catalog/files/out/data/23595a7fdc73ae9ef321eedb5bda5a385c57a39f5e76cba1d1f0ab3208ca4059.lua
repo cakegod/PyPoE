@@ -1,0 +1,4 @@
+return {["fields"]={"Id","BackgroundArt","Unknown0","Unknown1","Unknown2","Unknown3","Unknown4","Unknown5"},["types"]={"ref|string","ref|string","int","int","int","int","int","int"},["key"]="Id",["count"]=4,["links"]={},["rows"]={{"Default","Art/2DArt/UIImages/InGame/MTX/StashItemBg",10,10,20,20,60,60},
+{"Generic","Art/2DArt/UIImages/InGame/MTX/StashItemGenericBg",10,10,20,20,60,60},
+{"Fancy","Art/2DArt/UIImages/InGame/MTX/StashItemFancyBg",10,10,20,20,60,60},
+{"Epic","Art/2DArt/UIImages/InGame/MTX/StashItemEpicBg",10,10,20,20,60,60}},["ids"]={["Default"]=1,["Generic"]=2,["Fancy"]=3,["Epic"]=4}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MaximumFireResistUnique__1
+|mod_groups                       = MaximumFireResist
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumFireResist
+|tags                             = elemental_resistance, fire_resistance, elemental, fire, resistance
+|stat1_id                         = base_maximum_fire_damage_resistance_%
+|stat1_min                        = -3
+|stat1_max                        = 3
+|stat_text                        = +(-3-3)% to [[Maximum Fire Resistance]]
+}}

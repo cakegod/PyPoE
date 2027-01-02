@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAncestralBoostEffectPerAncestralSpirit1
+|mod_groups                       = AncestralBoost
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AncestralBoostEffectPerAncestralSpirit
+|stat1_id                         = ancestral_boost_effect_+%_per_summoned_raging_ancestral_spirit
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = [[Ancestral Boost]] has (15-25)% increased effect on your skills per summoned Spirit of Ngamahu
+}}

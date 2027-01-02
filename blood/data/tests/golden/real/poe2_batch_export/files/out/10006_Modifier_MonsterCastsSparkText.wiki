@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterCastsSparkText
+|mod_groups                       = MonsterCastsSparkText
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterCastsSparkText
+|stat1_id                         = monster_casts_spark_text
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

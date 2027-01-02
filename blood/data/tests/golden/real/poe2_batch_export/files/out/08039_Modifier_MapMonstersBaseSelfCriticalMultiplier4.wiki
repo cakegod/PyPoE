@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapMonstersBaseSelfCriticalMultiplier4
+|mod_groups                       = MapMonstersBaseSelfCriticalMultiplier
+|domain                           = 6
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Obstruction
+|mod_type                         = MapMonstersBaseSelfCriticalMultiplier
+|tags                             = map_monster_rarity
+|stat1_id                         = map_monsters_base_self_critical_strike_multiplier_-%
+|stat1_min                        = 26
+|stat1_max                        = 30
+|stat2_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat3_id                         = map_number_of_magic_and_rare_packs_+%_final_and_rare_monster_modifiers_chance_+%_final_from_map
+|stat3_min                        = 18
+|stat3_max                        = 18
+|stat_text                        = Monsters take (26-30)% reduced Extra Damage from [[Critical Hit]]s<br>10% more [[Waystone]]s found in Area<br>18% more [[Rarity|Magic and Rare]] Monsters<br>Rare Monsters have 18% more chance of [[Monster Modifier]]s
+|spawn_weight1_tag                = map_key_highest
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

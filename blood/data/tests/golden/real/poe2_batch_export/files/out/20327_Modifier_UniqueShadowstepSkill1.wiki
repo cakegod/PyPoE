@@ -1,0 +1,14 @@
+{{Mod
+|id                               = UniqueShadowstepSkill1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ShadowstepSkill
+|tags                             = skill
+|granted_skill                    = ShadowstepPlayer
+|stat1_id                         = unique_shadowstep
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

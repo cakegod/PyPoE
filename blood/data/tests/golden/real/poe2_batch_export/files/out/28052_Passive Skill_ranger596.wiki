@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = ranger596
+|name                                = RANGER
+|icon                                = blankDex
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger1Start,AscendancyRanger3Start,AscendancyRanger2Start,AscendancyHuntress1Start,AscendancyHuntress2Start,AscendancyHuntress3Start,evasion11,projectiles15
+|connections                         = AscendancyRanger1Start,AscendancyRanger3Start,AscendancyRanger2Start,AscendancyHuntress1Start,AscendancyHuntress2Start,AscendancyHuntress3Start,evasion11,projectiles15
+}}

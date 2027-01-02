@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = slow_mitigation14
+|name                                = Reduced Movement Penalty
+|icon                                = legstrength
+|stat1_id                            = movement_speed_penalty_+%_while_performing_action
+|stat1_value                         = -6
+|stat_text                           = 6% reduced Movement Speed Penalty from using Skills while moving
+}}

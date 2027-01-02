@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = azmerianimals48
+|name                                = The Noble Wolf
+|is_notable                          = True
+|icon                                = AzmeriVividWolfNotable
+|stat1_id                            = ailment_magnitude_+%_vs_marked_enemies
+|stat1_value                         = 25
+|stat2_id                            = base_spirit_reservation_efficiency_+%
+|stat2_value                         = 5
+|stat3_id                            = base_dexterity
+|stat3_value                         = 10
+|stat_text                           = 25% increased [[Magnitude]] of [[Ailments]] you inflict against [[Mark]]ed Enemies<br>5% increased [[Spirit]] [[Reservation]] [[Efficiency]] of Skills<br>+10 to [[Dexterity]]
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot1966,azmerianimals44,azmerianimals46
+|connections                         = jewel_slot1966,azmerianimals44,azmerianimals46
+}}

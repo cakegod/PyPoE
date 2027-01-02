@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptThresholdSoulEaterOnVaalSkillUseUniqueCorruptedJewel11
+|mod_groups                       = CorruptThresholdSoulEaterOnVaalSkillUse
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CorruptThresholdSoulEaterOnVaalSkillUse
+|tags                             = vaal
+|stat1_id                         = gain_soul_eater_with_equipped_corrupted_items_on_vaal_skill_use_ms
+|stat1_min                        = 10000
+|stat1_max                        = 10000
+|stat_text                        = With 5 Corrupted Items [[Equipped]]: Gain Soul Eater for 10 seconds on Vaal Skill use
+}}

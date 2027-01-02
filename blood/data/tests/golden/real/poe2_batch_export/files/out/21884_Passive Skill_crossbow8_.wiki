@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = crossbow8_
+|name                                = Power Shots
+|is_notable                          = True
+|icon                                = CrossbowNotable
+|stat1_id                            = crossbow_critical_strike_multiplier_+
+|stat1_value                         = 50
+|stat2_id                            = crossbow_attack_speed_+%
+|stat2_value                         = -15
+|stat_text                           = 50% increased [[CriticalDamageBonus|Critical Damage Bonus]] with [[Crossbow]]s<br>15% reduced [[Attack]] Speed with [[Crossbow]]s
+|tree1_id                            = Default
+|tree1_connections                   = crossbow7,mastery_crossbow_6418
+|connections                         = crossbow7,mastery_crossbow_6418
+}}

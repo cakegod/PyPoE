@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DisplayChaosDegenerationAuraUnique__1Royale__
+|mod_groups                       = DisplayChaosDegenerationAura
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplayChaosDegenerationAura
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = local_display_aura_base_chaos_damage_to_deal_per_minute
+|stat1_min                        = 1200
+|stat1_max                        = 1200
+|stat_text                        = Deals 20 Chaos Damage per second to nearby Enemies
+}}

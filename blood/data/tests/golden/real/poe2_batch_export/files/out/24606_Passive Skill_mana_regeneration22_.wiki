@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = mana_regeneration22_
+|name                                = Open Mind
+|is_notable                          = True
+|icon                                = manaregeneration
+|stat1_id                            = mana_regeneration_rate_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased Mana Regeneration Rate
+|tree1_id                            = Default
+|tree1_connections                   = mana_regeneration21,mastery_mana165,mana_regeneration14
+|connections                         = mana_regeneration21,mastery_mana165,mana_regeneration14
+}}

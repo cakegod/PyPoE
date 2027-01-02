@@ -1,0 +1,15 @@
+{{Item
+|name = Umbilicus Immortalis
+|class_id = Belt
+|rarity_id = unique
+|base_item = Linen Belt
+|implicit1_text = Has (1-3) Charm Slots
+|implicit2_text = (30-40)% increased Mana Recovery from Flasks
+|explicit1_text = +(20-30) to Intelligence
+|explicit2_text = Minions have (20-30)% increased maximum Life
+|explicit3_text = Your Life Flask also applies to your Minions
+|explicit4_text = Life Flasks gain 0.5 charges per Second
+|explicit5_text = Undead Minions cannot be killed
+|explicit6_text = Undead Minions deal 5% less damage per 5% of maximum Life they have missing
+|flavour_text = "The power of rebirth rivals that of immortality."<br>- Icius Perandus, Antiquities Collection, Item 3
+}}

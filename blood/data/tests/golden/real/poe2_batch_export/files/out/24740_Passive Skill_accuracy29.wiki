@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = accuracy29
+|name                                = Far Sighted
+|is_notable                          = True
+|icon                                = accuracydex
+|stat1_id                            = distance_scaled_accuracy_rating_penalty_+%
+|stat1_value                         = -30
+|stat_text                           = 30% reduced penalty to [[Accuracy]] Rating at range
+|tree1_id                            = Default
+|tree1_connections                   = accuracy25,mastery_accuracy1
+|connections                         = accuracy25,mastery_accuracy1
+}}

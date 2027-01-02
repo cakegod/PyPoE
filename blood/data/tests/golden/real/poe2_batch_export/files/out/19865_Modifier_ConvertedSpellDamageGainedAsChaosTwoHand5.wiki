@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ConvertedSpellDamageGainedAsChaosTwoHand5
+|mod_groups                       = ChaosDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 60
+|name                             = Malignant
+|mod_type                         = DamageGainedAsChaos
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_chaos
+|stat1_min                        = 49
+|stat1_max                        = 54
+|stat_text                        = [[Gain]] (49-54)% of Damage as Extra [[Chaos]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

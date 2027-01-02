@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = spells30
+|name                                = Wasting Casts
+|is_notable                          = True
+|icon                                = damagespells
+|stat1_id                            = spells_chance_to_hinder_on_hit_%
+|stat1_value                         = 15
+|stat2_id                            = damage_+%_vs_hindered_enemies
+|stat2_value                         = 25
+|stat_text                           = 15% chance to [[Hinder]] Enemies on Hit with [[Spell]]s<br>25% increased Damage with [[Hit]]s against [[Hinder]]ed Enemies
+|tree1_id                            = Default
+|tree1_connections                   = mastery_dualwield89,spells9,spells8
+|connections                         = mastery_dualwield89,spells9,spells8
+}}

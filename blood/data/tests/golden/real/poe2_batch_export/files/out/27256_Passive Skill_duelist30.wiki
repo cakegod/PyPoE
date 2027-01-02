@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duelist30
+|name                                = Bladekeeper
+|is_notable                          = True
+|icon                                = BuriedBladesNotable
+|stat1_id                            = rage_effect_+%_per_blade_pillar_in_presence
+|stat1_value                         = 2
+|stat_text                           = 2% increased [[Rage]] effect per [[BuriedBlade|Buried Blade]] in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_claw57,duelist65,duelist64
+|connections                         = mastery_claw57,duelist65,duelist64
+}}

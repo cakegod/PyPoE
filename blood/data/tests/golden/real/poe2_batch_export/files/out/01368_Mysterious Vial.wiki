@@ -1,0 +1,13 @@
+{{Item
+|name = Mysterious Vial
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act5/WaterWheelVial
+|size_x = 1
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|description = Grants 5% increased Maximum Life
+|help_text = Right-click to drink the vial and claim the energies within.
+|flavour_text = An inscrutable liquid from a dead noble's cabinet.
+}}

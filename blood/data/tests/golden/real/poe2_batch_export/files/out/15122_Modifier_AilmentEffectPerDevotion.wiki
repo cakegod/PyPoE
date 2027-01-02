@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AilmentEffectPerDevotion
+|mod_groups                       = DevotionBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AilmentEffectPerDevotion
+|tags                             = ailment
+|stat1_id                         = non_damaging_ailment_effect_+%_per_10_devotion
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 3% increased [[Magnitude]] of [[Non-Damaging Ailment]]s you inflict per 10 Devotion
+}}

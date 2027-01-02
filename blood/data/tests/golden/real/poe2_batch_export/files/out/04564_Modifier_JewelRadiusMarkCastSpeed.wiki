@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusMarkCastSpeed
+|mod_groups                       = CurseCastSpeed
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Targeting
+|mod_type                         = MarkCastSpeed
+|tags                             = speed
+|stat1_id                         = mark_use_speed_+%
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = [[Mark]] Skills have (2-3)% increased Use Speed
+|spawn_weight1_tag                = dex_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

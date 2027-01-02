@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinEnterTheDark1
+|mod_groups                       = CriticalWeakness
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Enter the Dark
+|mod_type                         = CriticalWeaknessWithShades
+|domain_name                      = Assassin Coin
+|stat1_id                         = apply_X_stacks_of_critical_weakness_on_enemies_within_3m_of_shades_you_create
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Inflict 1 [[Critical Weakness]] on Enemies within 3 metres of [[Shade]]s you create
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

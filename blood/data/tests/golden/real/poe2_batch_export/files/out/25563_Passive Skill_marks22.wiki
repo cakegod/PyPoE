@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = marks22
+|name                                = Mark Effect
+|icon                                = MarkNode
+|stat1_id                            = mark_effect_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased Effect of your [[Mark]] Skills
+}}

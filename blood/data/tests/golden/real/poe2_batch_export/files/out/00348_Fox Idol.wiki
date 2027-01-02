@@ -1,0 +1,18 @@
+{{Item
+|name = Fox Idol
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/TalismanFox
+|size_x = 1
+|size_y = 1
+|tags = idol, sacred_idol, default
+|drop_level = 65
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = Body Armours: Other [[Idol]]s socketed in this item gain the benefits of their [[ShamanOnlyMods|Bonded]] modifiers<br>Sceptres: 50% increased [[Presence]] Area of Effect
+|augment_stat_text_bonded = Body Armours: +5% to [[Quality]] of all Skills<br>Sceptres: [[Minion]]s have 30% increased Area of Effect
+|augment_type = Idol
+|augment_type_id = Idol
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

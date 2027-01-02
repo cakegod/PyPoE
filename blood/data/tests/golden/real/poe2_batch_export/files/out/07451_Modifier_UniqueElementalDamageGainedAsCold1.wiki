@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueElementalDamageGainedAsCold1
+|mod_groups                       = ColdDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalDamageGainedAsCold
+|tags                             = elemental_damage, damage, elemental, cold
+|stat1_id                         = non_skill_base_elemental_damage_%_to_gain_as_cold
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = [[Gain]] (5-10)% of [[Elemental Damage]] as Extra [[Cold]] Damage
+}}

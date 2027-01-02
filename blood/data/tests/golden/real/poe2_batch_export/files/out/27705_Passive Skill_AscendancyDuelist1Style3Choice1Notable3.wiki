@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style3Choice1Notable3
+|name                                = Vaal Thaumaturgy
+|flavour_text                        = There appears to be infinite discoveries to be made with Virtue Gems. Your experiments may have been shallow compared to the Thaumaturges that taught you, but they still bore fruit.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = plusstrength
+|stat1_id                            = skills_from_corrupted_gems_cost_life_instead_of_%_mana_cost
+|stat1_value                         = 100
+|stat_text                           = Skills from [[Corrupted]] Gems have Mana Costs [[Stat conversion|Converted]] to Life Costs
+}}

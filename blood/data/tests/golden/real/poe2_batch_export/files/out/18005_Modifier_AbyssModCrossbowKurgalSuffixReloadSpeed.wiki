@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModCrossbowKurgalSuffixReloadSpeed
+|mod_groups                       = CrossbowReloadSpeed
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = LocalReloadSpeed
+|tags                             = unveiled_mod, kurgal_mod, attack, speed
+|stat1_id                         = local_reload_speed_+%
+|stat1_min                        = 17
+|stat1_max                        = 25
+|stat_text                        = (17-25)% increased [[Reload]] speed
+|spawn_weight1_tag                = crossbow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

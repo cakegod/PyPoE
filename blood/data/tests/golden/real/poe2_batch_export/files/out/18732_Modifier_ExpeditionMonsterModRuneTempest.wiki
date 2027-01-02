@@ -1,0 +1,37 @@
+{{Mod
+|id                               = ExpeditionMonsterModRuneTempest
+|mod_groups                       = ExpeditionMonsterModRuneTempest
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Tempest Rune
+|mod_type                         = ExpeditionMonsterModRuneTempest
+|tags                             = expedition_monster_mod_rune
+|stat1_id                         = all_damage_can_shock
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = all_damage_can_chill
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = base_cannot_be_shocked
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = base_cannot_be_chilled
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat5_id                         = base_avoid_shock_%
+|stat5_min                        = 60
+|stat5_max                        = 60
+|stat6_id                         = base_avoid_chill_%
+|stat6_min                        = 60
+|stat6_max                        = 60
+|stat7_id                         = active_skill_shock_chance_+%_final
+|stat7_min                        = 0
+|stat7_max                        = 0
+|stat8_id                         = active_skill_chill_as_though_damage_+%_final
+|stat8_min                        = 0
+|stat8_max                        = 0
+|stat_text                        = [[Damage type|All Damage]] from [[Hit Damage|Hits]] [[Contributes]] to [[Shock]] Chance (Hidden)<br>[[Damage type|All Damage]] from [[Hit Damage|Hits]] [[Contributes]] to [[Chill]] Magnitude (Hidden)<br><span class="tooltip" title="60% chance to Avoid being [[Shock]]ed">Avoids [[Shock]]ed</span><br><span class="tooltip" title="60% chance to Avoid being [[Chill]]ed">Avoids [[Chill]]ed</span>
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

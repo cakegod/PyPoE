@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable17_
+|name                                = Efficient Arteries
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNode (AtlasTrees)
+|stat1_id                            = map_incursion_room_temple_bonuses_+%_with_4_adjacent_rooms
+|stat1_value                         = 15
+|stat_text                           = 15% increased effect of Room Temple Modifiers from Rooms with 4 adjacent rooms
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall3,AtlasIncursionSmall17_,AtlasIncursionSmall19
+|connections                         = AtlasIncursionSmall3,AtlasIncursionSmall17_,AtlasIncursionSmall19
+}}

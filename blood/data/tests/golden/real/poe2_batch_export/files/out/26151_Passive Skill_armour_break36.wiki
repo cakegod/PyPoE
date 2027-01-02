@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = armour_break36
+|name                                = Irreparable
+|is_notable                          = True
+|icon                                = ArmourBreak2BuffIcon
+|stat1_id                            = armour_break_and_sundered_armour_duration_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased [[Armour Break]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = armour_break7,mastery_armour6,armour_break9
+|connections                         = armour_break7,mastery_armour6,armour_break9
+}}

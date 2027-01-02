@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = shapeshifting37
+|name                                = Insulating Hide
+|is_notable                          = True
+|icon                                = DruidGenericShapeshiftNode
+|stat1_id                            = x%_of_armour_applies_to_elemental_damage_while_shapeshifted
+|stat1_value                         = 20
+|stat2_id                            = energy_shield_delay_-%_while_shapeshifted
+|stat2_value                         = 20
+|stat_text                           = +20% of [[Armour]] also applies to [[Elemental Damage]] while [[Shapeshift]]ed<br>20% [[Energy Shield|faster start of Energy Shield Recharge]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_shapeshifting_6684,shapeshifting36
+|connections                         = mastery_shapeshifting_6684,shapeshifting36
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MeleeAttacksUsableWithoutManaUniqueOneHandAxe1
+|mod_groups                       = MeleeAttacksUsableWithoutMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MeleeAttacksUsableWithoutMana
+|tags                             = resource, mana, attack
+|stat1_id                         = melee_attacks_usable_without_mana_cost
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Insufficient Mana doesn't prevent your [[Melee]] [[Attack]]s
+}}

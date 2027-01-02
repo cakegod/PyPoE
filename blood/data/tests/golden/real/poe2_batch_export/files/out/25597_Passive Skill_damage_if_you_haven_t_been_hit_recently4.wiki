@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = damage_if_you_haven't_been_hit_recently4
+|name                                = Damage if you haven't been Hit Recently
+|icon                                = damage
+|stat_text                           = 
+}}

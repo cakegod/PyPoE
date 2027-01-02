@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable9
+|name                                = Lucky Pillage
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNode2 (AtlasTrees)
+|stat1_id                            = map_item_drop_rarity_+%
+|stat1_value                         = 8
+|stat2_id                            = map_item_drop_quantity_+%
+|stat2_value                         = 5
+|stat_text                           = 8% increased [[Rarity]] of Items found<br>5% increased Quantity of Items found
+}}

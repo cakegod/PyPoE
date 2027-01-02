@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RaiseSpectreManaCostUnique__1_
+|mod_groups                       = RaiseSpectreManaCost
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RaiseSpectreManaCost
+|tags                             = resource, mana, minion
+|stat1_id                         = raise_spectre_mana_cost_+%
+|stat1_min                        = -50
+|stat1_max                        = -40
+|stat_text                        = (40-50)% reduced Mana Cost of Raise Spectre
+}}

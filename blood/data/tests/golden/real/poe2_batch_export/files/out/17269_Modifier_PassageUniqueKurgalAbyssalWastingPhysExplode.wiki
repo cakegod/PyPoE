@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PassageUniqueKurgalAbyssalWastingPhysExplode
+|mod_groups                       = AbyssalWasting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueAbyssalWastingPhysExplode
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = enemies_dying_while_afflicted_by_abyssal_wasting_have_x%_chance_to_explode_on_death_for_10%_of_maximum_life
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = [[Abyssal Wasting]] you inflict also gives targets 10% chance to explode on death, dealing a tenth of their life as Physical Damage
+}}

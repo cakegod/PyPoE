@@ -1,0 +1,33 @@
+{{Mod
+|id                               = MapAbyssalOverrun
+|mod_groups                       = MapAbyssalOverrun
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Abyssal
+|mod_type                         = MapAbyssalOverrun
+|tags                             = unveiled_mod
+|stat1_id                         = map_abyss_overrun_extra_pits
+|stat1_min                        = 14
+|stat1_max                        = 18
+|stat2_id                         = map_abyss_overrun_no_monsters
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = map_abyss_num_additional_rare_monsters
+|stat3_min                        = 3
+|stat3_max                        = 3
+|stat4_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat4_min                        = 25
+|stat4_max                        = 25
+|stat5_id                         = map_pack_size_+%_final_from_map
+|stat5_min                        = 10
+|stat5_max                        = 10
+|stat6_id                         = map_abyss_tower_augment_quantity_+%_final_from_overrun_unique_tablet
+|stat6_min                        = 0
+|stat6_max                        = 0
+|stat_text                        = Area contains (14-18) additional [[Abyss]]es<br>Area is overrun by the Abyssal<br>3 additional [[Rare]] Monsters are spawned from [[Abyss]]es<br>25% more [[Waystone]]s found in Area<br>10% more Pack size
+|spawn_weight1_tag                = map
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ChanceToAvoidFreezeAndChillUniqueStrHelmet2
+|mod_groups                       = ChanceToAvoidFreezeAndChill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToAvoidFreezeAndChill
+|tags                             = elemental, cold, ailment
+|stat1_id                         = base_avoid_chill_%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = base_avoid_freeze_%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = 
+}}

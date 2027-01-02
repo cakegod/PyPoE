@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapExpeditionEpicChestCount
+|mod_groups                       = MapExpeditionEpicChestCount
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 1
+|mod_type                         = MapExpeditionEpicChestCount
+|stat1_id                         = map_expedition_epic_chest_marker_count_+
+|stat1_min                        = 4
+|stat1_max                        = 12
+|stat_text                        = Area contains (4-12) additional Rare Chest Markers
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

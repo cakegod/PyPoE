@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeRings34a
+|name                                = Disciplined Pets: Punctuality
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_command_skill_speed_crafted_chance_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have an 5% chance to be crafted with [[GenesisTreeRingCommandSkillSpeedCrafted|''of Punctuality'']]
+}}

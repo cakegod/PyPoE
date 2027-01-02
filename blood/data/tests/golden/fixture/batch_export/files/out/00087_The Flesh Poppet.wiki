@@ -1,0 +1,12 @@
+{{Item
+|name = The Flesh Poppet
+|class_id = Talisman
+|rarity_id = unique
+|base_item = Vicious Talisman
+|explicit1_text = (90-120)% increased Physical Damage
+|explicit2_text = (30-40)% reduced Presence Area of Effect
+|explicit3_text = (7-13)% increased Attack Speed
+|explicit4_text = +(7-13) to all Attributes
+|explicit5_text = Copy a random Modifier from each enemy in your Presence when you Shapeshift to an Animal form Modifiers gained this way are lost after 30 seconds or when you next Shapeshift
+|flavour_text = Long ago, the witches of the Azak Tribe learned<br>how to tap into the flow of Vivid lifeforce to<br>'cooperate' with their enemies... forcefully.
+}}

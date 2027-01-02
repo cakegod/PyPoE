@@ -1,0 +1,4 @@
+return {["fields"]={"Id","Flag0","Flag1","Flag2","Stat1","Flag4","Unknown0","Key0","Stat2","Stats","Data0","Stat3"},["types"]={"ref|string","bool","bool","bool","ref|out","bool","short","ref|out","ref|out","ref|list|ref|out","ref|list|int","ref|out"},["key"]="Id",["count"]=4,["links"]={["Stat1"]={"Stats",0,""},["Stat2"]={"Stats",0,""},["Stats"]={"Stats",0,""},["Stat3"]={"Stats",0,""}},["rows"]={{"EchoingStrikes",false,false,false,nil,false,1,0,29132,{28802},{-50},nil},
+{"AncestralCall",false,false,false,nil,false,1,0,29135,{28802},{-50},nil},
+{"PersistentShade",true,true,true,28475,true,257,1,29129,{28802,29003},{-50,1},29431},
+{"ForgedMirage",false,false,false,nil,false,256,0,29377,{471,1819},{100,1},nil}},["ids"]={["EchoingStrikes"]=1,["AncestralCall"]=2,["PersistentShade"]=3,["ForgedMirage"]=4}}

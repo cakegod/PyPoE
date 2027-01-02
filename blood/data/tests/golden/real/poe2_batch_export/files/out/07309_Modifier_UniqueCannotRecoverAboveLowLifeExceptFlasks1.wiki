@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCannotRecoverAboveLowLifeExceptFlasks1
+|mod_groups                       = LifeRecoveryRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotRecoverAboveLowLifeExceptFlasks
+|tags                             = resource, life
+|stat1_id                         = cannot_recover_above_low_life_except_flasks
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Life Recovery other than [[Flask]]s cannot Recover Life to above [[Low Life]]
+}}

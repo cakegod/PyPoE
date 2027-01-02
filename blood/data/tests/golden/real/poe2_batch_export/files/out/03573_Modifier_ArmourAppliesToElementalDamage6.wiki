@@ -1,0 +1,30 @@
+{{Mod
+|id                               = ArmourAppliesToElementalDamage6
+|mod_groups                       = ArmourAppliesToElementalDamage
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 81
+|name                             = of Thermokryptance
+|mod_type                         = ArmourAppliesToElementalDamage
+|tags                             = defences, armour, elemental
+|stat1_id                         = armour_%_applies_to_fire_cold_lightning_damage
+|stat1_min                        = 44
+|stat1_max                        = 50
+|stat_text                        = +(44-50)% of [[Armour]] also applies to [[Elemental Damage]]
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = gloves
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = boots
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = str_dex_int_armour
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = str_int_armour
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = str_dex_armour
+|spawn_weight6_value              = 1
+|spawn_weight7_tag                = str_armour
+|spawn_weight7_value              = 1
+|spawn_weight8_tag                = default
+|spawn_weight8_value              = 0
+}}

@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Reprieve
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemReprieve
+|gem_effect_id                           = ReprieveSupport
+|skill_id                                = SupportReprievePlayer
+|additional_skill_ids                    = TriggeredReprievePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Trigger, AoE, Duration, Nova
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Reprieve
+|gem_description                         = Supports Skills you use yourself, causing nearby targets to be briefly [[Slow]]ed on Skill use.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Reprieve}}</big><br>Cooldown Time: 10s<br>Reprieve radius is 3.5 metres<br>Reprieve duration is 1 second<br>Reprieve [[Slow]]s targets by 40%
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = skill_triggers_reprieve_on_skill_use
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

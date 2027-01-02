@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasHybridLeagueSmall6
+|name                                = Shrine and Strongbox Chance
+|is_atlas_passive                    = True
+|icon                                = HybridStrongboxShrines (AtlasTrees)
+|stat1_id                            = map_shrine_chance_+%
+|stat1_value                         = 20
+|stat2_id                            = map_strongbox_chance_+%
+|stat2_value                         = 20
+|stat_text                           = 20% increased chance of [[Shrine]]s<br>20% increased chance of [[Strongbox]]es
+}}

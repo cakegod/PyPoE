@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsUniqueMutatedVaalBleedMagnitude
+|mod_groups                       = AggravateBleed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = AggravateBleedOnAttackHitChance
+|tags                             = bleed, mutatedunique_vaal, physical, ailment
+|stat1_id                         = base_aggravate_bleeding_on_attack_hit_chance_%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% chance to [[Aggravate]] [[Bleeding]] on targets you [[Hit]] with [[Attack]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

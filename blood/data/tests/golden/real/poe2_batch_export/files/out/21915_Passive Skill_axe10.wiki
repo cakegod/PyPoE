@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = axe10
+|name                                = Axe Rage on Hit
+|icon                                = damageaxe
+|stat1_id                            = gain_x_rage_on_hit_with_axes
+|stat1_value                         = 2
+|stat_text                           = Gain 2 [[Rage]] on [[Melee]] [[Axe]] [[Hit]]
+|tree1_id                            = Default
+|tree1_connections                   = axe5,axe14
+|connections                         = axe5,axe14
+}}

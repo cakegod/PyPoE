@@ -1,0 +1,19 @@
+{{Item
+|name = Warden Bow
+|class_id = Bow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow3
+|size_x = 2
+|size_y = 4
+|tags = ezomyte_basetype, bow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 11
+|required_level = 11
+|required_dexterity = 23
+|attack_speed = 1.15
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = BowImplicitLocalChanceToChain1
+|physical_damage_max = 20
+|physical_damage_min = 12
+|weapon_range = 12
+}}

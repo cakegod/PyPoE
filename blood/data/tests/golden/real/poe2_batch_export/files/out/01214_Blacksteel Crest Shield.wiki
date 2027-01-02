@@ -1,0 +1,24 @@
+{{Item
+|name = Blacksteel Crest Shield
+|class_id = CrestShield
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Shields/FourShieldStrInt7Endgame
+|size_x = 2
+|size_y = 3
+|tags = str_int_armour, str_int_shield, karui_basetype, crest, shield, armour, default
+|drop_level = 80
+|required_level = 80
+|required_strength = 63
+|required_intelligence = 63
+|armour_max = 145
+|armour_min = 145
+|block = 25
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 40
+|energy_shield_min = 40
+|implicit1 = ShieldImplicitDisplayRaiseShield1
+|inherent_skill1_id = ShieldBlockPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|movement_speed = -1.5
+}}

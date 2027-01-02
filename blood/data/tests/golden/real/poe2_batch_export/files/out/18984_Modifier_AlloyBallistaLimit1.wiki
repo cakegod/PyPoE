@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AlloyBallistaLimit1
+|mod_groups                       = AdditionalBallistaTotem
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of the Stars
+|mod_type                         = AdditionalBallistaTotem
+|stat1_id                         = additional_ballista_totems_allowed
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2 to [[Ballista]] [[Totem]] Limit
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

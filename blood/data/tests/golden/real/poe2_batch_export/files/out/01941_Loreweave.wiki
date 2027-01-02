@@ -1,0 +1,15 @@
+{{Item
+|name = Loreweave
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Ornate Ringmail
+|explicit1_text = Adds (1-4) to (8-12) Physical Damage to Attacks
+|explicit2_text = +(2-5)% to Quality of all Skills
+|explicit3_text = +(200-300) to Accuracy Rating
+|explicit4_text = +(20-30) to maximum Mana
+|explicit5_text = (6-15)% increased Rarity of Items found
+|explicit6_text = (7-10)% increased Cast Speed
+|explicit7_text = Your Maximum Resistances are (75-80)%
+|explicit8_text = Random 3 Unique Ring Modifiers
+|flavour_text = The collector need not even speak. Each ring<br>regaled them with tales of his conquest.
+}}

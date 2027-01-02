@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterImplicitFastAttack1
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterIncreasedAttackSpeed
+|tags                             = attack, speed
+|stat1_id                         = attack_speed_+%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% increased [[Attack]] Speed (Hidden)
+}}

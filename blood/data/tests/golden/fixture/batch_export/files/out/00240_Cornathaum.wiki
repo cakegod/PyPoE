@@ -1,0 +1,11 @@
+{{Item
+|name = Cornathaum
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Heavy Crown
+|explicit1_text = (10-20)% increased Rarity of Items found
+|explicit2_text = +(40-50) to Intelligence
+|explicit3_text = 30% increased Light Radius
+|explicit4_text = 5% increased Experience gain
+|flavour_text = Pain brings clarity.
+}}

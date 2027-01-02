@@ -1,0 +1,10 @@
+{{Mod
+|id                               = GhostfuseArrowUnique_1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GhostfuseArrow
+|granted_skill                    = PhantasmalArrowPlayer
+|stat_text                        = 
+}}

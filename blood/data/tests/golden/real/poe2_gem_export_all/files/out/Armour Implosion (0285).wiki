@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Armour Implosion
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemArmourImplosion
+|gem_effect_id                           = ArmourImplosionSupport
+|skill_id                                = SupportArmourImplosionPlayer
+|additional_skill_ids                    = TriggeredArmourImplosionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Warcry, Trigger, AoE, Payoff
+|gem_tier                                = 3
+|support_item_level                      = 33
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Armour Explosion
+|gem_description                         = Supports [[Attack]]s and [[Warcries]] that [[Hit]], causing them to [[Trigger]] an Implosion when they [[Hit]] an enemy with [[Fully Broken Armour]] but preventing it from [[Breaking Armour]] itself. Cannot Support Skills that [[Consume]] [[Broken Armour]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills cannot [[Break Armour]]<br>Supported Skills [[Consume]] [[Fully Broken Armour]] on [[Hit]] to [[Trigger]] Implosion<br><br><big>{{c|gem|Implosion}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Attack Damage: (140-507)% of base<br>50% more damage against [[Unique]] enemies<br>Cannot [[Break Armour]]<br>Implosion radius is 1.2 metres
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = cannot_break_armour
+|static_stat1_value                      = 1
+|static_stat2_id                         = consume_enemy_fully_broken_armour_to_trigger_armour_implosion
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

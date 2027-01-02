@@ -1,0 +1,12 @@
+{{Mod
+|id                               = JewelleryQualityAttribute
+|mod_groups                       = AlternateQuality
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = JewelleryQualityAttribute
+|stat1_id                         = jewellery_attribute_quality
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

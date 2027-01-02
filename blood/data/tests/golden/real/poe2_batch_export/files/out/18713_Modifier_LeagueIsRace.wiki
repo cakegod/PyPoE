@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LeagueIsRace
+|mod_groups                       = Nothing
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LeagueIsRace
+|stat1_id                         = league_is_race
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

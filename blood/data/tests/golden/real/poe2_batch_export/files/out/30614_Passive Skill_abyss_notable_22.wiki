@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = abyss_notable_22
+|name                                = Buried Animosity
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = AbyssStrNotable
+|stat1_id                            = rage_decay_speed_+%_per_10_tribute
+|stat1_min                           = -2
+|stat1_max                           = -2
+|stat2_id                            = maximum_rage_per_50_tribute
+|stat2_min                           = 1
+|stat2_max                           = 1
+|stat_text                           = Inherent loss of [[Rage]] is 2% slower per 10 Tribute<br>+1 to Maximum [[Rage]] per 50 Tribute
+}}

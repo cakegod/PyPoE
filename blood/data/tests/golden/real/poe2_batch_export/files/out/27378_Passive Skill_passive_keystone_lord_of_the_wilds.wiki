@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_lord_of_the_wilds
+|name                                = Lord of the Wilds
+|flavour_text                        = Strength begets respect. There is no simpler law.
+|is_keystone                         = True
+|icon                                = DruidAnimism
+|stat1_id                            = keystone_lord_of_the_wilds
+|stat1_value                         = 1
+|stat_text                           = You can equip a non-[[Unique]] [[Sceptre]] while wielding a [[Talisman]]<br>50% less [[Spirit]]<br>Non-[[Minion]] Skills have 50% less [[Reservation]] [[Efficiency]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes4
+|connections                         = attributes4
+}}

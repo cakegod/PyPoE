@@ -1,0 +1,27 @@
+{{Mod
+|id                               = MemoryLineDomination2Map
+|mod_groups                       = MemoryLineMap
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MemoryLineDomination2Map
+|stat1_id                         = memory_line_number_of_shrines
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = domination_memory_line_specific_rare_mod_reward_chance_+%_final
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = memory_line_number_of_pantheon_shrines
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = map_shrine_monster_life_+%_final
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat5_id                         = map_player_shrine_effect_duration_+%
+|stat5_min                        = 0
+|stat5_max                        = 0
+|stat6_id                         = map_player_shrine_buff_effect_on_self_+%
+|stat6_min                        = 0
+|stat6_max                        = 0
+|stat_text                        = 
+}}

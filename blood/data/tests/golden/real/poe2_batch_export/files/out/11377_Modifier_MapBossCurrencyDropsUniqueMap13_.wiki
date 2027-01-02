@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapBossCurrencyDropsUniqueMap13_
+|mod_groups                       = MapDangerousBoss
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapDeathAndTaxesBossCurrencyDrops
+|stat1_id                         = map_death_and_taxes_boss_drops_additional_currency
+|stat1_min                        = 12
+|stat1_max                        = 20
+|stat_text                        = Unique Boss drops (12-20) additional Currency Items
+}}

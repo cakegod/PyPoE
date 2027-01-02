@@ -1,0 +1,18 @@
+{{Item
+|name = Heavy Greathammer
+|class_id = Two Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace7Cruel
+|size_x = 2
+|size_y = 4
+|tags = mace, two_hand_weapon, twohand, weapon, default
+|drop_level = 59
+|required_level = 59
+|required_strength = 104
+|attack_speed = 1.1
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 116
+|physical_damage_min = 86
+|weapon_range = 1.5
+}}

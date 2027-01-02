@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixShadeLife1
+|mod_groups                       = ShadeLife
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ShadeLife
+|tags                             = resource, life
+|domain_name                      = Assassin Coin
+|stat1_id                         = shade_maximum_life_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = [[Shade]]s have (15-25)% increased maximum Life
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

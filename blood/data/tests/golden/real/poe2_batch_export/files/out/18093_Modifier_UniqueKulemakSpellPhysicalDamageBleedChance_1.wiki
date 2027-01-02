@@ -1,0 +1,20 @@
+{{Mod
+|id                               = UniqueKulemakSpellPhysicalDamageBleedChance_1
+|mod_groups                       = WeaponDamageTypePrefix, BleedChanceIncrease
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = UniqueSpellPhysicalAndBleedChance
+|tags                             = physical_damage, unveiled_mod, kulemak_abyss_special_prefix, damage, physical
+|stat1_id                         = spell_physical_damage_+%
+|stat1_min                        = 100
+|stat1_max                        = 160
+|stat2_id                         = hit_damage_pin_multiplier_+%
+|stat2_min                        = 40
+|stat2_max                        = 50
+|stat_text                        = (100-160)% increased [[Spell]] [[Physical]] Damage<br>(40-50)% increased [[Pinned|Pin]] Buildup
+|spawn_weight1_tag                = kulemak_abyss_special_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Item
+|name = Dream Fragments
+|class_id = Ring
+|rarity_id = unique
+|base_item = Sapphire Ring
+|implicit1_text = +(20-30)% to Cold Resistance
+|explicit1_text = (10-15)% increased maximum Mana
+|explicit2_text = (30-50)% increased Mana Regeneration Rate
+|explicit3_text = You cannot be Chilled or Frozen
+|flavour_text = Doryani stumbled into a realm of madness<br>And awoke its Master.
+}}

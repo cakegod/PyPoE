@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CannotLeechFromCriticalStrikesUnique___1
+|mod_groups                       = CannotLeechFromCriticalStrikes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotLeechFromCriticalStrikes
+|tags                             = resource, life, critical
+|stat1_id                         = cannot_leech_life_from_critical_strikes
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Cannot Leech Life from [[Critical Hit]]s
+}}

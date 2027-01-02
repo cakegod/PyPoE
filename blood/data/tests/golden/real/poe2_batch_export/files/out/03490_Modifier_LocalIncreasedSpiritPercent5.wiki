@@ -1,0 +1,17 @@
+{{Mod
+|id                               = LocalIncreasedSpiritPercent5
+|mod_groups                       = LocalIncreasedSpiritPercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 46
+|name                             = Count's
+|mod_type                         = LocalIncreasedSpiritPercent
+|stat1_id                         = local_spirit_+%
+|stat1_min                        = 45
+|stat1_max                        = 50
+|stat_text                        = (45-50)% increased [[Spirit]]
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

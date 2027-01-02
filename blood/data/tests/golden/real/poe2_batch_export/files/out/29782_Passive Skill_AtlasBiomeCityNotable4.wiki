@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeCityNotable4
+|name                                = Just Another Day in Wraeclast
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_city_undead_overrun_chance_%
+|stat1_value                         = 15
+|stat_text                           = [[Biome|City]] Areas have 15% chance to be [[AbandonedCityMap|Abandoned]] and occupied by the Undead
+}}

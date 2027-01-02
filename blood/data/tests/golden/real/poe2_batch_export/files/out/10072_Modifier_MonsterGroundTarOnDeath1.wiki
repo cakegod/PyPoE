@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterGroundTarOnDeath1
+|mod_groups                       = MonsterEffectOnDeath
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterGroundTarOnDeath
+|stat1_id                         = monster_ground_tar_on_death_base_area_of_effect_radius
+|stat1_min                        = 16
+|stat1_max                        = 16
+|stat2_id                         = monster_ground_effect_on_death_base_duration_ms
+|stat2_min                        = 6000
+|stat2_max                        = 6000
+|stat3_id                         = monster_ground_tar_on_death_monvement_speed_pluspercent
+|stat3_min                        = -60
+|stat3_max                        = -60
+|stat_text                        = Spreads Tar on Death
+}}

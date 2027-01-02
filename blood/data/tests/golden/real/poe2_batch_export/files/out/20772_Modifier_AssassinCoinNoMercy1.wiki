@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinNoMercy1
+|mod_groups                       = PoisonEffect
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - No Mercy
+|mod_type                         = PoisonMagnitudePerShade
+|tags                             = poison, chaos, ailment
+|domain_name                      = Assassin Coin
+|stat1_id                         = poison_effect_+%_per_shade_you_have
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = (8-10)% increased [[Magnitude]] of [[Poison]] you inflict per [[Shade]] you have
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = slowed_enemies24
+|name                                = Slow Effect on You and Debuff Expiry Rate
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = debuff_time_passed_+%
+|stat1_value                         = 3
+|stat2_id                            = base_slow_potency_+%
+|stat2_value                         = -4
+|stat_text                           = [[Debuff]]s on you expire 3% faster<br>4% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|tree1_id                            = Default
+|tree1_connections                   = slowed_enemies19,slowed_enemies18
+|connections                         = slowed_enemies19,slowed_enemies18
+}}

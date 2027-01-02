@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dexterity23_
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = ranger_huntress_notable1,dexterity22,dexterity31,dexterity24_
+|connections                         = ranger_huntress_notable1,dexterity22,dexterity31,dexterity24_
+}}

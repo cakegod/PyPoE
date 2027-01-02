@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shock17
+|name                                = Shock Duration
+|icon                                = lightningint
+|stat1_id                            = shock_duration_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Shock]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = shock18,shock16
+|connections                         = shock18,shock16
+}}

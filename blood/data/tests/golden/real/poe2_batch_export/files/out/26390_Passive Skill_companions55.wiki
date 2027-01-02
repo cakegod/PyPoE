@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = companions55
+|name                                = Bond of the Cat
+|is_notable                          = True
+|icon                                = AzmeriVividCatNotable
+|stat1_id                            = companion_movement_speed_%
+|stat1_value                         = 20
+|stat2_id                            = movement_speed_penalty_+%_while_performing_action
+|stat2_value                         = -5
+|stat_text                           = [[Companion]]s have 20% increased Movement Speed<br>5% reduced Movement Speed Penalty from using Skills while moving
+|tree1_id                            = Default
+|tree1_connections                   = companions56,companions57__,mastery_companion293
+|connections                         = companions56,companions57__,mastery_companion293
+}}

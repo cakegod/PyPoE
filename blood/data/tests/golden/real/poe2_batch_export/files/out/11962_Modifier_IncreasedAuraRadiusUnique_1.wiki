@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedAuraRadiusUnique__1
+|mod_groups                       = AuraIncreasedIncreasedAreaOfEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AuraIncreasedIncreasedAreaOfEffect
+|tags                             = aura
+|stat1_id                         = base_aura_area_of_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% increased Area of Effect of Aura Skills
+}}

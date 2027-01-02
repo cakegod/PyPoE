@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusOfferingLife
+|mod_groups                       = OfferingLife
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Sacrificial
+|mod_type                         = OfferingLife
+|tags                             = resource, life, minion
+|stat1_id                         = offering_life_+%
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = [[Offering]]s have (2-3)% increased Maximum Life
+|spawn_weight1_tag                = int_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

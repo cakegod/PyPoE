@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BodyArmourImplicitArmourBasedOnEvasion1
+|mod_groups                       = EvasionRatingAsExtraArmour
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PercentEvasionRatingAsExtraArmour
+|tags                             = defences, armour, evasion
+|stat1_id                         = evasion_rating_%_to_gain_as_armour
+|stat1_min                        = 5
+|stat1_max                        = 8
+|stat_text                        = [[Gain]] (5-8)% of [[Evasion]] Rating as extra [[Armour]]
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_resonance
+|name                                = Resonance
+|flavour_text                        = The notes may change, but the song remains the same.
+|is_keystone                         = True
+|icon                                = ResonanceKeystone
+|stat1_id                            = keystone_charge_cycle
+|stat1_value                         = 1
+|stat_text                           = Gain [[Power Charge]]s instead of [[Frenzy Charge]]s<br>Gain [[Frenzy Charge]]s instead of [[Endurance Charge]]s<br>Gain [[Endurance Charge]]s instead of [[Power Charge]]s
+|tree1_id                            = Default
+|tree1_connections                   = attributes25
+|connections                         = attributes25
+}}

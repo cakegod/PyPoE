@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterLessLifeBelowLevel11
+|mod_groups                       = MoreLifeBelowLevelThreshold
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MoreLifeBelowLevel11
+|tags                             = resource, life
+|stat1_id                         = level_11_or_lower_life_+%_final
+|stat1_min                        = -20
+|stat1_max                        = -20
+|stat_text                        = 
+}}

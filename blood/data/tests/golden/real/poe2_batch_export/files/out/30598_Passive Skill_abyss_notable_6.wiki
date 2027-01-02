@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = abyss_notable_6
+|name                                = Boneshedder
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = AbyssDexNotable
+|stat1_id                            = chance_to_fork_extra_projectile_%_per_10_tribute
+|stat1_min                           = 10
+|stat1_max                           = 10
+|stat_text                           = Projectiles have 10% chance for an additional Projectile when [[Fork]]ing per 10 Tribute
+}}

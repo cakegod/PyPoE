@@ -1,0 +1,16 @@
+{{Item
+|name = Embellished Gloves
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesInt3Cruel
+|size_x = 2
+|size_y = 2
+|tags = int_armour, gloves, armour, default
+|inventory_icon = Stitched Gloves
+|drop_level = 51
+|required_level = 51
+|required_intelligence = 64
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 37
+|energy_shield_min = 37
+}}

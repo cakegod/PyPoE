@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = charms4
+|name                                = Vale Shelter
+|is_notable                          = True
+|icon                                = CharmNotable1
+|stat1_id                            = generate_x_charges_for_charms_per_minute
+|stat1_value                         = 12
+|stat_text                           = [[Charm]]s gain 0.2 charges per Second
+|tree1_id                            = Default
+|tree1_connections                   = charms21
+|connections                         = charms21
+}}

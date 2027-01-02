@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = shadow_stealth5
+|name                                = Deceptive Coin
+|is_notable                          = True
+|icon                                = DexterityStealthNotable
+|stat1_id                            = base_number_of_shades_limit_+
+|stat1_value                         = 1
+|stat2_id                            = enemy_extra_damage_rolls_chance_%
+|stat2_value                         = 25
+|stat_text                           = +1 to [[Shade]] Limit<br>25% chance for Damage of Enemies [[Hit]]ting you to be [[Unlucky]]
+|tree1_id                            = Default
+|tree1_connections                   = shadow_stealth20,mastery_stealth6
+|connections                         = shadow_stealth20,mastery_stealth6
+}}

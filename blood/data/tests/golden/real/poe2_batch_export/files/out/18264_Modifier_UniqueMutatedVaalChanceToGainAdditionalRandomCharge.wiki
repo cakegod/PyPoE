@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalChanceToGainAdditionalRandomCharge
+|mod_groups                       = ChanceToGainAdditionalRandomCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToGainAdditionalRandomCharge
+|tags                             = mutatedunique_vaal
+|stat1_id                         = chance_to_gain_1_more_random_charge_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% chance to gain an additional random [[Charge]] when you gain a Charge
+}}

@@ -1,0 +1,1 @@
+return {["fields"]={"ActiveSkill","Unknown0","Unknown1"},["types"]={"ref|out","ref|string","ref|string"},["key"]="",["count"]=1,["links"]={["ActiveSkill"]={"ActiveSkills",0,""}},["rows"]={{179,"Audio/Sound Effects/Skills/4.0/ReservationGems/HeraldOfIce/SurgeSG","Audio/Sound Effects/Skills/4.0/ReservationGems/HeraldOfIce/OffSG"}},["ids"]={}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSacrificedMinionBowAttacksGainPhysical1
+|mod_groups                       = SacrificedMinionBowAttacksGainPhysical
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SacrificedMinionBowAttacksGainPhysical
+|stat1_id                         = sacrificed_minion_bow_attacks_gain_%_of_damage_as_extra_physical
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = Bow [[Attack]]s that [[Sacrifice (keyword)|Sacrifice]] a [[Minion]] [[Gain]] (30-40)% of Damage as Extra [[Physical]] Damage
+}}

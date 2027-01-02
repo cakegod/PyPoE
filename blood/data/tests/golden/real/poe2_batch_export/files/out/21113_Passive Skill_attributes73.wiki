@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes73
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity61,spell_suppression28_,elemental_attacks12,dexterity63,buckler20,flasks15
+|connections                         = dexterity61,spell_suppression28_,elemental_attacks12,dexterity63,buckler20,flasks15
+}}

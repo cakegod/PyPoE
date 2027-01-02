@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueDamageGainedAsLightningPerSocketedEmerald1
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageGainedAsLightningPerSocketedEmerald
+|tags                             = elemental, lightning
+|stat1_id                         = local_physical_damage_%_to_gain_as_lightning_per_emerald_jewel
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = [[Gain]] (10-15)% of [[Physical]] Damage as Extra [[Lightning]] Damage per [[Basic Jewel|Emerald]] Socketed
+}}

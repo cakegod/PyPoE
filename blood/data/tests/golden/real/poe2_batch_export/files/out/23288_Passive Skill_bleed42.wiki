@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = bleed42
+|name                                = Maim Chance
+|icon                                = Blood2
+|stat1_id                            = maim_bleeding_enemies_on_hit_%
+|stat1_value                         = 5
+|stat_text                           = 5% chance for [[Attack]]s to [[Maim]] on [[Hit]] against [[Bleeding]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = bleed34,bleed30
+|connections                         = bleed34,bleed30
+}}

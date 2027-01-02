@@ -1,0 +1,12 @@
+{{Item
+|name = Font of Power
+|class_id = Sceptre
+|rarity_id = unique
+|base_item = Omen Sceptre
+|implicit1_text = Grants Skill: Malice
+|explicit1_text = (30-50)% increased Spirit
+|explicit2_text = +(40-60) to maximum Mana
+|explicit3_text = (20-30)% increased Mana Regeneration Rate
+|explicit4_text = When a Party Member in your Presence Casts a Spell, you Sacrifice 20% of Mana and they Leech that Mana
+|flavour_text = Tale-women may not fight directly,<br>for they have a much higher purpose.
+}}

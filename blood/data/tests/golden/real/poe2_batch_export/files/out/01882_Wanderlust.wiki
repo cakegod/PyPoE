@@ -1,0 +1,11 @@
+{{Item
+|name = Wanderlust
+|class_id = Boots
+|rarity_id = unique
+|base_item = Wrapped Sandals
+|explicit1_text = 20% increased Movement Speed
+|explicit2_text = +(10-20) to maximum Energy Shield
+|explicit3_text = +5 to Dexterity
+|explicit4_text = Your speed is unaffected by Slows
+|flavour_text = All the world is my home.
+}}

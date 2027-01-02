@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_thorns3
+|name                                = Rough Carapace
+|is_notable                          = True
+|icon                                = ThornsNode1
+|stat1_id                            = gain_physical_thorns_damage_equal_to_x%_of_maximum_life_while_shapeshifted
+|stat1_value                         = 8
+|stat_text                           = Gain [[Physical]] [[Thorns]] damage equal to 8% of maximum Life while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = oracle_thorns_mastery1___,oracle_thorns2
+|connections                         = oracle_thorns_mastery1___,oracle_thorns2
+}}

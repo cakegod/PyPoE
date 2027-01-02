@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasExceptionalHelmets
+|name                                = Exceptional Adornments
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExceptionalItemsHelmets (AtlasTrees)
+|stat1_id                            = map_helmets_can_be_exceptional
+|stat1_value                         = 1
+|stat_text                           = Helmets may be found as [[ExceptionalItem|Exceptional Items]]
+}}

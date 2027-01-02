@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanExecutionerEndgame4
+|mod_groups                       = OnslaughtBuffOnCull
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = GainOnslaughtOnCull
+|tags                             = soul_entrapment_soul
+|stat1_id                         = onslaught_buff_duration_on_culling_strike_ms
+|stat1_min                        = 8000
+|stat1_max                        = 8000
+|stat_text                        = You gain Onslaught for 8 seconds on [[Culling Strike]]
+}}

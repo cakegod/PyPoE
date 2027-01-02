@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSevira6
+|mod_groups                       = AreaOfEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = ReadiedAttackAreaOfEffect
+|tags                             = soul_entrapment_soul
+|stat1_id                         = skill_area_of_effect_+%_if_used_from_readied
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = Skills used while [[Ready Stance|Readied]] have (20-30)% increased Area of Effect
+}}

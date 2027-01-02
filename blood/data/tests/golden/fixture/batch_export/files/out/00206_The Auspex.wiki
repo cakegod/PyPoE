@@ -1,0 +1,15 @@
+{{Item
+|name = The Auspex
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Exquisite Vest
+|drop_text = Dropped by The Raven Trickster
+|implicit1_text = Grants Skill: Level 14 Mist Raven
+|implicit2_text = Ignore all Movement Penalties from Armour
+|explicit1_text = (210-240)% increased Evasion Rating
+|explicit2_text = Chance to Deflect is Lucky while on Low Life
+|explicit3_text = +(70-120) to maximum Life
+|explicit4_text = 100% increased Attribute Requirements
+|explicit5_text = Enemies in your Presence gain 1 Gruelling Madness each second
+|flavour_text = "The boy is a bad omen," he cried. "Ravens gather<br>before him!" That night, a new raven appeared, and<br>shadowed the Auspex for the rest of his days.
+}}

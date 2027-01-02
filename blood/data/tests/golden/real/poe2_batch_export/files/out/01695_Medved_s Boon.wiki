@@ -1,0 +1,13 @@
+{{Item
+|name = Medved's Boon
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Endgame/LogbookQuestRune4
+|size_x = 1
+|size_y = 1
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|description = Grants 5% increased maximum Life and Mana
+|help_text = Right-click to imbue yourself with ancient Kalguuran power
+|flavour_text = Medved and the Druids of the Circle were not commanded<br>to join the expedition. They volunteered. For this bravery,<br>Cadigan III granted their leader a royal rune of vitality.
+}}

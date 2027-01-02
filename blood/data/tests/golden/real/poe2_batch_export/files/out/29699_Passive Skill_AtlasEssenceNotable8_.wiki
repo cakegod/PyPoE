@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasEssenceNotable8_
+|name                                = Man Trap
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essences_contains_rogue_exiles_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance for [[Essence (encounter)|Essence]] Monsters to be [[Rogue Exiles]]
+}}

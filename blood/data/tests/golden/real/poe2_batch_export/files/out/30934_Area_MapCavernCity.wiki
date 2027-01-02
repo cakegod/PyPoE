@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapCavernCity
+|name                             = Sacred Reservoir
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/FaridunOlroth/FaridunOlrothMAP
+|is_map_area                      = True
+|flavour_text                     = The Temporal's tongue captures the ear of those vying for power.
+}}

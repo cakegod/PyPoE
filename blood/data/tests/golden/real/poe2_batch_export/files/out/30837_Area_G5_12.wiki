@@ -1,0 +1,11 @@
+{{Area
+|id                               = G5_12
+|name                             = The Undercroft
+|act                              = 5
+|area_level                       = 58
+|loading_screen                   = Plaza
+|parent_area_id                   = G5_town
+|has_waypoint                     = True
+|connection_ids                   = G5_11, G5_13, G5_4
+|flavour_text                     = A labyrinth overrun by vermin and dust.
+}}

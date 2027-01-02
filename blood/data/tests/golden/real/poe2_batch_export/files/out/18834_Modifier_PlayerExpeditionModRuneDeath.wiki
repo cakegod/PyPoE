@@ -1,0 +1,21 @@
+{{Mod
+|id                               = PlayerExpeditionModRuneDeath
+|mod_groups                       = ExpeditionMonsterModRuneDeath
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Death Rune
+|mod_type                         = PlayerExpeditionModRuneDeath
+|stat1_id                         = have_unholy_might
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = base_culling_strike_threshold_+%
+|stat2_min                        = 100
+|stat2_max                        = 100
+|stat3_id                         = kill_enemy_on_hit_if_under_10%_life
+|stat3_min                        = 1
+|stat3_max                        = 1
+|stat_text                        = You have [[Unholy Might]] (Hidden)<br>100% increased [[Culling Strike]] Threshold (Hidden)<br>[[Culling Strike]] (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

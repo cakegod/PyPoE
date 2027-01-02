@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCharmIgniteEnemiesInPresence1
+|mod_groups                       = CharmUniqueBonuses
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmIgniteEnemiesInPresence
+|tags                             = charm, ailment
+|stat1_id                         = charm_ignite_ground_as_though_dealing_fire_damage_equal_to_x%_of_your_maximum_life_when_used
+|stat1_min                        = 500
+|stat1_max                        = 500
+|stat_text                        = Creates [[Ignited Ground]] for 4 seconds when used, [[Igniting]] enemies as though dealing [[Fire]] damage equal to 500% of your maximum Life
+}}

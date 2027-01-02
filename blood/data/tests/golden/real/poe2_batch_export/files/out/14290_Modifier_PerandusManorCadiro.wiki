@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PerandusManorCadiro
+|mod_groups                       = PerandusManorCadiro
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PerandusManorCadiro
+|stat1_id                         = map_spawn_cadiro_%_chance
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Area contains Cadiro Perandus
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskChargesAddedIncreasePercent3_
+|mod_groups                       = FlaskRechargeRate
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 33
+|name                             = of the Endless
+|mod_type                         = FlaskIncreasedChargesAdded
+|tags                             = flask
+|stat1_id                         = local_charges_added_+%
+|stat1_min                        = 39
+|stat1_max                        = 46
+|stat_text                        = (39-46)% increased Charges gained
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

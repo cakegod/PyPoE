@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ArcaneVisionUniqueBodyStrInt5
+|mod_groups                       = ArcaneVision
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArcaneVision
+|stat1_id                         = light_radius_scales_with_energy_shield
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Light Radius is based on [[Energy Shield]] instead of Life
+}}

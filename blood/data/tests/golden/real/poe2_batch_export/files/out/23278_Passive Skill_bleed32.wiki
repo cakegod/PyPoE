@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = bleed32
+|name                                = Coagulation
+|is_notable                          = True
+|icon                                = FasterBleeding2
+|stat1_id                            = bleeding_effect_+%_also_applies_to_blood_ground_physical_damage_over_time
+|stat1_value                         = 1
+|stat2_id                            = ground_surface_area_of_effect_+%_final
+|stat2_value                         = 20
+|stat_text                           = Increases and reductions to [[Magnitude]] of [[Bleeding]] also apply to [[BloodGround|Blood Ground]] damage over time<br>20% more Area of Effect of Ground Surfaces you create
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot1980,bleed47
+|connections                         = jewel_slot1980,bleed47
+}}

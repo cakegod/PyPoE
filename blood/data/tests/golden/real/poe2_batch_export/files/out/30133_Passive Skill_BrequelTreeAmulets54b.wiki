@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets54b
+|name                                = Form or Focus: Mana
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_guarantee_mana_modifier
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have a Mana Modifier
+}}

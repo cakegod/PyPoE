@@ -1,0 +1,15 @@
+{{Mod
+|id                               = UniqueKulemakHisFoulEmergence_1
+|mod_groups                       = GrantedSkillFromSet2
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ScreamingDevastation
+|tags                             = unveiled_mod, kulemak_abyss_prefix
+|granted_skill                    = HisFoulEmergencePlayer
+|stat_text                        = 
+|spawn_weight1_tag                = kulemak_abyss_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

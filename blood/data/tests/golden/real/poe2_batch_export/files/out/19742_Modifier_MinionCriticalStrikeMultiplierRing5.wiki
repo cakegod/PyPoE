@@ -1,0 +1,20 @@
+{{Mod
+|id                               = MinionCriticalStrikeMultiplierRing5
+|mod_groups                       = MinionCriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 69
+|name                             = of Eradication
+|mod_type                         = MinionCriticalStrikeMultiplier
+|tags                             = minion_damage, damage, minion, critical
+|stat1_id                         = minion_critical_strike_multiplier_+
+|stat1_min                        = 26
+|stat1_max                        = 30
+|stat_text                        = [[Minion]]s have (26-30)% increased [[Critical Damage Bonus]]
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_minion
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

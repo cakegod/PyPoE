@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AdditionalAmmo2
+|mod_groups                       = AdditionalAmmo
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 82
+|name                             = of Bursting
+|mod_type                         = AdditionalAmmo
+|tags                             = attack
+|stat1_id                         = base_number_of_crossbow_bolts
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Loads 2 additional bolts
+|spawn_weight1_tag                = cannon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = crossbow
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

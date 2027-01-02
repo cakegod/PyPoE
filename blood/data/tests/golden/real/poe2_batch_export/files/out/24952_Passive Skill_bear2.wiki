@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = bear2
+|name                                = Shapeshifted Stun Buildup
+|icon                                = DruidShapeshiftBearNode
+|stat1_id                            = hit_damage_stun_multiplier_+%_while_shapeshifted
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Stun]] buildup while [[Shapeshift]]ed
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanTheBeast5
+|mod_groups                       = RemoveCorruptedBloodPercentPerSecond
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 64
+|mod_type                         = RemoveCorruptedBloodPercentMaxLifePerSecond
+|tags                             = bleed, soul_entrapment_soul, physical, ailment
+|stat1_id                         = corrupted_blood_%_max_life_removal_per_minute
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat_text                        = Remove [[Corrupted Blood]] equal to 5% of your maximum Life per second
+}}

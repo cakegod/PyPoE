@@ -1,0 +1,4 @@
+local data = {
+	Icon1 = 1,
+}
+return data

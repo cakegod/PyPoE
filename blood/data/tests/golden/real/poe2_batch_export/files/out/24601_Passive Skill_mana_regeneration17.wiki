@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana_regeneration17
+|name                                = Conservative Casting
+|is_notable                          = True
+|icon                                = manaregeneration
+|stat1_id                            = mana_regeneration_rate_+%
+|stat1_value                         = 20
+|stat2_id                            = base_mana_cost_efficiency_+%
+|stat2_value                         = 15
+|stat_text                           = 20% increased Mana Regeneration Rate<br>15% increased Mana Cost [[Efficiency]]
+|tree1_id                            = Default
+|tree1_connections                   = mana_regeneration10,mastery_mana162,jewel_slot2003,mana_regeneration8
+|connections                         = mana_regeneration10,mastery_mana162,jewel_slot2003,mana_regeneration8
+}}

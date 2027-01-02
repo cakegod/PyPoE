@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = stun_threshold7
+|name                                = Stun Threshold
+|icon                                = life1
+|stat1_id                            = stun_threshold_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Stun Threshold]]
+|tree1_id                            = Default
+|tree1_connections                   = marauder_brute_notable2,stun_threshold11
+|connections                         = marauder_brute_notable2,stun_threshold11
+}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModWandAmanamuPrefixIncreasedElementalDamage
+|mod_groups                       = WeaponDamageTypePrefix
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = CasterElementalDamagePercent
+|tags                             = elemental_damage, unveiled_mod, amanamu_mod, damage, elemental, fire, cold, lightning
+|stat1_id                         = elemental_damage_+%
+|stat1_min                        = 74
+|stat1_max                        = 89
+|stat_text                        = (74-89)% increased [[Elemental Damage]]
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

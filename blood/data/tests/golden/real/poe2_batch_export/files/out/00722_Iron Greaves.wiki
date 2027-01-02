@@ -1,0 +1,15 @@
+{{Item
+|name = Iron Greaves
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsStr2
+|size_x = 2
+|size_y = 2
+|tags = str_armour, ezomyte_basetype, boots, armour, default
+|drop_level = 11
+|required_level = 11
+|required_strength = 17
+|armour_max = 57
+|armour_min = 57
+|drop_rarities_ids = normal, magic, rare, unique
+}}

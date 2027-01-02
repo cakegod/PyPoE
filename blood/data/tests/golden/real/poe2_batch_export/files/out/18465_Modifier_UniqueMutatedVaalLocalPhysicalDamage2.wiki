@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueMutatedVaalLocalPhysicalDamage2
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalPhysicalDamage
+|tags                             = physical_damage, mutatedunique_vaal, damage, physical, attack
+|stat1_id                         = local_minimum_added_physical_damage
+|stat1_min                        = 29
+|stat1_max                        = 47
+|stat2_id                         = local_maximum_added_physical_damage
+|stat2_min                        = 59
+|stat2_max                        = 79
+|stat_text                        = Adds (29-47) to (59-79) [[Physical]] Damage
+}}

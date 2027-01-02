@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AlloySkillEffectDuration1
+|mod_groups                       = SkillEffectDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of the Stars
+|mod_type                         = SkillEffectDuration
+|stat1_id                         = skill_effect_duration_+%
+|stat1_min                        = 15
+|stat1_max                        = 19
+|stat_text                        = (15-19)% increased Skill Effect Duration
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueDodgeRollPhasing1
+|mod_groups                       = DodgeRoll
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DodgeRollPhasing
+|stat1_id                         = dodge_roll_phasing_without_visual
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Dodge Roll passes through Enemies
+}}

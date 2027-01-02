@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = shock12
+|name                                = General Electric
+|is_notable                          = True
+|icon                                = lightningint
+|stat1_id                            = shock_chance_+%
+|stat1_value                         = 40
+|stat2_id                            = attack_and_cast_speed_+%_with_lightning_skills
+|stat2_value                         = 5
+|stat_text                           = 40% increased chance to [[Shock]]<br>5% increased [[Attack]] and Cast Speed with [[Lightning]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = shock9,shock20,shock7
+|connections                         = shock9,shock20,shock7
+}}

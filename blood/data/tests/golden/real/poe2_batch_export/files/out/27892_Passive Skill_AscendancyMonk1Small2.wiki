@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk1Small2
+|name                                = Attack Speed
+|ascendancy_class                    = Martial Artist
+|icon                                = MartialArtistNode (MartialArtist)
+|stat1_id                            = attack_speed_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk1Notable2,AscendancyMonk1Notable1_
+|connections                         = AscendancyMonk1Notable2,AscendancyMonk1Notable1_
+}}

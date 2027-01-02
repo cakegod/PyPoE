@@ -1,0 +1,8 @@
+{{Area
+|id                               = Abyss_Depths2
+|name                             = Abyssal Depths
+|act                              = 2
+|area_level                       = 22
+|loading_screen                   = AbyssalLoadingScreen
+|modifier_ids                     = AbyssalDepthsAbyssalModifiers, MapDropNoLeagueTablets
+}}

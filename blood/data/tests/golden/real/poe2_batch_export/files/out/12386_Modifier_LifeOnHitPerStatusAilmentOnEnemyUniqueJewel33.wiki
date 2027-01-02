@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeOnHitPerStatusAilmentOnEnemyUniqueJewel33
+|mod_groups                       = LifeOnHitPerStatusAilmentOnEnemy
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeOnHitPerStatusAilmentOnEnemy
+|tags                             = resource, life, attack
+|stat1_id                         = life_gained_on_hit_per_enemy_status_ailment
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Gain 3 Life per Elemental Ailment on Enemies Hit with [[Attack]]s
+}}

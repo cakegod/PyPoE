@@ -1,0 +1,20 @@
+{{Mod
+|id                               = JewelPresenceRadius
+|mod_groups                       = PresenceRadius
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Iconic
+|mod_type                         = PresenceRadius
+|tags                             = aura
+|stat1_id                         = presence_area_+%
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = (16-24)% increased [[Presence]] Area of Effect
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = intjewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PassageUniqueUlamanEnemiesDyingInPresenceRecoverLife
+|mod_groups                       = EnemiesDyingInPresenceRecoverLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemiesDyingInPresenceRecoverLife
+|stat1_id                         = recover_life_%_on_enemy_death_in_presence
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = Recover (2-3)% of your maximum Life when an Enemy dies in your [[Presence]]
+}}

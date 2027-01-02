@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCriticalDamageBonusWhileShocked1
+|mod_groups                       = CriticalDamageBonusWhileShocked
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalDamageBonusWhileShocked
+|tags                             = critical
+|stat1_id                         = critical_bonus_+%_final_while_shocked
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% increased [[Critical Damage Bonus]] while [[Shock]]ed
+}}

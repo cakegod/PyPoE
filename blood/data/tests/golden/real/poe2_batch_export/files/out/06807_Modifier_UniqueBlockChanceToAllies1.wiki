@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueBlockChanceToAllies1
+|mod_groups                       = GlobalShieldBlockChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlockChanceToAllies
+|stat1_id                         = override_block_chance_for_allies_in_your_presence
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Allies]] in your [[Presence]] have [[Block]] Chance equal to yours
+}}

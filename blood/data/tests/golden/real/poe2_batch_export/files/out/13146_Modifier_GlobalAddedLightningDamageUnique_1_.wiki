@@ -1,0 +1,16 @@
+{{Mod
+|id                               = GlobalAddedLightningDamageUnique__1_
+|mod_groups                       = AddedLightningDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalAddedLightningDamage
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = global_minimum_added_lightning_damage
+|stat1_min                        = 10
+|stat1_max                        = 13
+|stat2_id                         = global_maximum_added_lightning_damage
+|stat2_min                        = 43
+|stat2_max                        = 47
+|stat_text                        = Adds (10-13) to (43-47) Lightning Damage
+}}

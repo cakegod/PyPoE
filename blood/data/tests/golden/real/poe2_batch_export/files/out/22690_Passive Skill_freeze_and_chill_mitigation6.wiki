@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = freeze_and_chill_mitigation6
+|name                                = Freeze and Chill Threshold
+|icon                                = avoidchilling
+|stat_text                           = 
+}}

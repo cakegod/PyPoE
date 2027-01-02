@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable17
+|name                                = Armaments of Evil
+|atlas_sub_tree                      = Abyss
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable4 (AtlasTrees)
+|stat1_id                            = dummy_display_abyss_tier_5_rare_selector
+|stat1_value                         = 1
+|stat_text                           = Upgrade Tier 5 [[Rare]] [[Equipment]] dropped by [[ContainsAbyss|Abyssal]] monsters
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall16
+|connections                         = AtlasAbyssSmall16
+}}

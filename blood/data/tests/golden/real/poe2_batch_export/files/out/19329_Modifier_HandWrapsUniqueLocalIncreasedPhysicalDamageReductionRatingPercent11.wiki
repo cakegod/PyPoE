@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueLocalIncreasedPhysicalDamageReductionRatingPercent11
+|mod_groups                       = EvasionEnergyShield
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HandWrapsMoreGlobalEvasionEnergyShield
+|tags                             = defences, evasion, energy_shield
+|stat1_id                         = hand_wraps_evasion_rating_and_energy_shield_+%_final
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat_text                        = (20-25)% more Global [[Evasion]] Rating and [[Energy Shield]]
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = fire57
+|name                                = Blazing Arms
+|is_notable                          = True
+|icon                                = firedamagestr
+|stat1_id                            = fire_damage_+%
+|stat1_value                         = 16
+|stat2_id                            = attack_damage_+%
+|stat2_value                         = 16
+|stat3_id                            = ignite_chance_+%
+|stat3_value                         = 30
+|stat_text                           = 16% increased [[Fire]] Damage<br>16% increased [[Attack]] Damage<br>30% increased [[Flammability]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = fire55,mastery_fire119,rage42
+|connections                         = fire55,mastery_fire119,rage42
+}}

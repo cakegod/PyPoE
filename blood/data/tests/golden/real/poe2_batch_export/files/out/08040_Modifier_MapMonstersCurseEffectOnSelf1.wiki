@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapMonstersCurseEffectOnSelf1
+|mod_groups                       = MapMonstersCurseEffectOnSelfFinal
+|domain                           = 6
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Hexwarding
+|mod_type                         = MapMonstersCurseEffectOnSelf
+|tags                             = map_item_rarity
+|stat1_id                         = map_monsters_curse_effect_on_self_+%_final
+|stat1_min                        = -30
+|stat1_max                        = -20
+|stat2_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat3_id                         = map_item_drop_rarity_+%_final_from_map
+|stat3_min                        = 10
+|stat3_max                        = 10
+|stat_text                        = (20-30)% less [[Buff|effect]] of [[Curse]]s on Monsters<br>10% more [[Waystone]]s found in Area<br>10% more [[Rarity]] of Items found in this Area
+|spawn_weight1_tag                = map_key_low
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

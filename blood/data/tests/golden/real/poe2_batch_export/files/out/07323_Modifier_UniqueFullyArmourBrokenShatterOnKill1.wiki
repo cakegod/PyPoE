@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueFullyArmourBrokenShatterOnKill1
+|mod_groups                       = ShatterOnKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FullyArmourBrokenShatterOnKill
+|stat1_id                         = shatter_on_kill_if_fully_broken_armour
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Fully Armour Broken]] enemies you kill with [[Hit Damage|Hits]] [[Shatter]]
+}}

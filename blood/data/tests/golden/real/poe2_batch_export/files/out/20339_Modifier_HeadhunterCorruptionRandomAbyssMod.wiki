@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HeadhunterCorruptionRandomAbyssMod
+|mod_groups                       = HeadhunterCorruptionReplacementAbyssMod
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeadhunterCorruptionRandomAbyssMod
+|stat1_id                         = headhunter_corruption_mod_index_X_into_random_abyss_mod
+|stat1_min                        = 1
+|stat1_max                        = 73
+|stat_text                        = When stealing a specific Monster Modifier, instead gain a random [[Abyssal Modifiers|Abyss Modifier]] for 20 seconds
+}}

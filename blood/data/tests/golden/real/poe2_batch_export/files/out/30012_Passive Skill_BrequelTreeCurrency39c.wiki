@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency39c
+|name                                = Forgo the Flesh: Adaptive Catalysts
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_attribute_catalysts
+|stat1_value                         = 1
+|stat_text                           = Cannot Birth Adaptive [[Catalyst]]s
+}}

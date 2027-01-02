@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk1Small5
+|name                                = Area of Effect
+|ascendancy_class                    = Martial Artist
+|icon                                = MartialArtistNode (MartialArtist)
+|stat1_id                            = base_skill_area_of_effect_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk1Notable4,AscendancyMonk1Notable3
+|connections                         = AscendancyMonk1Notable4,AscendancyMonk1Notable3
+}}

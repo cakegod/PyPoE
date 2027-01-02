@@ -1,0 +1,20 @@
+{{Item
+|name = Sturdy Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow3
+|size_x = 2
+|size_y = 4
+|tags = ezomyte_basetype, crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 10
+|required_level = 10
+|required_strength = 13
+|required_dexterity = 13
+|attack_speed = 1.45
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 25
+|physical_damage_min = 11
+|reload_time = 0.75
+|weapon_range = 12
+}}

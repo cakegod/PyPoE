@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsDecayInfluenceSlowerLeech1
+|mod_groups                       = IncreasedEvasionRatingWhileLeeching
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Decay
+|mod_type                         = IncreasedEvasionRatingWhileLeeching
+|tags                             = defences, evasion
+|stat1_id                         = evasion_rating_+%_while_leeching
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = (40-60)% increased [[Evasion]] while Leeching
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalIncreasedPhysicalDamagePercent2
+|mod_groups                       = LocalPhysicalDamagePercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalPhysicalDamagePercent
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = local_physical_damage_+%
+|stat1_min                        = 100
+|stat1_max                        = 150
+|stat_text                        = (100-150)% increased [[Physical]] Damage
+}}

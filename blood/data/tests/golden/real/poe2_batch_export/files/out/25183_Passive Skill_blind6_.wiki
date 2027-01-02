@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = blind6_
+|name                                = Blind Effect
+|icon                                = EvasionNode
+|stat1_id                            = blind_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Blind]] Effect
+|tree1_id                            = Default
+|tree1_connections                   = blind10,blind5
+|connections                         = blind10,blind5
+}}

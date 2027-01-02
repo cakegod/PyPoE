@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes82
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = strength73,stun12_,jagged_ground1,warcries5,warcries52,totems49,duration_spells7,strength75
+|connections                         = strength73,stun12_,jagged_ground1,warcries5,warcries52,totems49,duration_spells7,strength75
+}}

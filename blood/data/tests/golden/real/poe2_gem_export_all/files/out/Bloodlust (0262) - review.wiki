@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Bloodlust
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemBloodlust
+|gem_effect_id                           = BloodlustSupport
+|skill_id                                = SupportBloodlustPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Physical
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Bloodlust
+|gem_description                         = Supports [[Melee]] [[Attack]]s that [[Hit]], causing them to deal more damage against [[Bleeding]] targets, but preventing them from inflicting [[Bleeding]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills deal 30% more [[Melee]] [[Physical]] Damage against [[Bleeding]] enemies<br>Supported Skills cannot inflict [[Bleeding]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_bloodlust_melee_physical_damage_+%_final_vs_bleeding_enemies
+|static_stat1_value                      = 30
+|static_stat2_id                         = cannot_cause_bleeding
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

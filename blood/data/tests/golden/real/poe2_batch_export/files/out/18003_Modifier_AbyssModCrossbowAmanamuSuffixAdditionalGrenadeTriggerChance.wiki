@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModCrossbowAmanamuSuffixAdditionalGrenadeTriggerChance
+|mod_groups                       = GrenadeAdditionalDetonationChance
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = GrenadeAdditionalTriggerChance
+|tags                             = unveiled_mod, amanamu_mod
+|stat1_id                         = grenade_skill_%_chance_to_explode_twice
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = [[Grenade]]s have (15-25)% chance to activate a second time
+|spawn_weight1_tag                = crossbow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Viridi's Lead
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemLineageViridisLead
+|gem_effect_id                           = ViridisLeadSupport
+|skill_id                                = SupportViridisLeadPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Viridi's Lead
+|gem_description                         = Supports [[Companion]] Skills, causing the Companion to gain [[Critical Hit Chance]] and [[Critical Damage Bonus|Critical damage Bonus]] when you Critically Hit with an attack.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Viridi chose a path of cunning. Those who<br>followed her benefitted in kind. Cataclysms<br>were overcome. Time surrendered itself to her.
+|stat_text                               = Companions from Supported Skills have 10% increased <br>[[Critical Hit]] Chance for each time you've Critically Struck [[Recently]] with an Attack, up to 100%<br>Companions from Supported Skills have 5% increased <br>[[Critical Damage Bonus|Critical Bonus]] for each time you've Critically Struck <br>[[Recently]] with an Attack, up to 50%
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = minion_critical_strike_chance_+%_per_recent_attack_crit_up_to_cap
+|static_stat1_value                      = 10
+|static_stat2_id                         = minion_critical_strike_chance_+%_per_recent_attack_crit_cap
+|static_stat2_value                      = 100
+|static_stat3_id                         = minion_critical_strike_multiplier_+_per_recent_attack_crit_up_to_cap
+|static_stat3_value                      = 5
+|static_stat4_id                         = minion_critical_strike_multiplier_+_per_recent_attack_crit_cap
+|static_stat4_value                      = 50
+|level1                                  = 1
+}}

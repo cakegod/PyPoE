@@ -1,0 +1,18 @@
+{{Mod
+|id                               = EndgamePlayerHideoutDeliriumMonsterSplinterIncrease
+|mod_groups                       = DeliriumMonsterSplinterIncrease
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Delirium
+|mod_type                         = DeliriumMonsterSplinterIncrease
+|stat1_id                         = map_delirium_splinter_stack_size_+%
+|stat1_min                        = 15
+|stat1_max                        = 30
+|stat2_id                         = delirium_additional_core_league_level
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = (15-30)% increased Stack size of Simulacrum Splinters found in Area
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_curse75
+|name                                = Curse Mastery
+|is_icon_only                        = True
+|icon                                = MasteryCurse
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = curses6
+|connections                         = curses6
+}}

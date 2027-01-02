@@ -1,0 +1,35 @@
+{{Mod
+|id                               = LocalAddedColdDamageTwoHand9
+|mod_groups                       = ColdDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Entombing
+|mod_type                         = LocalColdDamage
+|tags                             = elemental_damage, damage, elemental, cold, attack
+|stat1_id                         = local_minimum_added_cold_damage
+|stat1_min                        = 77
+|stat1_max                        = 98
+|stat2_id                         = local_maximum_added_cold_damage
+|stat2_min                        = 115
+|stat2_max                        = 148
+|stat_text                        = Adds (77-98) to (115-148) [[Cold]] Damage
+|spawn_weight1_tag                = one_hand_weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = crossbow
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = sword
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = axe
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = mace
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = warstaff
+|spawn_weight6_value              = 1
+|spawn_weight7_tag                = talisman
+|spawn_weight7_value              = 1
+|spawn_weight8_tag                = trap
+|spawn_weight8_value              = 1
+|spawn_weight9_tag                = default
+|spawn_weight9_value              = 0
+}}

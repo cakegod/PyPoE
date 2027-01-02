@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = cold22
+|name                                = Embodiment of Frost
+|is_notable                          = True
+|icon                                = ArchonGenericNotable
+|stat1_id                            = immune_to_freeze_chill_while_archon
+|stat1_value                         = 1
+|stat_text                           = Immune to [[Freeze]] and [[Chill]] while affected by an [[Archon]] [[Buff]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_cold_6394,cold19
+|connections                         = mastery_cold_6394,cold19
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWarrior2Notable7
+|name                                = Wooden Wall
+|ascendancy_class                    = Warbringer
+|is_notable                          = True
+|icon                                = WarbringerDamageTakenByTotems (Warbringer)
+|stat1_id                            = damage_removed_from_your_nearest_totem_before_life_or_es_%
+|stat1_value                         = 30
+|stat_text                           = 30% of Damage from [[Hit]]s is taken from your nearest [[Totem|Totem's]] Life before you
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior2Small7_
+|connections                         = AscendancyWarrior2Small7_
+}}

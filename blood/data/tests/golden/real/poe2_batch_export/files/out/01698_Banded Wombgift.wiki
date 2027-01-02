@@ -1,0 +1,10 @@
+{{Item
+|name = Banded Wombgift
+|class_id = BrequelFruit
+|rarity_id = normal
+|metadata_id = Metadata/Items/Brequel/FruitBelt
+|size_x = 1
+|size_y = 1
+|tags = default
+|drop_level = 1
+}}

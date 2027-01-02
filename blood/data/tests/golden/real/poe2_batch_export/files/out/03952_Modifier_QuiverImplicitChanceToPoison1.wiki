@@ -1,0 +1,13 @@
+{{Mod
+|id                               = QuiverImplicitChanceToPoison1
+|mod_groups                       = ChanceToPoisonWithAttacks
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 49
+|mod_type                         = ChanceToPoisonWithAttacks
+|tags                             = poison, chaos, attack, ailment
+|stat1_id                         = chance_to_poison_on_hit_with_attacks_%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% chance to Poison on Hit with [[Attack]]s
+}}

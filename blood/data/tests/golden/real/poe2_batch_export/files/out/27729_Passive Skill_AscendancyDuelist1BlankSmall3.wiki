@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1BlankSmall3
+|name                                = Small Node
+|ascendancy_class                    = Master at Arms
+|icon                                = MasteryBlank
+|stat_text                           = 
+}}

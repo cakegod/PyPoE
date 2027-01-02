@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Battershout
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemBattershout
+|gem_effect_id                           = BattershoutSupport
+|skill_id                                = SupportBattershoutPlayer
+|additional_skill_ids                    = TriggeredBattershoutExplosionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Warcry, Trigger, AoE, Physical, Payoff
+|gem_tier                                = 1
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Battershout
+|gem_description                         = Supports [[Warcry]] Skills. Supported Skills [[Consume]] [[Fully Broken Armour]] to trigger [[Physical]] damage explosions on targets within their range but cannot themselves [[Break Armour]]. 
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills cannot [[Break Armour]]<br>Supported Skills [[Consume]] [[Fully Broken Armour]] on Enemies within range to [[Trigger]] Battershout<br><br><big>{{c|gem|Battershout}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>[[Critical Hit]] Chance: 5%<br>Deal [[Physical]] Area Damage based off of the [[Broken Armour]] of the target which this explosion was [[Trigger]]ed from.<br>Deals (3-215) to (5-322) [[Physical]] Damage<br>+5% to [[Critical Hit]] Chance<br>50% more damage against [[Unique]] enemies<br>Cannot [[Break Armour]]<br>Explosion radius is 2 metres<br>Deals [[Physical]] Damage equal to 40% [[Broken Armour]] of the target [[Trigger]]ed from<br>Does not take into account [[Armour Break|Overbroken Armour]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 130
+|static_damage_multiplier                = 100
+|static_stat1_id                         = cannot_break_armour
+|static_stat1_value                      = 1
+|static_stat2_id                         = consume_armour_break_to_trigger_battershout_explosion
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

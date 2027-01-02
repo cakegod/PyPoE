@@ -1,0 +1,12 @@
+{{Item
+|name = Hinekora's Sight
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Stellar Amulet
+|implicit1_text = +(5-7) to all Attributes
+|explicit1_text = +(500-1000) to Accuracy Rating
+|explicit2_text = +(500-1000) to Evasion Rating
+|explicit3_text = Cannot be Blinded
+|explicit4_text = Inevitable Attack Critical Hits
+|flavour_text = Remember the past, anticipate the future.
+}}

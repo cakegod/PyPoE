@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = passive_fire
+|name                                = Fire Node
+|icon                                = fire
+|stat1_id                            = fire_damage
+|stat1_value                         = 10
+|stat_text                           = Deals 10 Fire Damage
+}}

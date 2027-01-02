@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Rapid Clip
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemFreshClipTwo
+|gem_effect_id                           = FreshClipSupportTwo
+|skill_id                                = SupportFreshClipPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 4
+|support_item_level                      = 45
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Fresh Clip
+|gem_description                         = Supports [[Crossbow]] Skills, granting them more damage for each bolt [[Crossbow Reloading|Reloaded]] by that Skill in the last 4 seconds.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported [[Crossbow]] Skills deal 2% more Damage for<br>each bolt [[Crossbow Reloading|Reloaded]] by that Skill in the past 4 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_damage_+%_final_per_crossbow_bolt_reloaded_in_past_4_seconds
+|static_stat1_value                      = 2
+|level1                                  = 1
+}}

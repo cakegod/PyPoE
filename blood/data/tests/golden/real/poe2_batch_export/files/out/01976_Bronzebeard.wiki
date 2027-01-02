@@ -1,0 +1,13 @@
+{{Item
+|name = Bronzebeard
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Horned Crown
+|explicit1_text = 10% reduced Movement Speed
+|explicit2_text = (50-100)% increased Armour and Energy Shield
+|explicit3_text = +100 to maximum Life
+|explicit4_text = (35-50)% reduced Effect of Chill on you
+|explicit5_text = (35-50)% reduced Magnitude of Ignite on you
+|explicit6_text = (35-50)% reduced effect of Shock on you
+|flavour_text = Heavy is the head.
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = armour_and_evasion41
+|name                                = Brinerot Ferocity
+|is_notable                          = True
+|icon                                = lightningstr
+|stat1_id                            = base_armour_%_applies_to_lightning_damage
+|stat1_value                         = 30
+|stat2_id                            = base_lightning_damage_resistance_%
+|stat2_value                         = 8
+|stat3_id                            = attack_speed_+%
+|stat3_value                         = 4
+|stat_text                           = +30% of [[Armour]] also applies to [[Lightning|Lightning Damage]]<br>+8% to [[Lightning Resistance]]<br>4% increased [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_armour_and_evasion_6281,armour_and_evasion39,armour_and_evasion45
+|connections                         = mastery_armour_and_evasion_6281,armour_and_evasion39,armour_and_evasion45
+}}

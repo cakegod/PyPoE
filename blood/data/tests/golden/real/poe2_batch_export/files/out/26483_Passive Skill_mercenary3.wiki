@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mercenary3
+|name                                = Immobilisation Buildup
+|icon                                = WitchunterNode (Witchhunter)
+|stat1_id                            = hit_damage_immobilisation_multiplier_+%_vs_constructs
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Immobilised|Immobilisation]] buildup against Constructs
+|tree1_id                            = Default
+|tree1_connections                   = mercenary11,mercenary5
+|connections                         = mercenary11,mercenary5
+}}

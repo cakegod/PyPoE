@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFlaskIncreasedRecoverySpeed2
+|mod_groups                       = FlaskRecoverySpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskIncreasedRecoverySpeed
+|tags                             = flask
+|stat1_id                         = local_flask_recovery_speed_+%
+|stat1_min                        = -50
+|stat1_max                        = -25
+|stat_text                        = (25-50)% reduced Recovery rate
+}}

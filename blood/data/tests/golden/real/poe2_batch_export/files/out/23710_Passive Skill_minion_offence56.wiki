@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = minion_offence56
+|name                                = Minion Damage
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_armour_break_physical_damage_%_dealt_as_armour_break
+|stat1_value                         = 3
+|stat_text                           = [[Minion]]s [[Break Armour]] equal to 3% of [[Physical]] damage dealt
+}}

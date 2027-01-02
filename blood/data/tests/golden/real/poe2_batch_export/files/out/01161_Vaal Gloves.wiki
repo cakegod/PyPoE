@@ -1,0 +1,15 @@
+{{Item
+|name = Vaal Gloves
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesInt5Endgame
+|size_x = 2
+|size_y = 2
+|tags = int_armour, gloves, armour, default
+|drop_level = 75
+|required_level = 75
+|required_intelligence = 94
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 51
+|energy_shield_min = 51
+}}

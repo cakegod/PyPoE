@@ -1,0 +1,20 @@
+{{Item
+|name = Legacy of Foxshade
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneOlrothsLegacyFoxshade
+|size_x = 1
+|size_y = 1
+|tags = rune, aldurs_legacy_dex, default
+|drop_level = 65
+|required_level = 65
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[AldursLegacy|Aldur's Legacy]]
+|augment_stat_text = Body Armours: 10% increased Movement Speed when on Full Life<br>100% increased [[Evasion Rating]] when on Full Life
+|augment_stat_text_bonded = Body Armours: 20% increased [[Evasion Rating]]
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = "A hunt is just another kind of battle,<br>and as in any war, the side that wins<br>is the side that's better fed."
+}}

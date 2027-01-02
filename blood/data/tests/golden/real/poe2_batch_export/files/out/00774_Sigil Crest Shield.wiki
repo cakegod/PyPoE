@@ -1,0 +1,24 @@
+{{Item
+|name = Sigil Crest Shield
+|class_id = CrestShield
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Shields/FourShieldStrInt2
+|size_x = 2
+|size_y = 3
+|tags = str_int_armour, str_int_shield, ezomyte_basetype, crest, shield, armour, default
+|drop_level = 7
+|required_level = 7
+|required_strength = 8
+|required_intelligence = 8
+|armour_max = 20
+|armour_min = 20
+|block = 25
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 9
+|energy_shield_min = 9
+|implicit1 = ShieldImplicitDisplayRaiseShield1
+|inherent_skill1_id = ShieldBlockPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|movement_speed = -1.5
+}}

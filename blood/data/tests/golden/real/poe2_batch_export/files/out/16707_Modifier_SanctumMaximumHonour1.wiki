@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumMaximumHonour1
+|mod_groups                       = SanctumMaximumHonour
+|domain                           = 8
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Honourable
+|mod_type                         = SanctumMaximumHonour
+|stat1_id                         = sanctum_max_honour_+%
+|stat1_min                        = 9
+|stat1_max                        = 12
+|stat_text                        = (9-12)% increased maximum [[Honour]]
+|spawn_weight1_tag                = small_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = EssenceVampireCorruptedBloodWithCriticalHits1
+|mod_groups                       = CorruptedBloodFromAmbush
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Sanguar
+|mod_type                         = LocalCorruptedBloodOnCrit
+|stat1_id                         = local_apply_%_damage_as_corrupted_blood_on_crit
+|stat1_min                        = 21
+|stat1_max                        = 27
+|stat_text                        = [[Critical Hit]]s with this weapon inflicts [[Corrupted Blood]] on<br>[[Hit]] equal to (21-27)% of Damage Dealt
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

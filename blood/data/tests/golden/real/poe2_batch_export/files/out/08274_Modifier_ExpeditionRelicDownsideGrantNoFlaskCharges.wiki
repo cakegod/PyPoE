@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ExpeditionRelicDownsideGrantNoFlaskCharges
+|mod_groups                       = ExpeditionRelicModifierGrantNoFlaskCharges
+|domain                           = 31
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierGrantNoFlaskCharges
+|domain_name                      = Expedition Relic
+|stat1_id                         = monster_grants_no_flask_charges
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Monsters do not grant [[Flask]] Charges when Slain
+|spawn_weight1_tag                = expedition_atoll_remnant_logbook
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = expedition_tundra_remnant_logbook
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

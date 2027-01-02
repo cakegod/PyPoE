@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskIgniteImmunity1
+|mod_groups                       = FlaskDispellBurning
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 6
+|name                             = of Damping
+|mod_type                         = FlaskIgniteImmunity
+|tags                             = flask
+|stat1_id                         = local_flask_ignite_immunity_if_ignited_and_remove_burning_s
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = Grants Immunity to Ignite for (6-8) seconds if used while Ignited<br>Removes all Burning when used
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = EnergyShieldDelayDuringFlaskEffect__1
+|mod_groups                       = EnergyShieldDelayDuringFlaskEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 35
+|mod_type                         = EnergyShieldDelayDuringFlaskEffect
+|tags                             = defences, flask, energy_shield
+|stat1_id                         = energy_shield_delay_during_flask_effect_-%
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = 50% [[Energy Shield|slower start of Energy Shield Recharge]] during any [[Flask]] Effect
+}}

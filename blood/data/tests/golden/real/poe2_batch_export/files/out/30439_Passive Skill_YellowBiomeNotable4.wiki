@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = YellowBiomeNotable4
+|name                                = Mountain Adept
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = MountainBiome (AtlasTrees)
+|stat1_id                            = map_mountain_shrine_granted_player_buff_effect_+%
+|stat1_value                         = 60
+|stat2_id                            = map_mountain_strongboxes_grant_random_shrine_buff
+|stat2_value                         = 1
+|stat3_id                            = map_mountain_chest_item_quantity_+%
+|stat3_value                         = 20
+|stat4_id                            = map_mountain_strongbox_chance_+%
+|stat4_value                         = 100
+|stat_text                           = 60% increased [[Buff|Effect]] of [[Buff]]s granted by [[Shrine]]s in [[Biome|Mountain]] Areas<br>[[Strongbox]]es in [[Biome|Mountain]] Areas grant a random [[Shrine]] [[Buff]]<br>20% increased Quantity of Items found in Chests in [[Biome|Mountain]] Areas<br>100% increased chance of [[Strongbox]]es in [[Biome|Mountain]] Areas
+|tree1_id                            = Atlas
+|tree1_connections                   = WhiteUpgradedRaresGeneric1,WhiteGenericNotable1
+|connections                         = WhiteUpgradedRaresGeneric1,WhiteGenericNotable1
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyAltWitch1Notable1
+|name                                = Rupture the Flesh
+|ascendancy_class                    = Abyssal Lich
+|is_notable                          = True
+|icon                                = LichCursedEnemiesExplodeChaos (Lich)
+|stat1_id                            = explode_cursed_enemies_for_25%_life_as_physical_on_kill_chance_%
+|stat1_value                         = 33
+|stat2_id                            = allies_in_presence_have_explode_cursed_enemies_for_25%_life_as_physical_on_kill_chance_%
+|stat2_value                         = 33
+|stat_text                           = [[Curse]]d Enemies Killed by you, or by [[Allies]] in your [[Presence]], have a 33% chance to Explode, dealing a quarter of their maximum Life as [[Physical]] Damage
+}}

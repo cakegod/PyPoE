@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = slaying11
+|name                                = Bounty Hunter
+|is_notable                          = True
+|icon                                = executioner
+|stat1_id                            = base_culling_strike_threshold_+%
+|stat1_value                         = 25
+|stat2_id                            = recover_%_maximum_mana_on_kill
+|stat2_value                         = 1
+|stat3_id                            = recover_%_maximum_life_on_kill
+|stat3_value                         = 1
+|stat_text                           = 25% increased [[Culling Strike]] Threshold<br>Recover 1% of maximum Mana on Kill<br>Recover 1% of maximum Life on Kill
+|tree1_id                            = Default
+|tree1_connections                   = slaying4,mastery_twohand243,slaying3
+|connections                         = slaying4,mastery_twohand243,slaying3
+}}

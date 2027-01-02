@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueEnemyExtraDamageRollsWithLightningDamage1
+|mod_groups                       = EnemyExtraDamageRolls
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemyExtraDamageRollsWithLightningDamage
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = enemies_extra_damage_rolls_with_lightning_damage
+|stat1_min                        = -1
+|stat1_max                        = -1
+|stat_text                        = [[Lightning]] Damage of Enemies [[Hit Damage|Hitting]] you is [[Unlucky]]
+}}

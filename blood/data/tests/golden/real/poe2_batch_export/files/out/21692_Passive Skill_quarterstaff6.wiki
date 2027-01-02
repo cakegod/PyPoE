@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = quarterstaff6
+|name                                = Quarterstaff Freeze and Daze Buildup
+|icon                                = DexterityDamagestaffNode2
+|stat1_id                            = quarterstaff_hit_damage_freeze_multiplier_+%
+|stat1_value                         = 20
+|stat2_id                            = daze_magnitude_+%
+|stat2_value                         = 20
+|stat_text                           = 20% increased [[Freeze]] Buildup with [[Quarterstaves]]<br>20% increased [[Magnitude]] of [[Daze]]
+|tree1_id                            = Default
+|tree1_connections                   = quarterstaff4,quarterstaff15
+|connections                         = quarterstaff4,quarterstaff15
+}}

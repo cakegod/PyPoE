@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shield7
+|name                                = Shield Block
+|icon                                = shieldblock
+|stat1_id                            = block_chance_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased [[Block]] chance
+|tree1_id                            = Default
+|tree1_connections                   = shield8,shield18_
+|connections                         = shield8,shield18_
+}}

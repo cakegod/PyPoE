@@ -1,0 +1,19 @@
+{{Mod
+|id                               = JewelAreaofEffect
+|mod_groups                       = AreaOfEffect
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Blasting
+|mod_type                         = AreaOfEffect
+|stat1_id                         = base_skill_area_of_effect_+%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% increased Area of Effect
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = intjewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

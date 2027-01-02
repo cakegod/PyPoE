@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CoverInAshWhenHitUnique__1
+|mod_groups                       = CoverInAshWhenHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 44
+|mod_type                         = CoverInAshWhenHit
+|stat1_id                         = apply_covered_in_ash_to_attacker_when_hit_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Cover Enemies in Ash when they Hit you
+}}

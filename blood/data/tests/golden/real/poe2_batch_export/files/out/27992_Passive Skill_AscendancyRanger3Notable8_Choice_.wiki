@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable8_Choice_
+|name                                = Path Seeker
+|ascendancy_class                    = Pathfinder
+|is_notable                          = True
+|is_multiple_choice                  = True
+|icon                                = PathfinderMultichoicePath (PathFinder)
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger3Small9,AscendancyRanger3Notable8_3,AscendancyRanger3Notable8_1,AscendancyRanger3Small8
+|connections                         = AscendancyRanger3Small9,AscendancyRanger3Notable8_3,AscendancyRanger3Notable8_1,AscendancyRanger3Small8
+}}

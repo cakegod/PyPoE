@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueEnemiesInPresenceGainGruelingMadness1
+|mod_groups                       = GruelingMadness
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemiesInPresenceGainGruelingMadnessEachSecond
+|stat1_id                         = enemies_in_your_presence_gain_a_stack_of_gruelling_madness_every_second
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Enemies in your [[Presence]] gain 1 [[Gruelling Madness]] each second
+}}

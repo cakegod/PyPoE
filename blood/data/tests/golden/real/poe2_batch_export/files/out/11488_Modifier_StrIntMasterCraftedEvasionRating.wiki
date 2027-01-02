@@ -1,0 +1,16 @@
+{{Mod
+|id                               = StrIntMasterCraftedEvasionRating
+|mod_groups                       = EvasionRatingPercent
+|domain                           = 10
+|generation_type                  = 2
+|required_level                   = 50
+|name                             = of Blurring
+|mod_type                         = GlobalEvasionRatingPercent
+|tags                             = defences, evasion
+|stat1_id                         = evasion_rating_+%
+|stat1_min                        = 5
+|stat1_max                        = 20
+|stat_text                        = (5-20)% increased [[Evasion Rating]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

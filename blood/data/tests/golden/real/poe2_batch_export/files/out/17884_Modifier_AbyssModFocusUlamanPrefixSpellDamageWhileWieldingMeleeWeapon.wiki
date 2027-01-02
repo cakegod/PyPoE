@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModFocusUlamanPrefixSpellDamageWhileWieldingMeleeWeapon
+|mod_groups                       = SpellDamage
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Ulaman's
+|mod_type                         = SpellDamageIfWieldingMeleeWeapon
+|tags                             = unveiled_mod, ulaman_mod, caster
+|stat1_id                         = spell_damage_+%_while_wielding_melee_weapon
+|stat1_min                        = 61
+|stat1_max                        = 79
+|stat_text                        = (61-79)% increased [[Spell]] Damage while wielding a [[Melee]] Weapon
+|spawn_weight1_tag                = focus
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 0
+}}

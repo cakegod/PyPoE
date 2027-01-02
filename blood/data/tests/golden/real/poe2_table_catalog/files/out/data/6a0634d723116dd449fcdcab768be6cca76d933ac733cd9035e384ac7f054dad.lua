@@ -1,0 +1,3 @@
+return {["fields"]={"BaseItemType","ItemClasses","Flag0"},["types"]={"ref|out","ref|list|ref|out","bool"},["key"]="BaseItemType",["count"]=3,["links"]={["BaseItemType"]={"BaseItemTypes",0,""},["ItemClasses"]={"ItemClasses",0,""}},["rows"]={{54,{6,7,9,11,12,13,58,15,16,17,79,80,85,37,110,20,32,8,14,24,25,22,23,26,81,94,4,5,21,42,116,117},true},
+{55,{18,19,78},true},
+{57,{107},false}},["ids"]={["54"]=1,["55"]=2,["57"]=3}}

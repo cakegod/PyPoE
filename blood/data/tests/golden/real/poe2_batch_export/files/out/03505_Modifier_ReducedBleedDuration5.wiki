@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ReducedBleedDuration5
+|mod_groups                       = ReducedAilmentDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 76
+|name                             = of Staunching
+|mod_type                         = ReducedBleedDuration
+|tags                             = bleed, physical, ailment
+|stat1_id                         = self_bleed_duration_+%
+|stat1_min                        = -60
+|stat1_max                        = -56
+|stat_text                        = (56-60)% reduced Duration of [[Bleeding]] on You
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

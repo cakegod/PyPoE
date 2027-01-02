@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable15
+|name                                = Are you sure you want to do that?
+|atlas_sub_tree                      = Delirium
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable6 (AtlasTrees)
+|stat1_id                            = map_delirium_giga_mirror_has_delirium_mirror
+|stat1_value                         = 1
+|stat2_id                            = map_simulacrum_chance_for_escalation_remaining_%
+|stat2_value                         = 20
+|stat_text                           = Areas with [[DeliriumGigaMirror|Grand Mirrors]] also have a [[ContainsDelirium|Delirium Mirror]]<br>20% chance Shards within Simulacrums allow multiple selections
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasDeliriumSmall10
+|connections                         = AtlasDeliriumSmall10
+}}

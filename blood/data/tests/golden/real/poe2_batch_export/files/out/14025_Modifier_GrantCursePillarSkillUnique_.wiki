@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GrantCursePillarSkillUnique__
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantCursePillarSkillUnique__
+|tags                             = skill
+|stat1_id                         = local_display_grants_level_x_curse_pillar_skill
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Grants Level 20 Summon Doedre's Effigy Skill<br>Socketed Hex [[Curse]] Skills are Triggered by Doedre's Effigy when Summoned<br>Hexes from Socketed Skills can apply 5 additional [[Curse]]s
+}}

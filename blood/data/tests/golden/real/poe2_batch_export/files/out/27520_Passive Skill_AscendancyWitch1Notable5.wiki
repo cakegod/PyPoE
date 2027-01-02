@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Notable5
+|name                                = Demonic Possession
+|ascendancy_class                    = Infernalist
+|granted_skill                       = DemonFormPlayer
+|is_notable                          = True
+|icon                                = InfernalistTransformIntoDemon1 (Infernalist)
+|stat1_id                            = max_demon_form_stacks
+|stat1_value                         = 10
+|stat_text                           = Grants Skill: [[Demon Form]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Small6,AscendancyWitch1Small5
+|connections                         = AscendancyWitch1Small6,AscendancyWitch1Small5
+}}

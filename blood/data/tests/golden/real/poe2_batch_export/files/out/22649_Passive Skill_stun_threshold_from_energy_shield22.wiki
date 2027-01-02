@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = stun_threshold_from_energy_shield22
+|name                                = Eldritch Will
+|is_notable                          = True
+|icon                                = EnergyShieldNode
+|stat1_id                            = add_%_maximum_energy_shield_to_stun_threshold
+|stat1_value                         = 15
+|stat2_id                            = add_%_maximum_energy_shield_to_ailment_threshold
+|stat2_value                         = 15
+|stat3_id                            = maximum_life_mana_and_energy_shield_+%
+|stat3_value                         = 3
+|stat_text                           = Add 15% of maximum [[EnergyShield|Energy Shield]] to your [[Stun Threshold]]<br>Add 15% of maximum [[EnergyShield|Energy Shield]] to your [[Ailment Threshold]]<br>3% increased maximum Life, Mana and [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = stun_threshold_from_energy_shield16,mastery_life139,stun_threshold_from_energy_shield15
+|connections                         = stun_threshold_from_energy_shield16,mastery_life139,stun_threshold_from_energy_shield15
+}}

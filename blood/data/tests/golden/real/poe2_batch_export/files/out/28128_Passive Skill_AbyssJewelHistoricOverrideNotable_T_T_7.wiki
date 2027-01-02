@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_7
+|name                                = Enduring Threats
+|is_notable                          = True
+|icon                                = AbyssStrNotableConverted
+|stat1_id                            = warcry_empowers_next_x_melee_attacks_if_you_have_at_least_100_tribute
+|stat1_value                         = 1
+|stat_text                           = [[Warcries]] [[Empower]] an additional [[Attack]] if you have at least 100 Tribute
+}}

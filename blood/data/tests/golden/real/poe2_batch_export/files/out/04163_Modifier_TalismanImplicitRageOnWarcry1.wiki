@@ -1,0 +1,12 @@
+{{Mod
+|id                               = TalismanImplicitRageOnWarcry1
+|mod_groups                       = GainRage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RageOnWarcry
+|stat1_id                         = warcry_grant_X_rage_per_5_power
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = Warcries grant (1-2) [[Rage]] per 5 [[Power]] of Enemies in range
+}}

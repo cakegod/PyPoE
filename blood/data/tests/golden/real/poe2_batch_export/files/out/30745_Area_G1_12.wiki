@@ -1,0 +1,11 @@
+{{Area
+|id                               = G1_12
+|name                             = Freythorn
+|act                              = 1
+|area_level                       = 11
+|loading_screen                   = OldForest
+|parent_area_id                   = G1_town
+|has_waypoint                     = True
+|connection_ids                   = G1_11
+|flavour_text                     = Insanity's roost welcomes new guests for dinner.
+}}

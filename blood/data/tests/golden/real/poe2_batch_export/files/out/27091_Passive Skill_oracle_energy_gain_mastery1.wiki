@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = oracle_energy_gain_mastery1
+|name                                = Invocation Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupExtra
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = oracle_energy_gain3,slowed_enemies10
+|connections                         = oracle_energy_gain3,slowed_enemies10
+}}

@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = RedEssencesNotable
+|name                                = Intensifying Energies
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_%_chance_double_corrupted
+|stat1_value                         = 37
+|stat2_id                            = map_essence_tormented_spirit_release_chance_%
+|stat2_value                         = 50
+|stat3_id                            = map_essence_monsters_have_an_additional_essence_%_chance_per_explicit_map_mod_affecting_area
+|stat3_value                         = 10
+|stat4_id                            = map_city_vaal_additional_essence_+
+|stat4_value                         = 1
+|stat_text                           = 37% chance when Corrupting [[Essence (encounter)|Essences]] to Corrupt them an additional time<br>[[SpiritPossessed|Possessed]] [[Essence (encounter)|Essence]] Monsters have 0.5% chance per empowerment to [[ReleaseAzmeriSpirits|Release Spirits]] on death<br>[[Essence (encounter)|Essence]] Monsters have 10% [[Surpassing]] chance to have an<br>additional Essence per Explicit Modifier on the Map<br>Vaal [[Biome|Cities]] contain an additional [[Essence (encounter)|Essence]]
+|tree1_id                            = Atlas
+|tree1_connections                   = RedPatriarchNotable__,RedEssencesMultichoice,RedCityNotable2
+|connections                         = RedPatriarchNotable__,RedEssencesMultichoice,RedCityNotable2
+}}

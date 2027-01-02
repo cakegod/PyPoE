@@ -1,0 +1,11 @@
+{{Item
+|name = Doomfletch
+|class_id = Bow
+|rarity_id = unique
+|base_item = Composite Bow
+|explicit1_text = Adds (5-7) to (10-12) Physical Damage
+|explicit2_text = +10 to Dexterity
+|explicit3_text = (30-50)% increased Mana Regeneration Rate
+|explicit4_text = Attacks with this Weapon Gain 100% of Physical damage as extra damage of each Element
+|flavour_text = "Toasted or frozen<br>Or twitching in the light<br>I'm not fussy<br>And neither is Death."<br>- Koralus Doomfletch
+}}

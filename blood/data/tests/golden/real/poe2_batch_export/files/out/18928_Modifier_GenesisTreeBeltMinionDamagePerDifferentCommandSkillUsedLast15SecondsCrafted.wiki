@@ -1,0 +1,18 @@
+{{Mod
+|id                               = GenesisTreeBeltMinionDamagePerDifferentCommandSkillUsedLast15SecondsCrafted
+|mod_groups                       = MinionDamagePerDifferentCommandSkillUsedLast15Seconds
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Instructor's
+|mod_type                         = MinionDamagePerDifferentCommandSkillUsedLast15Seconds
+|tags                             = minion_damage, damage, minion
+|stat1_id                         = minion_damage_+%_per_different_command_skills_used_in_last_15_seconds
+|stat1_min                        = 7
+|stat1_max                        = 12
+|stat_text                        = (7-12)% increased Minion Damage per different [[Command]] Skill used in the past 15 seconds
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 0
+}}

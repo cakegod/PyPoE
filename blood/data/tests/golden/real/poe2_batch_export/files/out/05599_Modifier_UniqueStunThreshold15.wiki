@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueStunThreshold15
+|mod_groups                       = StunThreshold
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StunThreshold
+|stat1_id                         = stun_threshold_+
+|stat1_min                        = 60
+|stat1_max                        = 80
+|stat_text                        = +(60-80) to [[Stun Threshold]]
+}}

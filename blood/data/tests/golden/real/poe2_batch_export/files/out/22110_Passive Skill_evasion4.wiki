@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = evasion4
+|name                                = Evasion and Reduced Movement Penalty
+|icon                                = evade
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 10
+|stat2_id                            = movement_speed_penalty_+%_while_performing_action
+|stat2_value                         = -2
+|stat_text                           = 10% increased [[Evasion Rating]]<br>2% reduced Movement Speed Penalty from using Skills while moving
+|tree1_id                            = Default
+|tree1_connections                   = ranger_huntress_notable1,evasion39
+|connections                         = ranger_huntress_notable1,evasion39
+}}

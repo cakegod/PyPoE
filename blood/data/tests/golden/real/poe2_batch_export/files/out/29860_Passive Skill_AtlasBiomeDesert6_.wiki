@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeDesert6__
+|name                                = Desert Biome: Experience
+|is_atlas_passive                    = True
+|icon                                = DesertBiomeNode (AtlasTrees)
+|stat1_id                            = map_desert_experience_gain_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased Experience gained in [[Biome|Desert]] Areas
+}}

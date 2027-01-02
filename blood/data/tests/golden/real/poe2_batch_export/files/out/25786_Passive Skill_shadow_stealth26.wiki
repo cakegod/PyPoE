@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shadow_stealth26
+|name                                = Veil Beyond Death
+|is_notable                          = True
+|icon                                = DexterityStealthNode
+|stat1_id                            = your_shades_are_spectral
+|stat1_value                         = 1
+|stat_text                           = Your [[Shade]]s are [[SpectralShade|Spectral]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_stealth8,shadow_stealth29,shadow_stealth38
+|connections                         = mastery_stealth8,shadow_stealth29,shadow_stealth38
+}}

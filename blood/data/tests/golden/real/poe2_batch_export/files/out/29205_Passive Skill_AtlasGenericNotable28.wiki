@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable28
+|name                                = Essence Type Selector
+|is_notable                          = True
+|is_multiple_choice                  = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNotable3 (AtlasTrees)
+|stat_text                           = 
+}}

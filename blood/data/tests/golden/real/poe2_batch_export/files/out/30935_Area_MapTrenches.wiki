@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapTrenches
+|name                             = Trenches
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/MudBurrower/MudBurrowerHeadBossMAP_
+|is_map_area                      = True
+|flavour_text                     = The Cataclysm tore the land asunder.
+}}

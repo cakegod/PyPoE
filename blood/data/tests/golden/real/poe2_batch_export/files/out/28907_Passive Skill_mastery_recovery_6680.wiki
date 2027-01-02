@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = mastery_recovery_6680
+|name                                = Recovery Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupLife
+|stat_text                           = 
+}}

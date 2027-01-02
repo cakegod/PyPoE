@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinLucidDreaming1
+|mod_groups                       = RemnantEffect
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Lucid Dreaming
+|mod_type                         = RemnantEffect
+|domain_name                      = Assassin Coin
+|stat1_id                         = remnant_effect_+%
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = [[Remnant]]s you create have (25-35)% increased effect
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

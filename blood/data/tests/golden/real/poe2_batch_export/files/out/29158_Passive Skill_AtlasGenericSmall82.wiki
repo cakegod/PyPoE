@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall82
+|name                                = Intelligensia
+|is_multiple_choice_option           = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_intelligence_chance_+%
+|stat1_value                         = 100
+|stat_text                           = [[Rogue Exiles]] have 100% increased chance to wear Items requiring [[Intelligence]]
+}}

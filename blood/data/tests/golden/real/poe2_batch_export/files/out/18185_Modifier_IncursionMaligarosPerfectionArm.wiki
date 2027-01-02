@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncursionMaligarosPerfectionArm
+|mod_groups                       = ExtractAdditionalImpale
+|domain                           = 39
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = ExtractAdditionalImpale
+|domain_name                      = Incursion Limb
+|stat1_id                         = extract_up_to_X_additional_impale_stacks_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Impale|Extract]] an additional [[Impale]] on [[Hit]]
+}}

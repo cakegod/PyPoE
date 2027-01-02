@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePowerChargeOnCritChance1
+|mod_groups                       = PowerChargeOnCriticalStrikeChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PowerChargeOnCriticalStrikeChance
+|tags                             = power_charge, critical
+|stat1_id                         = add_power_charge_on_critical_strike_%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% chance to gain a [[Power Charge]] on [[Critical Hit]]
+}}

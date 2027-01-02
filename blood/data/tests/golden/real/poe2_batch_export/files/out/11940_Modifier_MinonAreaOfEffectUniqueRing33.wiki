@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MinonAreaOfEffectUniqueRing33
+|mod_groups                       = MinionAreaOfEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionAreaOfEffect
+|tags                             = minion
+|stat1_id                         = minion_skill_area_of_effect_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = [[Minion]]s have 10% increased Area of Effect
+}}

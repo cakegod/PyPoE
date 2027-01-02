@@ -1,0 +1,23 @@
+{{Mod
+|id                               = LocalBaseArmourAndEvasionRating3
+|mod_groups                       = BaseLocalDefences
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 33
+|name                             = Flexible
+|mod_type                         = LocalBaseArmourAndEvasionRating
+|tags                             = defences, armour, evasion
+|stat1_id                         = local_base_physical_damage_reduction_rating
+|stat1_min                        = 47
+|stat1_max                        = 71
+|stat2_id                         = local_base_evasion_rating
+|stat2_min                        = 42
+|stat2_max                        = 64
+|stat_text                        = +(47-71) to [[Armour]]<br>+(42-64) to [[Evasion]] Rating
+|spawn_weight1_tag                = str_dex_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = str_dex_int_armour
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

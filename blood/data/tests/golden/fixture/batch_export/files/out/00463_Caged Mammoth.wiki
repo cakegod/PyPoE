@@ -1,0 +1,12 @@
+{{Item
+|name = Caged Mammoth
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Titan Mitts
+|explicit1_text = (80-110)% increased Armour
+|explicit2_text = Adds 10 to 15 Physical Damage to Attacks
+|explicit3_text = Aftershocks of Slam skills have (10-20)% chance to create Jagged Ground
+|explicit4_text = (20-30)% increased Glory generation
+|explicit5_text = Melee Skills have (25-75)% reduced Detonation Time
+|explicit6_text = 10% Surpassing chance for Slam Skills you use yourself to cause an Aftershock
+}}

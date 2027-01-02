@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = physical_witch10
+|name                                = Touch of the Grave
+|is_notable                          = True
+|icon                                = WitchBoneStorm
+|stat1_id                            = physical_spell_damage_can_pin_on_critical_hit
+|stat1_value                         = 1
+|stat_text                           = [[Physical]] [[Spell]] [[Critical]] [[Hit]]s build [[Pinned|Pin]]
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot1979,physical_witch11,physical_witch9
+|connections                         = jewel_slot1979,physical_witch11,physical_witch9
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_costs7
+|name                                = Life Spell Damage
+|icon                                = manastr
+|stat1_id                            = spell_damage_+%_with_spells_that_cost_life
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Spell]] Damage with [[Spell]]s that cost Life
+|tree1_id                            = Default
+|tree1_connections                   = life_costs10,life_costs4
+|connections                         = life_costs10,life_costs4
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterManaRegenerationStancePuiTotem
+|mod_groups                       = BaseManaRegeneration
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BaseManaRegeneration
+|tags                             = resource, mana
+|stat1_id                         = mana_regeneration_rate_per_minute_%
+|stat1_min                        = 333
+|stat1_max                        = 333
+|stat_text                        = Regenerate 5.6% of maximum Mana per second (Hidden)
+}}

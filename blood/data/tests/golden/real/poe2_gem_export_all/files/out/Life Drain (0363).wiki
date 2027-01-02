@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Life Drain
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemLifeDrain
+|gem_effect_id                           = LifeOnCullSupport
+|skill_id                                = SupportLifeOnCullPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 1
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Life Drain
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing you to recover Life when it [[Cull]]s a target.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Recover 12% of maximum Life [[Non-Stacking Effects|over four seconds]] when Supported Skills [[Cull]] an Enemy
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = recover_%_maximum_life_on_cull
+|static_stat1_value                      = 12
+|level1                                  = 1
+}}

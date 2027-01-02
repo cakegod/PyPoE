@@ -1,0 +1,12 @@
+{{Area
+|id                               = G3_1
+|name                             = Sandswept Marsh
+|act                              = 3
+|area_level                       = 33
+|tags                             = area_with_water
+|loading_screen                   = Act3ForestExpedition
+|boss_monster_ids                 = Metadata/Monsters/TwigMonsters/DredgeFiendShamanBoss
+|has_waypoint                     = True
+|connection_ids                   = G2_town, G3_town
+|flavour_text                     = When the city flooded, the peasants fled quickly... but not quickly enough.
+}}

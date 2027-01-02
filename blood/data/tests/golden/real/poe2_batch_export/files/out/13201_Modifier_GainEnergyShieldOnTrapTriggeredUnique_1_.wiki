@@ -1,0 +1,10 @@
+{{Mod
+|id                               = GainEnergyShieldOnTrapTriggeredUnique__1_
+|mod_groups                       = GainEnergyShieldOnTrapTriggered
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainEnergyShieldOnTrapTriggered
+|tags                             = defences, energy_shield
+|stat_text                        = 
+}}

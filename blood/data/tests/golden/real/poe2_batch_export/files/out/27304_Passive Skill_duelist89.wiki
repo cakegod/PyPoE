@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist89
+|name                                = Shock Chance
+|icon                                = lightningint
+|stat1_id                            = shock_chance_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased chance to [[Shock]]
+|tree1_id                            = Default
+|tree1_connections                   = duelist49,duelist63
+|connections                         = duelist49,duelist63
+}}

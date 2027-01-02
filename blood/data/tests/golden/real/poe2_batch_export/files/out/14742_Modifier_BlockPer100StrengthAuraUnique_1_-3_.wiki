@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BlockPer100StrengthAuraUnique__1___
+|mod_groups                       = AuraPerAttributes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlockPer100StrengthAura
+|tags                             = block
+|stat1_id                         = dominance_additional_block_%_on_nearby_allies_per_100_strength
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Nearby Allies have 1% Chance to Block [[Attack]] Damage per 100 [[Strength]] you have
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncursionMonsterMagicPacks1
+|mod_groups                       = IncursionMonsterMagicPacks
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionMonsterMagicPacks
+|stat1_id                         = map_number_of_magic_packs_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased number of [[Magic]] Monsters
+}}

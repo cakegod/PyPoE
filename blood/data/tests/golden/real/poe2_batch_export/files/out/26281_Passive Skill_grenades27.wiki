@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = grenades27
+|name                                = Utility Ordnance
+|is_notable                          = True
+|icon                                = GrenadeNotable
+|stat1_id                            = grenade_skill_cooldown_speed_+%
+|stat1_value                         = 40
+|stat2_id                            = grenade_skill_damage_+%
+|stat2_value                         = -80
+|stat_text                           = 40% increased Cooldown Recovery Rate for [[Grenade]] Skills<br>80% reduced [[Grenade]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = grenades25,mastery_grenade_6808,grenades24
+|connections                         = grenades25,mastery_grenade_6808,grenades24
+}}

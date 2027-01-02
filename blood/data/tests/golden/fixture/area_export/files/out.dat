@@ -1,0 +1,8 @@
+{{Area
+|id                               = G1_1
+|name                             = The Coast
+|act                              = 0
+|level_restriction_max            = 0
+|parent_area_id                   = G1_1
+|flavour_text                     = A coast
+}}

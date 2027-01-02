@@ -1,0 +1,6 @@
+{{Area
+|id                               = Conquerors_Endgame_Recruit
+|name                             = Recruitment Outpost
+|act                              = 10
+|area_level                       = 1
+}}

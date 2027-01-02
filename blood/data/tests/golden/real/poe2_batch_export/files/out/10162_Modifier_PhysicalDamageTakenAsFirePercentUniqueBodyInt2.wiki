@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PhysicalDamageTakenAsFirePercentUniqueBodyInt2
+|mod_groups                       = PhysicalDamageTakenAsElement
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageTakenAsFirePercent
+|tags                             = physical, elemental, fire
+|stat1_id                         = physical_damage_taken_%_as_fire
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% of [[Physical]] Damage from [[Hit Damage|Hits]] taken as [[Fire]] Damage
+}}

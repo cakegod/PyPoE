@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSpellCriticalStrikeMultiplierPerSpellCritRecently1
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellCriticalStrikeMultiplierPerSpellCritRecently
+|tags                             = caster_critical, caster, critical
+|stat1_id                         = spell_crit_bonus_+%_per_spell_crit_recently
+|stat1_min                        = -5
+|stat1_max                        = -5
+|stat_text                        = 5% reduced [[Critical Damage Bonus|Critical Spell Damage Bonus]] per [[Critical]] [[Hit]] you've dealt with [[Spell]]s [[Recently]]
+}}

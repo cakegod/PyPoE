@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = mana_flasks34
+|name                                = Conjurer's Cocktail
+|is_notable                          = True
+|icon                                = flaskint
+|stat1_id                            = gain_random_infusion_on_mana_flask_use_%_chance
+|stat1_value                         = 30
+|stat_text                           = 30% chance to gain a random [[Elemental Infusion]] when you use a Mana [[Flask]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_mana170,mana_flasks29,mana_flasks27
+|connections                         = mastery_mana170,mana_flasks29,mana_flasks27
+}}

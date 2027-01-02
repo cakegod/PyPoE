@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = flasks21
+|name                                = Combat Alchemy
+|is_notable                          = True
+|icon                                = FlaskNotableCritStrikeRecharge
+|stat1_id                            = flask_life_and_mana_to_recover_+%
+|stat1_value                         = 30
+|stat2_id                            = flasks_%_chance_to_not_consume_charges
+|stat2_value                         = 10
+|stat_text                           = 30% increased Life and Mana Recovery from [[Flask]]s<br>10% chance for [[Flask]]s you use to not consume Charges
+|tree1_id                            = Default
+|tree1_connections                   = flasks19_,mastery_mana168,flasks20_
+|connections                         = flasks19_,mastery_mana168,flasks20_
+}}

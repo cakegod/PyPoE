@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PassageUniqueKurgalMetaSkillsGenerateIncreasedEnergy
+|mod_groups                       = Energy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnergyGeneration
+|stat1_id                         = energy_generated_+%
+|stat1_min                        = 10
+|stat1_max                        = 16
+|stat_text                        = [[Meta]] Skills gain (10-16)% increased [[Energy]]
+}}

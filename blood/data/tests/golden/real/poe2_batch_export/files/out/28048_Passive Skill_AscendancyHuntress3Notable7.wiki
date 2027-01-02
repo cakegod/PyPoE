@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Notable7
+|name                                = As the Whispers Demand
+|ascendancy_class                    = Ritualist
+|granted_skill                       = RitualSacrificePlayer
+|is_notable                          = True
+|icon                                = PrimalistStabCorpse (Primalist)
+|stat1_id                            = head_hunt_without_a_corpse
+|stat1_value                         = 1
+|stat_text                           = Grants Skill: [[Ritual Sacrifice]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Small7,AscendancyHuntress3Small8
+|connections                         = AscendancyHuntress3Small7,AscendancyHuntress3Small8
+}}

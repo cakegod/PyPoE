@@ -1,0 +1,34 @@
+{{Mod
+|id                               = IncreasedMana5
+|mod_groups                       = IncreasedMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 33
+|name                             = Cerulean
+|mod_type                         = IncreasedMana
+|tags                             = resource, mana
+|stat1_id                         = base_maximum_mana
+|stat1_min                        = 55
+|stat1_max                        = 64
+|stat_text                        = +(55-64) to maximum Mana
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = belt
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = helmet
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = gloves
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = boots
+|spawn_weight6_value              = 1
+|spawn_weight7_tag                = focus
+|spawn_weight7_value              = 1
+|spawn_weight8_tag                = sceptre
+|spawn_weight8_value              = 1
+|spawn_weight9_tag                = wand
+|spawn_weight9_value              = 1
+|spawn_weight10_tag               = default
+|spawn_weight10_value             = 0
+}}

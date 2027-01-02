@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Open Wound
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemOpenWound
+|gem_effect_id                           = OpenWoundSupport
+|skill_id                                = SupportOpenWoundPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Physical
+|gem_tier                                = 1
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Open Wound
+|gem_description                         = Supports [[Attack]]s that [[Hit]], causing targets to take increased [[Physical]] damage from all sources while inflicted with [[Bleeding]] from those skills.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Targets take 15% increased [[Physical]] Damage while they are [[Bleeding]] from Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_physical_damage_taken_while_bleeding_+%
+|static_stat1_value                      = 15
+|level1                                  = 1
+}}

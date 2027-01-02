@@ -1,0 +1,12 @@
+{{Item
+|name = Vile Communion
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Lapis Amulet
+|implicit1_text = +(10-15) to Intelligence
+|explicit1_text = +1 to Level of all Chaos Spell Skills
+|explicit2_text = Mana Flasks gain 0.5 charges per Second
+|explicit3_text = When you cast a Spell, set a Mana Flask with greater than 50% of maximum Charges remaining to 50% That Spell deals 2% more Chaos Damage over Time per Flask Charge removed this way
+|explicit4_text = Consume all Power Charges every 8 seconds to cause Mana Flasks to gain 20 Flask Charges per Power Charge Consumed
+|explicit5_text = feast of entropy surge [1]
+}}

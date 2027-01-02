@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapMonsterLevelOverrideUnique__3
+|mod_groups                       = MapMonsterLevelOverride
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapMonsterLevelOverride
+|stat1_id                         = map_item_level_override
+|stat1_min                        = 78
+|stat1_max                        = 78
+|stat_text                        = Monster Level: 78
+}}

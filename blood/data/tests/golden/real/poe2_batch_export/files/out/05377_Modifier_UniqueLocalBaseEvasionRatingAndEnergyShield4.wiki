@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueLocalBaseEvasionRatingAndEnergyShield4
+|mod_groups                       = BaseLocalDefences
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalBaseEvasionRatingAndEnergyShield
+|tags                             = defences, evasion, energy_shield
+|stat1_id                         = local_base_evasion_rating
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat2_id                         = local_energy_shield
+|stat2_min                        = 15
+|stat2_max                        = 25
+|stat_text                        = +(20-30) to [[Evasion]] Rating<br>+(15-25) to maximum [[Energy Shield]]
+}}

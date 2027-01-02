@@ -1,0 +1,19 @@
+{{Mod
+|id                               = CorruptionThornsDamageIncrease1
+|mod_groups                       = Thorns
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = ThornsDamageIncrease
+|tags                             = damage
+|stat1_id                         = thorns_damage_+%
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased [[Thorns]] damage
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = shield
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

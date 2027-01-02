@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasEssenceNotable11d
+|name                                = Essence Dowsing: Abrasion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_physical_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance for [[Essence (encounter)|Essences]] found in your Maps to add [[Physical]] modifiers
+}}

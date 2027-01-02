@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Innervate
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemInnervate
+|gem_effect_id                           = InnervateSupport
+|skill_id                                = SupportInnervatePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lightning, Duration
+|gem_tier                                = 1
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Innervate
+|gem_description                         = Supports damaging Skills you use or [[Trigger]] yourself. [[Shock]]ing or [[Electrocute|Electrocuting]] targets with Supported Skills imbues your damage with [[Lightning]] damage for a short time.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Gain]] 25% of Damage as [[Lightning]] Damage for 5 seconds on [[Shock]]ing or [[Electrocute|Electrocuting]] targets with Supported Skills<br>Supported Skills have 50% less chance to [[Shock]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_innervate_buff_grant_%_added_lightning_attack_damage
+|static_stat1_value                      = 25
+|static_stat2_id                         = support_innervate_buff_base_duration_ms
+|static_stat2_value                      = 5000
+|static_stat3_id                         = support_innervate_chance_to_shock_+%_final
+|static_stat3_value                      = -50
+|level1                                  = 1
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UltimatumMonsterBuffPhysicalDamageAddedAsChaosDamage5
+|mod_groups                       = ChaosDamage
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageGainedAsChaos
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_chaos
+|stat1_min                        = 29
+|stat1_max                        = 29
+|stat_text                        = [[Gain]] 29% of Damage as Extra [[Chaos]] Damage (Hidden)
+}}

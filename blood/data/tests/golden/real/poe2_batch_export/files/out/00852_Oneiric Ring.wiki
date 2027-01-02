@@ -1,0 +1,14 @@
+{{Item
+|name = Oneiric Ring
+|class_id = Ring
+|rarity_id = normal
+|metadata_id = Metadata/Items/Rings/FourRingB5
+|size_x = 1
+|size_y = 1
+|tags = ring, default
+|drop_level = 47
+|required_level = 47
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = RingImplicitChaosDamage
+|flavour_text = Devour the dream, because we must.
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterAuraEvasion1
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterAuraEvasion
+|tags                             = defences, evasion
+|granted_buff_id                  = monster_aura_evasion
+|granted_buff_value               = 50
+|stat1_id                         = base_evasion_rating
+|stat1_min                        = 1344
+|stat1_max                        = 1344
+|stat_text                        = 
+}}

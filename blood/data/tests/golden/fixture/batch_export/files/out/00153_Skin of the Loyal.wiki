@@ -1,0 +1,13 @@
+{{Item
+|name = Skin of the Loyal
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Garment
+|drop_text = Dropped by Xesht, We That Are One
+|explicit1_text = +(5-40)% to all Elemental Resistances
+|explicit2_text = Elemental Ailment Threshold is increased by Uncapped Chaos Resistance
+|explicit3_text = Armour is increased by Uncapped Fire Resistance
+|explicit4_text = Energy Shield is increased by Uncapped Cold Resistance
+|explicit5_text = Evasion Rating is increased by Uncapped Lightning Resistance
+|flavour_text = We happily give our limbs.<br>A net woven to keep safe the bones of the Lords.
+}}

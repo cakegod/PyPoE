@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = criticals28
+|name                                = Finish the Job
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = critical_damage_bonus_+_against_enemies_on_high_alert
+|stat1_value                         = 25
+|stat2_id                            = critical_strike_damage_+%_against_low_life_monsters
+|stat2_value                         = 25
+|stat_text                           = 25% increased [[CriticalDamageBonus|Critical Damage Bonus]] against [[HighAlert|High Alert]] Enemies<br>25% increased [[CriticalDamageBonus|Critical Damage Bonus]] against Enemies that are on [[LowLife|Low Life]]
+|tree1_id                            = Default
+|tree1_connections                   = criticals16,mastery_stealth3,criticals17
+|connections                         = criticals16,mastery_stealth3,criticals17
+}}

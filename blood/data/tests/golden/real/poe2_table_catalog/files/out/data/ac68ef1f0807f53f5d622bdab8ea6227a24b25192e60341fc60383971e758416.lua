@@ -1,0 +1,4 @@
+return {["fields"]={"Id","BK2File","SoundFile","Flag0","BK2File2","Flag1","Unknown0"},["types"]={"ref|string","ref|string","ref|string","bool","ref|string","bool","float"},["key"]="Id",["count"]=4,["links"]={},["rows"]={{"IncursionItemDestroyed","Art/Videos/CurrencyEffect_IncursionSuperCorruption.bk2","Audio/Sound Effects/Misc/CorruptionBreak/Break.ogg",false,"",false,1.0},
+{"MTXChaosBornUseChaosOrb","","",true,"Art/Videos/CurrencyEffect_ChaosOrb.bk2",false,1.75},
+{"UnwrapGiftwrapedItem","Art/Videos/LightDarkBox_Opening.bk2","",true,"",false,1.0},
+{"AbyssDesecrationDestroyedItem","Art/Videos/CurrencyEffect_IncursionSuperCorruption.bk2","Audio/Sound Effects/Misc/CorruptionBreak/Break.ogg",false,"",false,1.0}},["ids"]={["IncursionItemDestroyed"]=1,["MTXChaosBornUseChaosOrb"]=2,["UnwrapGiftwrapedItem"]=3,["AbyssDesecrationDestroyedItem"]=4}}

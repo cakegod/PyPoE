@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = mastery_trap_6755
+|name                                = Trap Mastery
+|is_icon_only                        = True
+|icon                                = MasteryTraps
+|stat_text                           = 
+}}

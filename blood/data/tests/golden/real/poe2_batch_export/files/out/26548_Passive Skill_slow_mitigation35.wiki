@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = slow_mitigation35
+|name                                = Slow Effect on You
+|icon                                = ReducedSkillEffectDurationNode
+|stat_text                           = 
+}}

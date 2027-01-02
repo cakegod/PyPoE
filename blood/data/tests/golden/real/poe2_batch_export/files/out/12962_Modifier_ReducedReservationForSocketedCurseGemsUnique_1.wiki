@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ReducedReservationForSocketedCurseGemsUnique__1
+|mod_groups                       = DisplaySocketedCurseGemsGetReducedReservation
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedCurseGemsGetReducedReservation
+|tags                             = caster, gem, curse
+|stat1_id                         = local_display_socketed_curse_gems_have_mana_reservation_+%
+|stat1_min                        = -30
+|stat1_max                        = -30
+|stat_text                        = Socketed [[Curse]] Gems have 30% increased Reservation Efficiency
+}}

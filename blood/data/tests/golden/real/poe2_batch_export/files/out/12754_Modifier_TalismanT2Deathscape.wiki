@@ -1,0 +1,17 @@
+{{Mod
+|id                               = TalismanT2Deathscape
+|mod_groups                       = TalismanMonster
+|domain                           = 3
+|generation_type                  = 9
+|required_level                   = 1
+|name                             = Clutching Talisman
+|mod_type                         = MonsterPoisonAndEnergyShieldTalisman
+|tags                             = defences, poison, energy_shield, chaos, ailment
+|stat1_id                         = global_poison_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = monsters_only_old_bad_add_%_of_total_maximum_life_to_base_maximum_energy_shield
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat_text                        = [[Poison]] on [[Hit]] (Hidden)
+}}

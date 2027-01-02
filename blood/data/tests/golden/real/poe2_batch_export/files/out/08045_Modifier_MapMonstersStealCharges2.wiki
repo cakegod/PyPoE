@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapMonstersStealCharges2
+|mod_groups                       = MapMonstersStealChargesOnHit
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Enervating
+|mod_type                         = MapMonstersStealCharges
+|tags                             = map_pack_size
+|stat1_id                         = map_monsters_steal_charges
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat2_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat3_id                         = map_pack_size_+%_final_from_map
+|stat3_min                        = 7
+|stat3_max                        = 7
+|stat_text                        = Monsters have (15-20)% chance to steal Power, Frenzy and Endurance charges on Hit<br>10% more [[Waystone]]s found in Area<br>7% more Pack size
+|spawn_weight1_tag                = map_key_medium
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

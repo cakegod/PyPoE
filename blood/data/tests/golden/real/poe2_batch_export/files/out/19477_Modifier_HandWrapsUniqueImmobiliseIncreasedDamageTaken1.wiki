@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueImmobiliseIncreasedDamageTaken1
+|mod_groups                       = MartialArtistStoneSkinChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MartialArtistStoneSkinChance
+|stat1_id                         = chance_%_to_gain_one_stone_skin_stack_on_immobilising
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = (25-35)% [[Surpassing]] chance per enemy [[Power]] to gain<br>[[Mountain's Teachings]] on [[Immobilised|Immobilising]] an enemy if<br>you have the [[AscendancyMonk1Notable6|Way of the Mountain]] Ascendancy Passive Skill
+}}

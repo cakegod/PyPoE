@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shock2
+|name                                = Lightning Skill Chain Chance
+|icon                                = lightningint
+|stat1_id                            = lightning_skill_additional_chain_chance_%
+|stat1_value                         = 20
+|stat_text                           = 20% chance for [[Lightning]] Skills to [[Chain]] an additional time
+|tree1_id                            = Default
+|tree1_connections                   = shock5,shock1
+|connections                         = shock5,shock1
+}}

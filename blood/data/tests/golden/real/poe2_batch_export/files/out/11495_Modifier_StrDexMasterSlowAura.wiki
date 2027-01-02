@@ -1,0 +1,15 @@
+{{Mod
+|id                               = StrDexMasterSlowAura
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterAuraSlow
+|tags                             = speed
+|granted_buff_id                  = monster_aura_slow
+|granted_buff_value               = 30
+|stat1_id                         = base_movement_velocity_+%
+|stat1_min                        = -25
+|stat1_max                        = -25
+|stat_text                        = 
+}}

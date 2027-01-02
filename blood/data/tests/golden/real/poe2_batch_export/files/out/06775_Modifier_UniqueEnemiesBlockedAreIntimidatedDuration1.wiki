@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueEnemiesBlockedAreIntimidatedDuration1
+|mod_groups                       = EnemiesBlockedAreIntimidated
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemiesBlockedAreIntimidatedDuration
+|tags                             = block
+|stat1_id                         = intimidate_enemy_on_block_for_duration_ms
+|stat1_min                        = 8000
+|stat1_max                        = 8000
+|stat_text                        = [[Intimidate]] Enemies on [[Block]] for 8 seconds
+}}

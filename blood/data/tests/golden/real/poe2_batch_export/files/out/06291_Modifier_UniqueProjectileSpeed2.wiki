@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueProjectileSpeed2
+|mod_groups                       = ProjectileSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ProjectileSpeed
+|tags                             = speed
+|stat1_id                         = base_projectile_speed_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Projectile]] Speed
+}}

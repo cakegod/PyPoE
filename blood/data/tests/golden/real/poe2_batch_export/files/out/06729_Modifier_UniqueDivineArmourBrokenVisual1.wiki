@@ -1,0 +1,11 @@
+{{Mod
+|id                               = UniqueDivineArmourBrokenVisual1
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DivineArmourBreakEffect
+|stat1_id                         = armour_break_on_self_has_divine_visual_effect
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

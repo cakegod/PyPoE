@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = bow15
+|name                                = Bow Speed
+|icon                                = BowDamage
+|stat1_id                            = bow_attack_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed with Bows
+|tree1_id                            = Default
+|tree1_connections                   = bow16,bow5
+|connections                         = bow16,bow5
+}}

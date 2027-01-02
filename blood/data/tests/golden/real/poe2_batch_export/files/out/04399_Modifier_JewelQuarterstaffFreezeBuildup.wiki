@@ -1,0 +1,20 @@
+{{Mod
+|id                               = JewelQuarterstaffFreezeBuildup
+|mod_groups                       = QuarterstaffFreezeBuildup
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Glaciers
+|mod_type                         = QuarterstaffFreezeBuildup
+|tags                             = elemental, cold, ailment
+|stat1_id                         = quarterstaff_hit_damage_freeze_multiplier_+%
+|stat1_min                        = 12
+|stat1_max                        = 18
+|stat_text                        = (12-18)% increased [[Freeze]] Buildup with [[Quarterstaves]]
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = intjewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

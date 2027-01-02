@@ -1,0 +1,12 @@
+{{Area
+|id                               = G1_2
+|name                             = Clearfell
+|act                              = 1
+|area_level                       = 2
+|loading_screen                   = OldForest
+|parent_area_id                   = G1_town
+|boss_monster_ids                 = Metadata/Monsters/Hags/UrchinHagBoss
+|has_waypoint                     = True
+|connection_ids                   = G1_town, G1_3, G1_4
+|flavour_text                     = A wounded land plays host to an infection.
+}}

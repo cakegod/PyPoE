@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CrossbowImplicitRainSkillAdditionalProjectile1
+|mod_groups                       = AdditionalProjectiles
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RainSkillAdditionalProjectile
+|stat1_id                         = rain_skills_fire_X_additional_projectiles
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Rain Skills fire an additional [[Projectile]]
+}}

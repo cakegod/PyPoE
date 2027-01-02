@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanPaleAngel6
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = PhysicalDamageMaximumLife
+|tags                             = soul_entrapment_soul, physical
+|stat1_id                         = attack_added_physical_damage_%_of_maximum_life
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = [[Attack]]s have added [[Physical]] damage equal to 5% of maximum Life
+}}

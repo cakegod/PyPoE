@@ -1,0 +1,31 @@
+{{Mod
+|id                               = MapMonsterFastDelve4
+|mod_groups                       = MapMonsterFast
+|domain                           = 18
+|generation_type                  = 14
+|required_level                   = 92
+|max_level                        = 172
+|mod_type                         = MapMonsterFastMapWorlds
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 19
+|stat1_max                        = 19
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 11
+|stat2_max                        = 11
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 7
+|stat3_max                        = 7
+|stat4_id                         = map_monsters_movement_speed_+%
+|stat4_min                        = 26
+|stat4_max                        = 30
+|stat5_id                         = map_monsters_attack_speed_+%
+|stat5_min                        = 26
+|stat5_max                        = 30
+|stat6_id                         = map_monsters_cast_speed_+%
+|stat6_min                        = 26
+|stat6_max                        = 30
+|stat_text                        = 19% increased Quantity of Items found in this Area<br>11% increased [[Rarity]] of Items found in this Area<br>7% increased Pack size<br>(26-30)% increased Monster Movement Speed<br>(26-30)% increased Monster [[Attack]] Speed<br>(26-30)% increased Monster Cast Speed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

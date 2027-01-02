@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dexterity73
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes46,attributes42,movement_speed6,cooldowns17,mercenary_fire9,attack34,passive_keystone_trarthan_rebellion_technique
+|connections                         = attributes46,attributes42,movement_speed6,cooldowns17,mercenary_fire9,attack34,passive_keystone_trarthan_rebellion_technique
+}}

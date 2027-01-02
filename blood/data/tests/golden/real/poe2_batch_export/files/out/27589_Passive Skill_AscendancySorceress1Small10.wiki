@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress1Small10
+|name                                = Remnant Range
+|ascendancy_class                    = Stormweaver
+|icon                                = StormweaverNode (Stormweaver)
+|stat1_id                            = remnant_pickup_range_+%
+|stat1_value                         = 25
+|stat_text                           = [[Remnant]]s can be collected from 25% further away
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress1Notable10,AscendancySorceress1Start_
+|connections                         = AscendancySorceress1Notable10,AscendancySorceress1Start_
+}}

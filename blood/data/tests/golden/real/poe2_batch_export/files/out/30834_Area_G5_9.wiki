@@ -1,0 +1,12 @@
+{{Area
+|id                               = G5_9
+|name                             = Gardens of Cecilia
+|act                              = 5
+|area_level                       = 57
+|tags                             = area_with_water
+|loading_screen                   = Plaza
+|parent_area_id                   = G5_town
+|has_waypoint                     = True
+|connection_ids                   = G5_8_1, G5_10
+|flavour_text                     = A landscape once meticulously curated.
+}}

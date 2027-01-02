@@ -1,0 +1,18 @@
+{{Mod
+|id                               = SoulInfluenceFireAndChaosResistance
+|mod_groups                       = FireAndChaosDamageResistance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of the Soul
+|mod_type                         = FireAndChaosDamageResistance
+|tags                             = chaos_resistance, elemental_resistance, fire_resistance, elemental, fire, chaos, resistance
+|stat1_id                         = fire_and_chaos_damage_resistance_%
+|stat1_min                        = 3
+|stat1_max                        = 31
+|stat_text                        = +(3-31)% to Fire and Chaos Resistances
+|spawn_weight1_tag                = soul
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

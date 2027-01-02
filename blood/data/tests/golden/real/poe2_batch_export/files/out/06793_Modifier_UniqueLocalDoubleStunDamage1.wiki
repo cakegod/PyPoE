@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLocalDoubleStunDamage1
+|mod_groups                       = StunDamageIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalDoubleStunDamage
+|stat1_id                         = local_double_hit_damage_stun_build_up
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Causes Double [[Stun]] Buildup
+}}

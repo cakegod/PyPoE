@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LabyrinthDarkshrineAdditionalDivineFontUseDisplay
+|mod_groups                       = MapDarkShrine
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LabyrinthDarkshrineAdditionalDivineFontUseDisplay
+|stat1_id                         = labyrinth_darkshrine_additional_divine_font_use_display
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You will receive an additional use of the Divine Font
+}}

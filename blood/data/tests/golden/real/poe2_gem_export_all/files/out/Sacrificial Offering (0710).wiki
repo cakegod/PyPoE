@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Sacrificial Offering
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemAblation
+|gem_effect_id                           = SacrificialOfferingSupport
+|skill_id                                = SupportSacrificalOfferingPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Sacrificial Offering
+|gem_description                         = Supports [[Offering]] Skills, causing them to [[Sacrifice (keyword)|Sacrifice]] a portion of your life, but deal much more damage and grant more powerful [[Buffs]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported [[Offering]] Skills have 30% increased [[Buff]] effect<br>Supported Skills [[Sacrifice (keyword)|Sacrifice]] 15% of Life on use<br>Supported [[Offering]] Skills deal 30% more Damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = offering_spells_effect_+%
+|static_stat1_value                      = 30
+|static_stat2_id                         = sacrifice_%_life_on_skill_use
+|static_stat2_value                      = 15
+|static_stat3_id                         = support_ablation_offering_skill_damage_+%_final
+|static_stat3_value                      = 30
+|level1                                  = 1
+}}

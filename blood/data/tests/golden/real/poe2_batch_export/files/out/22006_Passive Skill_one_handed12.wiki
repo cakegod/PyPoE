@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = one_handed12
+|name                                = One Handed Accuracy
+|icon                                = onehanddamage
+|stat1_id                            = one_handed_melee_accuracy_rating_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Accuracy]] Rating with One Handed [[Melee]] Weapons
+|tree1_id                            = Default
+|tree1_connections                   = one_handed14
+|connections                         = one_handed14
+}}

@@ -1,0 +1,11 @@
+{{Item
+|name = The Hammer of Kamasa
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act3/VaalForgermasterHammer
+|size_x = 3
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|flavour_text = The smith may not remember higher<br>pursuits, but the hammer does.
+}}

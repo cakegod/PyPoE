@@ -1,0 +1,12 @@
+{{Item
+|name = Window to Paradise
+|class_id = TowerShield
+|rarity_id = unique
+|base_item = Barricade Tower Shield
+|implicit1_text = Grants Skill: Raise Shield
+|explicit1_text = (60-120)% increased Armour
+|explicit2_text = +(60-100) to maximum Mana
+|explicit3_text = +(10-15)% to all Elemental Resistances
+|explicit4_text = Inflict Elemental Exposure to enemies 3 metres in front of you for 4 seconds, every 0.25 seconds while Raised
+|flavour_text = "Beyond fire, blood, and nightmare,<br>the Saviour will build Utopia."
+}}

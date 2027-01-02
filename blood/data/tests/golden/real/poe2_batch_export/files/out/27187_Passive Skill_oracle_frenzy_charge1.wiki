@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_frenzy_charge1
+|name                                = Gain Maximum Frenzy Charges on Gaining Frenzy Charge
+|icon                                = chargedex
+|stat1_id                            = gain_maximum_frenzy_charges_on_frenzy_charge_gained_%_chance
+|stat1_value                         = 2
+|stat_text                           = 2% chance that if you would gain [[Frenzy Charge]]s, you instead gain up to your maximum number of [[Frenzy Charge]]s
+|tree1_id                            = Default
+|tree1_connections                   = oracle_frenzy_charge3,oracle_frenzy_charge4,oracle_frenzy_charge2
+|connections                         = oracle_frenzy_charge3,oracle_frenzy_charge4,oracle_frenzy_charge2
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable7_5
+|name                                = Bleeding Concoction
+|ascendancy_class                    = Pathfinder
+|granted_skill                       = BleedingConcoctionPlayer
+|is_notable                          = True
+|icon                                = PathfinderBrewConcoctionBleed (PathFinder)
+|stat_text                           = Grants Skill: [[Bleeding Concoction]]
+}}

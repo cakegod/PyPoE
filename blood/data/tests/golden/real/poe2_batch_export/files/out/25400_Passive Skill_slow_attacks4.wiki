@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = slow_attacks4
+|name                                = Ailment Effect
+|icon                                = stun2h
+|stat1_id                            = ailment_effect_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Magnitude]] of [[Ailments]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = slow_attacks6_,slow_attacks2_
+|connections                         = slow_attacks6_,slow_attacks2_
+}}

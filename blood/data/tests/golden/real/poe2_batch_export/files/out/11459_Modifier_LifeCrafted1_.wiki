@@ -1,0 +1,14 @@
+{{Mod
+|id                               = LifeCrafted1__
+|mod_groups                       = IncreasedLife
+|domain                           = 10
+|generation_type                  = 3
+|required_level                   = 36
+|name                             = Vital
+|mod_type                         = IncreasedLife
+|tags                             = resource, life
+|stat1_id                         = base_maximum_life
+|stat1_min                        = 55
+|stat1_max                        = 64
+|stat_text                        = +(55-64) to maximum Life
+}}

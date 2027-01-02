@@ -1,0 +1,18 @@
+{{Item
+|name = Rope Cuffs
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesStrInt1
+|size_x = 2
+|size_y = 2
+|tags = str_int_armour, ezomyte_basetype, gloves, armour, default
+|drop_level = 5
+|required_level = 5
+|required_strength = 6
+|required_intelligence = 6
+|armour_max = 13
+|armour_min = 13
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 6
+|energy_shield_min = 6
+}}

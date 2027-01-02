@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice2Notable1_
+|name                                = Myriad Flurry
+|flavour_text                        = In a blizzard, your enemies cannot see<br>the danger right in front of their face.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasterAtArmsMutewind1 (MasterAtArms)
+|stat1_id                            = tempest_of_the_mutewind_create_three_tempests
+|stat1_value                         = 1
+|stat_text                           = Create 3 Tempests with 40% less Durability<br>Tempests no longer copy [[Projectile]]s
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection2
+|connections                         = AscendancyDuelist1StyleSelection2
+}}

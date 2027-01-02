@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueAllAttributes19
+|mod_groups                       = AllAttributes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 78
+|mod_type                         = AllAttributes
+|tags                             = attribute
+|stat1_id                         = additional_all_attributes
+|stat1_min                        = 6
+|stat1_max                        = 12
+|stat_text                        = +(6-12) to all [[Attributes]]
+}}

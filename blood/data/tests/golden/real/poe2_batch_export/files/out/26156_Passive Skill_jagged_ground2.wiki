@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = jagged_ground2
+|name                                = Jagged Ground Duration
+|icon                                = icongroundslam
+|stat1_id                            = jagged_ground_duration_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[JaggedGround|Jagged Ground]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = jagged_ground3,jagged_ground1,jagged_ground6
+|connections                         = jagged_ground3,jagged_ground1,jagged_ground6
+}}

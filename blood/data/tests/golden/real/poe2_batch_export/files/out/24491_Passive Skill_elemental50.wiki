@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = elemental50
+|name                                = Elemental Ailment Duration
+|icon                                = elementaldamage
+|stat1_id                            = ignite_shock_chill_duration_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Duration of [[Ignite]], [[Shock]] and [[Chill]] on Enemies
+|tree1_id                            = Default
+|tree1_connections                   = elemental53,elemental52
+|connections                         = elemental53,elemental52
+}}

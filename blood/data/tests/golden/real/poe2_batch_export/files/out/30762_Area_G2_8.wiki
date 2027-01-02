@@ -1,0 +1,11 @@
+{{Area
+|id                               = G2_8
+|name                             = Deshar
+|act                              = 2
+|area_level                       = 28
+|loading_screen                   = DesharCityofDead
+|parent_area_id                   = G2_town
+|has_waypoint                     = True
+|connection_ids                   = G2_town, G2_9_1
+|flavour_text                     = To remember the dead, they built monuments the sand could never steal.
+}}

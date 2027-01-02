@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Branching Fissures I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemBranchingFissures
+|gem_effect_id                           = BranchingFissuresSupport
+|skill_id                                = SupportBranchingFissuresPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Fissures
+|gem_description                         = Supports Skills which create Fissures in the ground, causing them to create additional secondary Fissures which branch off from the primary fissure, with lowered area of effect and damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills' Fissures branch 2 times<br>Supported Skills' Branched Fissures deal 40% less damage<br>Supported Skills' Branched Fissures have 35% less area of effect
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = number_of_branching_fissures
+|static_stat1_value                      = 2
+|static_stat2_id                         = branching_fissure_damage_+%_final
+|static_stat2_value                      = -40
+|static_stat3_id                         = branching_fissure_area_of_effect_+%_final
+|static_stat3_value                      = -35
+|level1                                  = 1
+}}

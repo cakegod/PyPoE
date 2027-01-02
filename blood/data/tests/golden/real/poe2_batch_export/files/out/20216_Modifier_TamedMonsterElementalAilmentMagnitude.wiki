@@ -1,0 +1,14 @@
+{{Mod
+|id                               = TamedMonsterElementalAilmentMagnitude
+|mod_groups                       = MonsterElementalAilmentMagnitude
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TamedMonsterElementalAilmentMagnitude
+|stat1_id                         = elemental_ailment_magnitude_+%
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BeltImplicitStrength1
+|mod_groups                       = Strength
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 40
+|mod_type                         = StrengthImplicit
+|tags                             = attribute
+|stat1_id                         = additional_strength
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = +(15-20) to [[Strength]]
+}}

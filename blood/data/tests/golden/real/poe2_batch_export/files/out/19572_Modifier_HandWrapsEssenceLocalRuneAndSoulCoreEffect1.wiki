@@ -1,0 +1,19 @@
+{{Mod
+|id                               = HandWrapsEssenceLocalRuneAndSoulCoreEffect1
+|mod_groups                       = GenerateLifeAndManaFlasksChargesPerMinute
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Essence
+|mod_type                         = GenerateLifeAndManaFlasksChargesPerMinute
+|tags                             = flask, resource, life, mana
+|stat1_id                         = generate_x_charges_for_life_flasks_per_minute
+|stat1_min                        = 8
+|stat1_max                        = 16
+|stat2_id                         = generate_x_charges_for_mana_flasks_per_minute
+|stat2_min                        = 8
+|stat2_max                        = 16
+|stat_text                        = Life [[Flask]]s gain (0.13-0.27) charges per Second<br>Mana [[Flask]]s gain (0.13-0.27) charges per Second
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Item
+|name = Una's Lute
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act1/Lute
+|size_x = 2
+|size_y = 3
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|flavour_text = This grelwood heirloom hums softly with latent emotion,<br>imbued by centuries of songs passed from mother to daughter.
+}}

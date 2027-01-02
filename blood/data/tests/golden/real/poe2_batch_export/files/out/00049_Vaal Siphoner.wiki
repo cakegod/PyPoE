@@ -1,0 +1,14 @@
+{{Item
+|name = Vaal Siphoner
+|class_id = IncubatorStackable
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyIncursionVaalIncubator
+|size_x = 1
+|size_y = 1
+|tags = incursion_currency, default
+|drop_level = 1
+|description = Adds a kill threshold to a [[Corrupted]] [[Rare]] [[Jewellery]] item, when threshold is met<br>[[Vaal Siphoner|Siphons]] a random modifier and improves the numeric values of other modifiers
+|help_text = Right click this item then left click on a corrupted rare jewellery item to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

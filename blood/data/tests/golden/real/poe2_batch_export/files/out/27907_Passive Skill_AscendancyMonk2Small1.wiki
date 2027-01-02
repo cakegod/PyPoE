@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Small1
+|name                                = Evasion and Energy Shield
+|ascendancy_class                    = Invoker
+|icon                                = InvokerNode (Invoker)
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 15
+|stat2_id                            = maximum_energy_shield_+%
+|stat2_value                         = 15
+|stat_text                           = 15% increased [[Evasion Rating]]<br>15% increased maximum [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Notable1_,AscendancyMonk2Start
+|connections                         = AscendancyMonk2Notable1_,AscendancyMonk2Start
+}}

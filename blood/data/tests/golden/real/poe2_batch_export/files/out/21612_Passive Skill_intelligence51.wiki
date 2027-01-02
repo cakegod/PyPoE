@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence51
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence52,minion_offence7,attributes83,passive_keystone_elemental_equilibrium,cold57,infusion10,physical14,archon2_
+|connections                         = intelligence52,minion_offence7,attributes83,passive_keystone_elemental_equilibrium,cold57,infusion10,physical14,archon2_
+}}

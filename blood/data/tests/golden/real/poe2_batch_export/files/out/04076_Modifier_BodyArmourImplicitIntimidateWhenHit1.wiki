@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BodyArmourImplicitIntimidateWhenHit1
+|mod_groups                       = IntimidateWhenHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IntimidateWhenHit
+|stat1_id                         = intimidate_enemies_for_X_seconds_when_they_hit_you
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = [[Intimidate]] enemies when they [[Hit]] you
+}}

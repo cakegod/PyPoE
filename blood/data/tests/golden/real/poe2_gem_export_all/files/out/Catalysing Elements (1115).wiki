@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Catalysing Elements
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemCatalysingElements
+|gem_effect_id                           = CatalysingElementsSupport
+|skill_id                                = SupportCatalysingElementsPlayer
+|additional_skill_ids                    = TriggeredCatalysingDischargePlayer, TriggeredCatalysingDischargeAttackPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Attack, Trigger, AoE, Lightning, Cold, Fire
+|gem_tier                                = 5
+|support_item_level                      = 55
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Elemental Discharge
+|gem_description                         = Supports Skills which are boosted by [[Elemental Ground Surfaces]], [[Trigger]]ing Catalysing Discharge of the corresponding type when they are boosted by an allied [[Ground surface|Elemental Ground Surface]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills [[Trigger]] the [[Matching]] Catalysing Discharge skill when boosted by an [[Ground surface|Elemental Ground Surface]]<br><br><big>{{c|gem|Catalysing Discharge (Spell)}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: 0.5s<br>Cast Time: Instant<br>[[Trigger]]ed when supported skill is boosted by an [[Ground surface|Elemental Ground Surface]] to deal damage of the matching [[Elemental damage|Element]].<br>Discharge radius is 2 metres<br><br><big>{{c|gem|Fire (Spell)}}</big><br>[[Critical Hit]] Chance: 6%<br>Deals (9-298) to (13-446) [[Fire]] Damage<br><br><big>{{c|gem|Lightning (Spell)}}</big><br>[[Critical Hit]] Chance: 9%<br>Deals (1-37) to (21-707) [[Lightning]] Damage<br><br><big>{{c|gem|Cold (Spell)}}</big><br>[[Critical Hit]] Chance: 11%<br>Deals (7-250) to (11-375) [[Cold]] Damage<br><br><big>{{c|gem|Catalysing Discharge (Attack)}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: 0.5s<br>[[Trigger]]ed when supported skill is boosted by an [[Ground surface|Elemental Ground Surface]] to deal [[Attack]] damage which is not based on your [[Martial Weapons|Weapon]]'s damage of the matching [[Elemental damage|Element]].<br>Discharge radius is 2 metres<br><br><big>{{c|gem|Fire (Attack)}}</big><br>[[Critical Hit]] Chance: 6%<br>(9-298) to (13-446) base [[Fire]] Damage<br><br><big>{{c|gem|Lightning (Attack)}}</big><br>[[Critical Hit]] Chance: 9%<br>(1-37) to (21-707) base [[Lightning]] Damage<br><br><big>{{c|gem|Cold (Attack)}}</big><br>[[Critical Hit]] Chance: 11%<br>(7-250) to (11-375) base [[Cold]] Damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_catalysing_elements_triggers_elemental_discharge
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

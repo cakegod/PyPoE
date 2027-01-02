@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ExileMonsterReducedCurseEffect
+|mod_groups                       = CurseEffect
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CurseEffect
+|tags                             = caster, curse
+|stat1_id                         = unique_boss_curse_effect_on_self_+%_final
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Notable16
+|name                                = Ruzhan's Gambit
+|flavour_text                        = "I have seen countless battles. I know war! The taste of defeat... The taste of victory! But in this war... everything is at stake. So yes, those you speak of will know my blade. I will do whatever I must!" <br><br>Ruzhan confided in his Tale-woman, Navira.
+|ascendancy_class                    = Disciple of Varashta
+|granted_skill                       = CommandFireDjinnFireRunesPlayer
+|is_notable                          = True
+|icon                                = FireDjinnFlameRunes (DiscipleoftheDjinn)
+|stat_text                           = Grants Skill: [[Ruzhan's Gambit]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Notable9
+|connections                         = AscendancySorceress3Notable9
+}}

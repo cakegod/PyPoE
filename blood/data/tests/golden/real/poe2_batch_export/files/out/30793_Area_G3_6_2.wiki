@@ -1,0 +1,13 @@
+{{Area
+|id                               = G3_6_2
+|name                             = Jiquani's Sanctum
+|act                              = 3
+|area_level                       = 38
+|tags                             = dungeon
+|loading_screen                   = Act3ForestExpedition
+|parent_area_id                   = G3_town
+|boss_monster_ids                 = Metadata/Monsters/VaalBossStatue/VaalStatueBoss
+|has_waypoint                     = True
+|connection_ids                   = G3_6_1
+|flavour_text                     = Remnants of Vaal artifice still remain.
+}}

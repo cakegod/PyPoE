@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskChargesUsed5
+|mod_groups                       = FlaskChargesUsed
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 64
+|name                             = of the Brewer
+|mod_type                         = FlaskChargesUsed
+|tags                             = flask
+|stat1_id                         = local_charges_used_+%
+|stat1_min                        = -29
+|stat1_max                        = -27
+|stat_text                        = (27-29)% reduced Charges per use
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

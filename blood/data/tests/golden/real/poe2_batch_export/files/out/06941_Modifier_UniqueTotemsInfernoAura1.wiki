@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueTotemsInfernoAura1
+|mod_groups                       = TotemFireAura
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueTotemInferoAura
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = unique_torchoak_step_totems_ignite_for_%_max_life
+|stat1_min                        = 160
+|stat1_max                        = 200
+|stat_text                        = Your [[Totem]]s [[Ignite]] Enemies within a radius of 2 metres as though dealing Base [[Fire]] Damage equal to (160-200)% of their maximum Life
+}}

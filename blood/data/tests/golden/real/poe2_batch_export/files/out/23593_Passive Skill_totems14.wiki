@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = totems14
+|name                                = Ancestral Artifice
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = additional_melee_attacking_totems_allowed
+|stat1_value                         = 1
+|stat2_id                            = totem_placement_range_+%
+|stat2_value                         = 20
+|stat_text                           = +1 to maximum number of Summoned [[Totem]]s which use [[Melee|Melee Attacks]]<br>20% increased [[Totem]] Placement range
+|tree1_id                            = Default
+|tree1_connections                   = totems48_,mastery_totem_6148,totems53
+|connections                         = totems48_,mastery_totem_6148,totems53
+}}

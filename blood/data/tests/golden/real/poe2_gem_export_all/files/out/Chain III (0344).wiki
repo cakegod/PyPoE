@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Chain III
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemChainThree
+|gem_effect_id                           = ChainSupportThree
+|skill_id                                = SupportChainPlayerThree
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Projectile, Chaining
+|gem_tier                                = 5
+|support_item_level                      = 55
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Chain
+|gem_description                         = Supports [[Projectile]] Skills and any other Skills that [[Chain]], causing them to [[Chain]] additional times.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Chain]] +2 times<br>Supported Skills deal 40% less [[Hit]] damage after [[Chain]]ing
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = number_of_chains
+|static_stat1_value                      = 2
+|static_stat2_id                         = support_chain_hit_damage_+%_final_after_chaining
+|static_stat2_value                      = -40
+|level1                                  = 1
+}}

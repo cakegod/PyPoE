@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MonsterAuraPhysicalThorns1
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 40
+|name                             = Physical Reflection Aura
+|mod_type                         = MonsterAuraPhysicalThorns
+|tags                             = physical_damage, damage, physical
+|granted_buff_id                  = monster_aura_physical_thorns
+|granted_buff_value               = 36
+|stat1_id                         = physical_damage_taken_%_to_deal_to_attacker
+|stat1_min                        = 14
+|stat1_max                        = 14
+|stat_text                        = 
+}}

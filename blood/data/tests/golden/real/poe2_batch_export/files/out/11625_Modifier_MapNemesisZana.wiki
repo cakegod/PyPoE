@@ -1,0 +1,21 @@
+{{Mod
+|id                               = MapNemesisZana
+|mod_groups                       = MapRareMonsters
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = MapNemesisExtraRaresZana
+|stat1_id                         = map_contains_x_additional_rare_packs
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat2_id                         = map_rare_monsters_have_nemesis_mod
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = dummy_stat_display_nothing
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = map_extra_content_weighting
+|stat4_min                        = 1
+|stat4_max                        = 1
+|stat_text                        = Area contains 5 additional packs with a Rare monster
+}}

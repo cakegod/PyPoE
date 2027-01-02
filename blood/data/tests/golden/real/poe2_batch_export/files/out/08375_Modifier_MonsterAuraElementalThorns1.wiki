@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MonsterAuraElementalThorns1
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 40
+|name                             = Elemental Reflection Aura
+|mod_type                         = MonsterAuraElementalThorns
+|tags                             = elemental_damage, damage, elemental
+|granted_buff_id                  = monster_aura_elemental_thorns
+|granted_buff_value               = 36
+|stat1_id                         = elemental_damage_taken_%_to_deal_to_attacker
+|stat1_min                        = 14
+|stat1_max                        = 14
+|stat_text                        = 
+}}

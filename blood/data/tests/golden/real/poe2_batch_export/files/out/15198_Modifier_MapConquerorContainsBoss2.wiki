@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapConquerorContainsBoss2
+|mod_groups                       = MapConquerorContainsBoss
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapConquerorContainsBoss
+|stat1_id                         = map_contains_citadel
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Map contains Veritania's Citadel<br>Item Quantity increases amount of Rewards Veritania drops by 20% of its value
+}}

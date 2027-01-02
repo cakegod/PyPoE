@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist93
+|name                                = Two Handed Damage
+|icon                                = 2handeddamage
+|stat1_id                            = damage_+%_with_two_handed_melee_weapons
+|stat1_value                         = 10
+|stat_text                           = 10% increased Damage with Two Handed [[Melee]] Weapons
+|tree1_id                            = Default
+|tree1_connections                   = duelist74,duelist100,duelist103,duelist105
+|connections                         = duelist74,duelist100,duelist103,duelist105
+}}

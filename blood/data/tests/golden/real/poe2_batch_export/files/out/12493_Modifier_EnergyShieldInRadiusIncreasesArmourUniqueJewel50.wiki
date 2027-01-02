@@ -1,0 +1,16 @@
+{{Mod
+|id                               = EnergyShieldInRadiusIncreasesArmourUniqueJewel50
+|mod_groups                       = PassiveJewelGrantsRadius
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnergyShieldInRadiusIncreasesArmour
+|tags                             = defences, armour, energy_shield
+|stat1_id                         = local_unique_jewel_energy_shield_increases_applies_to_armour_doubled
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = local_jewel_effect_base_radius
+|stat2_min                        = 1500
+|stat2_max                        = 1500
+|stat_text                        = Increases and Reductions to [[Energy Shield]] in Radius are Transformed to apply to [[Armour]] at 200% of their value
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = StrengthIntelligenceJewel
+|mod_groups                       = StrengthIntelligence
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Spirit
+|mod_type                         = StrengthIntelligenceForJewel
+|tags                             = attribute
+|stat1_id                         = additional_strength_and_intelligence
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = +(8-10) to [[Strength]] and [[Intelligence]]
+|spawn_weight1_tag                = not_dex
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

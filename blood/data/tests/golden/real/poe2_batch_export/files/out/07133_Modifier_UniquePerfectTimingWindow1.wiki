@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniquePerfectTimingWindow1
+|mod_groups                       = PerfectTimingWindow
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PerfectTimingWindow
+|stat1_id                         = perfect_timing_window_ms_+%
+|stat1_min                        = 100
+|stat1_max                        = 150
+|stat_text                        = Skills have a (100-150)% longer [[Perfect Timing]] window
+}}

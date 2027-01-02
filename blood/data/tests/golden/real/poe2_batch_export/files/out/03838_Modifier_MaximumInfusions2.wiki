@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MaximumInfusions2
+|mod_groups                       = ElementalInfusion
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 79
+|name                             = of Hording
+|mod_type                         = MaximumElementalInfusion
+|tags                             = elemental
+|stat1_id                         = additional_maximum_infusion_stacks
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2 to maximum number of [[Elemental Infusion]]s
+|spawn_weight1_tag                = physical_implicit_skill
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = chaos_implicit_skill
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = staff
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = wand
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+}}

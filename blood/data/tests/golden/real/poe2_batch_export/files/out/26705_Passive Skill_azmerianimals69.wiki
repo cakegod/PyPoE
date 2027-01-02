@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals69
+|name                                = Shock Chance
+|icon                                = LightningDamagenode
+|stat1_id                            = shock_chance_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased chance to [[Shock]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals70,azmerianimals67,azmerianimals71
+|connections                         = azmerianimals70,azmerianimals67,azmerianimals71
+}}

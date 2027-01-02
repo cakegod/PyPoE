@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveVigilantView1
+|mod_groups                       = IncreasedEvasionRating
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemyAccuracyDistanceFalloff
+|stat1_id                         = enemy_hits_against_you_have_distance_based_accuracy_falloff
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Enemies have an [[Accuracy]] Penalty against you based on Distance
+}}

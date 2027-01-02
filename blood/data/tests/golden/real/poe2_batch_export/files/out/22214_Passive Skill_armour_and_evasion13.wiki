@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = armour_and_evasion13
+|name                                = Backup Plan
+|is_notable                          = True
+|icon                                = ArmourAndEvasionNode
+|stat1_id                            = evasion_and_physical_damage_reduction_rating_+%
+|stat1_value                         = 20
+|stat2_id                            = armour_+%_if_you_havent_been_hit_recently
+|stat2_value                         = 40
+|stat3_id                            = evasion_+%_if_hit_recently
+|stat3_value                         = 40
+|stat_text                           = 20% increased [[Armour]] and [[Evasion]] Rating<br>40% increased [[Armour]] if you haven't been [[Hit]] [[Recently]]<br>40% increased [[Evasion Rating]] if you have been [[Hit]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_armour_and_evasion_6278,armour_and_evasion4
+|connections                         = mastery_armour_and_evasion_6278,armour_and_evasion4
+}}

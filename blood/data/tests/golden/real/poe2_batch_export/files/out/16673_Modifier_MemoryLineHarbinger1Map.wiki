@@ -1,0 +1,27 @@
+{{Mod
+|id                               = MemoryLineHarbinger1Map
+|mod_groups                       = MemoryLineMap
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MemoryLineHarbinger1Map
+|stat1_id                         = memory_line_player_is_harbinger
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = memory_line_all_drops_replaced_with_currency_shard_stacks_%_chance_otherwise_delete
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = player_is_harbinger_spawn_pack_on_kill_chance
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = player_is_harbinger_number_of_monsters_to_spawn_per_circle
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat5_id                         = map_monsters_life_+%
+|stat5_min                        = 0
+|stat5_max                        = 0
+|stat6_id                         = map_monsters_damage_+%
+|stat6_min                        = 0
+|stat6_max                        = 0
+|stat_text                        = 
+}}

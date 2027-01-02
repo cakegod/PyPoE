@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Small4
+|name                                = Life
+|ascendancy_class                    = Infernalist
+|icon                                = InfernalistNode (Infernalist)
+|stat1_id                            = maximum_life_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Notable4,AscendancyWitch1Start__
+|connections                         = AscendancyWitch1Notable4,AscendancyWitch1Start__
+}}

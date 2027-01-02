@@ -1,0 +1,2 @@
+Error: No local PoE 2 data found. Run: pypoe build download --patch 1.0.0.5.2
+Or use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.

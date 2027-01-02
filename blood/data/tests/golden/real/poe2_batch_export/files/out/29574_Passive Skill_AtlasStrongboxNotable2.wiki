@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable2
+|name                                = Guarded Wealth
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_strongbox_number_of_packs_to_summon
+|stat1_value                         = 1
+|stat_text                           = [[Strongbox]]es are guarded by an additional monster pack
+}}

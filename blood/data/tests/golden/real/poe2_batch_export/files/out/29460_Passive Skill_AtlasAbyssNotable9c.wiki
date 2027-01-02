@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable9c
+|name                                = Vile Treasures: Lineage Supports
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable3 (AtlasTrees)
+|stat1_id                            = map_abyss_lineage_support_drop_chance_+%
+|stat1_value                         = 50
+|stat_text                           = 50% increased chance to find Abyss [[LineageSupports|Lineage Supports]]
+}}

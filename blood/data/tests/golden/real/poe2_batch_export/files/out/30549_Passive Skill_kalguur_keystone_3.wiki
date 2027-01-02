@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = kalguur_keystone_3
+|name                                = Knightly Tenets
+|flavour_text                        = Many men throughout history have claimed to<br>stand against evil. Only a few truly meant it.
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_keystone                         = True
+|icon                                = KalguuranIntKeystone
+|stat1_id                            = keystone_alternate_intelligence_bonus
+|stat1_min                           = 1
+|stat1_max                           = 1
+|stat_text                           = Gain no inherent bonus from [[Intelligence]]<br>1% increased [[Evasion Rating]] per 2 Intelligence
+}}

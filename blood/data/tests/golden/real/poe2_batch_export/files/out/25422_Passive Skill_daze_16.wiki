@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = daze_16
+|name                                = Freeze Buildup and Cold Damage
+|icon                                = DexterityDazeNode
+|stat1_id                            = hit_damage_freeze_multiplier_+%
+|stat1_value                         = 8
+|stat2_id                            = cold_damage_+%
+|stat2_value                         = 8
+|stat_text                           = 8% increased [[Freeze]] Buildup<br>8% increased [[Cold]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = daze_15,daze_17
+|connections                         = daze_15,daze_17
+}}

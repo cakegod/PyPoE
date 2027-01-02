@@ -1,0 +1,12 @@
+{{Item
+|name = The Knight-errant
+|class_id = Boots
+|rarity_id = unique
+|base_item = Mail Sabatons
+|explicit1_text = 10% increased Movement Speed
+|explicit2_text = (60-100)% increased Armour and Evasion
+|explicit3_text = Gain 1 Valour for every metre travelled
+|explicit4_text = Alternating every 5 seconds: 100% increased Armour 100% increased Evasion Rating
+|explicit5_text = +(30-50) to Stun and Ailment Threshold
+|flavour_text = Some search forever for their path.
+}}

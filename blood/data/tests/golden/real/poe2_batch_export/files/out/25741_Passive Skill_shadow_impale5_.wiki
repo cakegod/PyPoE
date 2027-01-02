@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shadow_impale5__
+|name                                = Torturer's Thrill
+|is_notable                          = True
+|icon                                = DexterityImpaleNotable
+|stat1_id                            = impale_magnitude_+%_per_impale_extracted_last_8_seconds_up_to_40%
+|stat1_value                         = 4
+|stat_text                           = 4% increased [[Impale]] [[Magnitude]] per [[Impale]] you have extracted in the past 8 seconds, up to 40%
+|tree1_id                            = Default
+|tree1_connections                   = mastery_impale3,shadow_impale22
+|connections                         = mastery_impale3,shadow_impale22
+}}

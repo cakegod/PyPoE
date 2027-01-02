@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRogueExilesNotable12c
+|name                                = Legendary Duels: Renowned Jewelry
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_unique_jewellery_chance_+%
+|stat1_value                         = 100
+|stat_text                           = [[Rogue Exiles]] have 100% increased chance to have equipped [[Unique]] Jewellery
+}}

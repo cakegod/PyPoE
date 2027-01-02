@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumRevealExtraRoomEachFloor1
+|mod_groups                       = SanctumRevealExtraRoomEachFloor
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Illumination
+|mod_type                         = SanctumRevealExtraRoomEachFloor
+|stat1_id                         = sanctum_map_reveal_extra_room_each_floor
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = An additional Room is revealed on the Trial Map
+|spawn_weight1_tag                = medium_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

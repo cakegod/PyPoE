@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_totems6
+|name                                = Totem Placement Speed
+|icon                                = totemandbrandlife
+|stat1_id                            = summon_totem_cast_speed_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Totem]] Placement speed
+|tree1_id                            = Default
+|tree1_connections                   = oracle_totems7,oracle_totems5
+|connections                         = oracle_totems7,oracle_totems5
+}}

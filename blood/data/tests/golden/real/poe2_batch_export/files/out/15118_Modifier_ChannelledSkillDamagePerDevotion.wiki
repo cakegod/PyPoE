@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChannelledSkillDamagePerDevotion
+|mod_groups                       = DevotionBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChannelledSkillDamagePerDevotion
+|tags                             = damage
+|stat1_id                         = channelled_skill_damage_+%_per_10_devotion
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = Channelling Skills deal 4% increased Damage per 10 Devotion
+}}

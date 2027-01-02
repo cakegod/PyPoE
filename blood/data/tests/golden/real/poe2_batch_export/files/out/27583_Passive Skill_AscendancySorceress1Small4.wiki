@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress1Small4
+|name                                = Spell Critical Damage
+|ascendancy_class                    = Stormweaver
+|icon                                = StormweaverNode (Stormweaver)
+|stat1_id                            = base_spell_critical_strike_multiplier_+
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[CriticalDamageBonus|Critical Spell Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress1Notable4,AscendancySorceress1Notable3
+|connections                         = AscendancySorceress1Notable4,AscendancySorceress1Notable3
+}}

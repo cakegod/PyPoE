@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Overchannel
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemOverchannel
+|gem_effect_id                           = OverchannelSupport
+|skill_id                                = SupportOverchannelPlayer
+|additional_skill_ids                    = TriggeredOverchannelPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Trigger, Channelling
+|gem_tier                                = 2
+|support_item_level                      = 16
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Overchannel
+|gem_description                         = Supports [[Channelling]] Skills. Channelling a Supported Skill for long enough causes it to deal more damage. Using a non-[[Channelling]] Skill immediately after you finish [[Channelling]] [[Empower]]s that Skill with the same bonus.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Gain Overchannel after [[Channelling]] Supported<br>Skills for 1.5 seconds<br>Overchannel grants Skills 15% more damage<br><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_overflowing_channel_become_prepared_after_X_ms_of_channel_time
+|static_stat1_value                      = 1500
+|static_stat2_id                         = support_overflowing_channel_damage_+%_final
+|static_stat2_value                      = 15
+|level1                                  = 1
+}}

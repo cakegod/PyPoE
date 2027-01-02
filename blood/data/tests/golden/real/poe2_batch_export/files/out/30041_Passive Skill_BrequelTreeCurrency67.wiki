@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency67
+|name                                = Increased Chaos and Vaal Orb Chance
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_chaos_orb_chance_+%
+|stat1_value                         = 67
+|stat2_id                            = brequel_reward_vaal_orb_chance_+%
+|stat2_value                         = 67
+|stat_text                           = 67% increased chance to Birth [[ChaosOrb|Chaos Orbs]]<br>67% increased chance to Birth [[VaalOrb|Vaal Orbs]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency69,BrequelTreeCurrency68,BrequelTreeCurrency58
+|connections                         = BrequelTreeCurrency69,BrequelTreeCurrency68,BrequelTreeCurrency58
+}}

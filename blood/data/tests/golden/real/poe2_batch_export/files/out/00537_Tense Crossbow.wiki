@@ -1,0 +1,21 @@
+{{Item
+|name = Tense Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow2
+|size_x = 2
+|size_y = 4
+|tags = ezomyte_basetype, crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 5
+|required_level = 5
+|required_strength = 9
+|required_dexterity = 9
+|attack_speed = 1.6
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = CrossbowImplicitBoltSpeed1
+|physical_damage_max = 16
+|physical_damage_min = 9
+|reload_time = 0.85
+|weapon_range = 12
+}}

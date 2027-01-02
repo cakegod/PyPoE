@@ -1,0 +1,13 @@
+{{Item
+|name = Shattered Moon
+|class_id = Wand
+|rarity_id = unique
+|base_item = Frigid Wand
+|implicit1_text = Grants Skill: Arohongui's Bloodmoon
+|implicit2_text = Grants Skill: Level 11 Bloodmoon Crystals
+|explicit1_text = Trigger Blood Moon Crystals on Hitting a Bleeding and Frozen target
+|explicit2_text = (51-63)% more Spell Cold Damage
+|explicit3_text = (25-50)% chance to inflict Bleeding on Critical Hit with Spells
+|explicit4_text = Cold Damage also Contributes to Bleeding Magnitude
+|explicit5_text = Aggravate Bleeding on targets you Freeze
+}}

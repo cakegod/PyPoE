@@ -1,0 +1,17 @@
+{{Mod
+|id                               = TimeInfluenceDebuffExpiry1
+|mod_groups                       = DebuffTime
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Chronomancy
+|mod_type                         = DebuffTimePassed
+|stat1_id                         = debuff_time_passed_+%
+|stat1_min                        = 50
+|stat1_max                        = 69
+|stat_text                        = [[Debuff]]s on you expire (50-69)% faster
+|spawn_weight1_tag                = chronomancy
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

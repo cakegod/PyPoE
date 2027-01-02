@@ -1,0 +1,22 @@
+{{Mod
+|id                               = ChaosDamagePrefixOnWeapon2
+|mod_groups                       = WeaponDamageTypePrefix
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 8
+|name                             = Tainted
+|mod_type                         = ChaosDamageWeaponPrefix
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = chaos_damage_+%
+|stat1_min                        = 35
+|stat1_max                        = 44
+|stat_text                        = (35-44)% increased [[Chaos]] Damage
+|spawn_weight1_tag                = focus
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = no_chaos_spell_mods
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = wand
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

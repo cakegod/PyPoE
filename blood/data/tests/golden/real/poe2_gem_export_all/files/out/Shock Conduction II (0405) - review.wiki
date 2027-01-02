@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Shock Conduction II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemCoursingCurrentTwo
+|gem_effect_id                           = ShockConductionSupportTwo
+|skill_id                                = SupportShockConductionPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, AoE, Lightning
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Shock Conduction
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], giving it a chance to also [[Shock]] nearby targets when you [[Shock]] a target. Always [[Shock]]s targets which are [[Drenched]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Hit Damage|Hits]] from Supported Skills always [[Shock]] [[Drenched]] targets<br>[[Shock]]ing [[Hit Damage|Hits]] from supported Skills have a 50% chance to also [[Shock]] enemies in a 2.5 metre radius
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = always_shock_wet_enemies
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_%_chance_to_shock_nearby_enemy_on_shock
+|static_stat2_value                      = 50
+|static_stat3_id                         = shock_nearby_enemy_base_area_of_effect_radius
+|static_stat3_value                      = 25
+|level1                                  = 1
+}}

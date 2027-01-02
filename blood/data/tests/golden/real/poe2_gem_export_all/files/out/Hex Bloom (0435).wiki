@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Hex Bloom
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemHexBloom
+|gem_effect_id                           = HexBloomSupport
+|skill_id                                = SupportHexBloomPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, AoE, Curse
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Hex Bloom
+|gem_description                         = Supports [[Curse]]s, spreading their effects when a [[Curse]]d target dies.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Curse]]s from Supported Skills spread to enemies within 3 metres when a [[Curse]]d enemy dies
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = transfer_hexes_to_X_nearby_enemies_on_kill
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

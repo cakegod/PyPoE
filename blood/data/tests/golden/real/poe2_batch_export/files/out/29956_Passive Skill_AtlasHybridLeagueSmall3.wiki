@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasHybridLeagueSmall3
+|name                                = Rogue Exile and Summoning Circle Chance
+|is_atlas_passive                    = True
+|icon                                = HybridRogueExileStoneCircle (AtlasTrees)
+|stat1_id                            = map_rogue_exile_chance_+%
+|stat1_value                         = 20
+|stat2_id                            = map_stone_circle_chance_+%
+|stat2_value                         = 20
+|stat_text                           = 20% increased chance of [[Rogue Exiles]]<br>20% increased chance of [[StoneSummoningCircle|Summoning Circles]]
+}}

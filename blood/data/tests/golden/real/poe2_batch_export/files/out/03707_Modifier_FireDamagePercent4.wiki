@@ -1,0 +1,18 @@
+{{Mod
+|id                               = FireDamagePercent4
+|mod_groups                       = FireDamagePercentage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 46
+|name                             = Cauterising
+|mod_type                         = FireDamagePercentage
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = fire_damage_+%
+|stat1_min                        = 24
+|stat1_max                        = 28
+|stat_text                        = (24-28)% increased [[Fire]] Damage
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

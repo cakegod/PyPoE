@@ -1,0 +1,18 @@
+{{Item
+|name = Aged Cuffs
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesStrInt2
+|size_x = 2
+|size_y = 2
+|tags = str_int_armour, maraketh_basetype, gloves, armour, default
+|drop_level = 16
+|required_level = 16
+|required_strength = 13
+|required_intelligence = 13
+|armour_max = 27
+|armour_min = 27
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 10
+|energy_shield_min = 10
+}}

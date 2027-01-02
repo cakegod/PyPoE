@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AfflictionAddExtraContentWeighting__
+|mod_groups                       = AfflictionAddExtraContentWeighting
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AfflictionAddExtraContentWeighting
+|stat1_id                         = map_extra_content_weighting
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChargeBonusDamagePerEnduranceCharge
+|mod_groups                       = AllDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamagePerEnduranceCharge
+|tags                             = damage
+|stat1_id                         = damage_+%_per_endurance_charge
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = 5% increased Damage per Endurance Charge
+}}

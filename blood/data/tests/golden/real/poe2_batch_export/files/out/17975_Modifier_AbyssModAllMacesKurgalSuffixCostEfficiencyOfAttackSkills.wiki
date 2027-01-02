@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModAllMacesKurgalSuffixCostEfficiencyOfAttackSkills
+|mod_groups                       = ManaCostEfficiency
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = AttackSkillCostEfficiency
+|tags                             = unveiled_mod, kurgal_mod, attack
+|stat1_id                         = base_attack_skill_cost_efficiency_+%
+|stat1_min                        = 8
+|stat1_max                        = 15
+|stat_text                        = (8-15)% increased Cost [[Efficiency]] of [[Attack]]s
+|spawn_weight1_tag                = mace
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

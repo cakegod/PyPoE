@@ -1,0 +1,18 @@
+{{Mod
+|id                               = IncreasedPhysicalDamageReductionRatingPercent7
+|mod_groups                       = IncreasedPhysicalDamageReductionRatingPercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Impregnable
+|mod_type                         = GlobalPhysicalDamageReductionRatingPercent
+|tags                             = defences, armour
+|stat1_id                         = physical_damage_reduction_rating_+%
+|stat1_min                        = 45
+|stat1_max                        = 50
+|stat_text                        = (45-50)% increased [[Armour]]
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

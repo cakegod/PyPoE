@@ -1,0 +1,16 @@
+{{Mod
+|id                               = EssenceGlobalDefences1
+|mod_groups                       = AllDefences
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 72
+|name                             = Essences
+|mod_type                         = AllDefences
+|tags                             = defences
+|stat1_id                         = global_armour_evasion_energy_shield_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Global [[Armour]], [[Evasion]] and [[Energy Shield]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

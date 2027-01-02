@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Elemental Discharge
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemElementalDischarge
+|gem_effect_id                           = ElementalDischarge
+|skill_id                                = SupportElementalDischargePlayer
+|additional_skill_ids                    = TriggeredElementalDischargePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Trigger, AoE, Lightning, Cold, Fire, Payoff
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Elemental Discharge
+|gem_description                         = Supports any [[Spell]] that [[Hit Damage|Hits]], causing it to [[Consume]] [[Elemental Ailment]]s on hit to trigger an Elemental Discharge. Cannot Support Skills used by [[Minion]]s or Skills which already [[Consume]] [[Elemental Ailment]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills Cannot inflict [[Freeze]], [[Shock]] or [[Ignite]]<br>Supported Skills [[Consume]] [[Freeze]], [[Shock]] and [[Ignite]] on hit to trigger Elemental Discharge<br><br><big>{{c|gem|Elemental Discharge}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: (1-0)s<br>Cast Time: 1s<br>[[Critical Hit]] Chance: 10%<br>[[Trigger]]ed when supported skill [[Effect Consumption|Consumes]] [[Ignite]], [[Shock]], or [[Freeze]], to deal damage of [[Damage type|Types]] matching the [[Effect Consumption|Consumed]] [[Ailment]]s.<br>Deals (6-301) to (9-451) [[Fire]] Damage<br>Deals (16-751) to (23-1127) [[Cold]] Damage<br>Deals (1-38) to (15-714) [[Lightning]] Damage<br>Only deals Damage of [[Elemental damage|Elements]] matching [[Effect Consumption|Consumed]] [[Ailment]]s<br>Deals no Damage of other [[Damage Type]]s<br>Discharge radius is 2 metres
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = active_skill_never_freeze_shock_ignite
+|static_stat1_value                      = 1
+|static_stat2_id                         = consume_ignite_freeze_shock_on_hit_to_trigger_elemental_discharge
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

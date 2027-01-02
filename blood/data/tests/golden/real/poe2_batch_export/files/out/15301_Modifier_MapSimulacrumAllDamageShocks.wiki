@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapSimulacrumAllDamageShocks
+|mod_groups                       = MapSimulacrumMonsterAilments
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumAllDamageShocks
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = map_monsters_all_damage_can_shock
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Damage type|All Damage]] from Monsters' [[Hit Damage|Hits]] [[Contributes]] to [[Shock]] Chance
+}}

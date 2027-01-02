@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Eternal Flame I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemEternalFlame
+|gem_effect_id                           = IgniteDurationSupport
+|skill_id                                = SupportIgniteDurationPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Fire
+|gem_tier                                = 1
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Eternal Flame
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing its [[Ignite]]s to last longer.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 75% increased [[Ignite]] Duration on Enemies
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = ignite_duration_+%
+|static_stat1_value                      = 75
+|level1                                  = 1
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = boosted_skills3
+|name                                = For Battle
+|is_notable                          = True
+|icon                                = MeleeAoENode
+|stat1_id                            = boosted_skills_grant_onslaught_on_killing_blow_for_x_ms
+|stat1_value                         = 8000
+|stat_text                           = Gain [[Onslaught]] for 8 seconds on [[Killing Blow]] with [[Boosted|Boosted Skills]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_sword226,boosted_skills15
+|connections                         = mastery_sword226,boosted_skills15
+}}

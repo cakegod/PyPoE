@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyWarrior2Notable2
+|name                                = Imploding Impacts
+|ascendancy_class                    = Warbringer
+|is_notable                          = True
+|icon                                = WarbringerEnemyArmourBrokenBelowZero (Warbringer)
+|stat1_id                            = warbringer_overbreak_armour
+|stat1_value                         = 1
+|stat2_id                            = fully_broken_armour_and_sundered_armour_you_inflict_applies_to_all_damage
+|stat2_value                         = 1
+|stat_text                           = You can [[Armour Break|Break Enemy Armour to below 0]]<br>[[Fully Broken Armour]] you inflict increases all Damage Taken from [[Hit]]s instead
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior2Small2
+|connections                         = AscendancyWarrior2Small2
+}}

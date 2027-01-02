@@ -1,0 +1,28 @@
+{{Mod
+|id                               = ManaRegeneration2
+|mod_groups                       = ManaRegeneration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 18
+|name                             = of Joy
+|mod_type                         = ManaRegeneration
+|tags                             = resource, mana
+|stat1_id                         = mana_regeneration_rate_+%
+|stat1_min                        = 20
+|stat1_max                        = 29
+|stat_text                        = (20-29)% increased Mana Regeneration Rate
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = focus
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = sceptre
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = wand
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = genesis_tree_caster
+|spawn_weight6_value              = 1
+|spawn_weight7_tag                = default
+|spawn_weight7_value              = 0
+}}

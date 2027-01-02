@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueChaosResistanceIsZero1
+|mod_groups                       = ChaosResistanceIsZero
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosResistanceIsZero
+|tags                             = chaos_resistance, chaos, resistance
+|stat1_id                         = zero_chaos_resistance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Chaos Resistance]] is zero
+}}

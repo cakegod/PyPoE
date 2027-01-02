@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = RedStrongboxNotable
+|name                                = Adversary's Hoard
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_rare_strongboxes_have_+X_maximum_suffixes_mods
+|stat1_value                         = 1
+|stat2_id                            = map_strongbox_guarded_by_rare_implicit_%
+|stat2_value                         = 1
+|stat3_id                            = map_strongboxes_have_+%_quantity_per_mod
+|stat3_value                         = 2
+|stat4_id                            = map_strongbox_monsters_chance_to_be_rare_+%
+|stat4_value                         = 25
+|stat_text                           = +1 to maximum Suffixes and total Modifiers on [[Rare]] [[Strongbox]]es<br>20% chance for [[Strongbox]]es to be [[SecuredStrongbox|Secured Strongboxes]]<br>[[Strongbox]]es have 2% increased Item Quantity per Modifier<br>[[Strongbox]]es have 25% increased chance to be guarded by [[Rare]] Monster Packs
+|tree1_id                            = Atlas
+|tree1_connections                   = RedMatriarchNotable,RedCityNotable1
+|connections                         = RedMatriarchNotable,RedCityNotable1
+}}

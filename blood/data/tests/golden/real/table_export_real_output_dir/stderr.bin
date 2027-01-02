@@ -1,0 +1,2 @@
+pypoe table export: Use --output-dir for Parquet and --output for JSON
+Try: pypoe table export --help

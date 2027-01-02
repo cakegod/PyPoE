@@ -1,0 +1,12 @@
+{{Item
+|name = Balbala's Barya
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Sanctum/SanctumKeyQuest
+|size_x = 1
+|size_y = 1
+|tags = not_for_sale, sanctum_key, quest_item, quest_item, default
+|drop_level = 22
+|help_text = Take this item to the Trial of the Sekhemas. Right-click to listen to Balbala.
+|flavour_text = "Why are you standing there gawking at me?<br>We must go to the Trial of the Sekhemas!"
+}}

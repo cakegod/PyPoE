@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueAddedChaosDamage2UNUSED
+|mod_groups                       = ChaosDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosDamage
+|tags                             = chaos_damage, damage, chaos, attack
+|stat1_id                         = attack_minimum_added_chaos_damage
+|stat1_min                        = 13
+|stat1_max                        = 19
+|stat2_id                         = attack_maximum_added_chaos_damage
+|stat2_min                        = 20
+|stat2_max                        = 30
+|stat_text                        = Adds (13-19) to (20-30) [[Chaos]] Damage to [[Attack]]s
+}}

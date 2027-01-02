@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = spell_suppression24
+|name                                = Warm the Heart
+|is_notable                          = True
+|icon                                = SpellSuppresionNode
+|stat1_id                            = freeze_threshold_+%
+|stat1_value                         = 60
+|stat2_id                            = base_self_freeze_duration_-%
+|stat2_value                         = 25
+|stat_text                           = 60% increased [[FreezeThreshold|Freeze Threshold]]<br>25% reduced [[Freeze]] Duration on you
+|tree1_id                            = Default
+|tree1_connections                   = spell_suppression26_,mastery_spell_suppression_6710_,spell_suppression27
+|connections                         = spell_suppression26_,mastery_spell_suppression_6710_,spell_suppression27
+}}

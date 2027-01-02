@@ -1,0 +1,14 @@
+{{Item
+|name = The Raven's Flock
+|class_id = Staff
+|rarity_id = unique
+|base_item = Perching Staff
+|drop_text = Dropped by The Raven Trickster
+|implicit1_text = Grants Skill: Spiralling Conspiracy
+|explicit1_text = (8-16)% increased Cast Speed
+|explicit2_text = +(20-30) to Intelligence
+|explicit3_text = Minions deal (80-120)% increased Damage
+|explicit4_text = Minions have (10-20)% chance to inflict Gruelling Madness on Hit
+|explicit5_text = (30-50)% increased Spirit Reservation Efficiency of Skills
+|flavour_text = "Where the boy went, ravens gathered,<br>feasting on misery. His vile influence<br>spread, swift as the carnage they wrought."
+}}

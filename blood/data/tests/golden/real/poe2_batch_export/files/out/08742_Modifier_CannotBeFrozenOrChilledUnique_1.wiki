@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CannotBeFrozenOrChilledUnique__1
+|mod_groups                       = CannotBeChilledOrFrozen
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 31
+|mod_type                         = CannotBeChilledOrFrozen
+|stat1_id                         = base_cannot_be_chilled_or_frozen
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You cannot be [[Chill]]ed or [[Frozen]]
+}}

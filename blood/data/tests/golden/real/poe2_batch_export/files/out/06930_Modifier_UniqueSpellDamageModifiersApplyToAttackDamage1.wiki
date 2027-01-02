@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSpellDamageModifiersApplyToAttackDamage1
+|mod_groups                       = SpellDamageModifiersApplyToAttackDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamageModifiersApplyToAttackDamage
+|tags                             = damage, attack
+|stat1_id                         = additive_spell_damage_modifiers_apply_to_attack_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Increases and Reductions to [[Spell]] damage also apply to [[Attack]]s
+}}

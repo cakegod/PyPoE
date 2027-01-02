@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueAdditionalArrowChance1
+|mod_groups                       = AdditionalArrows
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalArrowChanceCanExceed100%
+|tags                             = attack
+|stat1_id                         = chance_to_fire_1_additional_projectile_%_with_rollover_with_bow_attacks
+|stat1_min                        = 250
+|stat1_max                        = 330
+|stat_text                        = Bow [[Attack]]s have +(250-330)% [[Surpassing]] chance to fire an additional [[Projectile]]
+}}

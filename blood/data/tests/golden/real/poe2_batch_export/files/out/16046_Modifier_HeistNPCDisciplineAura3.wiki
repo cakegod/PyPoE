@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCDisciplineAura3
+|mod_groups                       = HeistNPCGrantedAura
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Cooperation
+|mod_type                         = HeistNPCDisciplineAura
+|tags                             = aura
+|stat1_id                         = heist_npc_uses_level_x_discipline_aura
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = Grants Level 15 Discipline Skill
+|spawn_weight1_tag                = heist_equipment_caster
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

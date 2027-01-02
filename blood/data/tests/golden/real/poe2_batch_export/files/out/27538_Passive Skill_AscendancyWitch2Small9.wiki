@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Small9
+|name                                = Minion Damage
+|ascendancy_class                    = Blood Mage
+|icon                                = BloodMageNode (Bloodmage)
+|stat1_id                            = minion_damage_+%
+|stat1_value                         = 15
+|stat_text                           = [[Minion]]s deal 15% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch2Notable9,AscendancyWitch2Notable3
+|connections                         = AscendancyWitch2Notable9,AscendancyWitch2Notable3
+}}

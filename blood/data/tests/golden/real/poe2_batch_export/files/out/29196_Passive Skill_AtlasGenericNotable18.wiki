@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable18
+|name                                = Local Knowledge
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable1 (AtlasTrees)
+|stat1_id                            = map_sanctum_and_ultimatum_key_drop_chance_+%_in_desert_biome
+|stat1_value                         = 40
+|stat2_id                            = map_gold_drop_chance_+%_in_mountain_biome
+|stat2_value                         = 40
+|stat3_id                            = map_socket_currency_drop_chance_+%_in_grass_biome
+|stat3_value                         = 40
+|stat4_id                            = map_jewel_drop_chance_+%_in_forest_biome
+|stat4_value                         = 40
+|stat5_id                            = map_basic_currency_drop_chance_+%_in_swamp_and_water_biome
+|stat5_value                         = 40
+|stat_text                           = Desert Biome Maps have 40% increased chance to drop Baryas and Inscribed Ultimatums<br>Mountain Biome Maps have 40% increased chance to drop Gold<br>Grass Biome Maps have 40% increased chance to drop Socket Currency<br>Forest Biome Maps have 40% increased chance to drop Jewels<br>Swamp and Water Biome Maps have 40% increased chance to drop Basic Currency
+}}

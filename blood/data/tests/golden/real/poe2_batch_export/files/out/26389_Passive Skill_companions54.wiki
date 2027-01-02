@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = companions54
+|name                                = Bond of the Wolf
+|is_notable                          = True
+|icon                                = AzmeriVividWolfNotable
+|stat1_id                            = companion_onslaught_on_kill_%
+|stat1_value                         = 50
+|stat2_id                            = attack_speed_+%
+|stat2_value                         = 6
+|stat_text                           = [[Companion]]s have 50% chance to gain [[Onslaught]] on Kill<br>6% increased [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_companion294,companions59,companions69
+|connections                         = mastery_companion294,companions59,companions69
+}}

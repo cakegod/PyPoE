@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Notable2
+|name                                = Soul Collector
+|flavour_text                        = The debt is not what drives you. A hunger for death fuels you now,<br>feeding some dark urge within...
+|ascendancy_class                    = Assassin
+|is_notable                          = True
+|icon                                = AssassinSoulCollector (Assassin)
+|stat1_id                            = gain_X_killstreak_per_monster_power_on_kill
+|stat1_value                         = 1
+|stat_text                           = Gain 1 [[Killstreak]] per [[Power]] of slain enemies
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Small2_
+|connections                         = AscendancyShadow1Small2_
+}}

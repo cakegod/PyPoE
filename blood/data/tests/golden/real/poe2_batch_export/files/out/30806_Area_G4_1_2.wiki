@@ -1,0 +1,13 @@
+{{Area
+|id                               = G4_1_2
+|name                             = Volcanic Warrens
+|act                              = 4
+|area_level                       = 47
+|tags                             = area_with_water
+|loading_screen                   = Act4Trade
+|parent_area_id                   = G4_town
+|boss_monster_ids                 = Metadata/Monsters/Goblins/GoblinGiantBoss/GoblinGiantBoss
+|has_waypoint                     = True
+|connection_ids                   = G4_1_1
+|flavour_text                     = The roar within the mountain is no earthly fire.
+}}

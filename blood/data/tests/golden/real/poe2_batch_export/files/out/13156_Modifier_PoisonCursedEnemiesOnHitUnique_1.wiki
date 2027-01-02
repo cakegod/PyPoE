@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PoisonCursedEnemiesOnHitUnique__1
+|mod_groups                       = PoisonCursedEnemiesOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PoisonCursedEnemiesOnHit
+|tags                             = poison, chaos, ailment
+|stat1_id                         = poison_cursed_enemies_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Poison [[Curse]]d Enemies on hit
+}}

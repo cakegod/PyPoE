@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = archon23
+|name                                = Archon of Undeath
+|is_notable                          = True
+|icon                                = ArchonofUndeathNoteble
+|stat1_id                            = chance_%_to_gain_archon_of_undeath_on_using_command_skill
+|stat1_value                         = 15
+|stat_text                           = 15% chance to gain [[UndeadArchon|Archon of Undeath]] when you use a [[Command]] skill
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minionoffence187,archon24,archon22__
+|connections                         = mastery_minionoffence187,archon24,archon22__
+}}

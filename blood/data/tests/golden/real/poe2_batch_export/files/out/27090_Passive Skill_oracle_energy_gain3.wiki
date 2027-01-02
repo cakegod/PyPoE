@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_energy_gain3
+|name                                = Power of the Storm
+|is_notable                          = True
+|icon                                = auraeffect
+|stat1_id                            = damage_+%_if_triggered_skill_recently
+|stat1_value                         = 50
+|stat_text                           = 50% increased Damage if you've [[Trigger]]ed a Skill [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_duration_6467,oracle_energy_gain_mastery1,oracle_energy_gain2
+|connections                         = mastery_duration_6467,oracle_energy_gain_mastery1,oracle_energy_gain2
+}}

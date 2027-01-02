@@ -1,0 +1,18 @@
+{{Mod
+|id                               = NearbyAlliesAllResistances3
+|mod_groups                       = AllResistances
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 40
+|name                             = of Adaptation
+|mod_type                         = AlliesInPresenceAllResistances
+|tags                             = cold_resistance, elemental_resistance, fire_resistance, lightning_resistance, elemental, fire, cold, lightning, resistance
+|stat1_id                         = allies_in_presence_resist_all_elements_%
+|stat1_min                        = 9
+|stat1_max                        = 11
+|stat_text                        = [[Allies]] in your [[Presence]] have +(9-11)% to all [[Elemental]] [[Resistances]]
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

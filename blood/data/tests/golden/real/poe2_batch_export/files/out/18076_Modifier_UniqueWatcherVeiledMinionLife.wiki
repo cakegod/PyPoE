@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueWatcherVeiledMinionLife
+|mod_groups                       = MinionLife
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = UniqueMinionLife
+|tags                             = resource, unveiled_mod, watcher_abyss_suffix, life, minion
+|stat1_id                         = minion_maximum_life_+%
+|stat1_min                        = 41
+|stat1_max                        = 50
+|stat_text                        = [[Minion]]s have (41-50)% increased maximum Life
+|spawn_weight1_tag                = watcher_abyss_suffix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

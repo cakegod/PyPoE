@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_wildsurge_incantation
+|name                                = Wildsurge Incantation
+|flavour_text                        = The world is a pattern, moving in natural waves.<br>With enough force, those waves can be made to converge...
+|is_keystone                         = True
+|icon                                = DruidWildsurgeIncantation
+|stat1_id                            = keystone_wildsurge_incantation
+|stat1_value                         = 1
+|stat_text                           = [[Storm]] and [[Plant]] [[Spell]]s:<br>• deal 50% more damage<br>• cost 50% less<br>• have 75% less duration
+|tree1_id                            = Default
+|tree1_connections                   = intelligence76
+|connections                         = intelligence76
+}}

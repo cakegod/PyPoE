@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = stun_threshold_from_energy_shield1_
+|name                                = Stun and Ailment Threshold from Energy Shield
+|icon                                = EnergyShieldNode
+|stat1_id                            = add_%_maximum_energy_shield_to_stun_threshold
+|stat1_value                         = 8
+|stat2_id                            = add_%_maximum_energy_shield_to_ailment_threshold
+|stat2_value                         = 8
+|stat_text                           = Add 8% of maximum [[EnergyShield|Energy Shield]] to your [[Stun Threshold]]<br>Add 8% of maximum [[EnergyShield|Energy Shield]] to your [[Ailment Threshold]]
+}}

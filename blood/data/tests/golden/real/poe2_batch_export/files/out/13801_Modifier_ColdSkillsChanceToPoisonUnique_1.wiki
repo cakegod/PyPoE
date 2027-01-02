@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ColdSkillsChanceToPoisonUnique__1
+|mod_groups                       = ColdSkillsChanceToPoison
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ColdSkillsChanceToPoison
+|tags                             = poison, chaos, ailment
+|stat1_id                         = cold_skills_chance_to_poison_on_hit_%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Cold Skills have 20% chance to Poison on Hit
+}}

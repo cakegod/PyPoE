@@ -1,0 +1,19 @@
+{{Mod
+|id                               = StrongboxRareMonstersHaveDamageAsExtraMod
+|mod_groups                       = StrongboxRareMonstersHaveDamageAsExtraMod
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Savage
+|mod_type                         = StrongboxRareMonstersHaveDamageAsExtraMod
+|stat1_id                         = strongbox_rare_monsters_have_damage_as_extra_mod
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Guarding Rare Monsters have an additional Extra Damage Modifier
+|spawn_weight1_tag                = strongbox_robot_rare_guard
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = strongbox_guarded_by_rares_have_mod
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = strongbox_guarded_by_rares
+|spawn_weight3_value              = 1
+}}

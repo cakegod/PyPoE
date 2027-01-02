@@ -1,0 +1,14 @@
+{{Item
+|name = Olroth's Saga
+|class_id = Omen
+|rarity_id = normal
+|metadata_id = Metadata/Items/Expedition/Expedition2LogbookOlroth
+|size_x = 1
+|size_y = 1
+|tags = default
+|drop_level = 78
+|description = While this item is active in your inventory your next Logbook<br>guarantees an Olroth encounter in the revealed Biome
+|help_text = Right click this item in your inventory to set it to be active. This item is consumed when triggered.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

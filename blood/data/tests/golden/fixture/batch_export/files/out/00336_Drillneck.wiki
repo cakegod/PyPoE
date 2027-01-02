@@ -1,0 +1,15 @@
+{{Item
+|name = Drillneck
+|class_id = Quiver
+|rarity_id = unique
+|base_item = Penetrating Quiver
+|drop_text = Dropped by Fate of the Vaal
+|implicit1_text = +100% Surpassing chance to Pierce a target
+|explicit1_text = Gain Deflection Rating equal to (24-32)% of Evasion Rating
+|explicit2_text = +(60-90) to maximum Life
+|explicit3_text = (8-12)% increased Attack Speed
+|explicit4_text = Attack Projectiles Return if they Pierced at least (2-4) times
+|explicit5_text = Projectiles deal (42-64)% increased Damage with Hits for each time they have Pierced
+|explicit6_text = Projectiles have (42-64)% increased Critical Hit chance for each time they have Pierced
+|flavour_text = "Why waste such a fine arrow on just one man?"<br>- Kiravi, Vaal Archer
+}}

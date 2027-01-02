@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = oracle_bow_movement9
+|name                                = Her Final Bite
+|is_notable                          = True
+|icon                                = BowDamage
+|stat1_id                            = bow_attacks_have_culling_strike
+|stat1_value                         = 1
+|stat2_id                            = physical_bow_damage_+%
+|stat2_value                         = 20
+|stat_text                           = [[Bow]] [[Attack]]s have [[Culling Strike]]<br>20% increased Physical Damage with Bows
+|tree1_id                            = Default
+|tree1_connections                   = oracle_bow_mastery1,oracle_bow_movement2
+|connections                         = oracle_bow_mastery1,oracle_bow_movement2
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAlwaysLowLife1
+|mod_groups                       = UniqueAlwaysLowLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueAlwaysLowLife
+|stat1_id                         = you_count_as_low_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You count as on [[Low Life]]
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = RedAncientModifiers_
+|name                                = Precursor Influence
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_ancient_modifier_add_atlas_event_when_complete_chance_%
+|stat1_value                         = 50
+|stat_text                           = 50% chance to add an [[BonusMapEvent|Ancient Modifier]] to a nearby Map when completing [[BonusMapEvent|Ancient Modifier]] Maps
+|tree1_id                            = Atlas
+|tree1_connections                   = RedCityNotable2
+|connections                         = RedCityNotable2
+}}

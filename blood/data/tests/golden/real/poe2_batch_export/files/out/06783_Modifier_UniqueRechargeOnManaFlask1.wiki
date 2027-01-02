@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueRechargeOnManaFlask1
+|mod_groups                       = FlaskRechargeRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RechargeOnManaFlask
+|stat1_id                         = start_energy_shield_recharge_when_you_use_a_mana_flask
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Energy Shield Recharge]] starts when you use a Mana [[Flask]]
+}}

@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = jewel_slot2019
+|name                                = Jewel Socket
+|is_jewel_socket                     = True
+|icon                                = MasteryBlank
+|stat_text                           = 
+}}

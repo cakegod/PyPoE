@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = companions32
+|name                                = Attack Speed with Companion in Presence
+|icon                                = CompanionsNode1
+|stat1_id                            = attack_speed_+%_while_in_presence_of_companion
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed while your [[Companion]] is in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = companions8,companions31_
+|connections                         = companions8,companions31_
+}}

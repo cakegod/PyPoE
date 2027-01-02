@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalLifeCostEfficiency1
+|mod_groups                       = LifeCostEfficiency
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeCostEfficiency
+|tags                             = resource, mutatedunique_vaal, life
+|stat1_id                         = base_life_cost_efficiency_+%
+|stat1_min                        = 10
+|stat1_max                        = 25
+|stat_text                        = (10-25)% increased Life Cost [[Efficiency]]
+}}

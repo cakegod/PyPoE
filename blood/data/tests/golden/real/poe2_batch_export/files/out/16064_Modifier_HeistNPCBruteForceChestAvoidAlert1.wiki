@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCBruteForceChestAvoidAlert1
+|mod_groups                       = HeistNPCJobChestAvoidAlert
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Gentleness
+|mod_type                         = HeistNPCBruteForceChestAvoidAlert
+|stat1_id                         = heist_job_brute_force_avoid_alarm_chance_%_on_open_chest
+|stat1_min                        = 3
+|stat1_max                        = 4
+|stat_text                        = (3-4)% chance to not generate Alert Level on opening a Chest using Brute Force
+|spawn_weight1_tag                = heist_equipment_bruteforce
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BeltImplicitReducedCharmChargesUsed1
+|mod_groups                       = BeltCharmChargesUsed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 39
+|mod_type                         = BeltReducedCharmChargesUsed
+|tags                             = charm
+|stat1_id                         = charm_charges_used_+%
+|stat1_min                        = -15
+|stat1_max                        = -10
+|stat_text                        = (10-15)% reduced [[Charm]] Charges used
+}}

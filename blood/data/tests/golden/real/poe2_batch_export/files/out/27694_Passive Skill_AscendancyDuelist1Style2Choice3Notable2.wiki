@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice3Notable2
+|name                                = Lightning Strikes
+|flavour_text                        = Move as thunder. You and the storm strike as one.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasterAtArmsBrinerot3 (MasterAtArms)
+|stat1_id                            = brinerot_conduit_arcs_on_owner_strike
+|stat1_value                         = 1
+|stat_text                           = Conduit of the Stormy Seas also [[Trigger]]s Brinerot Arc when you use a [[Strike]] within its radius
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection2
+|connections                         = AscendancyDuelist1StyleSelection2
+}}

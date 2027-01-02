@@ -1,0 +1,11 @@
+{{Mod
+|id                               = MapChestsAlwaysMagicRare1
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapChestsAlwaysMagicRare
+|stat1_id                         = map_chests_all_magic_or_rare
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = All Chests are Magic or Rare
+}}

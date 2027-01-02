@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GainManaOnKillingFrozenEnemyUnique__1
+|mod_groups                       = GainManaOnKillingFrozenEnemy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainManaOnKillingFrozenEnemy
+|tags                             = resource, mana
+|stat1_id                         = recover_X_mana_on_killing_frozen_enemy
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat_text                        = +(20-25) Mana gained on Killing a Frozen Enemy
+}}

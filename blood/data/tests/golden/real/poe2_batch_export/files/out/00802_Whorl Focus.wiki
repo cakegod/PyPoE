@@ -1,0 +1,15 @@
+{{Item
+|name = Whorl Focus
+|class_id = Focus
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Focii/FourFocus10
+|size_x = 2
+|size_y = 3
+|tags = int_armour, karui_basetype, focus, armour, default
+|drop_level = 51
+|required_level = 51
+|required_intelligence = 73
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 47
+|energy_shield_min = 47
+}}

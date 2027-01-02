@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeRings32
+|name                                = Minion Damage Modifier Level
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_minimum_minion_damage_modifier_levelb
+|stat1_value                         = 60
+|stat_text                           = [[Minion]] damage Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 60
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings30
+|connections                         = BrequelTreeRings30
+}}

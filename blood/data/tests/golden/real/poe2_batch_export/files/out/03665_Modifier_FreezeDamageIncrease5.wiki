@@ -1,0 +1,22 @@
+{{Mod
+|id                               = FreezeDamageIncrease5
+|mod_groups                       = FreezeDamageIncrease
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of the Arctic
+|mod_type                         = FreezeDamageIncrease
+|tags                             = elemental, cold, ailment
+|stat1_id                         = hit_damage_freeze_multiplier_+%
+|stat1_min                        = 71
+|stat1_max                        = 80
+|stat_text                        = (71-80)% increased [[Freeze]] Buildup
+|spawn_weight1_tag                = no_cold_spell_mods
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = wand
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = staff
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

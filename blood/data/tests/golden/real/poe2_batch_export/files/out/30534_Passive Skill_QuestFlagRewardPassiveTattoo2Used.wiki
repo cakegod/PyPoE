@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveTattoo2Used
+|name                                = Intelligence Tattoo of Tasalio
+|is_free                             = True
+|stat1_id                            = additional_intelligence
+|stat1_value                         = 5
+|stat_text                           = +5 to [[Intelligence]]
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LocalIncreaseSocketedElementalGemUnique___1
+|mod_groups                       = LocalIncreaseSocketedElementalGem
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 50
+|mod_type                         = LocalIncreaseSocketedElementalGem
+|tags                             = elemental, gem
+|stat1_id                         = local_socketed_elemental_gem_level_+
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2 to Level of Socketed Elemental Gems
+}}

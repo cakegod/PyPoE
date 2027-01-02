@@ -1,0 +1,28 @@
+PoE 2 builder summary
+Builder  Pages  New  Update  Blocked  Failures
+items  1756  -  -  0  0
+uniques  514  -  -  0  0
+mods  18770  -  -  0  0
+passive  9506  -  -  0  0
+alternate passive  76  -  -  0  0
+area  525  -  -  0  0
+lua ot  2  -  -  0  0
+lua minimap  2  -  -  0  0
+lua monster  4  -  -  0  0
+lua packs  1  -  -  0  0
+lua keywords  2  -  -  0  0
+lua tags  1  -  -  0  0
+lua gemtags  1  -  -  0  0
+ascendancy  27  -  -  0  0
+TOTAL  31187 pages, 0 failures
+items: 12 local only, 1 held, 16 skipped
+uniques: 0 local only, 2 held, 0 skipped
+mods: 17 local only, 0 held, 0 skipped
+passive: 0 local only, 3156 held, 180 skipped
+area: 0 local only, 4 held, 8 skipped
+lua packs: 0 local only, 0 held, 33 skipped
+lua keywords: 0 local only, 0 held, 1 skipped
+For PoE 2 gems use pypoe gem export --all --output-dir gems.
+Created and updated are '-' because no --wiki-titles snapshot was supplied.
+Coverage incomplete. Check skipped, held, local-only and excluded records.
+WROTE 31187 pages STREAM_BYTES 24703093 SHA256 f5afdefef0e3b4a478948c26c5c4db88f2f7f6923a6ef693ddceef21048e8b3e in {WORK}/out

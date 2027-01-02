@@ -1,0 +1,15 @@
+{{Item
+|name = Greater Exalted Orb
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyAddModToRare2
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 72
+|description = Augments a [[Rare]] item with a new random modifier
+|help_text = Right click this item then left click a rare item to apply it. Rare items can have up to six random modifiers.
+|crafting_mod_level_min = 35
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

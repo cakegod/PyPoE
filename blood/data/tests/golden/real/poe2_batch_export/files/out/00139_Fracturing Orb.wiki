@@ -1,0 +1,14 @@
+{{Item
+|name = Fracturing Orb
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyFractureRare
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 1
+|description = [[Fracture]] a random modifier on a rare item with at least 4 [[Fractured Modifiers|Fracturable]] modifiers, <br>locking it in place.
+|help_text = Right click this item then left click a rare item to apply it. Cannot be used on Fractured items.
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

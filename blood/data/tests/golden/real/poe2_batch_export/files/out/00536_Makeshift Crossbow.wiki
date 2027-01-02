@@ -1,0 +1,18 @@
+{{Item
+|name = Makeshift Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow1
+|size_x = 2
+|size_y = 4
+|tags = ezomyte_basetype, crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 1
+|required_level = 1
+|attack_speed = 1.6
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 11
+|physical_damage_min = 6
+|reload_time = 0.8
+|weapon_range = 12
+}}

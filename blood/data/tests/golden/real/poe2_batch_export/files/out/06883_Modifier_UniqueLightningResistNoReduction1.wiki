@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLightningResistNoReduction1
+|mod_groups                       = LightningResistNoReduction
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningResistNoReduction
+|tags                             = elemental_resistance, lightning_resistance, elemental, lightning, resistance
+|stat1_id                         = lightning_resistance_does_not_apply_to_lighting_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Lightning Resistance]] does not affect [[Lightning]] damage taken
+}}

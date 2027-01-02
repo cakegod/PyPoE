@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ExpeditionRelicDownsideCriticalAgainstFullLife
+|mod_groups                       = ExpeditionRelicModifierCriticalAgainstFullLife
+|domain                           = 31
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierCriticalAgainstFullLife
+|domain_name                      = Expedition Relic
+|stat1_id                         = critical_strike_chance_against_enemies_on_full_life_+%
+|stat1_min                        = 250
+|stat1_max                        = 250
+|stat_text                        = Monsters have 250% increased [[Critical Hit]] Chance against Enemies on Full Life
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

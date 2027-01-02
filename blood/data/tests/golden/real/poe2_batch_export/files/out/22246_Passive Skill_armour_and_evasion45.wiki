@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = armour_and_evasion45
+|name                                = Path of the Renegade
+|is_notable                          = True
+|icon                                = ChaosDamagenode
+|stat1_id                            = base_armour_%_applies_to_chaos_damage
+|stat1_value                         = 20
+|stat2_id                            = base_chaos_damage_resistance_%
+|stat2_value                         = 8
+|stat_text                           = +20% of [[Armour]] also applies to [[Chaos|Chaos Damage]]<br>+8% to [[Chaos Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = armour_and_evasion41,mastery_armour_and_evasion_6281
+|connections                         = armour_and_evasion41,mastery_armour_and_evasion_6281
+}}

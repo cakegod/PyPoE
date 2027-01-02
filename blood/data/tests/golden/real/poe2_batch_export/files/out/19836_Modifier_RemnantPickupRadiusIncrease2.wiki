@@ -1,0 +1,19 @@
+{{Mod
+|id                               = RemnantPickupRadiusIncrease2
+|mod_groups                       = RemnantPickupRadius
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 38
+|name                             = of Collecting
+|mod_type                         = RemnantPickupRadiusIncrease
+|stat1_id                         = remnant_pickup_range_+%
+|stat1_min                        = 20
+|stat1_max                        = 27
+|stat_text                        = [[Remnant]]s can be collected from (20-27)% further away
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_caster
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

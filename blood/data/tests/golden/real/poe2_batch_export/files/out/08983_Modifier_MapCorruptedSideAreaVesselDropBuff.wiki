@@ -1,0 +1,32 @@
+{{Mod
+|id                               = MapCorruptedSideAreaVesselDropBuff
+|mod_groups                       = MapVesselMoreItems
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 69
+|name                             = of Bounty
+|mod_type                         = MapCorruptedSideAreaVesselDropBuff
+|tags                             = vaal
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = map_items_drop_corrupted_%
+|stat2_min                        = 1
+|stat2_max                        = 3
+|stat3_id                         = map_contains_additional_packs_of_vaal_monsters
+|stat3_min                        = 1
+|stat3_max                        = 1
+|stat4_id                         = map_vaal_vessel_item_drop_rarity_+%
+|stat4_min                        = 1000
+|stat4_max                        = 2000
+|stat5_id                         = map_vaal_vessel_item_drop_quantity_+%
+|stat5_min                        = 200
+|stat5_max                        = 400
+|stat_text                        = 10% increased Quantity of Items found in this Area<br>Found Items have (1-3)% chance to drop Corrupted in Area<br>Area contains 1 additional pack of Corrupted Vaal Monsters<br>(1000-2000)% increased Rarity of Items contained in Vaal Vessel<br>(200-400)% increased Quantity of Items contained in Vaal Vessel
+|spawn_weight1_tag                = map_device
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = secret_area
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

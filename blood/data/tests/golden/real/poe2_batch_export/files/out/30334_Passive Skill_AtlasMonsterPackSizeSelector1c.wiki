@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasMonsterPackSizeSelector1c
+|name                                = The Journey Ahead: Rarity
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = map_item_drop_rarity_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Rarity]] of Items found
+}}

@@ -1,0 +1,8 @@
+{{Area
+|id                               = ExpeditionSubArea_Siren
+|name                             = Hidden Aquifer
+|act                              = 10
+|area_level                       = 65
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+}}

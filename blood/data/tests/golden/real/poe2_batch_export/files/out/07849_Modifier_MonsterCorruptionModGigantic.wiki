@@ -1,0 +1,19 @@
+{{Mod
+|id                               = MonsterCorruptionModGigantic
+|mod_groups                       = MonsterModGigantic
+|domain                           = 3
+|generation_type                  = 5
+|required_level                   = 1
+|name                             = Corrupted
+|mod_type                         = MonsterModGigantic
+|stat1_id                         = is_gigantic
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = boss
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = rogue_exile
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 1
+}}

@@ -1,0 +1,21 @@
+{{Mod
+|id                               = TowerRitualAdditionalReroll
+|mod_groups                       = RitualAdditionalReroll
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Prayers
+|mod_type                         = RitualAdditionalReroll
+|domain_name                      = Tablet
+|stat1_id                         = map_ritual_additional_reward_rerolls
+|stat1_min                        = 1
+|stat1_max                        = 3
+|stat2_id                         = ritual_additional_core_league_level
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = [[Ritual|Ritual Altars]] in Map allow rerolling Favours (1-3) additional times
+|spawn_weight1_tag                = tower_augment_ritual
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

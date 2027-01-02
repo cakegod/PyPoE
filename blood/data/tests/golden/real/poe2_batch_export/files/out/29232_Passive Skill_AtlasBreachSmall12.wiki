@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AtlasBreachSmall12
+|name                                = Hiveblood Quantity
+|atlas_sub_tree                      = Breach
+|is_atlas_passive                    = True
+|icon                                = BreachNodeChaos (AtlasTrees)
+|stat1_id                            = map_breach_hiveblood_quantity_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased Quantity of Hiveblood found
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachNotable12,AtlasBreachNotable7
+|connections                         = AtlasBreachNotable12,AtlasBreachNotable7
+}}

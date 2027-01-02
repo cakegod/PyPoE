@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Explosive Retreat
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemExplosiveRetreat
+|gem_effect_id                           = ExplosiveRetreatSupport
+|skill_id                                = SupportExplosiveRetreatPlayer
+|additional_skill_ids                    = TriggeredExplosiveRetreatPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Trigger, Projectile, AoE, Physical, Fire, Detonator
+|gem_tier                                = 2
+|support_item_level                      = 16
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Explosive Retreat
+|gem_description                         = Supports Skills which can put you into [[Stealth]], causing them to drop a [[Detonator|Detonating]] bomb [[Projectile]] at your feet when they do.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Projectiles}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Attack Damage: (50-181)% of base<br>[[Detonation Time]] is 2 seconds<br>[[Damage conversion|Converts]] 50% of [[Physical]] damage to [[Fire]] damage<br>50% less [[Projectile]] Speed<br>[[Projectile]]s cannot [[Fork]]<br>Fires [[Projectile]]s in a circle<br>Explosion radius is 1.5 metres<br>Fires 1 [[Projectile]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_trigger_destructive_escape_on_entering_stealth
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

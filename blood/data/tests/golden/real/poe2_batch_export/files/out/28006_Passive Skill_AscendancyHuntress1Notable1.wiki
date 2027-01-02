@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyHuntress1Notable1
+|name                                = Critical Strike
+|ascendancy_class                    = Amazon
+|is_notable                          = True
+|icon                                = AmazonExcessChancetoHitConvertedtoCritHitChance (Amazon)
+|stat1_id                            = gain_additional_crit_chance_from_%_chance_to_hit_over_100
+|stat1_value                         = 25
+|stat_text                           = Chance to [[Hit]] with [[Attack]]s can [[ExceedChance|exceed 100%]]<br>Gain additional [[Critical Hit]] Chance equal to 25% of excess chance to [[Hit]] with [[Attack]]s
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress1Small2,AscendancyHuntress1Small1
+|connections                         = AscendancyHuntress1Small2,AscendancyHuntress1Small1
+}}

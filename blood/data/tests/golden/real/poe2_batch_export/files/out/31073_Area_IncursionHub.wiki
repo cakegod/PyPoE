@@ -1,0 +1,8 @@
+{{Area
+|id                               = IncursionHub
+|name                             = Vaal Ruins
+|act                              = 3
+|area_level                       = 2
+|loading_screen                   = AtziriLoadingScreen
+|has_waypoint                     = True
+}}

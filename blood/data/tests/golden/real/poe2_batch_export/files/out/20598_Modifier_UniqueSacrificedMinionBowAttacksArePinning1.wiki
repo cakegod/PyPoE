@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSacrificedMinionBowAttacksArePinning1
+|mod_groups                       = SacrificedMinionBowAttacksArePinning
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SacrificedMinionBowAttacksArePinning
+|stat1_id                         = sacrificed_minion_bow_attacks_are_pinning
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Bow [[Attack]]s that [[Sacrifice (keyword)|Sacrifice]] a [[Minion]] are [[Pinned|Pinning]]
+}}

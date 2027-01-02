@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueReducedCurseEffectOnYou1
+|mod_groups                       = ReducedCurseEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedCurseEffect
+|tags                             = caster, curse
+|stat1_id                         = curse_effect_on_self_+%
+|stat1_min                        = -50
+|stat1_max                        = -30
+|stat_text                        = (30-50)% reduced [[Buff|effect]] of [[Curse]]s on you
+}}

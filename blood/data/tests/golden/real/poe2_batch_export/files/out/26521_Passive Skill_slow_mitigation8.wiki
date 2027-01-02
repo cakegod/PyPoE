@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = slow_mitigation8
+|name                                = Light on your Feet
+|is_notable                          = True
+|icon                                = legstrength
+|stat1_id                            = immune_to_maim
+|stat1_value                         = 1
+|stat2_id                            = immune_to_hinder
+|stat2_value                         = 1
+|stat3_id                            = base_movement_velocity_+%
+|stat3_value                         = 3
+|stat_text                           = Immune to [[Maim]]<br>Immune to [[Hinder]]<br>3% increased Movement Speed
+|tree1_id                            = Default
+|tree1_connections                   = slow_mitigation3,duelist102
+|connections                         = slow_mitigation3,duelist102
+}}

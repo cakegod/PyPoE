@@ -1,0 +1,12 @@
+{{Mod
+|id                               = StrDexMissionIsDummyEvent
+|mod_groups                       = IsDummyEvent
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IsDummyEvent
+|stat1_id                         = duelist_master_is_dummy_variation
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionLocalIncreasedEvasionRatingPercent1
+|mod_groups                       = DefencesPercent
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = LocalEvasionRatingIncreasePercent
+|tags                             = defences, evasion
+|stat1_id                         = local_evasion_rating_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% increased [[Evasion]] Rating
+|spawn_weight1_tag                = dex_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

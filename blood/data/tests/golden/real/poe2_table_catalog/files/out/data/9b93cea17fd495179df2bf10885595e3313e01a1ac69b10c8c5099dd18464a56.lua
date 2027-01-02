@@ -1,0 +1,1 @@
+return {["fields"]={"Key0","Base_MonsterVarietiesKey","Override_MonsterVarietiesKey"},["types"]={"ref|out","ref|out","ref|out"},["key"]="",["count"]=0,["links"]={["Base_MonsterVarietiesKey"]={"MonsterVarieties",0,""},["Override_MonsterVarietiesKey"]={"MonsterVarieties",0,""}},["rows"]={},["ids"]={}}

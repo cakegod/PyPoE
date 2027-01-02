@@ -1,0 +1,19 @@
+{{Item
+|name = Heartcarver Mantle
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrInt6Cruel
+|size_x = 2
+|size_y = 3
+|tags = str_int_armour, body_armour, armour, default
+|drop_level = 62
+|required_level = 62
+|required_strength = 54
+|required_intelligence = 54
+|armour_max = 261
+|armour_min = 261
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 73
+|energy_shield_min = 73
+|movement_speed = -4
+}}

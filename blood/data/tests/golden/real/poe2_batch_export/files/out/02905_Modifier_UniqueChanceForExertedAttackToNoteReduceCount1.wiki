@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueChanceForExertedAttackToNoteReduceCount1
+|mod_groups                       = SkillsExertAttacksDoNotCountChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SkillsExertAttacksDoNotCountChance
+|stat1_id                         = chance_for_exerted_attacks_to_not_reduce_count_%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = Skills which [[Empower]] an [[Attack]] have (10-20)% chance to not count that [[Attack]]
+}}

@@ -1,0 +1,11 @@
+{{Item
+|name = The Taming
+|class_id = Ring
+|rarity_id = unique
+|base_item = Prismatic Ring
+|implicit1_text = +(7-10)% to all Elemental Resistances
+|explicit1_text = +(10-20)% to all Elemental Resistances
+|explicit2_text = (10-20)% increased Damage for each type of Elemental Ailment on Enemy
+|explicit3_text = Wind Skills which can be boosted by Elemental Ground Surfaces have: (25-50)% chance to count as being boosted by Ignited Ground, (25-50)% chance to count as being boosted by Shocked Ground, (25-50)% chance to count as being boosted by Chilled Ground
+|flavour_text = "Moon after moon did Berek make fools<br>Of the great and Untamed Three<br>Until malice for a Brother<br>Slew the hatred of the Other<br>And Berek did hunt<br>Alone and free."<br>- Berek and the Untamed
+}}

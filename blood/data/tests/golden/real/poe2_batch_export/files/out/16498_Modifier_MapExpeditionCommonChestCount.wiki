@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapExpeditionCommonChestCount
+|mod_groups                       = MapExpeditionCommonChestCount
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 1
+|mod_type                         = MapExpeditionCommonChestCount
+|stat1_id                         = map_expedition_common_chest_marker_count_+
+|stat1_min                        = 12
+|stat1_max                        = 36
+|stat_text                        = Area contains (12-36) additional Common Chest Markers
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

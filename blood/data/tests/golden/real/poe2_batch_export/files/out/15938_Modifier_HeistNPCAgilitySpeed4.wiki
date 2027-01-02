@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCAgilitySpeed4
+|mod_groups                       = HeistNPCJobSpeed
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 83
+|name                             = Master's
+|mod_type                         = HeistNPCAgilitySpeed
+|tags                             = speed
+|stat1_id                         = heist_job_agility_speed_+%
+|stat1_min                        = 18
+|stat1_max                        = 20
+|stat_text                        = (18-20)% increased Agility speed
+|spawn_weight1_tag                = heist_equipment_agility
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

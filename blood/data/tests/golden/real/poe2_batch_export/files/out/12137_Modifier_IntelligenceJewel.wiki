@@ -1,0 +1,18 @@
+{{Mod
+|id                               = IntelligenceJewel
+|mod_groups                       = Intelligence
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Intelligence
+|mod_type                         = IntelligenceForJewel
+|tags                             = attribute
+|stat1_id                         = additional_intelligence
+|stat1_min                        = 12
+|stat1_max                        = 16
+|stat_text                        = +(12-16) to [[Intelligence]]
+|spawn_weight1_tag                = not_int
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = attack11
+|name                                = Prolonged Assault
+|is_notable                          = True
+|icon                                = DexterityAttackDamageNotable
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 16
+|stat2_id                            = skill_effect_duration_+%
+|stat2_value                         = 16
+|stat3_id                            = buff_time_passed_+%_only_buff_category
+|stat3_value                         = -10
+|stat_text                           = 16% increased [[Attack]] Damage<br>16% increased Skill Effect Duration<br>[[Buff]]s on you expire 10% slower
+|tree1_id                            = Default
+|tree1_connections                   = attack10,mastery_attack_6296
+|connections                         = attack10,mastery_attack_6296
+}}

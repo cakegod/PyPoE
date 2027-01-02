@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterAddedColdDamageAndFreeze
+|mod_groups                       = MonsterElementalEffects
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AddedColdDamageAndFreeze
+|tags                             = bleed, elemental_damage, physical_damage, damage, physical, elemental, cold, ailment
+|granted_buff_id                  = cold_damage_and_freeze
+|granted_buff_value               = 0
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_cold
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat2_id                         = base_chance_to_freeze_%
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat_text                        = 
+}}

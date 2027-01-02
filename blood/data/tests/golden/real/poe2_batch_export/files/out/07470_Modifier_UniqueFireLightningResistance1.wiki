@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFireLightningResistance1
+|mod_groups                       = FireAndLightningResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FireLightningResistance
+|tags                             = elemental_resistance, fire_resistance, lightning_resistance, elemental, fire, lightning, resistance
+|stat1_id                         = fire_and_lightning_damage_resistance_%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = +(10-20)% to Fire and Lightning Resistances
+}}

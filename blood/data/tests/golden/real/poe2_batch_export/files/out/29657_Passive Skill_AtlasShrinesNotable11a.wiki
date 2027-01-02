@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasShrinesNotable11a
+|name                                = Divined Blessing: Seeking Shrine
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = map_covetous_shrine_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance for [[Shrine]]s to be [[CovetousShrine|Seeking Shrines]]
+}}

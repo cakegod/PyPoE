@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Tireless
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemTireless
+|gem_effect_id                           = TirelessSupport
+|skill_id                                = SupportTirelessPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 1
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Tireless
+|gem_description                         = Supports Skills that can [[Empower]] a specific number of other Skills. [[Attack]]s [[Empowered]] by Supported Skills have a chance not to lower the [[Empower]]ment count of Supported Skills when they are used.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 25% chance to not count [[Attack]]s they [[Empower]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = chance_for_exerted_attacks_to_not_reduce_count_%
+|static_stat1_value                      = 25
+|level1                                  = 1
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelChaosDamage
+|mod_groups                       = IncreasedChaosDamage
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Chaotic
+|mod_type                         = IncreasedChaosDamage
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = chaos_damage_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased [[Chaos]] Damage
+|spawn_weight1_tag                = intjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

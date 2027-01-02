@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeWaterNotable3
+|name                                = Cult of the Rains
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = WaterBiome (AtlasTrees)
+|stat1_id                            = map_water_shrines_additional_packs_+
+|stat1_value                         = 1
+|stat_text                           = [[Shrine]]s in [[Biome|Water]] Areas are [[ShrineMonster|Worshipped]] by an additional [[Pack]] of Monsters
+}}

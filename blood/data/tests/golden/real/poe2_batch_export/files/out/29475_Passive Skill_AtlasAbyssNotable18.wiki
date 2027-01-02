@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable18
+|name                                = Endless War
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssMonstersSpawn (AtlasTrees)
+|stat1_id                            = map_abyss_chance_to_add_adjacent_abyss_overrun_on_completing_abyss_overrun
+|stat1_value                         = 50
+|stat_text                           = 50% chance on completing Overrun [[ContainsAbyss|Abysses]] for an adjacent map to be Overrun by the Abyssal
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall17
+|connections                         = AtlasAbyssSmall17
+}}

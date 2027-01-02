@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Concoct II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemConcoctTwo
+|gem_effect_id                           = ConcoctSupportTwo
+|skill_id                                = SupportConcoctPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 4
+|support_item_level                      = 45
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Concoct
+|gem_description                         = Supports Skills you use yourself which [[Hit]]. Supported Skills consume a percentage of your maximum Life [[Flask]] charges, inflicting more powerful [[Bleeding]] based on Life [[Flask]] charges consumed.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills consume 30% of your maximum Life [[Flask]] charges on use<br>Supported Skills have 3% more [[Magnitude]] of [[Bleeding]] they inflict per Life [[Flask]] charge consumed
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_concoct_bleed_effect_+%_final_per_life_flask_charge_consumed
+|static_stat1_value                      = 3
+|static_stat2_id                         = consume_%_of_maximum_life_flask_charges_on_skill_use
+|static_stat2_value                      = 30
+|level1                                  = 1
+}}

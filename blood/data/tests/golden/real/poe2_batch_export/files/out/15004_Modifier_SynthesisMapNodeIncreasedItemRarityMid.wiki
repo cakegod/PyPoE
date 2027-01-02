@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SynthesisMapNodeIncreasedItemRarityMid
+|mod_groups                       = SynthesisMapCellMod
+|domain                           = 21
+|generation_type                  = 17
+|required_level                   = 1
+|mod_type                         = SynthesisMapNodeIncreasedItemRarity
+|stat1_id                         = map_item_drop_rarity_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased [[Rarity]] of Items found in this Area
+}}

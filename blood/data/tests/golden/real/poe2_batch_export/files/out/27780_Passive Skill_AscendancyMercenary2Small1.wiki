@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMercenary2Small1
+|name                                = Damage vs Low Life Enemies
+|ascendancy_class                    = Witchhunter
+|icon                                = WitchunterNode (Witchhunter)
+|stat1_id                            = damage_vs_enemies_on_low_life_+%
+|stat1_value                         = 35
+|stat_text                           = 35% increased Damage with [[Hit]]s against Enemies that are on [[LowLife|Low Life]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary2Notable1,AscendancyMercenary2Start
+|connections                         = AscendancyMercenary2Notable1,AscendancyMercenary2Start
+}}

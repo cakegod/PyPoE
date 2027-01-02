@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = bow7
+|name                                = Bow Critical Damage
+|icon                                = BowDamage
+|stat1_id                            = bow_critical_strike_multiplier_+
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[CriticalDamageBonus|Critical Damage Bonus]] with Bows
+|tree1_id                            = Default
+|tree1_connections                   = bow9
+|connections                         = bow9
+}}

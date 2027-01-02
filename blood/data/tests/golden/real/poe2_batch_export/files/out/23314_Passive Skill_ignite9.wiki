@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = ignite9
+|name                                = Flammability Magnitude and Ignite Magnitude
+|icon                                = firedamagestr
+|stat1_id                            = ignite_chance_+%
+|stat1_value                         = 30
+|stat2_id                            = base_ignite_effect_+%
+|stat2_value                         = 10
+|stat_text                           = 30% increased [[Flammability]] [[Magnitude]]<br>10% increased [[Ignite]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = ignite7_,ignite11
+|connections                         = ignite7_,ignite11
+}}

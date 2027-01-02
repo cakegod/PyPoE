@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Chaotic Freeze
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemChaoticFreeze
+|gem_effect_id                           = ChaoticFreezeSupport
+|skill_id                                = SupportChaoticFreezePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Chaos
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Chaotic Freeze
+|gem_description                         = Supports [[Spell]]s that deal non-[[Ailment]] [[Chaos]] damage over time. targets taking damage over time from [[Debuff]]s caused by Supported Skills will suffer [[Freeze]] build up from [[Chaos]] damage [[Hit Damage|Hits]] from any source. Cannot Support Skills used by [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Chaos]] damage [[Contributes]] to [[Freeze]] buildup for [[Hit Damage|Hits]] against targets taking damage over time from Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_chaotic_freeze_dots_allow_enemies_to_be_frozen_by_chaos_damage
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

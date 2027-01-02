@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFreezeDamageIncrease4
+|mod_groups                       = FreezeDamageIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FreezeDamageIncrease
+|tags                             = elemental, cold, ailment
+|stat1_id                         = hit_damage_freeze_multiplier_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Freeze]] Buildup
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = companions42
+|name                                = Minion Life
+|icon                                = minionlife
+|stat1_id                            = minion_maximum_life_+%
+|stat1_value                         = 10
+|stat_text                           = [[Minion]]s have 10% increased maximum Life
+}}

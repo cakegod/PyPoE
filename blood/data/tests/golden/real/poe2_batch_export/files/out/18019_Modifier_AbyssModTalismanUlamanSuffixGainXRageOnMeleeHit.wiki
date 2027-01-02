@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModTalismanUlamanSuffixGainXRageOnMeleeHit
+|mod_groups                       = RageOnHit
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = RageOnHit
+|tags                             = unveiled_mod, kurgal_mod, attack
+|stat1_id                         = gain_x_rage_on_melee_hit
+|stat1_min                        = 3
+|stat1_max                        = 6
+|stat_text                        = Gain (3-6) [[Rage]] on [[Melee]] [[Hit]]
+|spawn_weight1_tag                = talisman
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable4
+|name                                = Exquisite Design
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachNotable6 (AtlasTrees)
+|stat1_id                            = dummy_display_breach_tree_passives_for_amulet_tree
+|stat1_value                         = 5
+|stat_text                           = The Genesis Tree has 5 extra passive points for the Amulet Womb
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall1
+|connections                         = AtlasBreachSmall1
+}}

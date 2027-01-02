@@ -1,0 +1,11 @@
+{{Mod
+|id                               = MapFlyingEnabled
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapFlyingEnabled
+|stat1_id                         = map_flying_enabled
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

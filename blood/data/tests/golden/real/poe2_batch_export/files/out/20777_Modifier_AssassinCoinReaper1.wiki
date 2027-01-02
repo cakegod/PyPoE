@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinReaper1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Reaper
+|mod_type                         = AssassinCoinReaper
+|domain_name                      = Assassin Coin
+|stat1_id                         = consume_all_power_charges_on_entering_stealth_to_gain_reapers_touch_per_power_charge_consumed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Consume all [[Power Charge]]s when you enter [[Stealth]] to gain equivalent [[Reaper's Touch]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

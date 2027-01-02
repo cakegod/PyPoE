@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixCurseEffect1
+|mod_groups                       = CurseEffectiveness
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = CurseEffectiveness
+|tags                             = caster, curse
+|domain_name                      = Assassin Coin
+|stat1_id                         = curse_effect_+%
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = (6-8)% increased [[Curse]] [[Magnitude]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

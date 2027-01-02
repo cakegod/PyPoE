@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FireDamageTakenConvertedToPhysicalUniqueBodyStrDex5
+|mod_groups                       = FireDamageTakenAsPhysical
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FireDamageTakenAsPhysicalNegate
+|tags                             = physical, elemental, fire
+|stat1_id                         = base_fire_hit_damage_taken_%_as_physical_value_negated
+|stat1_min                        = -10
+|stat1_max                        = -10
+|stat_text                        = 10% of [[Fire]] Damage from [[Hit Damage|Hits]] taken as [[Physical]] Damage
+}}

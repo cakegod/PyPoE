@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = vampire3
+|name                                = Skill Effect Duration
+|icon                                = FasterBleeding2
+|stat1_id                            = skill_effect_duration_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = vampire9_,vampire1
+|connections                         = vampire9_,vampire1
+}}

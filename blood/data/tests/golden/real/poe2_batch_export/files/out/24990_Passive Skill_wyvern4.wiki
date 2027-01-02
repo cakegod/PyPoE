@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = wyvern4
+|name                                = Scales of the Wyvern
+|is_notable                          = True
+|icon                                = DruidShapeshiftWyvernNotable
+|stat1_id                            = energy_shield_recharge_rate_+%_while_shapeshifted
+|stat1_value                         = 20
+|stat2_id                            = energy_shield_delay_-%_while_shapeshifted
+|stat2_value                         = 20
+|stat3_id                            = maximum_lightning_damage_resistance_+%_while_shapeshifted
+|stat3_value                         = 1
+|stat_text                           = 20% increased [[Energy Shield Recharge Rate]] while [[Shapeshift]]ed<br>20% [[Energy Shield|faster start of Energy Shield Recharge]] while [[Shapeshift]]ed<br>+1% to [[Maximum Lightning Resistance]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = wyvern9,wyvern10,wyvern11,wyvern13__,mastery_shapeshifting_6687
+|connections                         = wyvern9,wyvern10,wyvern11,wyvern13__,mastery_shapeshifting_6687
+}}

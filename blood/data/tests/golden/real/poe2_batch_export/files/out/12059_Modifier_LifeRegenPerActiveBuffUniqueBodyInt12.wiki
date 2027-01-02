@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeRegenPerActiveBuffUniqueBodyInt12
+|mod_groups                       = LifeRegenPerBuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRegenPerBuff
+|tags                             = resource, life
+|stat1_id                         = life_regeneration_per_minute_per_active_buff
+|stat1_min                        = 720
+|stat1_max                        = 1200
+|stat_text                        = Regenerate (12-20) Life per second per Buff on you
+}}

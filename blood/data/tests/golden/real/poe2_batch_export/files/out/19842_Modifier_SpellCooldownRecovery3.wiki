@@ -1,0 +1,20 @@
+{{Mod
+|id                               = SpellCooldownRecovery3
+|mod_groups                       = CooldownRecovery
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 41
+|name                             = Pioneering
+|mod_type                         = SpellCooldownRecovery
+|tags                             = caster
+|stat1_id                         = base_spell_cooldown_speed_+%
+|stat1_min                        = 11
+|stat1_max                        = 15
+|stat_text                        = Spells have (11-15)% increased [[Cooldown Recovery Rate]]
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_caster
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalSpellSkillProjectileSpeed
+|mod_groups                       = SpellSkillProjectileSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellSkillProjectileSpeed
+|tags                             = mutatedunique_vaal
+|stat1_id                         = spell_skill_projectile_speed_+%
+|stat1_min                        = -30
+|stat1_max                        = 30
+|stat_text                        = (-30-30)% increased [[Projectile]] Speed for [[Spell]] Skills
+}}

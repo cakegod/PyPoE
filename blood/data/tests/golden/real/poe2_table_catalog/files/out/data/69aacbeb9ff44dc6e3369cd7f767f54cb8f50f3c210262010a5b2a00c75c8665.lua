@@ -1,0 +1,13 @@
+return {["fields"]={"ItemClassCategory","StashTabAffinityId"},["types"]={"ref|out","ref|out"},["key"]="ItemClassCategory",["count"]=13,["links"]={["ItemClassCategory"]={"ItemClassCategories",0,""},["StashTabAffinityId"]={"StashTabAffinityId",0,""}},["rows"]={{28,5},
+{32,6},
+{16,18},
+{17,18},
+{66,18},
+{67,18},
+{0,17},
+{71,17},
+{69,19},
+{70,9},
+{52,20},
+{76,14},
+{55,1}},["ids"]={["28"]=1,["32"]=2,["16"]=3,["17"]=4,["66"]=5,["67"]=6,["0"]=7,["71"]=8,["69"]=9,["70"]=10,["52"]=11,["76"]=12,["55"]=13}}

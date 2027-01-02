@@ -1,0 +1,2 @@
+return {["fields"]={"Id","Portal","FogBurningAura","Fog","FinalNova"},["types"]={"ref|string","ref|out","ref|out","ref|out","ref|out"},["key"]="Id",["count"]=2,["links"]={["Portal"]={"MiscAnimated",0,""},["FogBurningAura"]={"MiscAnimated",0,""},["Fog"]={"MiscAnimated",0,""},["FinalNova"]={"MiscAnimated",0,""}},["rows"]={{"Default",9356,9361,9360,9358},
+{"Vampire",9357,9363,9362,9359}},["ids"]={["Default"]=1,["Vampire"]=2}}

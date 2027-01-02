@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSorceress5
+|mod_groups                       = SanddiskArea
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = SanddiskArea
+|tags                             = soul_entrapment_soul, physical
+|stat1_id                         = sand_disk_area_of_effect_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = Sand Disks have 50% increased Area of Effect
+}}

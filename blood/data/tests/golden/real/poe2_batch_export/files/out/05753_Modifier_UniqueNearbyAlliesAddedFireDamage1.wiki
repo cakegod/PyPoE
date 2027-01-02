@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueNearbyAlliesAddedFireDamage1
+|mod_groups                       = FireDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = AlliesInPresenceAddedFireDamage
+|tags                             = elemental_damage, damage, elemental, fire, attack
+|stat1_id                         = allies_in_presence_attack_minimum_added_fire_damage
+|stat1_min                        = 15
+|stat1_max                        = 23
+|stat2_id                         = allies_in_presence_attack_maximum_added_fire_damage
+|stat2_min                        = 28
+|stat2_max                        = 35
+|stat_text                        = [[Allies]] in your [[Presence]] deal (15-23) to (28-35) added [[Attack]] [[Fire]] Damage
+}}

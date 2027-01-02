@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCLifeRegenerationRatePercentage3
+|mod_groups                       = LifeRegenerationRatePercentage
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of the Flatworm
+|mod_type                         = HeistNPCLifeRegenerationRatePercentage
+|tags                             = resource, life
+|stat1_id                         = player_and_minion_life_regeneration_rate_per_minute_%
+|stat1_min                        = 90
+|stat1_max                        = 102
+|stat_text                        = Players and their Minions Regenerate (1.5-1.7)% of maximum Life per second
+|spawn_weight1_tag                = heist_equipment_melee
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

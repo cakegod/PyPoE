@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AvoidShockJewel
+|mod_groups                       = ReducedShockChance
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Insulating FIX ME
+|mod_type                         = AvoidShockForJewel
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = base_avoid_shock_%
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = (6-8)% chance to Avoid being [[Shock]]ed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

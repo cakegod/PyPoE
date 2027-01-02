@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable7a
+|name                                = Steady Development: Remnants
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExtremeArchaeology (AtlasTrees)
+|stat1_id                            = map_expedition_remnants_+
+|stat1_value                         = 1
+|stat_text                           = Remnant
+}}

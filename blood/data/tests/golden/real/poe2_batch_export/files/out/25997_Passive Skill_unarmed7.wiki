@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = unarmed7
+|name                                = Energy Shield Delay
+|icon                                = MonkEnergyShieldChakra
+|stat1_id                            = energy_shield_delay_-%
+|stat1_value                         = 6
+|stat_text                           = 6% [[Energy Shield|faster start of Energy Shield Recharge]]
+|tree1_id                            = Default
+|tree1_connections                   = unarmed8,unarmed9
+|connections                         = unarmed8,unarmed9
+}}

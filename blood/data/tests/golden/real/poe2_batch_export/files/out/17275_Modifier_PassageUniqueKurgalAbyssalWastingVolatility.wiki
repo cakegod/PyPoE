@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PassageUniqueKurgalAbyssalWastingVolatility
+|mod_groups                       = AbyssalWasting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueAbyssalWastingVolatility
+|stat1_id                         = enemies_killed_while_afflicted_by_abyssal_wasting_grant_x_volatility
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain 1 [[Volatility]] when you kill an enemy affected by [[Abyssal Wasting]]
+}}

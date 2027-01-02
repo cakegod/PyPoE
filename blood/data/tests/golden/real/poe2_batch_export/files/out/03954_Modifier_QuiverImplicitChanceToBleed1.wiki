@@ -1,0 +1,13 @@
+{{Mod
+|id                               = QuiverImplicitChanceToBleed1
+|mod_groups                       = ChanceToBleed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 56
+|mod_type                         = ChanceToBleed
+|tags                             = bleed, physical, attack, ailment
+|stat1_id                         = bleed_on_hit_with_attacks_%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Attack]]s have (20-30)% chance to inflict [[Bleeding]]
+}}

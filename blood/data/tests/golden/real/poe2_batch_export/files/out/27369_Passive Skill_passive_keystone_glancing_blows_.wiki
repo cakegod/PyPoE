@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_glancing_blows_
+|name                                = Glancing Blows
+|flavour_text                        = Utter trust in your defence unleashes ultimate potential.
+|is_keystone                         = True
+|icon                                = GlancingBlows
+|stat1_id                            = keystone_glancing_blows
+|stat1_value                         = 1
+|stat_text                           = Chance to [[Evasion|Evade]] is [[Unlucky]]<br>Chance to [[Deflect]] is [[Lucky]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity71
+|connections                         = dexterity71
+}}

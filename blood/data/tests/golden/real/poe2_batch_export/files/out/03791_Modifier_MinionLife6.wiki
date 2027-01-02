@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MinionLife6
+|mod_groups                       = MinionLife
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 80
+|name                             = of the Rector
+|mod_type                         = MinionLife
+|tags                             = resource, life, minion
+|stat1_id                         = minion_maximum_life_+%
+|stat1_min                        = 46
+|stat1_max                        = 50
+|stat_text                        = [[Minion]]s have (46-50)% increased maximum Life
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

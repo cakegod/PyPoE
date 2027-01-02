@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = evasion30
+|name                                = Freedom of Movement
+|is_notable                          = True
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 20
+|stat2_id                            = movement_speed_penalty_+%_while_performing_action
+|stat2_value                         = -5
+|stat3_id                            = base_slow_potency_+%
+|stat3_value                         = -10
+|stat_text                           = 20% increased [[Evasion Rating]]<br>5% reduced Movement Speed Penalty from using Skills while moving<br>10% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|tree1_id                            = Default
+|tree1_connections                   = evasion20,evasion19
+|connections                         = evasion20,evasion19
+}}

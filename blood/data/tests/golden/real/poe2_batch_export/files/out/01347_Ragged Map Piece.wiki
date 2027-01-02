@@ -1,0 +1,12 @@
+{{Item
+|name = Ragged Map Piece
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act4/MapFragment4
+|size_x = 1
+|size_y = 1
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|help_text = This map piece can be given to Dannig in Kingsmarch.
+|flavour_text = No light touched it for centuries.
+}}

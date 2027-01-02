@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IsBeyondBoss
+|mod_groups                       = MonsterIsBeyondBoss
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterIsBeyondBoss
+|stat1_id                         = monster_is_beyond_boss
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

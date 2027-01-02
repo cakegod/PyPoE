@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedChaosDamageUnique__5
+|mod_groups                       = IncreasedChaosDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedChaosDamage
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = chaos_damage_+%
+|stat1_min                        = 20
+|stat1_max                        = 40
+|stat_text                        = (20-40)% increased [[Chaos]] Damage
+}}

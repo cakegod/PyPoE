@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MaceImplicitSunderArmourChance1
+|mod_groups                       = LocalChanceToSunderArmour
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalChanceToSunderArmour
+|stat1_id                         = local_chance_%_to_inflict_sundered_armour_on_hit
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% chance to [[Sundered Armour|Sunder]] [[Fully Broken Armour]] on hit
+}}

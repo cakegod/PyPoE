@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusCurseArea
+|mod_groups                       = CurseAreaOfEffect
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Expanding
+|mod_type                         = CurseAreaOfEffect
+|tags                             = caster, curse
+|stat1_id                         = curse_area_of_effect_+%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% increased Area of Effect of [[Curse]]s
+|spawn_weight1_tag                = int_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = channelling7
+|name                                = Channelling Damage
+|icon                                = ChannellingDamage
+|stat1_id                            = channelled_skill_damage_+%
+|stat1_value                         = 12
+|stat_text                           = [[Channelling]] Skills deal 12% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = channelling18,channelling6
+|connections                         = channelling18,channelling6
+}}

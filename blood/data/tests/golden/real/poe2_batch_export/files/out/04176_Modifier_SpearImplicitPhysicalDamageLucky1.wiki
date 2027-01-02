@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SpearImplicitPhysicalDamageLucky1
+|mod_groups                       = PhysicalDamageLucky
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageLucky
+|stat1_id                         = physical_damage_is_lucky
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Physical]] Damage with [[Hit Damage|Hits]] is [[Lucky]]
+}}

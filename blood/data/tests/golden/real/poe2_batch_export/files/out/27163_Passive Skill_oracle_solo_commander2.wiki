@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_solo_commander2
+|name                                = Command Skill Cooldown
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_command_skill_cooldown_speed_+%
+|stat1_value                         = 25
+|stat_text                           = [[Minion]]s have 25% increased [[Cooldown Recovery Rate]] for [[Command]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = oracle_solo_commander3,oracle_solo_commander1
+|connections                         = oracle_solo_commander3,oracle_solo_commander1
+}}

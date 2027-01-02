@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Decaying Hex
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDecayingHex
+|gem_effect_id                           = DecayingHexSupport
+|skill_id                                = SupportDecayingHexPlayer
+|additional_skill_ids                    = TriggeredDecayingHexPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Trigger, Chaos, Duration, Curse
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Decaying Hex
+|gem_description                         = Supports [[Curse]] Skills. Supported Skills [[Trigger]] Profane Decay on each target they curse to inflict a non-damaging [[Debuff]] that inflicts [[Decay]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills trigger Profane Decay on each target Cursed<br><br><big>{{c|gem|Profane Decay}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cast Time: 1s<br>Inflicts [[Decay]] on the target over time.<br>Debuff inflicts (4.1-198.3) [[Decay]] per second<br>Debuff duration is 8 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 130
+|static_damage_multiplier                = 100
+|static_stat1_id                         = curse_triggers_decaying_hex
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

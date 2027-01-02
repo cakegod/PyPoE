@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = minion_reservation14
+|name                                = Entropic Incarnation
+|is_notable                          = True
+|icon                                = MinionsandManaNode
+|stat1_id                            = minions_deal_%_of_physical_damage_as_additional_chaos_damage
+|stat1_value                         = 10
+|stat2_id                            = minion_chaos_resistance_%
+|stat2_value                         = 13
+|stat_text                           = [[Minion]]s [[Gain]] 10% of [[Physical]] Damage as [[Chaos]] Damage<br>[[Minion]]s have +13% to [[Chaos]] [[Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minion_offence_6620_,minion_reservation4
+|connections                         = mastery_minion_offence_6620_,minion_reservation4
+}}

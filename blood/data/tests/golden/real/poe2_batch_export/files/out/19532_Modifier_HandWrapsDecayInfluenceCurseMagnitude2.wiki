@@ -1,0 +1,19 @@
+{{Mod
+|id                               = HandWrapsDecayInfluenceCurseMagnitude2
+|mod_groups                       = AdditionalCurseOnEnemiesAndCurseMagnitude
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Decay
+|mod_type                         = AdditionalCurseOnEnemiesAndCurseMagnitude
+|tags                             = curse
+|stat1_id                         = number_of_additional_curses_allowed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = curse_effect_+%
+|stat2_min                        = 5
+|stat2_max                        = 15
+|stat_text                        = You can apply an additional [[Curse]]<br>(5-15)% increased [[Curse]] [[Magnitude]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

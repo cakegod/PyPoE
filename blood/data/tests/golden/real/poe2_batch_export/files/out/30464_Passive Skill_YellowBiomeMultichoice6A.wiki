@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowBiomeMultichoice6A
+|name                                = Forest Mastery: Uncut Gems
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ForestBiome (AtlasTrees)
+|stat1_id                            = map_forest_uncut_gem_drop_chance_+%
+|stat1_value                         = 60
+|stat_text                           = 60% increased chance to find Uncut Gems in [[Biome|Forest]] Areas
+}}

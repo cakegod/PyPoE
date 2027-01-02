@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = RedAzmeriSpiritMultichoiceA_
+|name                                = Sacred Sap: Purified
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_sacred_spirit_chance_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased chance for [[Azmeri Spirit]]s in your Maps to be Sacred Spirits
+}}

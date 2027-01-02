@@ -1,0 +1,30 @@
+{{Mod
+|id                               = MapAbyssPackUnionofSouls
+|mod_groups                       = MapAbyssPackUnionofSouls
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Union
+|mod_type                         = MapAbyssPackUnionofSouls
+|tags                             = unveiled_mod
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat2_id                         = dummy_stat_display_nothing
+|stat2_min                        = 20
+|stat2_max                        = 20
+|stat3_id                         = dummy_stat_display_nothing
+|stat3_min                        = 5
+|stat3_max                        = 5
+|stat4_id                         = map_pack_size_+%_final_from_map
+|stat4_min                        = 22
+|stat4_max                        = 22
+|stat5_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat5_min                        = 20
+|stat5_max                        = 20
+|stat_text                        = 22% more Pack size<br>20% more [[Waystone]]s found in Area
+|spawn_weight1_tag                = map
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

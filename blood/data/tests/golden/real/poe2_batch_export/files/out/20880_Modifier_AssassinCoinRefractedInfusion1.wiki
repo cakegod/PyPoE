@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinRefractedInfusion1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Refracted Infusion
+|mod_type                         = AssassinCoinRefractedInfusion
+|domain_name                      = Assassin Coin
+|stat1_id                         = chance_%_for_extra_infusion_on_infused_remnant_pickup
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% chance when collecting an [[Elemental Infusion]] to gain another different [[Elemental Infusion]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

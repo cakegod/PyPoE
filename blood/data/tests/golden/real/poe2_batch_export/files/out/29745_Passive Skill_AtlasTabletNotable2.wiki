@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasTabletNotable2
+|name                                = Untouched Landscapes
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = Watchstonenotable1 (AtlasTrees)
+|stat1_id                            = map_tower_augment_quantity_+%
+|stat1_value                         = 50
+|stat2_id                            = map_tower_augment_quantity_+%_per_tablet_affecting_area
+|stat2_value                         = -15
+|stat_text                           = 50% increased Quantity of [[Precursor tablet|Tablets]] found<br>15% reduced Quantity of [[Precursor tablet|Tablets]] found for each Tablet affecting Map area
+}}

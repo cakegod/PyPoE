@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = life_flasks12_
+|name                                = Staunching
+|is_notable                          = True
+|icon                                = flaskstr
+|stat1_id                            = generate_x_charges_for_life_flasks_per_minute
+|stat1_value                         = 15
+|stat2_id                            = base_strength
+|stat2_value                         = 10
+|stat_text                           = Life [[Flask]]s gain 0.25 charges per Second<br>+10 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = life_flasks1,mastery_flask126,life_flasks29
+|connections                         = life_flasks1,mastery_flask126,life_flasks29
+}}

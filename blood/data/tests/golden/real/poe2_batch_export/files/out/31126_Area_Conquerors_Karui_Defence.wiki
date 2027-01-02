@@ -1,0 +1,8 @@
+{{Area
+|id                               = Conquerors_Karui_Defence
+|name                             = Embattled Tribe
+|act                              = 4
+|area_level                       = 47
+|loading_screen                   = KaruiLoadingScreen
+|parent_area_id                   = G4_town
+}}

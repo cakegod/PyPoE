@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LocalItemBenefitSocketableAsIfBootsUnique__1
+|mod_groups                       = LocalItemBenefitSocketableAsIf
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalItemBenefitSocketableAsIfBoots
+|stat1_id                         = local_item_benefit_socketable_as_if_boots
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = This item gains bonuses from Socketed Items as though it was Boots
+}}

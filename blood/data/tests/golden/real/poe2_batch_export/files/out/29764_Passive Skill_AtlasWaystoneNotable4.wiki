@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasWaystoneNotable4
+|name                                = Risk and Reward
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ModifierTier (AtlasTrees)
+|stat1_id                            = map_monster_dropped_item_rarity_+%_per_explicit_map_mod_affecting_area
+|stat1_value                         = 2
+|stat_text                           = 2% increased Rarity of Items Dropped by Monsters per Explicit Modifier on the Map
+}}

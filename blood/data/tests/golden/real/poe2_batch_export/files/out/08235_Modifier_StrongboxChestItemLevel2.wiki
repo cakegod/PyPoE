@@ -1,0 +1,21 @@
+{{Mod
+|id                               = StrongboxChestItemLevel2
+|mod_groups                       = ChestItemLevel
+|domain                           = 5
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Greater Ascendance
+|mod_type                         = ChestItemLevel
+|stat1_id                         = chest_dropped_item_level_+
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2 Chest level
+|spawn_weight1_tag                = strongbox_robot_rare_guard
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = currency_strongbox_highertiermod
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default_highertiermod
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

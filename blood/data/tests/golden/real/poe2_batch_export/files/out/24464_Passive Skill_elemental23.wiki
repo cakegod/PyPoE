@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = elemental23
+|name                                = Elemental Damage and Flammability Magnitude
+|icon                                = elementaldamage
+|stat1_id                            = elemental_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = ignite_chance_+%
+|stat2_value                         = 20
+|stat_text                           = 8% increased [[Elemental Damage]]<br>20% increased [[Flammability]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = elemental24,elemental32
+|connections                         = elemental24,elemental32
+}}

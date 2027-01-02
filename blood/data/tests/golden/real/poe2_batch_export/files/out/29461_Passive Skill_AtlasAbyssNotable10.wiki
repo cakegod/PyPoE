@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable10
+|name                                = Ghastly Relics
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable6 (AtlasTrees)
+|stat1_id                            = map_abyss_final_large_chest_strongbox_chance_%
+|stat1_value                         = 100
+|stat_text                           = Large [[ContainsAbyss|Abyssal]] Chests from Abyss Pits are instead an Abyssal [[Strongbox]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall4,AtlasAbyssSmall7
+|connections                         = AtlasAbyssSmall4,AtlasAbyssSmall7
+}}

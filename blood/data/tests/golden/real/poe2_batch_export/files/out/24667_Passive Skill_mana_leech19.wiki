@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana_leech19
+|name                                = Shuriken 
+|is_notable                          = True
+|icon                                = DexterityImpaleNode1
+|stat1_id                            = number_of_additional_maximum_impale_stacks
+|stat1_value                         = 2
+|stat2_id                            = surpassing_chance_%_to_extract_up_to_an_additional_impale_stack
+|stat2_value                         = 25
+|stat_text                           = You can apply +2 Maximum [[Impale]]s on targets<br>25% [[Surpassing]] chance to extract an additional [[Impale]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack279,attack8,mana_leech6
+|connections                         = mastery_attack279,attack8,mana_leech6
+}}

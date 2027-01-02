@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalSpellDamageLifeLeech
+|mod_groups                       = LifeLeech
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamageLifeLeech
+|tags                             = mutatedunique_vaal
+|stat1_id                         = base_life_leech_from_all_spell_damage_permyriad
+|stat1_min                        = 500
+|stat1_max                        = 500
+|stat_text                        = 5% of [[Spell]] Damage [[Life Leech|Leeched as Life]]
+}}

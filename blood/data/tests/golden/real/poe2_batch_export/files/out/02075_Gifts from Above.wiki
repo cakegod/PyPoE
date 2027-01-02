@@ -1,0 +1,12 @@
+{{Item
+|name = Gifts from Above
+|class_id = Ring
+|rarity_id = unique
+|base_item = Prismatic Ring
+|implicit1_text = +(7-10)% to all Elemental Resistances
+|explicit1_text = (20-30)% increased Critical Hit Chance
+|explicit2_text = (20-30)% increased Light Radius
+|explicit3_text = (20-30)% increased Rarity of Items Dropped by Enemies killed with a Critical Hit
+|explicit4_text = You have Consecrated Ground around you while stationary
+|flavour_text = God blesses those who bless themselves.
+}}

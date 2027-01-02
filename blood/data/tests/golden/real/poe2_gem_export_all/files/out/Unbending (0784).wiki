@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Unbending
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemUnbending
+|gem_effect_id                           = UnbendingSupport
+|skill_id                                = SupportUnbendingPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Unbending
+|gem_description                         = Supports [[Spell]]s you cast yourself. While casting Supported Skills, a percentage of damage taken is [[Recoup]]ed as Mana, with the percentage scaling higher the longer the Cast time of the Supported Skill. Cannot Support [[Channelling]] Skills.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = 8% of Damage taken while using Supported Skills is [[Recoup]]ed as Mana per quarter second of Cast time of Supported Skill
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = damage_taken_%_recouped_as_mana_while_performing_spell_per_250_ms_cast_time
+|static_stat1_value                      = 8
+|level1                                  = 1
+}}

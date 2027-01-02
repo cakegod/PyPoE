@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style3Choice3Notable2
+|name                                = Weapon Mastery: Giant Maul
+|flavour_text                        = The Karui do not teach strength through words. They teach it through shattered stone, bruised flesh, and the weight of iron. After months beneath their fists, no weapon is too heavy.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|is_free                             = True
+|icon                                = MasterAtArmsMace (MasterAtArms)
+|stat1_id                            = melee_splash
+|stat1_value                         = 1
+|stat2_id                            = warcry_empowers_next_x_melee_attacks
+|stat2_value                         = 1
+|stat3_id                            = gain_X_glory_when_an_enemy_is_killed
+|stat3_value                         = 1
+|stat_text                           = [[Strike]]s deal [[MeleeSplash|Splash Damage]]<br>[[Warcries]] [[Empower]] an additional [[Attack]]<br>Generate 1 [[Glory]] when you kill an enemy
+}}

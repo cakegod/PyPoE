@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinIntegratedEfficiency1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Integrated Efficiency
+|mod_type                         = AssassinIntegratedEfficiencyDamage
+|domain_name                      = Assassin Coin
+|stat1_id                         = skills_gain_damage_+%_per_sockted_or_adjacent_red_support_gem
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = Skills deal (10-12)% increased Damage per [[Connected Support Gems|Connected]] Red [[Support Gem]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

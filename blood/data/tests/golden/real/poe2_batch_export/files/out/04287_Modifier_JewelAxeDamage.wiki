@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelAxeDamage
+|mod_groups                       = SpecificWeaponDamage
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Sinister
+|mod_type                         = IncreasedAxeDamageForJewel
+|tags                             = damage, attack
+|stat1_id                         = axe_damage_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased Damage with [[Axe]]s
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

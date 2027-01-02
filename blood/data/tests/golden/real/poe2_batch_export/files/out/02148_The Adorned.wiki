@@ -1,0 +1,11 @@
+{{Item
+|name = The Adorned
+|class_id = Jewel
+|rarity_id = unique
+|base_item = Diamond
+|drop_text = Dropped by The Trialmaster
+|is_corrupted = true
+|jewel_limit = 1
+|explicit1_text = (13-127)% increased Effect of Jewel Socket Passive Skills containing Corrupted Magic Jewels
+|flavour_text = At their height, the Vaal glittered under the sun.<br>A decade, a century, an aeon of prosperity...<br>now nothing more than a passing wonder.
+}}

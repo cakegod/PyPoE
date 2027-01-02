@@ -1,0 +1,12 @@
+{{Area
+|id                               = G1_5
+|name                             = The Red Vale
+|act                              = 1
+|area_level                       = 5
+|loading_screen                   = OldForest
+|parent_area_id                   = G1_town
+|boss_monster_ids                 = Metadata/Monsters/RustKing/TheRustKingBoss
+|has_waypoint                     = True
+|connection_ids                   = G1_4
+|flavour_text                     = Men furiously killed each other in droves long before madness came.
+}}

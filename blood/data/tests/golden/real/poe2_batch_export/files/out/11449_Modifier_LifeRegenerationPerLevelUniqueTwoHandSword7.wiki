@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeRegenerationPerLevelUniqueTwoHandSword7
+|mod_groups                       = LifeRegenerationPerLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRegenerationPerLevel
+|tags                             = resource, life
+|stat1_id                         = life_regeneration_rate_per_minute_per_level
+|stat1_min                        = 12
+|stat1_max                        = 12
+|stat_text                        = Regenerate 0.2 Life per second per Level
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = companions28
+|name                                = Rallying Form
+|is_notable                          = True
+|icon                                = CompanionsNode1
+|stat1_id                            = companions_in_presence_have_onslaught_while_you_are_shapeshifted
+|stat1_value                         = 1
+|stat_text                           = [[Companion]]s in your [[Presence]] have [[Onslaught]] while you are [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = companions23,mastery_companion288,jewel_slot2014,companions38
+|connections                         = companions23,mastery_companion288,jewel_slot2014,companions38
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeMountainNotable2
+|name                                = Closer to the Heavens
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = MountainBiome (AtlasTrees)
+|stat1_id                            = map_mountain_shrine_granted_player_buff_effect_+%
+|stat1_value                         = 60
+|stat_text                           = 60% increased [[Buff|Effect]] of [[Buff]]s granted by [[Shrine]]s in [[Biome|Mountain]] Areas
+}}

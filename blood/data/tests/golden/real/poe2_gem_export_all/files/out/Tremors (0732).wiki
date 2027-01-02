@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Tremors
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemTremors
+|gem_effect_id                           = TremorsSupport
+|skill_id                                = SupportTremorsPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Slam
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Tremors
+|gem_description                         = Supports [[Slam]]s you use yourself, giving them multiple independent chances to cause [[Aftershock]]s but causing them to deal less damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 30% chance to<br>cause an additional [[Aftershock]]<br>Supported Skills have 15% chance to<br>cause two additional [[Aftershock]]s<br>Supported Skills have 10% chance to cause<br>three additional [[Aftershock]]s<br>Supported Skills deal 35% less Damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_slam_chance_for_one_additional_aftershock_%
+|static_stat1_value                      = 30
+|static_stat2_id                         = support_slam_chance_for_two_additional_aftershocks_%
+|static_stat2_value                      = 15
+|static_stat3_id                         = support_slam_chance_for_three_additional_aftershocks_%
+|static_stat3_value                      = 10
+|static_stat4_id                         = support_unstable_earth_damage_+%_final
+|static_stat4_value                      = -35
+|level1                                  = 1
+}}

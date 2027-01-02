@@ -1,0 +1,25 @@
+{{Mod
+|id                               = MapDesecratedGroundStrDexIntMission
+|mod_groups                       = MapGroundEffect
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapDesecratedGroundMap2Tier
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_base_ground_desecration_damage_to_deal_per_minute
+|stat3_min                        = 11000
+|stat3_max                        = 11000
+|stat4_id                         = map_ground_effect_patches_per_100_tiles
+|stat4_min                        = 20
+|stat4_max                        = 20
+|stat5_id                         = map_ground_effect_radius
+|stat5_min                        = 14
+|stat5_max                        = 14
+|stat_text                        = Area has patches of desecrated ground
+}}

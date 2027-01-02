@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelHeraldDamage
+|mod_groups                       = HeraldDamage
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Heralding
+|mod_type                         = HeraldDamage
+|tags                             = damage
+|stat1_id                         = damage_+%_with_herald_skills
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = [[Herald]] Skills deal (16-24)% increased Damage
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

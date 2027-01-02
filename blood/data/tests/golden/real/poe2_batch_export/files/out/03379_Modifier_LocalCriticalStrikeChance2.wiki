@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LocalCriticalStrikeChance2
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 20
+|name                             = of Havoc
+|mod_type                         = LocalBaseCriticalStrikeChance
+|tags                             = attack, critical
+|stat1_id                         = local_critical_strike_chance
+|stat1_min                        = 151
+|stat1_max                        = 210
+|stat_text                        = +(1.51-2.1)% to [[Critical Hit]] Chance
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

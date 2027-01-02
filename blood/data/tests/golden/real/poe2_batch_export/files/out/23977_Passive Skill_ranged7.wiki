@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ranged7
+|name                                = Forking Projectiles
+|icon                                = projectilespeed
+|stat1_id                            = chance_to_fork_extra_projectile_%
+|stat1_value                         = 25
+|stat_text                           = Projectiles have 25% chance for an additional Projectile when [[Fork]]ing
+|tree1_id                            = Default
+|tree1_connections                   = ranged35,ranged5
+|connections                         = ranged35,ranged5
+}}

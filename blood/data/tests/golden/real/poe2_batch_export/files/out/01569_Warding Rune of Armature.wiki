@@ -1,0 +1,19 @@
+{{Item
+|name = Warding Rune of Armature
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneWardSpecial18
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 45
+|required_level = 45
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = [[Martial Weapon]]: Gain maximum [[Ward|Runic Ward]] equal to 15% of this Weapon's maximum damage
+|augment_stat_text_bonded = [[Martial Weapon]]: 5% increased [[Attack]] Speed while missing [[Ward|Runic Ward]]
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

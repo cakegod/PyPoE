@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1StyleSelection2
+|name                                = Lessons in War
+|flavour_text                        = The warbands of Wraeclast wage war eternal.<br>To join them in arms, you must choose a side.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasterAtArmsWarbandChoice (MasterAtArms)
+|stat1_id                            = dummy_display_weaponmaster_warband
+|stat1_value                         = 1
+|stat_text                           = Select a Skill learned from your time with a Warband<br>Enables a set of passives associated with the selected Skill
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1Style1Choice1Small1,AscendancyDuelist1BlankNotable4_,AscendancyDuelist1BlankNotable2_,AscendancyDuelist1BlankNotable3,AscendancyDuelist1BlankNotable1,AscendancyDuelist1Style2Choice1Notable1,AscendancyDuelist1Style2Choice1Notable2,AscendancyDuelist1Style2Choice1Notable3,AscendancyDuelist1Style2Choice1Notable4_,AscendancyDuelist1Style2Choice2Notable1_,AscendancyDuelist1Style2Choice2Notable2,AscendancyDuelist1Style2Choice2Notable3,AscendancyDuelist1Style2Choice2Notable4,AscendancyDuelist1Style2Choice3Notable1_,AscendancyDuelist1Style2Choice3Notable2,AscendancyDuelist1Style2Choice3Notable3,AscendancyDuelist1Style2Choice3Notable4
+|connections                         = AscendancyDuelist1Style1Choice1Small1,AscendancyDuelist1BlankNotable4_,AscendancyDuelist1BlankNotable2_,AscendancyDuelist1BlankNotable3,AscendancyDuelist1BlankNotable1,AscendancyDuelist1Style2Choice1Notable1,AscendancyDuelist1Style2Choice1Notable2,AscendancyDuelist1Style2Choice1Notable3,AscendancyDuelist1Style2Choice1Notable4_,AscendancyDuelist1Style2Choice2Notable1_,AscendancyDuelist1Style2Choice2Notable2,AscendancyDuelist1Style2Choice2Notable3,AscendancyDuelist1Style2Choice2Notable4,AscendancyDuelist1Style2Choice3Notable1_,AscendancyDuelist1Style2Choice3Notable2,AscendancyDuelist1Style2Choice3Notable3,AscendancyDuelist1Style2Choice3Notable4
+}}

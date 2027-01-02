@@ -1,0 +1,17 @@
+{{Mod
+|id                               = GenesisTreeBeltArchonDurationCrafted
+|mod_groups                       = ArchonDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Exertion
+|mod_type                         = ArchonDuration
+|stat1_id                         = archon_duration_+%
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased [[Archon]] Buff duration
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 0
+}}

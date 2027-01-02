@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_channelling1
+|name                                = Channelling Stun Threshold
+|icon                                = ChannellingDamage
+|stat1_id                            = stun_threshold_+%_while_channelling
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[Stun Threshold]] while [[Channelling]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_channelling2,strength53
+|connections                         = oracle_channelling2,strength53
+}}

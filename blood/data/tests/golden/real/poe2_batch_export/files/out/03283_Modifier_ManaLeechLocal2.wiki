@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ManaLeechLocal2
+|mod_groups                       = ManaLeech
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 21
+|name                             = of the Parched
+|mod_type                         = ManaLeechLocalPermyriad
+|tags                             = resource, mana, physical, attack
+|stat1_id                         = local_mana_leech_from_physical_damage_permyriad
+|stat1_min                        = 500
+|stat1_max                        = 590
+|stat_text                        = [[Leech]]es (5-5.9)% of [[Physical]] Damage as Mana
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

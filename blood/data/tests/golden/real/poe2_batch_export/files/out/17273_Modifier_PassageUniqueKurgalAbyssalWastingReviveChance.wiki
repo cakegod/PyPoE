@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PassageUniqueKurgalAbyssalWastingReviveChance
+|mod_groups                       = AbyssalWasting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueAbyssalWastingReviveChance
+|tags                             = minion
+|stat1_id                         = enemies_killed_while_afflicted_by_abyssal_wasting_have_%_chance_to_revive_a_minion
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% chance to revive one of your [[Persistent]] [[Minion]]s when you kill an<br> enemy affected by [[Abyssal Wasting]]
+}}

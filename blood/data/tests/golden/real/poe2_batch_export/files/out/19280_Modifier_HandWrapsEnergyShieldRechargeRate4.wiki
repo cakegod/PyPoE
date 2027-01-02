@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsEnergyShieldRechargeRate4
+|mod_groups                       = EnergyShieldDelay
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Buffering
+|mod_type                         = EnergyShieldDelay
+|tags                             = defences, energy_shield
+|stat1_id                         = energy_shield_delay_-%
+|stat1_min                        = 23
+|stat1_max                        = 26
+|stat_text                        = (23-26)% [[Energy Shield|faster start of Energy Shield Recharge]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

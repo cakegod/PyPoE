@@ -1,0 +1,14 @@
+{{Item
+|name = Architect's Orb
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyIncursionDoubleCorrupt
+|size_x = 1
+|size_y = 1
+|tags = incursion_currency, currency, default
+|drop_level = 1
+|description = Modifies a [[Corrupted]] [[Equipment]] or [[Jewel]] item unpredictably or destroys it
+|help_text = Right click this item then left click on a corrupted item to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

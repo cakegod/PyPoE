@@ -1,0 +1,15 @@
+{{Mod
+|id                               = PlayerExpeditionMonsterModRuneWard
+|mod_groups                       = ExpeditionMonsterModRuneWard
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Ward Rune
+|mod_type                         = ExpeditionPlayerModRuneWard
+|stat1_id                         = maximum_life_%_to_gain_as_total_ward
+|stat1_min                        = 35
+|stat1_max                        = 35
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

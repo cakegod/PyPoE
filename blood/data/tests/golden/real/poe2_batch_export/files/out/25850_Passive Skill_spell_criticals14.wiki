@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = spell_criticals14
+|name                                = Critical Overload
+|is_notable                          = True
+|icon                                = Annihilation
+|stat1_id                            = base_spell_critical_strike_multiplier_+
+|stat1_value                         = 20
+|stat2_id                            = spell_damage_+%_if_have_crit_recently
+|stat2_value                         = 20
+|stat_text                           = 20% increased [[CriticalDamageBonus|Critical Spell Damage Bonus]]<br>20% increased [[Spell]] Damage if you've dealt a [[Critical Hit]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = spell_criticals3,spell_criticals9
+|connections                         = spell_criticals3,spell_criticals9
+}}

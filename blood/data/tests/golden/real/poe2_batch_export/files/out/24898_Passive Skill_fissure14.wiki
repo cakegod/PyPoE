@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = fissure14
+|name                                = Chance for Additional Fissures
+|icon                                = UpheavalSupport
+|stat1_id                            = surpassing_chance_%_to_create_an_additional_fissure
+|stat1_value                         = 10
+|stat_text                           = 10% [[Surpassing|Surpassing Chance]] to create an additional Fissure
+|tree1_id                            = Default
+|tree1_connections                   = fissure15,fissure11,fissure12
+|connections                         = fissure15,fissure11,fissure12
+}}

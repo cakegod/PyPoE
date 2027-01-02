@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasUniqueMonsterNotable1
+|name                                = Fabled Treasures
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossMapDrops (AtlasTrees)
+|stat1_id                            = map_unique_monsters_items_drop_exceptional_chance_+%
+|stat1_value                         = 20
+|stat_text                           = [[Unique]] Monsters have 20% increased chance to drop [[ExceptionalItem|Exceptional Items]] in your Maps
+}}

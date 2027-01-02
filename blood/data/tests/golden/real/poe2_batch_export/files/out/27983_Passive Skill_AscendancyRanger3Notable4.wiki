@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable4
+|name                                = Overwhelming Toxicity
+|ascendancy_class                    = Pathfinder
+|is_notable                          = True
+|icon                                = PathfinderEnemiesMultiplePoisons (PathFinder)
+|stat1_id                            = double_number_of_poison_you_can_inflict
+|stat1_value                         = 1
+|stat2_id                            = pathfinder_poison_duration_+%_final
+|stat2_value                         = -50
+|stat_text                           = Double the number of your [[Poison]]s that targets can be affected by at the same time<br>50% less [[Poison]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger3Small1
+|connections                         = AscendancyRanger3Small1
+}}

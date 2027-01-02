@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = area_attacks28
+|name                                = Devastation
+|is_notable                          = True
+|icon                                = AreaDmgNode
+|stat1_id                            = attack_area_of_effect_+%
+|stat1_value                         = 12
+|stat2_id                            = attack_area_damage_+%
+|stat2_value                         = 15
+|stat_text                           = 12% increased Area of Effect for [[Attack]]s<br>15% increased [[Attack]] Area Damage
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack277,area_attacks22
+|connections                         = mastery_attack277,area_attacks22
+}}

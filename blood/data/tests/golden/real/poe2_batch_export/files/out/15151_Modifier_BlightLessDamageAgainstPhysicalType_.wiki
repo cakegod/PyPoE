@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BlightLessDamageAgainstPhysicalType_
+|mod_groups                       = BlightLessDamageAgainstType
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlightLessDamageAgainstPhysicalType
+|stat1_id                         = blight_tower_damage_+%_final_vs_physical_monster
+|stat1_min                        = -99
+|stat1_max                        = -99
+|stat_text                        = 
+}}

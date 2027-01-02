@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = oracle_bleed_mastery1_
+|name                                = Bleed Mastery
+|is_icon_only                        = True
+|icon                                = BloodMastery
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = oracle_bleed3
+|connections                         = oracle_bleed3
+}}

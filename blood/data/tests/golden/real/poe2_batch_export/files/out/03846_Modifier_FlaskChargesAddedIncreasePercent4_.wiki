@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskChargesAddedIncreasePercent4_
+|mod_groups                       = FlaskRechargeRate
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 48
+|name                             = of the Bottomless
+|mod_type                         = FlaskIncreasedChargesAdded
+|tags                             = flask
+|stat1_id                         = local_charges_added_+%
+|stat1_min                        = 47
+|stat1_max                        = 54
+|stat_text                        = (47-54)% increased Charges gained
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

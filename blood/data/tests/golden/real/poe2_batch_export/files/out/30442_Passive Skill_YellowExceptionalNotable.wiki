@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = YellowExceptionalNotable
+|name                                = Environment of the Exceptional
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = GemlingSkillsAdditionalSupport (Gemling)
+|stat1_id                            = map_armour_and_weapons_can_be_exceptional
+|stat1_value                         = 1
+|stat2_id                            = dummy_display_tablets_can_be_rare_and_have_+1_mod
+|stat2_value                         = 1
+|stat3_id                            = map_map_boss_bonus_map_drop_chance_+%
+|stat3_value                         = 15
+|stat_text                           = Weapons and [[Armour (equipment)|Armour]] may be found as [[ExceptionalItem|Exceptional Items]]<br>Your [[Precursor tablet|Tablets]] may be upgraded to Rare and have +1 Maximum Modifier<br>15% increased Quantity of [[Waystone]]s dropped by [[MapBoss|Map Bosses]]
+|tree1_id                            = Atlas
+|tree1_connections                   = RedCleansedNotable,RedCorruptedNotable
+|connections                         = RedCleansedNotable,RedCorruptedNotable
+}}

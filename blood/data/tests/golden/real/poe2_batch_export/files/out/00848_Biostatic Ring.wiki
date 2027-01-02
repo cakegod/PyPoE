@@ -1,0 +1,14 @@
+{{Item
+|name = Biostatic Ring
+|class_id = Ring
+|rarity_id = normal
+|metadata_id = Metadata/Items/Rings/FourRingB1
+|size_x = 1
+|size_y = 1
+|tags = ring, default
+|drop_level = 52
+|required_level = 52
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = RingImplicitMaximumResistance
+|flavour_text = Preserve the essence, so that it may evolve.
+}}

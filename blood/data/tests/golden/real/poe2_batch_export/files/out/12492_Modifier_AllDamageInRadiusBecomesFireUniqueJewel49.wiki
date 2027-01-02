@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AllDamageInRadiusBecomesFireUniqueJewel49
+|mod_groups                       = PassiveJewelGrantsRadius
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AllDamageInRadiusBecomesFire
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = local_unique_jewel_damage_increases_applies_to_fire_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = local_jewel_effect_base_radius
+|stat2_min                        = 1200
+|stat2_max                        = 1200
+|stat_text                        = Increases and Reductions to other Damage Types in Radius are Transformed to apply to Fire Damage
+}}

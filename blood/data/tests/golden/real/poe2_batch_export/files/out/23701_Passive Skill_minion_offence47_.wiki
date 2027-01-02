@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = minion_offence47_
+|name                                = At your Command
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_commanded_skill_damage_+%_per_different_persistent_minion_in_presence
+|stat1_value                         = 10
+|stat_text                           = [[Minion]]s deal 10% increased Damage with [[Command]] Skills for each different type of [[Persistent]] [[Minion]] in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = minion_offence43
+|connections                         = minion_offence43
+}}

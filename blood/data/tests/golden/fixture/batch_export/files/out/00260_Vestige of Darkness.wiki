@@ -1,0 +1,15 @@
+{{Item
+|name = Vestige of Darkness
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Tenebrous Crown
+|drop_text = Dropped by The Bodach
+|explicit1_text = (150-200)% increased Armour and Energy Shield
+|explicit2_text = +(20-30) to Strength and Intelligence
+|explicit3_text = Physical damage from Hits Contributes to Chill Magnitude and Freeze Buildup
+|explicit4_text = Enemies in your Presence are Blinded
+|explicit5_text = The Bodach haunts your Presence
+|explicit6_text = the wendigo manifestation delay randomisation ms [500]
+|explicit7_text = the wendigo manifests +% faster per enemy power in your presence [5]
+|flavour_text = "Your covetous hands bring the Unlight<br>ever closer to consuming your realm."
+}}

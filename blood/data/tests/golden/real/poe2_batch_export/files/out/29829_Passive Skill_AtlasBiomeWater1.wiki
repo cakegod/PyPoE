@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeWater1
+|name                                = Water Biome: Magic Pack Size
+|is_atlas_passive                    = True
+|icon                                = WaterBiomeNode (AtlasTrees)
+|stat1_id                            = map_water_magic_pack_size_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased [[Magic]] [[Pack]] Size in [[Biome|Water]] Areas
+}}

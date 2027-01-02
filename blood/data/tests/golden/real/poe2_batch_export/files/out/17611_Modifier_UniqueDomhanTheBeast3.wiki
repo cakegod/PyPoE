@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanTheBeast3
+|mod_groups                       = HitsInflictCorruptedBlood
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 64
+|mod_type                         = HitsInflictCorruptedBloodDamagePercent
+|tags                             = bleed, soul_entrapment_soul, physical, ailment
+|stat1_id                         = inflict_%_of_damage_as_corrupted_blood_on_hit
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = [[Hit Damage|Hits]] Inflict [[Corrupted Blood]] equal to 25% of Damage
+}}

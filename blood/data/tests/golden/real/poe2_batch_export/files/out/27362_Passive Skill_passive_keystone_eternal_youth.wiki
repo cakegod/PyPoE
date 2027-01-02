@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_eternal_youth
+|name                                = Eternal Youth
+|flavour_text                        = Burn the spirit to vitalise the flesh.
+|is_keystone                         = True
+|icon                                = EternalYouth
+|stat1_id                            = keystone_eternal_youth
+|stat1_value                         = 1
+|stat_text                           = Life [[LifeRecharge|Recharges]] instead of [[Energy Shield]]<br>50% less Life Recovery from [[Flask]]s
+|tree1_id                            = Default
+|tree1_connections                   = dexterity9
+|connections                         = dexterity9
+}}

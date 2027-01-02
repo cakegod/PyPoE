@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueBleedsAlwaysAggravated1
+|mod_groups                       = AggravateBleed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BleedsAlwaysAggravated
+|stat1_id                         = aggravate_inflicted_bleeding
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Bleeding]] you inflict is [[Aggravated Bleeding|Aggravated]]
+}}

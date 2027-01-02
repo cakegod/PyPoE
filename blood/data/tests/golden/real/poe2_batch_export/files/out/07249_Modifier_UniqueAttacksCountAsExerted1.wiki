@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueAttacksCountAsExerted1
+|mod_groups                       = ExertedAttackDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttacksCountAsExerted
+|tags                             = attack
+|stat1_id                         = all_attacks_count_as_exerted
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = All Attacks count as [[Empowered skill|Empowered Attacks]]
+}}

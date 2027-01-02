@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UltimatumWave6MonsterDamage
+|mod_groups                       = MonsterDamage
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UltimatumWaveMonsterDamage
+|stat1_id                         = ultimatum_monster_damage_+%_final
+|stat1_min                        = 12
+|stat1_max                        = 12
+|stat_text                        = 
+}}

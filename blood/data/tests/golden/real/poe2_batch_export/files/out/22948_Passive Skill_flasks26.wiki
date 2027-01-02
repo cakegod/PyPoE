@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = flasks26
+|name                                = Viridi's Boon
+|is_notable                          = True
+|icon                                = PlantPassiveNotable1
+|stat1_id                            = remove_poison_on_life_flask_use
+|stat1_value                         = 1
+|stat2_id                            = onslaught_for_X_ms_on_flask_use
+|stat2_value                         = 4000
+|stat_text                           = Remove [[Poison]] on you when you use a Life [[Flask]]<br>Gain [[Onslaught]] when you use a [[Flask]]
+|tree1_id                            = Default
+|tree1_connections                   = flasks7,mastery_plant_6800,flasks6
+|connections                         = flasks7,mastery_plant_6800,flasks6
+}}

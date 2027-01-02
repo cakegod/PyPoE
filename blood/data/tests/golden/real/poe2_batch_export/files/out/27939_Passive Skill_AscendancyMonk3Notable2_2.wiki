@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Notable2_2
+|name                                = Weaving Cold
+|ascendancy_class                    = Acolyte of Chayula
+|is_notable                          = True
+|icon                                = AcolyteOfChayulaUnravellingCold (AcolyteofChayula)
+|stat1_id                            = chaos_damage_can_freeze
+|stat1_value                         = 1
+|stat_text                           = [[Chaos]] Damage from [[Hit]]s also [[Contributes]] to [[Freeze]] Buildup
+}}

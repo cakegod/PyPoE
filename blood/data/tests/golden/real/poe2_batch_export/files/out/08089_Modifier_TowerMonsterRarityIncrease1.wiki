@@ -1,0 +1,16 @@
+{{Mod
+|id                               = TowerMonsterRarityIncrease1
+|mod_groups                       = MapMonsterRarityIncrease
+|domain                           = 36
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Abounding
+|mod_type                         = MapMonsterRarityIncrease
+|domain_name                      = Tablet
+|stat1_id                         = map_number_of_magic_and_rare_packs_+%_and_rare_monster_modifiers_chance_%
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = Map has (15-20)% increased [[Monster Rarity]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

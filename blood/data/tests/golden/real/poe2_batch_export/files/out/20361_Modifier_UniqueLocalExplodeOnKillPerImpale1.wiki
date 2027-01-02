@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLocalExplodeOnKillPerImpale1
+|mod_groups                       = EnemiesExplodeOnDeath
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 65
+|mod_type                         = LocalExplodeOnKillPerImpale
+|stat1_id                         = local_explode_on_kill_%_maximum_life_as_physical_damage_per_impale
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Enemies killed with this Weapon explode, dealing 1% of their maximum Life as [[Physical Damage]] per [[Impale]] on them to targets within 2 metres
+}}

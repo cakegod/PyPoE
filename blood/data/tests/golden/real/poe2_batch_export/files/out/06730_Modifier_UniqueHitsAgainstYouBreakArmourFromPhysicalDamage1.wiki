@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueHitsAgainstYouBreakArmourFromPhysicalDamage1
+|mod_groups                       = BreakArmour
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HitsAgainstYouBreakArmourFromPhysicalDamage
+|stat1_id                         = hits_against_self_have_armour_break_physical_damage_%_dealt_as_armour_break
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = [[Hit Damage|Hits]] against you [[Break Armour]] equal to (40-60)% of [[Physical]] Damage
+}}

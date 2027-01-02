@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = banners2
+|name                                = Banner Aura Effect
+|icon                                = BannerResourceAreaNode
+|stat1_id                            = banner_aura_effect_+%
+|stat1_value                         = 12
+|stat_text                           = Banner Skills have 12% increased Aura [[Magnitude]]s
+|tree1_id                            = Default
+|tree1_connections                   = banners17,banners3
+|connections                         = banners17,banners3
+}}

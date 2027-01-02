@@ -1,0 +1,33 @@
+{{Item
+|name                                    = Deadly Resolve
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDeadlyResolve
+|gem_effect_id                           = DangerousResolveSupport
+|skill_id                                = SupportDeadlyResolvePlayer
+|additional_skill_ids                    = TriggeredDeadlyResolvePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Trigger, AoE, Physical, Channelling, Staged
+|gem_tier                                = 3
+|support_item_level                      = 33
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Deadly Resolve
+|gem_description                         = Supports [[Channelling]] Skills you use yourself. While [[Channelling]] Supported Skills, periodically gain stages of Deadly Resolve. Expend a stage of Deadly Resolve when a target [[Hit Damage|Hits]] you to [[Trigger]] a deadly slash towards that target.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Can [[Trigger]] Deadly Resolve once every 0.3 seconds<br>Stage duration is 10 seconds<br>Gain a stage every 1 second<br>3 maximum stages<br><br><big>{{c|gem|Deadly Resolve}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Attack Damage: (90-438)% of base<br>[[Critical Hit]] Chance: 5%<br>Creates a deadly slash towards the target, dealing [[Attack]] damage which is not based on your [[Martial Weapons|Weapon]].<br>(7-196) to (11-294) base [[Physical]] Damage<br>Slash radius is 3 metres
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = dangerous_resolve_explosion_cooldown_ms
+|static_stat1_value                      = 300
+|static_stat2_id                         = dangerous_resolve_stack_duration_ms
+|static_stat2_value                      = 10000
+|static_stat3_id                         = gain_dangerous_resolve_stack_per_X_ms_channeling
+|static_stat3_value                      = 1000
+|static_stat4_id                         = maximum_dangerous_resolve_stacks
+|static_stat4_value                      = 3
+|level1                                  = 1
+}}

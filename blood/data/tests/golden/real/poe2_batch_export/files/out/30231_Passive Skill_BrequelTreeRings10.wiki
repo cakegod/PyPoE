@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeRings10
+|name                                = Whimpering Echos
+|is_notable                          = True
+|icon                                = KeepersMiscellaneousNotable
+|stat1_id                            = brequel_display_empty_modifier
+|stat1_value                         = 1
+|stat_text                           = Birthed Items have an empty Modifier of type
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings8
+|connections                         = BrequelTreeRings8
+}}

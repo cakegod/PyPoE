@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueDoubleOnKillEffects1
+|mod_groups                       = DoubleOnKillEffects
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DoubleOnKillEffects
+|stat1_id                         = on_kill_effects_occur_twice
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = On-Kill Effects happen twice
+}}

@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Infusion Inhibitor
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemInfusionInhibitor
+|gem_effect_id                           = InfusionInhibitionSupport
+|skill_id                                = SupportInfusionInhibitionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Infusion Inhibitor
+|gem_description                         = Supports [[Infusion|Infusible]] [[Spell]]s you use or [[Trigger]] yourself, causing them to deal more Damage if you have an [[Infusion]] but prevents them from consuming [[Infusion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills cannot consume [[Infusion]]s<br>Supported Skills deal 15% more damage if you have an [[Infusion]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = cannot_consume_infusions
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_infusion_inhibitor_damage_+%_final_if_you_have_infusion
+|static_stat2_value                      = 15
+|level1                                  = 1
+}}

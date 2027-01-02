@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveSnakeLadyPotionUsed1
+|name                                = Venom Draught of Stone
+|is_free                             = True
+|stat1_id                            = stun_threshold_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[Stun Threshold]]
+}}

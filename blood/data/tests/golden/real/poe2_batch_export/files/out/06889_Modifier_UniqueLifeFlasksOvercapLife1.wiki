@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLifeFlasksOvercapLife1
+|mod_groups                       = FlaskRecoveryAmount
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 75
+|mod_type                         = LifeFlasksOvercapLife
+|stat1_id                         = life_flask_recovery_can_overcap_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Life Recovery from [[Flask]]s can [[Overflow]] Maximum Life
+}}

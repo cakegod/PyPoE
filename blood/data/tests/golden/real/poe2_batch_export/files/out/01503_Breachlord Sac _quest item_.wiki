@@ -1,0 +1,11 @@
+{{Item
+|name = Breachlord Sac
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Endgame/BreachPinnacleKey
+|size_x = 2
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|flavour_text = Locked within the unseen fabric<br>lie the chains of power and control.
+}}

@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancySorceress1Notable7
+|name                                = Heavy Snows
+|ascendancy_class                    = Stormweaver
+|is_notable                          = True
+|icon                                = ChillAddditionalTime (Stormweaver)
+|stat1_id                            = can_apply_additional_chill
+|stat1_value                         = 1
+|stat2_id                            = stormweaver_chill_effect_+%_final
+|stat2_value                         = -25
+|stat3_id                            = elementalist_chill_maximum_magnitude_override
+|stat3_value                         = 35
+|stat_text                           = Targets can be affected by two of your [[Chill]]s at the same time<br>25% less [[Magnitude]] of [[Chill]] you inflict<br>Your [[Chill]]s can [[Slow]] targets by up to a maximum of 35%
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress1Small8,AscendancySorceress1Small7
+|connections                         = AscendancySorceress1Small8,AscendancySorceress1Small7
+}}

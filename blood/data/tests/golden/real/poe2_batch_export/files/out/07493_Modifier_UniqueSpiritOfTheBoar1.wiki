@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSpiritOfTheBoar1
+|mod_groups                       = UniqueSpiritOfTheBoar
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueSpiritOfTheBoar
+|stat1_id                         = has_spirit_of_the_boar_player
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Azmerian wisp|Possessed]] by [[Azmerian wisp|Spirit Of The Boar]]
+}}

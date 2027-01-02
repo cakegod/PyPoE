@@ -1,0 +1,9 @@
+{{Mod
+|id                               = ItemActsAsElementalFocusSupportUniqueBow18
+|mod_groups                       = DisplaySocketedGemsGetElementalFocus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedGemsGetElementalFocus
+|stat_text                        = 
+}}

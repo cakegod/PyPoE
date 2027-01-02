@@ -1,0 +1,10 @@
+return {["fields"]={"Id","BuffDefinition","Flag0","HexproofStat","ActionType"},["types"]={"ref|string","ref|out","bool","ref|out","ref|out"},["key"]="Id",["count"]=10,["links"]={["BuffDefinition"]={"BuffDefinitions",0,""},["HexproofStat"]={"Stats",0,""},["ActionType"]={"ActionTypes",0,""}},["rows"]={{"TemporalChains",86,true,16104,46},
+{"Enfeeble",92,true,16106,48},
+{"Vulnerability",93,true,16107,49},
+{"Flammability",88,false,16109,85},
+{"Frostbite",89,false,16110,86},
+{"Conductivity",90,false,16111,87},
+{"Despair",913,true,16112,247},
+{"ElementalWeakness",87,true,16108,47},
+{"Repulsion",3189,false,26278,948},
+{"Dominate",3443,false,16113,1060}},["ids"]={["TemporalChains"]=1,["Enfeeble"]=2,["Vulnerability"]=3,["Flammability"]=4,["Frostbite"]=5,["Conductivity"]=6,["Despair"]=7,["ElementalWeakness"]=8,["Repulsion"]=9,["Dominate"]=10}}

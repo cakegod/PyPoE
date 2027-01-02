@@ -1,0 +1,11 @@
+{{Item
+|name = Shark Fin
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act4/GreatWhiteOneDrop
+|size_x = 2
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|flavour_text = The sea gave it strength. Now it serves a greater purpose.
+}}

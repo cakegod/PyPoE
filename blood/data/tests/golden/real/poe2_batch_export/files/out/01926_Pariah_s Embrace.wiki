@@ -1,0 +1,12 @@
+{{Item
+|name = Pariah's Embrace
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Cloaked Mail
+|explicit1_text = (50-80)% increased Armour and Evasion
+|explicit2_text = +50 to Spirit
+|explicit3_text = +(10-15) to all Attributes
+|explicit4_text = (10-15) Life Regeneration per second
+|explicit5_text = (20-40)% increased Mana Cost Efficiency
+|flavour_text = His isolation caused him to treasure<br>their companionship all the more.
+}}

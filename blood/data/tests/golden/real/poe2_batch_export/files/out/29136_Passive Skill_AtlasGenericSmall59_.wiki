@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall59_
+|name                                = Noble's Plunder
+|is_multiple_choice_option           = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNode1 (AtlasTrees)
+|stat1_id                            = map_strongboxes_+%_chance_to_be_ornate
+|stat1_value                         = 150
+|stat_text                           = [[Strongbox]]es in your Maps have 150% increased chance to be [[OrnateStrongbox|Ornate Strongboxes]]
+}}

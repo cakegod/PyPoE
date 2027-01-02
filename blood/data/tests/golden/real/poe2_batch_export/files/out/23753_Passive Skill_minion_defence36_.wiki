@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = minion_defence36_
+|name                                = Regenerative Flesh
+|is_notable                          = True
+|icon                                = minionlife
+|stat1_id                            = minion_damage_taken_%_recouped_as_their_life
+|stat1_value                         = 15
+|stat2_id                            = damage_taken_goes_to_life_over_4_seconds_%
+|stat2_value                         = 8
+|stat_text                           = [[Minion]]s [[Recoup]] 15% of Damage taken as Life<br>8% of Damage taken [[Recoup]]ed as Life
+|tree1_id                            = Default
+|tree1_connections                   = minion_defence24
+|connections                         = minion_defence24
+}}

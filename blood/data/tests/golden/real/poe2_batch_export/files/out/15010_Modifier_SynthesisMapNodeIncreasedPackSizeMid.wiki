@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SynthesisMapNodeIncreasedPackSizeMid
+|mod_groups                       = SynthesisMapCellMod
+|domain                           = 21
+|generation_type                  = 17
+|required_level                   = 1
+|mod_type                         = SynthesisMapNodeIncreasedPackSize
+|stat1_id                         = map_pack_size_+%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% increased Pack size
+}}

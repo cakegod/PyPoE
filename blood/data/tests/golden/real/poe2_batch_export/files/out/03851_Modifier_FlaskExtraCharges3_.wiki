@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskExtraCharges3_
+|mod_groups                       = FlaskNumCharges
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 32
+|name                             = of the Plentiful
+|mod_type                         = FlaskIncreasedMaxCharges
+|tags                             = flask
+|stat1_id                         = local_max_charges_+%
+|stat1_min                        = 39
+|stat1_max                        = 46
+|stat_text                        = (39-46)% increased maximum Charges
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

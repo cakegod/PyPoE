@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = crossbow18
+|name                                = Full Salvo
+|is_notable                          = True
+|icon                                = CrossbowNotable
+|stat1_id                            = crossbow_damage_+%_per_ammo_type_fired_in_past_10_seconds
+|stat1_value                         = 25
+|stat_text                           = 25% increased Damage with [[Crossbow]]s for each type of [[Ammunition]] fired in the past 10 seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_crossbow_6418,crossbow16
+|connections                         = mastery_crossbow_6418,crossbow16
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncursionTempleBreachSpeed2
+|mod_groups                       = IncursionTempleBreachSpeed
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionTempleBreachSpeed
+|stat1_id                         = map_breach_time_passed_+%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = [[Breach]]es open and close 20% faster
+}}

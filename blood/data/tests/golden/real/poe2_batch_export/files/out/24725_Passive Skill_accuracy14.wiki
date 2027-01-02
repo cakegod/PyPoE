@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = accuracy14
+|name                                = Frenzy Charge Duration
+|icon                                = chargedex
+|stat1_id                            = base_frenzy_charge_duration_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Frenzy Charge]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = accuracy6,accuracy7,strength76
+|connections                         = accuracy6,accuracy7,strength76
+}}

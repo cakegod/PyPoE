@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = fire61
+|name                                = Engineered Blaze
+|is_notable                          = True
+|icon                                = AreaDmgNotable
+|stat1_id                            = attack_area_of_effect_+%_per_enemy_ignited_last_8_seconds
+|stat1_value                         = 4
+|stat_text                           = 4% increased Area of Effect for [[Attack]]s per Enemy you've [[Ignite]]d in the past 8 seconds, up to 40%
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks61,mastery_fire120,area_attacks60
+|connections                         = area_attacks61,mastery_fire120,area_attacks60
+}}

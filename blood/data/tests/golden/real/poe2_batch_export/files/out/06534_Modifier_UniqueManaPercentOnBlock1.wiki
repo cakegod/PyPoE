@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueManaPercentOnBlock1
+|mod_groups                       = RecoverManaPercentOnBlock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RecoverManaPercentOnBlock
+|tags                             = block, resource, mana
+|stat1_id                         = mana_%_gained_on_block
+|stat1_min                        = -10
+|stat1_max                        = -10
+|stat_text                        = Lose 10% of your maximum Mana when you [[Block]]
+}}

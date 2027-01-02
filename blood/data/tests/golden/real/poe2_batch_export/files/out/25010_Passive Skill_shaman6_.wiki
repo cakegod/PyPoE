@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shaman6__
+|name                                = Lightning Resistance
+|icon                                = LightningResistNode
+|stat1_id                            = base_lightning_damage_resistance_%
+|stat1_value                         = 5
+|stat_text                           = +5% to [[Lightning Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = shaman3,shaman1
+|connections                         = shaman3,shaman1
+}}

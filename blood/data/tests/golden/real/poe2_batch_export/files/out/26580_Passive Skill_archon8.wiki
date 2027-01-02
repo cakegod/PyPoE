@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = archon8
+|name                                = Archon Effect and Duration
+|icon                                = ArchonGeneric
+|stat1_id                            = archon_effect_on_you_+%
+|stat1_value                         = 5
+|stat2_id                            = archon_duration_+%
+|stat2_value                         = 8
+|stat_text                           = 5% increased effect of [[Archon]] [[Buff]]s on you<br>8% increased [[Archon]] Buff duration
+|tree1_id                            = Default
+|tree1_connections                   = archon9,archon12,attributes1
+|connections                         = archon9,archon12,attributes1
+}}

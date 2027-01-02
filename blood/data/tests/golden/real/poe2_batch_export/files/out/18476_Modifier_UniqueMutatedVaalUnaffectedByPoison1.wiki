@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalUnaffectedByPoison1
+|mod_groups                       = UnaffectedByPoison
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UnaffectedByPoison
+|tags                             = poison, mutatedunique_vaal, chaos, ailment
+|stat1_id                         = base_unaffected_by_poison
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You are [[Unaffected]] by [[Poison]]
+}}

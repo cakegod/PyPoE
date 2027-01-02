@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AbyssalDepthsAbyssalModifiers
+|mod_groups                       = AbyssalDepthsAbyssalModifiers
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AbyssalDepthsAbyssalModifiers
+|stat1_id                         = map_natural_rare_monsters_have_x_additional_abyssal_modifiers
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Naturally Spawning Monsters|Natural]] [[Rare]] Monsters in Area have 1 extra Abyssal [[Monster modifier|Modifier]]
+}}

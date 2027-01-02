@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts9
+|name                                = Surprise Spark
+|is_notable                          = True
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_forking_belt_chance_%
+|stat1_value                         = 10
+|stat_text                           = Birthed Items have 10% chance to be [[ForkingBelt|Forking Belts]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeBelts2
+|connections                         = BrequelTreeBelts2
+}}

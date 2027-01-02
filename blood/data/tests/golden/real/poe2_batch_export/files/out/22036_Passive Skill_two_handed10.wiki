@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = two_handed10
+|name                                = Two Handed Damage and Stun
+|icon                                = 2handeddamage
+|stat1_id                            = hit_damage_stun_multiplier_+%
+|stat1_value                         = 10
+|stat2_id                            = damage_+%_with_two_handed_weapons
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Stun]] Buildup<br>10% increased Damage with Two Handed Weapons
+|tree1_id                            = Default
+|tree1_connections                   = two_handed12,two_handed9
+|connections                         = two_handed12,two_handed9
+}}

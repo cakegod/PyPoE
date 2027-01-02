@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterBloodlinesDropRareItem
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Keepers of the Trove
+|mod_type                         = MonsterBloodlinesDropRareItem
+|stat1_id                         = bloodlines_force_drop_of_pack_item_type_rarity
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 
+|spawn_weight1_tag                = no_forced_item_drops
+|spawn_weight1_value              = 0
+}}

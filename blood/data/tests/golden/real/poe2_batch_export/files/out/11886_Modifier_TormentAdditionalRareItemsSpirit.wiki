@@ -1,0 +1,12 @@
+{{Mod
+|id                               = TormentAdditionalRareItemsSpirit
+|mod_groups                       = MonsterDropAdditionalRareItems
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterDropAdditionalRareItems
+|stat1_id                         = drop_additional_rare_items
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

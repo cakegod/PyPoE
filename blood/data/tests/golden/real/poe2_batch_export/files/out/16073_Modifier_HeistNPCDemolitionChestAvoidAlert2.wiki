@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCDemolitionChestAvoidAlert2
+|mod_groups                       = HeistNPCJobChestAvoidAlert
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Subtlety
+|mod_type                         = HeistNPCDemolitionChestAvoidAlert
+|stat1_id                         = heist_job_demolition_avoid_alarm_chance_%_on_open_chest
+|stat1_min                        = 5
+|stat1_max                        = 6
+|stat_text                        = (5-6)% chance to not generate Alert Level on opening a Chest using Demolition
+|spawn_weight1_tag                = heist_equipment_demolition
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

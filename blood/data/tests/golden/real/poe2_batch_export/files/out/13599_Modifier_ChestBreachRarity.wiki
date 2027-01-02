@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ChestBreachRarity
+|mod_groups                       = ChestItemRarity
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestItemRarity
+|stat1_id                         = chest_item_rarity_+%
+|stat1_min                        = 1750
+|stat1_max                        = 1750
+|stat_text                        = 1750% increased Rarity of Contained Items
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

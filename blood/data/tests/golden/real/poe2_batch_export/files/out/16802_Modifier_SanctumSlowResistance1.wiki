@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumSlowResistance1
+|mod_groups                       = SanctumSlowResistance
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Unyielding
+|mod_type                         = SanctumSlowResistance
+|stat1_id                         = map_player_base_slow_potency_+%
+|stat1_min                        = -11
+|stat1_max                        = -8
+|stat_text                        = (8-11)% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|spawn_weight1_tag                = small_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

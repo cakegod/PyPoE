@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = stealth6
+|name                                = Stealth
+|icon                                = EvasionNode
+|stat_text                           = 
+}}

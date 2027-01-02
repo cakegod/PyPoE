@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = mace10
+|name                                = Mace Damage
+|icon                                = macedmg
+|stat1_id                            = mace_damage_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Damage with [[Mace]]s
+}}

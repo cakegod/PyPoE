@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsUniqueMutatedVaalManaCostEfficiency
+|mod_groups                       = ManaCostReduction
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ReducedAttackManaCost
+|tags                             = mutatedunique_vaal
+|stat1_id                         = attack_mana_cost_+%
+|stat1_min                        = -40
+|stat1_max                        = -15
+|stat_text                        = (15-40)% reduced Mana Cost of [[Attack]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

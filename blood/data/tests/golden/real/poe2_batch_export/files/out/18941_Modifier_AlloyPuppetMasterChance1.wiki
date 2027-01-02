@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyPuppetMasterChance1
+|mod_groups                       = MinionGainPuppetMasterOnCommand
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 25
+|name                             = Verisium
+|mod_type                         = MinionGainPuppetMasterOnCommand
+|tags                             = minion
+|stat1_id                         = surpassing_chance_%_to_gain_1_puppeteer_stack_on_using_command_skill
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = (30-50)% [[Surpassing Chance]] to gain a [[Puppet Master]] stack whenever you use a [[Command]] Skill
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,32 @@
+{{Mod
+|id                               = LocalIncreasedArmourAndEnergyShieldAndBase6
+|mod_groups                       = BaseLocalDefencesAndDefencePercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 78
+|name                             = Grand
+|mod_type                         = LocalIncreasedArmourAndEnergyShieldAndBase
+|tags                             = defences, armour, energy_shield
+|stat1_id                         = local_armour_and_energy_shield_+%
+|stat1_min                        = 39
+|stat1_max                        = 42
+|stat2_id                         = local_base_physical_damage_reduction_rating
+|stat2_min                        = 42
+|stat2_max                        = 52
+|stat3_id                         = local_energy_shield
+|stat3_min                        = 13
+|stat3_max                        = 15
+|stat_text                        = (39-42)% increased [[Armour]] and [[Energy Shield]]<br>+(42-52) to [[Armour]]<br>+(13-15) to maximum [[Energy Shield]]
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = gloves
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = boots
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = shield
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = str_int_armour
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

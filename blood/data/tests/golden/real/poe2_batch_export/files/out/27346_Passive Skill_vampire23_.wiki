@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = vampire23_
+|name                                = Life
+|icon                                = FasterBleeding2
+|stat1_id                            = maximum_life_+%
+|stat1_value                         = 2
+|stat_text                           = 2% increased maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = vampire12,vampire22
+|connections                         = vampire12,vampire22
+}}

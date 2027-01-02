@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ReducedMaximumResistsUniqueBelt8
+|mod_groups                       = MaximumResistances
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumResistances
+|tags                             = resistance
+|stat1_id                         = additional_maximum_all_resistances_%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

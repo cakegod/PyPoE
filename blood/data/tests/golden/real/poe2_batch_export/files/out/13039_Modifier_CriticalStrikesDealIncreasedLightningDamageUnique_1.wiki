@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CriticalStrikesDealIncreasedLightningDamageUnique__1
+|mod_groups                       = CriticalStrikesDealIncreasedLightningDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 87
+|mod_type                         = CriticalStrikesDealIncreasedLightningDamage
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = lightning_damage_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased [[Lightning]] Damage
+}}

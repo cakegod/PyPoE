@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MapRampageLeagueCrafted
+|mod_groups                       = MapRampageLeagueCrafted
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = MapRampageLeagueCrafted
+|stat1_id                         = map_players_gain_rampage_stacks
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = dummy_stat_display_nothing
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_item_drop_quantity_+%
+|stat3_min                        = 20
+|stat3_max                        = 20
+|stat_text                        = Slaying Enemies in a kill streak grants Rampage bonuses<br>20% increased Quantity of Items found in this Area
+}}

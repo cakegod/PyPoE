@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets61_
+|name                                = Defence Modifier Level
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_minimum_defence_modifier_levela
+|stat1_value                         = 40
+|stat_text                           = [[Armour]], [[Evasion]] and [[EnergyShield|Energy Shield]] Modifiers on Birthed Items<br>have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 40
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets59,BrequelTreeAmulets25
+|connections                         = BrequelTreeAmulets59,BrequelTreeAmulets25
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueElementalPenetrationBelowZero1
+|mod_groups                       = ElementalDamageLowestResist
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalDamageLowestResist
+|tags                             = elemental
+|stat1_id                         = elemental_damage_resisted_by_lowest_elemental_resistance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Elemental Damage]] from your [[Hit Damage|Hits]] is Resisted by the enemy's lowest [[Elemental Resistance]]
+}}

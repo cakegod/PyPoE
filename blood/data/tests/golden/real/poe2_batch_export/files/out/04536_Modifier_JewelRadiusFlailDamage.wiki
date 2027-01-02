@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusFlailDamage
+|mod_groups                       = FlailDamage
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Flailing
+|mod_type                         = FlailDamage
+|tags                             = damage, attack
+|stat1_id                         = flail_damage_+%
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = (1-2)% increased Damage with [[Flail]]s
+|spawn_weight1_tag                = str_radius_jewel
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

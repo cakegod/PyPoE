@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress2Notable2
+|name                                = Ultimate Command
+|ascendancy_class                    = Chronomancer
+|granted_skill                       = TimeFreezePlayer
+|is_notable                          = True
+|icon                                = TemporalistGrantsTimeStopSkill (Temporalist)
+|stat_text                           = Grants Skill: [[Time Freeze]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress2Small6
+|connections                         = AscendancySorceress2Small6
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = oracle_archon_crit3
+|name                                = Archon Duration and Critical Damage
+|icon                                = ArchonGeneric
+|stat1_id                            = archon_duration_+%
+|stat1_value                         = 10
+|stat2_id                            = base_critical_strike_multiplier_+
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Archon]] Buff duration<br>10% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_archon_crit2,attributes52
+|connections                         = oracle_archon_crit2,attributes52
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency66
+|name                                = Rebirth
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_consume_no_resource_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance for Birthing to not consume Hiveblood
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency59
+|connections                         = BrequelTreeCurrency59
+}}

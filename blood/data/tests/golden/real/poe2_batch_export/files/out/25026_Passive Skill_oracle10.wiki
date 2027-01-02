@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = oracle10
+|name                                = Oracle
+|icon                                = ElementalAilmentResistance
+|stat_text                           = 
+}}

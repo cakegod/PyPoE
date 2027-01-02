@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapRareChestCount3
+|mod_groups                       = MapAdditionalChests
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Treasurer's
+|mod_type                         = MapRareChestCount
+|stat1_id                         = map_addtional_rare_chest_amount
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = Area contains 4 additional [[Rare]] Chests
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

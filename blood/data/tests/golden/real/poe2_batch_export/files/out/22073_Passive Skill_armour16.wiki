@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = armour16
+|name                                = Armour and Applies to Fire Damage
+|icon                                = dmgreduction
+|stat1_id                            = physical_damage_reduction_rating_+%
+|stat1_value                         = 10
+|stat2_id                            = base_armour_%_applies_to_fire_damage
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Armour]]<br>+10% of [[Armour]] also applies to [[Fire|Fire Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = armour17,armour15
+|connections                         = armour17,armour15
+}}

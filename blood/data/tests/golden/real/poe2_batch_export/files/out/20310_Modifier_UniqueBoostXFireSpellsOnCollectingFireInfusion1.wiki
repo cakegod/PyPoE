@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueBoostXFireSpellsOnCollectingFireInfusion1
+|mod_groups                       = AncestralBoost
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AncestralBoostFireSpellsOnCollectingFireInfusions
+|tags                             = elemental, fire
+|stat1_id                         = next_X_fire_spells_are_ancestrally_boosted_after_gaining_a_fire_infusion
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = The next (2-3) [[Fire]] [[Spell]]s you cast after gaining a [[Infusion|Fire Infusion]] are [[Ancestrally Boosted]]
+}}

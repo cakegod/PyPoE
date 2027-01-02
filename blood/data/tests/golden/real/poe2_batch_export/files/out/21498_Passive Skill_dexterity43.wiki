@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dexterity43
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = mana_flasks8,passive_keystone_hollow_palm_technique,dexterity44,shock10,mana_flasks9,projectiles13,attributes75
+|connections                         = mana_flasks8,passive_keystone_hollow_palm_technique,dexterity44,shock10,mana_flasks9,projectiles13,attributes75
+}}

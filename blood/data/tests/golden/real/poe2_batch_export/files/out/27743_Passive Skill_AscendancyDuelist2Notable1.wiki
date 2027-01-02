@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable1
+|name                                = Esteemed Mentor
+|ascendancy_class                    = Knight
+|granted_skill                       = SquireCompanionPlayer
+|is_notable                          = True
+|icon                                = KnightSummonSquire (Knight)
+|stat_text                           = Grants Skill: [[Summon Squire]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist2Small3
+|connections                         = AscendancyDuelist2Small3
+}}

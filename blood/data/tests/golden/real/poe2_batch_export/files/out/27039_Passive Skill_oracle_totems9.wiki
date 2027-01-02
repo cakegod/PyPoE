@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = oracle_totems9
+|name                                = Totem Cast and Attack Speed and Elemental Resistance
+|icon                                = totemandbrandlife
+|stat1_id                            = totem_skill_cast_speed_+%
+|stat1_value                         = 2
+|stat2_id                            = totem_skill_attack_speed_+%
+|stat2_value                         = 2
+|stat3_id                            = totem_maximum_all_elemental_resistances_%
+|stat3_value                         = 1
+|stat_text                           = [[Spell]]s Cast by [[Totem]]s have 2% increased Cast Speed<br>[[Attack]]s used by Totems have 2% increased [[Attack]] Speed<br>[[Totem]]s gain +1% to all [[Maximum Resistance|Maximum Elemental Resistances]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_totems4,oracle_totems1,intelligence8
+|connections                         = oracle_totems4,oracle_totems1,intelligence8
+}}

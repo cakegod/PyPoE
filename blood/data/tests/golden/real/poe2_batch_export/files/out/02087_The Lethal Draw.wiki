@@ -1,0 +1,12 @@
+{{Item
+|name = The Lethal Draw
+|class_id = Quiver
+|rarity_id = unique
+|base_item = Sacral Quiver
+|implicit1_text = Gain (2-3) Life per Enemy Hit with Attacks
+|explicit1_text = (5-10)% increased Attack Speed
+|explicit2_text = Gain 5 Life per Enemy Hit with Attacks
+|explicit3_text = +(15-25)% Surpassing chance to Pierce a target
+|explicit4_text = Bow Attacks consume 10% of your maximum Life Flask Charges if possible to deal added Physical damage equal to (5-10)% of Flask's Life Recovery amount
+|flavour_text = Life and death ooze from the same sap.
+}}

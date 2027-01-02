@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency63
+|name                                = Increased Divine Orb Chance
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_divine_orb_chance_+%
+|stat1_value                         = 50
+|stat_text                           = 50% increased chance to Birth [[DivineOrb|Divine Orbs]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency64,BrequelTreeCurrency65,BrequelTreeCurrency59
+|connections                         = BrequelTreeCurrency64,BrequelTreeCurrency65,BrequelTreeCurrency59
+}}

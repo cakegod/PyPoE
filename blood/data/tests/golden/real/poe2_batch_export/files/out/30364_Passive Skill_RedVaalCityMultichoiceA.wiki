@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = RedVaalCityMultichoiceA
+|name                                = History of the Vaal: Reign of the First Queen
+|is_atlas_passive                    = True
+|icon                                = ForestBiome (AtlasTrees)
+|stat1_id                            = map_city_vaal_also_count_as_forest
+|stat1_value                         = 1
+|stat_text                           = Vaal [[Biome|Cities]] are also considered [[Biome|Forest]] Areas
+}}

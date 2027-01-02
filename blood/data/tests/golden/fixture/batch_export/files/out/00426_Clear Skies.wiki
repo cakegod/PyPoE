@@ -1,0 +1,11 @@
+{{Item
+|name = Clear Skies
+|class_id = TowerAugmentation
+|rarity_id = unique
+|base_item = Delirium Tablet
+|drop_text = Dropped by Delirium
+|implicit1_text = Adds a Mirror of Delirium to a Map 10 uses remaining
+|explicit1_text = Delirium Fog in your Maps never dissipates
+|explicit2_text = Delirium Fog in Map applies (-10-10)% reduced Deliriousness to Players
+|flavour_text = A simple instruction that will purify an entire region,<br>making it safe and kind for weary travellers.
+}}

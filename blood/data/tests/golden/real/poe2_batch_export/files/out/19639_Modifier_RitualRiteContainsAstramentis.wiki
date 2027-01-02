@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RitualRiteContainsAstramentis
+|mod_groups                       = RitualRiteContainsAstramentis
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualRiteContainsAstramentis
+|stat1_id                         = map_ritual_contains_astramentis
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Foretold Bounty]]: Astramentis
+}}

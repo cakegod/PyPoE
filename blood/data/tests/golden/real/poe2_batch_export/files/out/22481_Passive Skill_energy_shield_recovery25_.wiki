@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = energy_shield_recovery25_
+|name                                = Arcane Mixtures
+|is_notable                          = True
+|icon                                = flaskint
+|stat1_id                            = cast_speed_+%_if_you_have_used_a_mana_flask_in_past_8_seconds
+|stat1_value                         = 10
+|stat2_id                            = generate_x_charges_for_mana_flasks_per_minute
+|stat2_value                         = 15
+|stat_text                           = 10% increased Cast Speed if you've used a [[Flask|Mana Flask]] in the past 8 seconds<br>Mana [[Flask]]s gain 0.25 charges per Second
+|tree1_id                            = Default
+|tree1_connections                   = mastery_energy_shield_6485,energy_shield_recovery36
+|connections                         = mastery_energy_shield_6485,energy_shield_recovery36
+}}

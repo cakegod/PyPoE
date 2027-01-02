@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketCurrencyChromaticDropsAsJewellers2
+|mod_groups                       = HeistTrinketCurrencyChromaticDropsAsJewellers
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 50
+|name                             = Lucky
+|mod_type                         = HeistTrinketCurrencyChromaticDropsAsJewellers
+|stat1_id                         = heist_currency_chromatic_drops_as_jewellers_%
+|stat1_min                        = 34
+|stat1_max                        = 40
+|stat_text                        = (34-40)% chance in Heists for Chromatic Orbs to drop as Jeweller's Orbs instead
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

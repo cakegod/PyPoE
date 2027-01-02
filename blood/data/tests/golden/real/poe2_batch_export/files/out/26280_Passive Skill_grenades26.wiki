@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = grenades26
+|name                                = Grenade Cooldown Recovery Rate
+|icon                                = MineAreaOfEffectNode
+|stat1_id                            = grenade_skill_cooldown_speed_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Cooldown Recovery Rate for [[Grenade]] Skills
+}}

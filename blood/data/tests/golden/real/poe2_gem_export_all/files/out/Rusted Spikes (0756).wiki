@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Rusted Spikes
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemRustedSpikes
+|gem_effect_id                           = RustedSpikesSupport
+|skill_id                                = SupportRustedSpikesPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Rusted Spikes
+|gem_description                         = Supports Skills which deal damage with [[Hit Damage|Hits]]. When Supported Skills [[Pinned|Pin]] a target, they also [[Aggravate]] [[Bleeding]] on that target.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Aggravate]] [[Bleeding]] on Enemies when [[Pinned|Pinning]] them
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = aggravate_bleeding_on_pin_chance_%
+|static_stat1_value                      = 100
+|level1                                  = 1
+}}

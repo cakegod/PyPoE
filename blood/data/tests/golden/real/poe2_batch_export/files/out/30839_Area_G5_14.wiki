@@ -1,0 +1,12 @@
+{{Area
+|id                               = G5_14
+|name                             = The Procession Hall
+|act                              = 5
+|area_level                       = 59
+|loading_screen                   = Plaza
+|parent_area_id                   = G5_town
+|boss_monster_ids                 = Metadata/Monsters/TwilightOrderHighPriest/TwilightOrderHighPriestBoss
+|has_waypoint                     = True
+|connection_ids                   = G5_13, G5_15
+|flavour_text                     = Priests lecture from their lofty balconies.
+}}

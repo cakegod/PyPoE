@@ -1,0 +1,16 @@
+{{Item
+|name = Potent Liquid Ferocity
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/EndgameDistilledEmotion2
+|size_x = 1
+|size_y = 1
+|tags = mushrune, currency, default
+|drop_level = 65
+|description = Removes a random modifer and Augments a [[Rare]] [[Basic Jewel]] with a<br>new guaranteed [[Crafted]] modifier<br><br>Any Jewel Prefix: (40-60)% increased Effect of Suffixes<br>OR Suffix: (40-60)% increased Effect of Prefixes
+|help_text = Can be used at The Withered Willow to Instil Amulets with a Notable Passive Skill.<br>Right click this item then left click a Rare Jewel to apply it.
+|liquid_emotion_mod = InstilledMapDelirium10
+|liquid_emotion_tier = 12
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

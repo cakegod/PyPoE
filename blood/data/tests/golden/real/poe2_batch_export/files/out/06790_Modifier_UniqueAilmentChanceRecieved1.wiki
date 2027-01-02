@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAilmentChanceRecieved1
+|mod_groups                       = AilmentChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AilmentChanceRecieved
+|stat1_id                         = chance_to_be_inflicted_with_an_ailment_+%
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = (80-100)% increased Chance to be afflicted by [[Ailments]] when [[Hit]]
+}}

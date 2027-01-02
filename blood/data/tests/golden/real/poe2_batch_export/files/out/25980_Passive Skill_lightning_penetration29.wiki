@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = lightning_penetration29
+|name                                = Electrotherapy
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = hit_damage_electrocute_multiplier_+%
+|stat1_value                         = 30
+|stat2_id                            = electrocute_duration_+%
+|stat2_value                         = 20
+|stat_text                           = 30% increased [[Electrocute|Electrocute Buildup]]<br>20% increased [[Electrocution]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = lightning49
+|connections                         = lightning49
+}}

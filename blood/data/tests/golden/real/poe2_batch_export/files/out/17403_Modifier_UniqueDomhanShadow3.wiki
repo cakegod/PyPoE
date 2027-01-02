@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanShadow3
+|mod_groups                       = IncreasedCriticalStrikeChanceForAmbushingHits
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = IncreasedCriticalStrikeChanceForAmbushingHits
+|tags                             = soul_entrapment_soul, critical
+|stat1_id                         = ambushing_skill_critical_strike_chance_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased [[Critical Hit]] chance with [[Ambushing]] Skills
+}}

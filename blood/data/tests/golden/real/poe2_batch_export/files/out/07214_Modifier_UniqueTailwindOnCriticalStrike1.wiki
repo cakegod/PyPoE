@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueTailwindOnCriticalStrike1
+|mod_groups                       = Tailwind
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TailwindOnCriticalStrike
+|stat1_id                         = gain_tailwind_on_critical_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain [[Tailwind]] on [[Critical Hit]], no more than once per second
+}}

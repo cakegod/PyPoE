@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsHelmetReducedCurseDuration1
+|mod_groups                       = CurseDuration
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = CurseDuration
+|tags                             = conquerors_ezomyte_mod, caster, curse
+|domain_name                      = Conquerors
+|stat1_id                         = curse_skill_effect_duration_+%
+|stat1_min                        = -30
+|stat1_max                        = 50
+|stat_text                        = [[Curse]] Skills have (-30-50)% increased Skill Effect Duration
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

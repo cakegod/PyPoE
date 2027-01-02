@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cast_speed33
+|name                                = Overzealous
+|is_notable                          = True
+|icon                                = castspeed
+|stat1_id                            = base_cast_speed_+%
+|stat1_value                         = 16
+|stat2_id                            = base_mana_cost_-%
+|stat2_value                         = -15
+|stat_text                           = 16% increased Cast Speed<br>15% increased Mana Cost of Skills
+|tree1_id                            = Default
+|tree1_connections                   = mastery_shield215,cast_speed1,cast_speed3
+|connections                         = mastery_shield215,cast_speed1,cast_speed3
+}}

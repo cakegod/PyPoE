@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_DesertsScorn
+|name                                = Desert's Scorn
+|is_notable                          = True
+|icon                                = ColdFireNode
+|stat1_id                            = enemies_in_ignited_ground_take_+%_cold_damage
+|stat1_value                         = 25
+|stat2_id                            = enemies_in_chilled_ground_take_+%_fire_damage
+|stat2_value                         = 25
+|stat_text                           = Enemies standing on [[IgnitedGround|Ignited Ground]] take 25% increased [[Cold|Cold Damage]]<br>Enemies standing on [[ChilledGround|Chilled Ground]] take 25% increased [[Fire|Fire Damage]]
+}}

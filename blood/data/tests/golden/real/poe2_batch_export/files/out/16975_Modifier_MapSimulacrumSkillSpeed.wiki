@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapSimulacrumSkillSpeed
+|mod_groups                       = MapSimulacrumMonsterOffence
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumSkillSpeed
+|stat1_id                         = map_monsters_skill_speed_+%
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = Monsters have (15-20)% increased Skill Speed (Hidden)
+}}

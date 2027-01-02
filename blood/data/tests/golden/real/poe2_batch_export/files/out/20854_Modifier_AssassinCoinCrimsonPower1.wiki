@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinCrimsonPower1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Crimson Power
+|mod_type                         = AssassinCoinCrimsonPower
+|domain_name                      = Assassin Coin
+|stat1_id                         = gain_%_life_from_body_es
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = Gain additional maximum Life equal to (30-40)% of the [[Item Energy Shield]] on [[Equipped]] Body Armour
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

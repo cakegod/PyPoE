@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueManaFlaskChargeGainFromPowerCharges1
+|mod_groups                       = ManaFlaskChargeGainFromPowerCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 67
+|mod_type                         = ManaFlaskChargeGainFromPowerCharges
+|stat1_id                         = mana_flasks_gain_X_charges_per_power_charge_consumed_every_8_seconds
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Consume all [[Power Charge]]s every 8 seconds to cause Mana [[Flask]]s to gain 20 [[Flask]] Charges per [[Power Charge]] Consumed
+}}

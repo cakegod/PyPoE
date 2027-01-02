@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskShockImmunity1
+|mod_groups                       = FlaskRemovesShock
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 6
+|name                             = of Earthing
+|mod_type                         = FlaskShockImmunity
+|tags                             = flask
+|stat1_id                         = local_flask_shock_immunity_if_shocked_s
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = Grants Immunity to Shock for (6-8) seconds if used while Shocked
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

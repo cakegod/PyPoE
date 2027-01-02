@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChanceToShockUniqueStaff8
+|mod_groups                       = ChanceToShock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToShock
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = base_chance_to_shock_%
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% chance to Shock
+}}

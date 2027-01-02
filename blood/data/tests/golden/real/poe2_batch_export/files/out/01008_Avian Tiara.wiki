@@ -1,0 +1,15 @@
+{{Item
+|name = Avian Tiara
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetInt2Cruel
+|size_x = 2
+|size_y = 2
+|tags = int_armour, helmet, armour, default
+|drop_level = 48
+|required_level = 48
+|required_intelligence = 69
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 71
+|energy_shield_min = 71
+}}

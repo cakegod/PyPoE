@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueImmobiliseDamageTaken1
+|mod_groups                       = AllDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ImmobiliseDamageTaken
+|stat1_id                         = unique_crowd_controlled_enemy_damage_taken_-%_final
+|stat1_min                        = -20
+|stat1_max                        = -20
+|stat_text                        = Enemies [[Immobilised]] by you take 20% more Damage
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMinionLifeTiedToOwner1
+|mod_groups                       = MinionLifeRegeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionLifeTiedToOwner
+|stat1_id                         = unique_minions_in_presence_gain_and_lose_life_when_you_do
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Minion]]s in [[Presence]] lose Life when you lose Life<br>Minions in Presence gain Life when you gain Life
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = StrengthJewel
+|mod_groups                       = Strength
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Strength
+|mod_type                         = StrengthForJewel
+|tags                             = attribute
+|stat1_id                         = additional_strength
+|stat1_min                        = 12
+|stat1_max                        = 16
+|stat_text                        = +(12-16) to [[Strength]]
+|spawn_weight1_tag                = not_str
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

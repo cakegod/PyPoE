@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SocketedGemsInRedSocketEffectUnique__1
+|mod_groups                       = SocketedGemsInColouredSocketEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SocketedGemsInRedSocketEffect
+|tags                             = gem
+|stat1_id                         = local_socketed_gems_in_red_sockets_get_level_+
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Gems Socketed in Red Sockets have +2 to Level
+}}

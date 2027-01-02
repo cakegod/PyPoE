@@ -1,0 +1,15 @@
+{{Mod
+|id                               = StrDexMissionAddedFireDamage
+|mod_groups                       = MonsterElementalEffects
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterAddedFireDamage
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, fire
+|granted_buff_id                  = strdex_mission_fire_damage
+|granted_buff_value               = 0
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_fire
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 
+}}

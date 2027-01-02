@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncursionLeg3
+|mod_groups                       = IncreasedStunThreshold
+|domain                           = 39
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = IncreasedStunThreshold
+|domain_name                      = Incursion Limb
+|stat1_id                         = stun_threshold_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% increased [[Stun Threshold]]
+}}

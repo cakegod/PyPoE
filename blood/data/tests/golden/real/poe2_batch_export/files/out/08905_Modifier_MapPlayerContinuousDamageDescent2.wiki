@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MapPlayerContinuousDamageDescent2
+|mod_groups                       = MapPlayerContinuousDamage
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapPlayerContinuousDamage
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_player_base_chaos_damage_taken_per_minute
+|stat2_min                        = 360
+|stat2_max                        = 360
+|stat_text                        = Players take 6 Chaos Damage per second
+}}

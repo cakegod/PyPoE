@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueParriedDebuffDuration2
+|mod_groups                       = ParriedDebuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ParriedDebuffDuration
+|tags                             = block
+|stat1_id                         = parry_skill_effect_duration_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased [[Parried Debuff]] Duration
+}}

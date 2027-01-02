@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartPrefixFlaskLifeRegenForXSeconds
+|mod_groups                       = FlaskExtraLifeRegeneration
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskLifeRegenForXSeconds
+|tags                             = flask, resource, unveiled_mod, heart_unique_jewel_prefix, life
+|stat1_id                         = life_regeneration_rate_per_minute_%_if_used_life_flask_in_past_10_seconds
+|stat1_min                        = 60
+|stat1_max                        = 90
+|stat_text                        = Regenerate (1-1.5)% of maximum Life per Second if you've used a Life [[Flask]] in the past 10 seconds
+|spawn_weight1_tag                = heart_unique_jewel_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

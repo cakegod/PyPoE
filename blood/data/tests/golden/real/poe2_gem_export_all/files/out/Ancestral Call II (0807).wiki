@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Ancestral Call II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemAncestralCallTwo
+|gem_effect_id                           = AncestralCallSupportTwo
+|skill_id                                = SupportAncestralCallPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Strike
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Boosted Strike
+|gem_description                         = Supports [[Strike]]s you use yourself, providing a powerful [[Ancestral Boost]] every few seconds. Cannot Support Skills used by [[Minion]]s or Skills with a [[Conditional|Usage Condition]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills are [[Ancestrally Boosted]]<br>once every 3 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_ancestral_call_strike_is_ancestral_boosted
+|static_stat1_value                      = 1
+|static_stat2_id                         = ancestral_call_spirit_strike_interval_ms
+|static_stat2_value                      = 3000
+|level1                                  = 1
+}}

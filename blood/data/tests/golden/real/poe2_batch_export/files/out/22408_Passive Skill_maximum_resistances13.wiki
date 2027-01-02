@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = maximum_resistances13
+|name                                = Elemental Resistances
+|is_notable                          = True
+|icon                                = ElementalResistance2
+|stat1_id                            = armour_%_applies_to_fire_cold_lightning_damage
+|stat1_value                         = 2
+|stat_text                           = +2% of [[Armour]] also applies to [[Elemental Damage]]
+}}

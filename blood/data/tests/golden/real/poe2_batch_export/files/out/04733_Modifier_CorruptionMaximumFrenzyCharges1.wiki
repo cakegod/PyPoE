@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionMaximumFrenzyCharges1
+|mod_groups                       = MaximumFrenzyCharges
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = MaximumFrenzyCharges
+|tags                             = frenzy_charge
+|stat1_id                         = max_frenzy_charges
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to Maximum [[Frenzy Charge]]s
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

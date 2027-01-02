@@ -1,0 +1,19 @@
+{{Mod
+|id                               = SpellAddedLightningDamage9
+|mod_groups                       = SpellAddedElementalDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 74
+|name                             = Electrocuting
+|mod_type                         = SpellAddedLightningDamage
+|tags                             = caster_damage, elemental_damage, damage, elemental, lightning, caster
+|stat1_id                         = spell_minimum_added_lightning_damage
+|stat1_min                        = 4
+|stat1_max                        = 14
+|stat2_id                         = spell_maximum_added_lightning_damage
+|stat2_min                        = 145
+|stat2_max                        = 179
+|stat_text                        = Adds (4-14) to (145-179) Lightning Damage to Spells
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

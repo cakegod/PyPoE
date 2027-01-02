@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueRecoverXManaOnCriticalKillingBlow1
+|mod_groups                       = ManaGainedFromEnemyDeath
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RecoverXManaOnCriticalKillingBlow
+|tags                             = resource, mana, critical
+|stat1_id                         = recover_X_mana_on_killing_blows_which_are_critical_hits
+|stat1_min                        = 22
+|stat1_max                        = 33
+|stat_text                        = Recover (22-33) Mana when you Kill an Enemy with a [[Critical Hit]]
+}}

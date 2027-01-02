@@ -1,0 +1,12 @@
+{{Mod
+|id                               = GainSpiritChargeEverySecondUnique__1
+|mod_groups                       = GainSpiritChargeEverySecond
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainSpiritChargeEverySecond
+|stat1_id                         = gain_spirit_charge_every_x_ms
+|stat1_min                        = 1000
+|stat1_max                        = 1000
+|stat_text                        = Gain a Spirit Charge every second
+}}

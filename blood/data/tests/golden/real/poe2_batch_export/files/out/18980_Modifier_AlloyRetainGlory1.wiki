@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AlloyRetainGlory1
+|mod_groups                       = GloryChanceToNotConsume
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of the Stars
+|mod_type                         = ChanceToRefund40PercentGlory
+|stat1_id                         = chance_to_retain_40%_of_glory_on_use_%
+|stat1_min                        = 60
+|stat1_max                        = 75
+|stat_text                        = (60-75)% chance for Skills to retain 40% of [[Glory]] on use
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

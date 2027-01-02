@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = attack7
+|name                                = Attack Damage and Skill Duration
+|icon                                = DexterityAttackDamageNode
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = skill_effect_duration_+%
+|stat2_value                         = 8
+|stat_text                           = 8% increased [[Attack]] Damage<br>8% increased Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = dexterity66,attack10
+|connections                         = dexterity66,attack10
+}}

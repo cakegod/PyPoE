@@ -1,0 +1,14 @@
+{{Mod
+|id                               = IncursionArm1
+|mod_groups                       = IncreasedBlockChance
+|domain                           = 39
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = IncreasedBlockChance
+|tags                             = block
+|domain_name                      = Incursion Limb
+|stat1_id                         = block_chance_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased [[Block]] chance
+}}

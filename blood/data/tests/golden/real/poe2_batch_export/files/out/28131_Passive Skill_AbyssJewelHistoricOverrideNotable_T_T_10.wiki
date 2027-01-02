@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_10
+|name                                = Twisted Steel
+|is_notable                          = True
+|icon                                = AbyssStrNotableConverted
+|stat1_id                            = armour_%_applies_to_fire_cold_lightning_damage_if_you_have_at_least_100_tribute
+|stat1_value                         = 40
+|stat_text                           = +40% of [[Armour]] also applies to [[Elemental Damage]] if you have at least 100 Tribute
+}}

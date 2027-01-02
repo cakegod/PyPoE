@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = melee5
+|name                                = Attack Damage
+|icon                                = IncreasedAttackDamageNode
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Attack]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = melee7,melee6,intelligence34
+|connections                         = melee7,melee6,intelligence34
+}}

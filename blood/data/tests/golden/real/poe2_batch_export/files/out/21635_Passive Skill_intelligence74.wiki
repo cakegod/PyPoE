@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence74
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = mana_regeneration7_,life_regeneration13_,strength44,power_endurance_charges1,power_endurance_charges4,attributes49
+|connections                         = mana_regeneration7_,life_regeneration13_,strength44,power_endurance_charges1,power_endurance_charges4,attributes49
+}}

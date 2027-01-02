@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = AscendancyAltWitch3Small3
+|name                                = Minion Duration
+|icon                                = AbyssalLichNode (Lich)
+|stat1_id                            = base_minion_duration_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Minion Duration
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Notable6
+|name                                = Corrupted Lifeforce
+|ascendancy_class                    = Ritualist
+|granted_skill                       = BloodBoilPlayer
+|is_notable                          = True
+|icon                                = PrimalistBloodBoils (Primalist)
+|stat1_id                            = ascendancy_ritualist_damage_+%_final_vs_enemies_affected_by_blood_boil
+|stat1_value                         = 15
+|stat_text                           = Grants Skill: [[Blood Boil]]<br>15% more Damage against Enemies affected by Blood Boils
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Small6
+|connections                         = AscendancyHuntress3Small6
+}}

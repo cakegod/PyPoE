@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = rage40
+|name                                = Mystical Rage
+|is_notable                          = True
+|icon                                = Rage
+|stat1_id                            = spell_damage_+%_per_rage
+|stat1_value                         = 2
+|stat_text                           = Every [[Rage]] also grants 2% increased [[Spell]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = mastery_rage_6668,jewel_slot2000,rage35,rage38
+|connections                         = mastery_rage_6668,jewel_slot2000,rage35,rage38
+}}

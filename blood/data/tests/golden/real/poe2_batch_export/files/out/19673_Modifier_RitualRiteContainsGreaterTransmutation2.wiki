@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RitualRiteContainsGreaterTransmutation2
+|mod_groups                       = RitualRiteContainsGreaterTransmutation
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualRiteContainsGreaterTransmutation
+|stat1_id                         = map_ritual_contains_greater_transmutation
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = [[Foretold Bounty]]: 2 Greater Orbs of Transmutation
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = sword18
+|name                                = Spirit of Daresso
+|is_notable                          = True
+|icon                                = damagesword
+|stat1_id                            = sword_skills_used_from_readied_stance_gain_additional_echoing_strike_chance_%
+|stat1_value                         = 20
+|stat_text                           = [[Sword]] Skills used from [[ReadyStance|Ready Stance]] have 20% chance to be [[Echo]]ed
+|tree1_id                            = Default
+|tree1_connections                   = sword13,sword5,jewel_slot1974,mastery_sword225
+|connections                         = sword13,sword5,jewel_slot1974,mastery_sword225
+}}

@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = mastery_sword_6739_
+|name                                = Sword Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupSword
+|stat_text                           = 
+}}

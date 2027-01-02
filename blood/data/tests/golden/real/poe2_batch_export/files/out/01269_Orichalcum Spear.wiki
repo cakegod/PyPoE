@@ -1,0 +1,23 @@
+{{Item
+|name = Orichalcum Spear
+|class_id = Spear
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear2Endgame
+|size_x = 1
+|size_y = 4
+|tags = ezomyte_basetype, spear, one_hand_weapon, onehand, weapon, default
+|drop_level = 67
+|required_level = 67
+|required_strength = 41
+|required_dexterity = 104
+|attack_speed = 1.6
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = SpearImplicitDisplaySpearThrow1
+|inherent_skill1_id = SpearThrowPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|physical_damage_max = 62
+|physical_damage_min = 46
+|weapon_range = 1.5
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumRestoreHonourOnFountainUse3
+|mod_groups                       = SanctumMaximumResolveOnFountainUse
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 60
+|name                             = of Youth
+|mod_type                         = SanctumRestoreHonourOnFountainUse
+|stat1_id                         = sanctum_restore_honour_on_fountain_use
+|stat1_min                        = 40
+|stat1_max                        = 49
+|stat_text                        = Restore (40-49) [[Honour]] on venerating a Maraketh Shrine
+|spawn_weight1_tag                = medium_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

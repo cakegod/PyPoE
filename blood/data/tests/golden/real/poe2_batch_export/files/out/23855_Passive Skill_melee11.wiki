@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = melee11
+|name                                = Melee Damage
+|icon                                = MeleeAoENode
+|stat1_id                            = melee_damage_+%_at_close_range
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Melee]] Damage with [[Hit]]s on targets within 2 metres
+|tree1_id                            = Default
+|tree1_connections                   = strength48,melee10
+|connections                         = strength48,melee10
+}}

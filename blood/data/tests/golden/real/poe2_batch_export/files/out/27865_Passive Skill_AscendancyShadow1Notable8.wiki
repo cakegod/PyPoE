@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Notable8
+|name                                = Dark Fortune
+|flavour_text                        = Prospero, lend me your power,<br>and I will fill your Underworld with souls.
+|ascendancy_class                    = Assassin
+|is_notable                          = True
+|icon                                = AssassinDarkHunter (Assassin)
+|stat1_id                            = base_darkness_regeneration_per_minute
+|stat1_value                         = 180
+|stat2_id                            = darkness_remnants_you_create_grant_X_darkguard_stacks
+|stat2_value                         = 5
+|stat_text                           = Regenerate 3 [[Darkness]] per second<br>[[Darkness]] [[Remnant]]s you create also grant 5 [[Shadowcloak]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Small5,AscendancyShadow1Small9
+|connections                         = AscendancyShadow1Small5,AscendancyShadow1Small9
+}}

@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyWarrior3Notable6_6
+|name                                = Tribute to Utula
+|ascendancy_class                    = Smith of Kitava
+|is_notable                          = True
+|icon                                = SmithOfKitavaNormalArmourBonus6 (SmithofKitava)
+|stat1_id                            = body_armour_grants_spirit_+%
+|stat1_value                         = 30
+|stat2_id                            = base_physical_damage_reduction_rating_no_display
+|stat2_value                         = 200
+|stat_text                           = Body Armour grants 30% increased [[Spirit]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior3Notable6_0
+|connections                         = AscendancyWarrior3Notable6_0
+}}

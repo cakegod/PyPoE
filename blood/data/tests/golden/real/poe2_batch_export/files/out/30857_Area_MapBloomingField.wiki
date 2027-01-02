@@ -1,0 +1,13 @@
+{{Area
+|id                               = MapBloomingField
+|name                             = Blooming Field
+|act                              = 10
+|area_level                       = 65
+|tags                             = map, has_grass_biome_monsters
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapBlockBossRituals
+|boss_monster_ids                 = Metadata/Monsters/CrowBell/CrowBellBossMap_
+|is_map_area                      = True
+|flavour_text                     = Bright colours hide the rot beneath.
+}}

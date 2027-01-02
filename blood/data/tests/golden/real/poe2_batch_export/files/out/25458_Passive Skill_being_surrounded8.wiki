@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = being_surrounded8
+|name                                = Attack Damage while Surrounded
+|icon                                = PhysicalDamageOverTimeNode
+|stat1_id                            = attack_damage_+%_while_surrounded
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[Attack]] Damage while [[Surrounded]]
+}}

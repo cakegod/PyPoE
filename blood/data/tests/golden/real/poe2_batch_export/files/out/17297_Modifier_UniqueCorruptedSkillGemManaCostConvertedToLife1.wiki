@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCorruptedSkillGemManaCostConvertedToLife1
+|mod_groups                       = CorruptedSkillManaCostConvertedToLifeCost
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CorruptedSkillGemLifeCostConvertedToMana
+|tags                             = resource, life
+|stat1_id                         = skills_from_corrupted_gems_cost_life_instead_of_%_mana_cost
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = Skills from [[Corrupted]] Gems have 50% of Mana Costs [[Stat conversion|Converted]] to Life Costs
+}}

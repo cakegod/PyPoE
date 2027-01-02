@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_giants_blood
+|name                                = Giant's Blood
+|flavour_text                        = The Titans did not vanish from this world. Their might lives on - in you.
+|is_keystone                         = True
+|icon                                = GiantBloodKeystone
+|stat1_id                            = keystone_giants_blood
+|stat1_value                         = 1
+|stat_text                           = You can wield [[Two-Handed]] [[Axe]]s, [[Mace]]s and [[Sword]]s in one hand<br>Triple [[Attribute]] requirements of [[Martial Weapon]]s<br>Inherent Life granted by [[Strength]] is halved
+|tree1_id                            = Default
+|tree1_connections                   = strength70
+|connections                         = strength70
+}}

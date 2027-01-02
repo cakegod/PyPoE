@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Living Lightning I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemLivingLightning
+|gem_effect_id                           = LivingLightningSupport
+|skill_id                                = SupportLivingLightningPlayer
+|additional_skill_ids                    = TriggeredLivingLightningAttackPlayer, LivingLightningZapAttack, TriggeredLivingLightningSpellPlayer, LivingLightningZapSpell
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Attack, Trigger, Melee, Lightning, Duration, Chaining
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Living Lightning
+|gem_description                         = Supports Skills which [[Hit]]. When those skills deal [[Lightning]] damage with [[Hit Damage|Hits]] they will [[Trigger]] Living Lightning to summon bolts of living electricity that use the [[Matching]] Living Bolt skill several times. Targets will not directly engage these bolts of lightning, and can pass through them. Cannot Support Skills used by [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skill [[Trigger]]s Living Lightning on dealing [[Lightning]] Damage [[Hit Damage|Hits]]<br><br><big>{{c|gem|Living Lightning}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: 0.2s (5 uses)<br>Summons a Living Lightning which uses the [[Matching]] Living Bolt skill.<br>Living Lightning duration is 30 seconds<br>[[Limit]] 5 Living Lightnings<br>Living Lightnings disperse after 3 Bolts<br><br><big>{{c|gem|Living Bolt (Attack)}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: 0.25s<br>Attack Speed: 25% of base<br>Attack Damage: (10-26)% of base<br>Teleports through a target by becoming a [[Chain]]ing beam that deals [[Lightning]] [[Attack]] Damage.<br>[[Chain]]s 3 times<br>[[Damage conversion|Converts]] 100% of [[Physical]] damage to [[Lightning]] damage<br><br><big>{{c|gem|Living Bolt (Spell)}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: 0.25s<br>Cast Time: 2.5s<br>[[Critical Hit]] Chance: 9%<br>Teleports through a target by becoming a [[Chain]]ing beam that deals [[Lightning]] [[Spell]] Damage.<br>Deals (1-3) to (2-58) [[Lightning]] Damage<br>[[Chain]]s 3 times
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = supported_skill_triggers_living_lightning_on_dealing_lightning_damage
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

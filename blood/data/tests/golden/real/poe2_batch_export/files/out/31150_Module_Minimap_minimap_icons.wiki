@@ -1,0 +1,3747 @@
+local data = {
+	{
+		id = 'MyPlayer',
+	},
+	{
+		id = 'PartyMember',
+	},
+	{
+		id = 'OtherPlayer',
+	},
+	{
+		id = 'NPC',
+	},
+	{
+		id = 'Portal',
+	},
+	{
+		id = 'QuestObject',
+	},
+	{
+		id = 'QuestItem',
+	},
+	{
+		id = 'Shrine',
+	},
+	{
+		id = 'StoryGlyph',
+	},
+	{
+		id = 'Waypoint',
+	},
+	{
+		id = 'RedFlag',
+	},
+	{
+		id = 'BlueFlag',
+	},
+	{
+		id = 'GreenFlag',
+	},
+	{
+		id = 'Abyss',
+	},
+	{
+		id = 'AbyssCrack',
+	},
+	{
+		id = 'MissionTarget',
+	},
+	{
+		id = 'MissionAlly',
+	},
+	{
+		id = 'PartyLeader',
+	},
+	{
+		id = 'Entrance',
+	},
+	{
+		id = 'Labyrinth',
+	},
+	{
+		id = 'StoneCircle',
+	},
+	{
+		id = 'LabyrinthLever',
+	},
+	{
+		id = 'LabyrinthDoor',
+	},
+	{
+		id = 'VaalSideArea',
+	},
+	{
+		id = 'LabyrinthEnchant',
+	},
+	{
+		id = 'LabyrinthGoldKey',
+	},
+	{
+		id = 'LabyrinthSilverKey',
+	},
+	{
+		id = 'Essence',
+	},
+	{
+		id = 'EntrancePortal',
+	},
+	{
+		id = 'Breach',
+	},
+	{
+		id = 'ConsoleMapArrowL',
+	},
+	{
+		id = 'ConsoleMapArrowR',
+	},
+	{
+		id = 'PCMapArrow',
+	},
+	{
+		id = 'BestiaryBloodAlter',
+	},
+	{
+		id = 'BestiaryRareMonster',
+	},
+	{
+		id = 'BestiaryLegendaryBeast',
+	},
+	{
+		id = 'BestiaryDeadMonster',
+	},
+	{
+		id = 'IncursionArchitectUpgrade',
+	},
+	{
+		id = 'IncursionArchitectReplace',
+	},
+	{
+		id = 'IncursionDoorLocked',
+	},
+	{
+		id = 'IncursionDoorOpen',
+	},
+	{
+		id = 'IncursionCraftingBench',
+	},
+	{
+		id = 'IncursionCraftingBenchSacrifice',
+	},
+	{
+		id = 'IncursionCraftingBenchGem',
+	},
+	{
+		id = 'DelveMapViewer',
+	},
+	{
+		id = 'DelveMineralVein',
+	},
+	{
+		id = 'LootFilterLargeBlueCircle',
+	},
+	{
+		id = 'LootFilterMediumBlueCircle',
+	},
+	{
+		id = 'LootFilterSmallBlueCircle',
+	},
+	{
+		id = 'LootFilterLargeGreenCircle',
+	},
+	{
+		id = 'LootFilterMediumGreenCircle',
+	},
+	{
+		id = 'LootFilterSmallGreenCircle',
+	},
+	{
+		id = 'LootFilterLargeBrownCircle',
+	},
+	{
+		id = 'LootFilterMediumBrownCircle',
+	},
+	{
+		id = 'LootFilterSmallBrownCircle',
+	},
+	{
+		id = 'LootFilterLargeRedCircle',
+	},
+	{
+		id = 'LootFilterMediumRedCircle',
+	},
+	{
+		id = 'LootFilterSmallRedCircle',
+	},
+	{
+		id = 'LootFilterLargeWhiteCircle',
+	},
+	{
+		id = 'LootFilterMediumWhiteCircle',
+	},
+	{
+		id = 'LootFilterSmallWhiteCircle',
+	},
+	{
+		id = 'LootFilterLargeYellowCircle',
+	},
+	{
+		id = 'LootFilterMediumYellowCircle',
+	},
+	{
+		id = 'LootFilterSmallYellowCircle',
+	},
+	{
+		id = 'LootFilterLargeBlueDiamond',
+	},
+	{
+		id = 'LootFilterMediumBlueDiamond',
+	},
+	{
+		id = 'LootFilterSmallBlueDiamond',
+	},
+	{
+		id = 'LootFilterLargeGreenDiamond',
+	},
+	{
+		id = 'LootFilterMediumGreenDiamond',
+	},
+	{
+		id = 'LootFilterSmallGreenDiamond',
+	},
+	{
+		id = 'LootFilterLargeBrownDiamond',
+	},
+	{
+		id = 'LootFilterMediumBrownDiamond',
+	},
+	{
+		id = 'LootFilterSmallBrownDiamond',
+	},
+	{
+		id = 'LootFilterLargeRedDiamond',
+	},
+	{
+		id = 'LootFilterMediumRedDiamond',
+	},
+	{
+		id = 'LootFilterSmallRedDiamond',
+	},
+	{
+		id = 'LootFilterLargeWhiteDiamond',
+	},
+	{
+		id = 'LootFilterMediumWhiteDiamond',
+	},
+	{
+		id = 'LootFilterSmallWhiteDiamond',
+	},
+	{
+		id = 'LootFilterLargeYellowDiamond',
+	},
+	{
+		id = 'LootFilterMediumYellowDiamond',
+	},
+	{
+		id = 'LootFilterSmallYellowDiamond',
+	},
+	{
+		id = 'LootFilterLargeBlueHexagon',
+	},
+	{
+		id = 'LootFilterMediumBlueHexagon',
+	},
+	{
+		id = 'LootFilterSmallBlueHexagon',
+	},
+	{
+		id = 'LootFilterLargeGreenHexagon',
+	},
+	{
+		id = 'LootFilterMediumGreenHexagon',
+	},
+	{
+		id = 'LootFilterSmallGreenHexagon',
+	},
+	{
+		id = 'LootFilterLargeBrownHexagon',
+	},
+	{
+		id = 'LootFilterMediumBrownHexagon',
+	},
+	{
+		id = 'LootFilterSmallBrownHexagon',
+	},
+	{
+		id = 'LootFilterLargeRedHexagon',
+	},
+	{
+		id = 'LootFilterMediumRedHexagon',
+	},
+	{
+		id = 'LootFilterSmallRedHexagon',
+	},
+	{
+		id = 'LootFilterLargeWhiteHexagon',
+	},
+	{
+		id = 'LootFilterMediumWhiteHexagon',
+	},
+	{
+		id = 'LootFilterSmallWhiteHexagon',
+	},
+	{
+		id = 'LootFilterLargeYellowHexagon',
+	},
+	{
+		id = 'LootFilterMediumYellowHexagon',
+	},
+	{
+		id = 'LootFilterSmallYellowHexagon',
+	},
+	{
+		id = 'LootFilterLargeBlueSquare',
+	},
+	{
+		id = 'LootFilterMediumBlueSquare',
+	},
+	{
+		id = 'LootFilterSmallBlueSquare',
+	},
+	{
+		id = 'LootFilterLargeGreenSquare',
+	},
+	{
+		id = 'LootFilterMediumGreenSquare',
+	},
+	{
+		id = 'LootFilterSmallGreenSquare',
+	},
+	{
+		id = 'LootFilterLargeBrownSquare',
+	},
+	{
+		id = 'LootFilterMediumBrownSquare',
+	},
+	{
+		id = 'LootFilterSmallBrownSquare',
+	},
+	{
+		id = 'LootFilterLargeRedSquare',
+	},
+	{
+		id = 'LootFilterMediumRedSquare',
+	},
+	{
+		id = 'LootFilterSmallRedSquare',
+	},
+	{
+		id = 'LootFilterLargeWhiteSquare',
+	},
+	{
+		id = 'LootFilterMediumWhiteSquare',
+	},
+	{
+		id = 'LootFilterSmallWhiteSquare',
+	},
+	{
+		id = 'LootFilterLargeYellowSquare',
+	},
+	{
+		id = 'LootFilterMediumYellowSquare',
+	},
+	{
+		id = 'LootFilterSmallYellowSquare',
+	},
+	{
+		id = 'LootFilterLargeBlueStar',
+	},
+	{
+		id = 'LootFilterMediumBlueStar',
+	},
+	{
+		id = 'LootFilterSmallBlueStar',
+	},
+	{
+		id = 'LootFilterLargeGreenStar',
+	},
+	{
+		id = 'LootFilterMediumGreenStar',
+	},
+	{
+		id = 'LootFilterSmallGreenStar',
+	},
+	{
+		id = 'LootFilterLargeBrownStar',
+	},
+	{
+		id = 'LootFilterMediumBrownStar',
+	},
+	{
+		id = 'LootFilterSmallBrownStar',
+	},
+	{
+		id = 'LootFilterLargeRedStar',
+	},
+	{
+		id = 'LootFilterMediumRedStar',
+	},
+	{
+		id = 'LootFilterSmallRedStar',
+	},
+	{
+		id = 'LootFilterLargeWhiteStar',
+	},
+	{
+		id = 'LootFilterMediumWhiteStar',
+	},
+	{
+		id = 'LootFilterSmallWhiteStar',
+	},
+	{
+		id = 'LootFilterLargeYellowStar',
+	},
+	{
+		id = 'LootFilterMediumYellowStar',
+	},
+	{
+		id = 'LootFilterSmallYellowStar',
+	},
+	{
+		id = 'LootFilterLargeBlueTriangle',
+	},
+	{
+		id = 'LootFilterMediumBlueTriangle',
+	},
+	{
+		id = 'LootFilterSmallBlueTriangle',
+	},
+	{
+		id = 'LootFilterLargeGreenTriangle',
+	},
+	{
+		id = 'LootFilterMediumGreenTriangle',
+	},
+	{
+		id = 'LootFilterSmallGreenTriangle',
+	},
+	{
+		id = 'LootFilterLargeBrownTriangle',
+	},
+	{
+		id = 'LootFilterMediumBrownTriangle',
+	},
+	{
+		id = 'LootFilterSmallBrownTriangle',
+	},
+	{
+		id = 'LootFilterLargeRedTriangle',
+	},
+	{
+		id = 'LootFilterMediumRedTriangle',
+	},
+	{
+		id = 'LootFilterSmallRedTriangle',
+	},
+	{
+		id = 'LootFilterLargeWhiteTriangle',
+	},
+	{
+		id = 'LootFilterMediumWhiteTriangle',
+	},
+	{
+		id = 'LootFilterSmallWhiteTriangle',
+	},
+	{
+		id = 'LootFilterLargeYellowTriangle',
+	},
+	{
+		id = 'LootFilterMediumYellowTriangle',
+	},
+	{
+		id = 'LootFilterSmallYellowTriangle',
+	},
+	{
+		id = 'DelveRobot',
+	},
+	{
+		id = 'DynamiteWall',
+	},
+	{
+		id = 'DelveWaypoint',
+	},
+	{
+		id = 'YellowWaypoint',
+	},
+	{
+		id = 'HideoutSymbol',
+	},
+	{
+		id = 'BetrayalSymbolCatarina',
+	},
+	{
+		id = 'BetrayalSymbolDjinn',
+	},
+	{
+		id = 'CraftingUnlockObject',
+	},
+	{
+		id = 'CraftingBench',
+	},
+	{
+		id = 'MapDevice',
+	},
+	{
+		id = 'SynthesisBridgeEnd',
+	},
+	{
+		id = 'SynthesisFragmentEntrance',
+	},
+	{
+		id = 'SynthesisCraftingDevice',
+	},
+	{
+		id = 'SynthesisMemoryMap',
+	},
+	{
+		id = 'StashPlayer',
+	},
+	{
+		id = 'StashGuild',
+	},
+	{
+		id = 'BetrayalSymbolCart',
+	},
+	{
+		id = 'LegionInitiator',
+	},
+	{
+		id = 'LegionGeneric',
+	},
+	{
+		id = 'RewardAbyss',
+	},
+	{
+		id = 'RewardArmour',
+	},
+	{
+		id = 'RewardBestiary',
+	},
+	{
+		id = 'RewardBreach',
+	},
+	{
+		id = 'RewardCurrency',
+	},
+	{
+		id = 'RewardDivinationCards',
+	},
+	{
+		id = 'RewardEssences',
+	},
+	{
+		id = 'RewardFossils',
+	},
+	{
+		id = 'RewardFragments',
+	},
+	{
+		id = 'RewardGems',
+	},
+	{
+		id = 'RewardGenericItems',
+	},
+	{
+		id = 'RewardHarbinger',
+	},
+	{
+		id = 'RewardLabyrinth',
+	},
+	{
+		id = 'RewardMaps',
+	},
+	{
+		id = 'RewardPerandus',
+	},
+	{
+		id = 'RewardProphecy',
+	},
+	{
+		id = 'RewardScarabs',
+	},
+	{
+		id = 'RewardTalisman',
+	},
+	{
+		id = 'RewardJewellery',
+	},
+	{
+		id = 'RewardUniques',
+	},
+	{
+		id = 'RewardWeapons',
+	},
+	{
+		id = 'RewardWeaponEnchants',
+	},
+	{
+		id = 'BlightCore',
+	},
+	{
+		id = 'BlightMonster',
+	},
+	{
+		id = 'BlightSpawner',
+	},
+	{
+		id = 'RewardBlight',
+	},
+	{
+		id = 'BlightPath',
+	},
+	{
+		id = 'BlightPathInactive',
+	},
+	{
+		id = 'BlightBoss',
+	},
+	{
+		id = 'BlightPortalFire',
+	},
+	{
+		id = 'BlightPortalCold',
+	},
+	{
+		id = 'BlightPortalLightning',
+	},
+	{
+		id = 'BlightPortalMinion',
+	},
+	{
+		id = 'BlightPortalPhysical',
+	},
+	{
+		id = 'MetamorphosisMonster',
+	},
+	{
+		id = 'MetamorphosisBoss',
+	},
+	{
+		id = 'MetamorphosisFormedBoss',
+	},
+	{
+		id = 'WatchstoneAltar',
+	},
+	{
+		id = 'AfflictionInitiator',
+	},
+	{
+		id = 'LootFilterLargeCyanCircle',
+	},
+	{
+		id = 'LootFilterMediumCyanCircle',
+	},
+	{
+		id = 'LootFilterSmallCyanCircle',
+	},
+	{
+		id = 'LootFilterLargeGreyCircle',
+	},
+	{
+		id = 'LootFilterMediumGreyCircle',
+	},
+	{
+		id = 'LootFilterSmallGreyCircle',
+	},
+	{
+		id = 'LootFilterLargeOrangeCircle',
+	},
+	{
+		id = 'LootFilterMediumOrangeCircle',
+	},
+	{
+		id = 'LootFilterSmallOrangeCircle',
+	},
+	{
+		id = 'LootFilterLargePinkCircle',
+	},
+	{
+		id = 'LootFilterMediumPinkCircle',
+	},
+	{
+		id = 'LootFilterSmallPinkCircle',
+	},
+	{
+		id = 'LootFilterLargePurpleCircle',
+	},
+	{
+		id = 'LootFilterMediumPurpleCircle',
+	},
+	{
+		id = 'LootFilterSmallPurpleCircle',
+	},
+	{
+		id = 'LootFilterLargeCyanDiamond',
+	},
+	{
+		id = 'LootFilterMediumCyanDiamond',
+	},
+	{
+		id = 'LootFilterSmallCyanDiamond',
+	},
+	{
+		id = 'LootFilterLargeGreyDiamond',
+	},
+	{
+		id = 'LootFilterMediumGreyDiamond',
+	},
+	{
+		id = 'LootFilterSmallGreyDiamond',
+	},
+	{
+		id = 'LootFilterLargeOrangeDiamond',
+	},
+	{
+		id = 'LootFilterMediumOrangeDiamond',
+	},
+	{
+		id = 'LootFilterSmallOrangeDiamond',
+	},
+	{
+		id = 'LootFilterLargePinkDiamond',
+	},
+	{
+		id = 'LootFilterMediumPinkDiamond',
+	},
+	{
+		id = 'LootFilterSmallPinkDiamond',
+	},
+	{
+		id = 'LootFilterLargePurpleDiamond',
+	},
+	{
+		id = 'LootFilterMediumPurpleDiamond',
+	},
+	{
+		id = 'LootFilterSmallPurpleDiamond',
+	},
+	{
+		id = 'LootFilterLargeCyanHexagon',
+	},
+	{
+		id = 'LootFilterMediumCyanHexagon',
+	},
+	{
+		id = 'LootFilterSmallCyanHexagon',
+	},
+	{
+		id = 'LootFilterLargeGreyHexagon',
+	},
+	{
+		id = 'LootFilterMediumGreyHexagon',
+	},
+	{
+		id = 'LootFilterSmallGreyHexagon',
+	},
+	{
+		id = 'LootFilterLargeOrangeHexagon',
+	},
+	{
+		id = 'LootFilterMediumOrangeHexagon',
+	},
+	{
+		id = 'LootFilterSmallOrangeHexagon',
+	},
+	{
+		id = 'LootFilterLargePinkHexagon',
+	},
+	{
+		id = 'LootFilterMediumPinkHexagon',
+	},
+	{
+		id = 'LootFilterSmallPinkHexagon',
+	},
+	{
+		id = 'LootFilterLargePurpleHexagon',
+	},
+	{
+		id = 'LootFilterMediumPurpleHexagon',
+	},
+	{
+		id = 'LootFilterSmallPurpleHexagon',
+	},
+	{
+		id = 'LootFilterLargeCyanSquare',
+	},
+	{
+		id = 'LootFilterMediumCyanSquare',
+	},
+	{
+		id = 'LootFilterSmallCyanSquare',
+	},
+	{
+		id = 'LootFilterLargeGreySquare',
+	},
+	{
+		id = 'LootFilterMediumGreySquare',
+	},
+	{
+		id = 'LootFilterSmallGreySquare',
+	},
+	{
+		id = 'LootFilterLargeOrangeSquare',
+	},
+	{
+		id = 'LootFilterMediumOrangeSquare',
+	},
+	{
+		id = 'LootFilterSmallOrangeSquare',
+	},
+	{
+		id = 'LootFilterLargePinkSquare',
+	},
+	{
+		id = 'LootFilterMediumPinkSquare',
+	},
+	{
+		id = 'LootFilterSmallPinkSquare',
+	},
+	{
+		id = 'LootFilterLargePurpleSquare',
+	},
+	{
+		id = 'LootFilterMediumPurpleSquare',
+	},
+	{
+		id = 'LootFilterSmallPurpleSquare',
+	},
+	{
+		id = 'LootFilterLargeCyanStar',
+	},
+	{
+		id = 'LootFilterMediumCyanStar',
+	},
+	{
+		id = 'LootFilterSmallCyanStar',
+	},
+	{
+		id = 'LootFilterLargeGreyStar',
+	},
+	{
+		id = 'LootFilterMediumGreyStar',
+	},
+	{
+		id = 'LootFilterSmallGreyStar',
+	},
+	{
+		id = 'LootFilterLargeOrangeStar',
+	},
+	{
+		id = 'LootFilterMediumOrangeStar',
+	},
+	{
+		id = 'LootFilterSmallOrangeStar',
+	},
+	{
+		id = 'LootFilterLargePinkStar',
+	},
+	{
+		id = 'LootFilterMediumPinkStar',
+	},
+	{
+		id = 'LootFilterSmallPinkStar',
+	},
+	{
+		id = 'LootFilterLargePurpleStar',
+	},
+	{
+		id = 'LootFilterMediumPurpleStar',
+	},
+	{
+		id = 'LootFilterSmallPurpleStar',
+	},
+	{
+		id = 'LootFilterLargeCyanTriangle',
+	},
+	{
+		id = 'LootFilterMediumCyanTriangle',
+	},
+	{
+		id = 'LootFilterSmallCyanTriangle',
+	},
+	{
+		id = 'LootFilterLargeGreyTriangle',
+	},
+	{
+		id = 'LootFilterMediumGreyTriangle',
+	},
+	{
+		id = 'LootFilterSmallGreyTriangle',
+	},
+	{
+		id = 'LootFilterLargeOrangeTriangle',
+	},
+	{
+		id = 'LootFilterMediumOrangeTriangle',
+	},
+	{
+		id = 'LootFilterSmallOrangeTriangle',
+	},
+	{
+		id = 'LootFilterLargePinkTriangle',
+	},
+	{
+		id = 'LootFilterMediumPinkTriangle',
+	},
+	{
+		id = 'LootFilterSmallPinkTriangle',
+	},
+	{
+		id = 'LootFilterLargePurpleTriangle',
+	},
+	{
+		id = 'LootFilterMediumPurpleTriangle',
+	},
+	{
+		id = 'LootFilterSmallPurpleTriangle',
+	},
+	{
+		id = 'LootFilterLargeBlueCross',
+	},
+	{
+		id = 'LootFilterMediumBlueCross',
+	},
+	{
+		id = 'LootFilterSmallBlueCross',
+	},
+	{
+		id = 'LootFilterLargeGreenCross',
+	},
+	{
+		id = 'LootFilterMediumGreenCross',
+	},
+	{
+		id = 'LootFilterSmallGreenCross',
+	},
+	{
+		id = 'LootFilterLargeBrownCross',
+	},
+	{
+		id = 'LootFilterMediumBrownCross',
+	},
+	{
+		id = 'LootFilterSmallBrownCross',
+	},
+	{
+		id = 'LootFilterLargeRedCross',
+	},
+	{
+		id = 'LootFilterMediumRedCross',
+	},
+	{
+		id = 'LootFilterSmallRedCross',
+	},
+	{
+		id = 'LootFilterLargeWhiteCross',
+	},
+	{
+		id = 'LootFilterMediumWhiteCross',
+	},
+	{
+		id = 'LootFilterSmallWhiteCross',
+	},
+	{
+		id = 'LootFilterLargeYellowCross',
+	},
+	{
+		id = 'LootFilterMediumYellowCross',
+	},
+	{
+		id = 'LootFilterSmallYellowCross',
+	},
+	{
+		id = 'LootFilterLargeCyanCross',
+	},
+	{
+		id = 'LootFilterMediumCyanCross',
+	},
+	{
+		id = 'LootFilterSmallCyanCross',
+	},
+	{
+		id = 'LootFilterLargeGreyCross',
+	},
+	{
+		id = 'LootFilterMediumGreyCross',
+	},
+	{
+		id = 'LootFilterSmallGreyCross',
+	},
+	{
+		id = 'LootFilterLargeOrangeCross',
+	},
+	{
+		id = 'LootFilterMediumOrangeCross',
+	},
+	{
+		id = 'LootFilterSmallOrangeCross',
+	},
+	{
+		id = 'LootFilterLargePinkCross',
+	},
+	{
+		id = 'LootFilterMediumPinkCross',
+	},
+	{
+		id = 'LootFilterSmallPinkCross',
+	},
+	{
+		id = 'LootFilterLargePurpleCross',
+	},
+	{
+		id = 'LootFilterMediumPurpleCross',
+	},
+	{
+		id = 'LootFilterSmallPurpleCross',
+	},
+	{
+		id = 'LootFilterLargeBlueMoon',
+	},
+	{
+		id = 'LootFilterMediumBlueMoon',
+	},
+	{
+		id = 'LootFilterSmallBlueMoon',
+	},
+	{
+		id = 'LootFilterLargeGreenMoon',
+	},
+	{
+		id = 'LootFilterMediumGreenMoon',
+	},
+	{
+		id = 'LootFilterSmallGreenMoon',
+	},
+	{
+		id = 'LootFilterLargeBrownMoon',
+	},
+	{
+		id = 'LootFilterMediumBrownMoon',
+	},
+	{
+		id = 'LootFilterSmallBrownMoon',
+	},
+	{
+		id = 'LootFilterLargeRedMoon',
+	},
+	{
+		id = 'LootFilterMediumRedMoon',
+	},
+	{
+		id = 'LootFilterSmallRedMoon',
+	},
+	{
+		id = 'LootFilterLargeWhiteMoon',
+	},
+	{
+		id = 'LootFilterMediumWhiteMoon',
+	},
+	{
+		id = 'LootFilterSmallWhiteMoon',
+	},
+	{
+		id = 'LootFilterLargeYellowMoon',
+	},
+	{
+		id = 'LootFilterMediumYellowMoon',
+	},
+	{
+		id = 'LootFilterSmallYellowMoon',
+	},
+	{
+		id = 'LootFilterLargeCyanMoon',
+	},
+	{
+		id = 'LootFilterMediumCyanMoon',
+	},
+	{
+		id = 'LootFilterSmallCyanMoon',
+	},
+	{
+		id = 'LootFilterLargeGreyMoon',
+	},
+	{
+		id = 'LootFilterMediumGreyMoon',
+	},
+	{
+		id = 'LootFilterSmallGreyMoon',
+	},
+	{
+		id = 'LootFilterLargeOrangeMoon',
+	},
+	{
+		id = 'LootFilterMediumOrangeMoon',
+	},
+	{
+		id = 'LootFilterSmallOrangeMoon',
+	},
+	{
+		id = 'LootFilterLargePinkMoon',
+	},
+	{
+		id = 'LootFilterMediumPinkMoon',
+	},
+	{
+		id = 'LootFilterSmallPinkMoon',
+	},
+	{
+		id = 'LootFilterLargePurpleMoon',
+	},
+	{
+		id = 'LootFilterMediumPurpleMoon',
+	},
+	{
+		id = 'LootFilterSmallPurpleMoon',
+	},
+	{
+		id = 'LootFilterLargeBlueRaindrop',
+	},
+	{
+		id = 'LootFilterMediumBlueRaindrop',
+	},
+	{
+		id = 'LootFilterSmallBlueRaindrop',
+	},
+	{
+		id = 'LootFilterLargeGreenRaindrop',
+	},
+	{
+		id = 'LootFilterMediumGreenRaindrop',
+	},
+	{
+		id = 'LootFilterSmallGreenRaindrop',
+	},
+	{
+		id = 'LootFilterLargeBrownRaindrop',
+	},
+	{
+		id = 'LootFilterMediumBrownRaindrop',
+	},
+	{
+		id = 'LootFilterSmallBrownRaindrop',
+	},
+	{
+		id = 'LootFilterLargeRedRaindrop',
+	},
+	{
+		id = 'LootFilterMediumRedRaindrop',
+	},
+	{
+		id = 'LootFilterSmallRedRaindrop',
+	},
+	{
+		id = 'LootFilterLargeWhiteRaindrop',
+	},
+	{
+		id = 'LootFilterMediumWhiteRaindrop',
+	},
+	{
+		id = 'LootFilterSmallWhiteRaindrop',
+	},
+	{
+		id = 'LootFilterLargeYellowRaindrop',
+	},
+	{
+		id = 'LootFilterMediumYellowRaindrop',
+	},
+	{
+		id = 'LootFilterSmallYellowRaindrop',
+	},
+	{
+		id = 'LootFilterLargeCyanRaindrop',
+	},
+	{
+		id = 'LootFilterMediumCyanRaindrop',
+	},
+	{
+		id = 'LootFilterSmallCyanRaindrop',
+	},
+	{
+		id = 'LootFilterLargeGreyRaindrop',
+	},
+	{
+		id = 'LootFilterMediumGreyRaindrop',
+	},
+	{
+		id = 'LootFilterSmallGreyRaindrop',
+	},
+	{
+		id = 'LootFilterLargeOrangeRaindrop',
+	},
+	{
+		id = 'LootFilterMediumOrangeRaindrop',
+	},
+	{
+		id = 'LootFilterSmallOrangeRaindrop',
+	},
+	{
+		id = 'LootFilterLargePinkRaindrop',
+	},
+	{
+		id = 'LootFilterMediumPinkRaindrop',
+	},
+	{
+		id = 'LootFilterSmallPinkRaindrop',
+	},
+	{
+		id = 'LootFilterLargePurpleRaindrop',
+	},
+	{
+		id = 'LootFilterMediumPurpleRaindrop',
+	},
+	{
+		id = 'LootFilterSmallPurpleRaindrop',
+	},
+	{
+		id = 'LootFilterLargeBlueKite',
+	},
+	{
+		id = 'LootFilterMediumBlueKite',
+	},
+	{
+		id = 'LootFilterSmallBlueKite',
+	},
+	{
+		id = 'LootFilterLargeGreenKite',
+	},
+	{
+		id = 'LootFilterMediumGreenKite',
+	},
+	{
+		id = 'LootFilterSmallGreenKite',
+	},
+	{
+		id = 'LootFilterLargeBrownKite',
+	},
+	{
+		id = 'LootFilterMediumBrownKite',
+	},
+	{
+		id = 'LootFilterSmallBrownKite',
+	},
+	{
+		id = 'LootFilterLargeRedKite',
+	},
+	{
+		id = 'LootFilterMediumRedKite',
+	},
+	{
+		id = 'LootFilterSmallRedKite',
+	},
+	{
+		id = 'LootFilterLargeWhiteKite',
+	},
+	{
+		id = 'LootFilterMediumWhiteKite',
+	},
+	{
+		id = 'LootFilterSmallWhiteKite',
+	},
+	{
+		id = 'LootFilterLargeYellowKite',
+	},
+	{
+		id = 'LootFilterMediumYellowKite',
+	},
+	{
+		id = 'LootFilterSmallYellowKite',
+	},
+	{
+		id = 'LootFilterLargeCyanKite',
+	},
+	{
+		id = 'LootFilterMediumCyanKite',
+	},
+	{
+		id = 'LootFilterSmallCyanKite',
+	},
+	{
+		id = 'LootFilterLargeGreyKite',
+	},
+	{
+		id = 'LootFilterMediumGreyKite',
+	},
+	{
+		id = 'LootFilterSmallGreyKite',
+	},
+	{
+		id = 'LootFilterLargeOrangeKite',
+	},
+	{
+		id = 'LootFilterMediumOrangeKite',
+	},
+	{
+		id = 'LootFilterSmallOrangeKite',
+	},
+	{
+		id = 'LootFilterLargePinkKite',
+	},
+	{
+		id = 'LootFilterMediumPinkKite',
+	},
+	{
+		id = 'LootFilterSmallPinkKite',
+	},
+	{
+		id = 'LootFilterLargePurpleKite',
+	},
+	{
+		id = 'LootFilterMediumPurpleKite',
+	},
+	{
+		id = 'LootFilterSmallPurpleKite',
+	},
+	{
+		id = 'LootFilterLargeBluePentagon',
+	},
+	{
+		id = 'LootFilterMediumBluePentagon',
+	},
+	{
+		id = 'LootFilterSmallBluePentagon',
+	},
+	{
+		id = 'LootFilterLargeGreenPentagon',
+	},
+	{
+		id = 'LootFilterMediumGreenPentagon',
+	},
+	{
+		id = 'LootFilterSmallGreenPentagon',
+	},
+	{
+		id = 'LootFilterLargeBrownPentagon',
+	},
+	{
+		id = 'LootFilterMediumBrownPentagon',
+	},
+	{
+		id = 'LootFilterSmallBrownPentagon',
+	},
+	{
+		id = 'LootFilterLargeRedPentagon',
+	},
+	{
+		id = 'LootFilterMediumRedPentagon',
+	},
+	{
+		id = 'LootFilterSmallRedPentagon',
+	},
+	{
+		id = 'LootFilterLargeWhitePentagon',
+	},
+	{
+		id = 'LootFilterMediumWhitePentagon',
+	},
+	{
+		id = 'LootFilterSmallWhitePentagon',
+	},
+	{
+		id = 'LootFilterLargeYellowPentagon',
+	},
+	{
+		id = 'LootFilterMediumYellowPentagon',
+	},
+	{
+		id = 'LootFilterSmallYellowPentagon',
+	},
+	{
+		id = 'LootFilterLargeCyanPentagon',
+	},
+	{
+		id = 'LootFilterMediumCyanPentagon',
+	},
+	{
+		id = 'LootFilterSmallCyanPentagon',
+	},
+	{
+		id = 'LootFilterLargeGreyPentagon',
+	},
+	{
+		id = 'LootFilterMediumGreyPentagon',
+	},
+	{
+		id = 'LootFilterSmallGreyPentagon',
+	},
+	{
+		id = 'LootFilterLargeOrangePentagon',
+	},
+	{
+		id = 'LootFilterMediumOrangePentagon',
+	},
+	{
+		id = 'LootFilterSmallOrangePentagon',
+	},
+	{
+		id = 'LootFilterLargePinkPentagon',
+	},
+	{
+		id = 'LootFilterMediumPinkPentagon',
+	},
+	{
+		id = 'LootFilterSmallPinkPentagon',
+	},
+	{
+		id = 'LootFilterLargePurplePentagon',
+	},
+	{
+		id = 'LootFilterMediumPurplePentagon',
+	},
+	{
+		id = 'LootFilterSmallPurplePentagon',
+	},
+	{
+		id = 'LootFilterLargeBlueUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterMediumBlueUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterSmallBlueUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterLargeGreenUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterMediumGreenUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterSmallGreenUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterLargeBrownUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterMediumBrownUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterSmallBrownUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterLargeRedUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterMediumRedUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterSmallRedUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterLargeWhiteUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterMediumWhiteUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterSmallWhiteUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterLargeYellowUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterMediumYellowUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterSmallYellowUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterLargeCyanUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterMediumCyanUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterSmallCyanUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterLargeGreyUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterMediumGreyUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterSmallGreyUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterLargeOrangeUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterMediumOrangeUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterSmallOrangeUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterLargePinkUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterMediumPinkUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterSmallPinkUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterLargePurpleUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterMediumPurpleUpsideDownHouse',
+	},
+	{
+		id = 'LootFilterSmallPurpleUpsideDownHouse',
+	},
+	{
+		id = 'DeliriumBoss1',
+	},
+	{
+		id = 'DeliriumBossFinal',
+	},
+	{
+		id = 'HarvestSeedCache',
+	},
+	{
+		id = 'HarvestOshabiBoss',
+	},
+	{
+		id = 'HarvestCollectorNeutral',
+	},
+	{
+		id = 'HarvestCollectorPurple',
+	},
+	{
+		id = 'HarvestCollectorBlue',
+	},
+	{
+		id = 'HarvestCollectorYellow',
+	},
+	{
+		id = 'HarvestCondenserNeutral',
+	},
+	{
+		id = 'HarvestCondenserPurple',
+	},
+	{
+		id = 'HarvestCondenserBlue',
+	},
+	{
+		id = 'HarvestCondenserYellow',
+	},
+	{
+		id = 'HarvestStanchionNeutral',
+	},
+	{
+		id = 'HarvestStanchionPurple',
+	},
+	{
+		id = 'HarvestStanchionBlue',
+	},
+	{
+		id = 'HarvestStanchionYellow',
+	},
+	{
+		id = 'HarvestDisperserNeutral',
+	},
+	{
+		id = 'HarvestDisperserPurple',
+	},
+	{
+		id = 'HarvestDisperserBlue',
+	},
+	{
+		id = 'HarvestDisperserYellow',
+	},
+	{
+		id = 'HarvestHorticraftingStation',
+	},
+	{
+		id = 'HarvestPlantBoosterBlue',
+	},
+	{
+		id = 'HarvestPlantBoosterRed',
+	},
+	{
+		id = 'HarvestPlantBoosterGreen',
+	},
+	{
+		id = 'HarvestPlantBoosterWhite',
+	},
+	{
+		id = 'HeistAgility',
+	},
+	{
+		id = 'HeistBruteforce',
+	},
+	{
+		id = 'HeistCounterThaumaturge',
+	},
+	{
+		id = 'HeistDeception',
+	},
+	{
+		id = 'HeistDemolition',
+	},
+	{
+		id = 'HeistEngineering',
+	},
+	{
+		id = 'HeistLockpicking',
+	},
+	{
+		id = 'HeistPerception',
+	},
+	{
+		id = 'HeistTrapDisarmament',
+	},
+	{
+		id = 'HeistVaultBreaking',
+	},
+	{
+		id = 'HeistSumgglersCache',
+	},
+	{
+		id = 'HeistSpottedPatrol',
+	},
+	{
+		id = 'HeistSpottedMiniBoss',
+	},
+	{
+		id = 'HeistDisplayCase',
+	},
+	{
+		id = 'HeistEscapeRoute',
+	},
+	{
+		id = 'HeistPathChest',
+	},
+	{
+		id = 'RewardChestGeneric',
+	},
+	{
+		id = 'RewardChestCurrency',
+	},
+	{
+		id = 'RewardChestUnique',
+	},
+	{
+		id = 'RewardChestGems',
+	},
+	{
+		id = 'RewardChestMaps',
+	},
+	{
+		id = 'RewardChestTrinkets',
+	},
+	{
+		id = 'RewardChestArmour',
+	},
+	{
+		id = 'RewardChestWeapons',
+	},
+	{
+		id = 'RewardChestAbyss',
+	},
+	{
+		id = 'RewardChestPerandus',
+	},
+	{
+		id = 'RewardChestHarbinger',
+	},
+	{
+		id = 'RewardChestBreach',
+	},
+	{
+		id = 'RewardChestEssence',
+	},
+	{
+		id = 'RewardChestFragment',
+	},
+	{
+		id = 'RewardChestFossil',
+	},
+	{
+		id = 'RewardChestProphecy',
+	},
+	{
+		id = 'RewardChestDivination',
+	},
+	{
+		id = 'RewardChestTalisman',
+	},
+	{
+		id = 'RewardChestLabyrinth',
+	},
+	{
+		id = 'RewardChestLegion',
+	},
+	{
+		id = 'RewardChestDelirium',
+	},
+	{
+		id = 'RewardChestMetamorph',
+	},
+	{
+		id = 'RewardChestBlight',
+	},
+	{
+		id = 'RewardChestExpedition',
+	},
+	{
+		id = 'RewardChestHeist',
+	},
+	{
+		id = 'RewardChestRitual',
+	},
+	{
+		id = 'HeistStockpile',
+	},
+	{
+		id = 'RitualRune',
+	},
+	{
+		id = 'HarvestPortal',
+	},
+	{
+		id = 'RitualRuneFinished',
+	},
+	{
+		id = 'UltimatumAltar',
+	},
+	{
+		id = 'UltimatumCaptureRune',
+	},
+	{
+		id = 'FlaskFountainFull',
+	},
+	{
+		id = 'FlaskFountainEmpty',
+	},
+	{
+		id = 'ExpeditionStash',
+	},
+	{
+		id = 'ExpeditionDetonator',
+	},
+	{
+		id = 'ExpeditionDynamite',
+	},
+	{
+		id = 'ExpeditionChest1',
+	},
+	{
+		id = 'ExpeditionChest2',
+	},
+	{
+		id = 'ExpeditionChest3',
+	},
+	{
+		id = 'ExpeditionBoss',
+	},
+	{
+		id = 'ExpeditionRegularMonster',
+	},
+	{
+		id = 'ExpeditionLeagueSpecificMonster',
+	},
+	{
+		id = 'ExpeditionEliteMonster',
+	},
+	{
+		id = 'ExpeditionCavernEntrance',
+	},
+	{
+		id = 'HellscapePaleBoss',
+	},
+	{
+		id = 'HellscapeDemonBoss',
+	},
+	{
+		id = 'HellscapeFleshBoss',
+	},
+	{
+		id = 'RoyaleBrutusActive',
+	},
+	{
+		id = 'RoyaleBrutusDormant',
+	},
+	{
+		id = 'Archnemesis',
+	},
+	{
+		id = 'CleansingFireAltar',
+	},
+	{
+		id = 'TangleAltar',
+	},
+	{
+		id = 'BreachBoss',
+	},
+	{
+		id = 'Sentinel',
+	},
+	{
+		id = 'SentinelLocker',
+	},
+	{
+		id = 'LakeStampingDevice',
+	},
+	{
+		id = 'LakeReflectionDevice',
+	},
+	{
+		id = 'Sanctum',
+	},
+	{
+		id = 'SanctumDeferral',
+	},
+	{
+		id = 'SanctumPact',
+	},
+	{
+		id = 'SanctumFountain',
+	},
+	{
+		id = 'SanctumRelicCorruptionDevice',
+	},
+	{
+		id = 'SanctumMap',
+	},
+	{
+		id = 'SanctumRelicAltar',
+	},
+	{
+		id = 'SanctumRelicLocker',
+	},
+	{
+		id = 'MudBurrower',
+	},
+	{
+		id = 'RustPillar',
+	},
+	{
+		id = 'TreeOfSouls',
+	},
+	{
+		id = 'GrimCarvings',
+	},
+	{
+		id = 'UnaLute',
+	},
+	{
+		id = 'BitterGhostChild',
+	},
+	{
+		id = 'BitterGhostWife',
+	},
+	{
+		id = 'ObsidianMortar',
+	},
+	{
+		id = 'RenlyForgeItem',
+	},
+	{
+		id = 'IronCount',
+	},
+	{
+		id = 'BeastSeedHeart',
+	},
+	{
+		id = 'LetterGlyph',
+	},
+	{
+		id = 'Generator',
+	},
+	{
+		id = 'StoneAltarTall',
+	},
+	{
+		id = 'StoneAltarShort',
+	},
+	{
+		id = 'HealingWell',
+	},
+	{
+		id = 'Checkpoint',
+	},
+	{
+		id = 'WaterwaysLever',
+	},
+	{
+		id = 'CheckpointNotActive',
+	},
+	{
+		id = 'MillerActive',
+	},
+	{
+		id = 'MillerInactive',
+	},
+	{
+		id = 'CroneActive',
+	},
+	{
+		id = 'CroneInactive',
+	},
+	{
+		id = 'MudBurrowerActive',
+	},
+	{
+		id = 'MudBurrowerInactive',
+	},
+	{
+		id = 'RustObeliskActive',
+	},
+	{
+		id = 'RustObeliskInactive',
+	},
+	{
+		id = 'HusbandActive',
+	},
+	{
+		id = 'HusbandInactive',
+	},
+	{
+		id = 'WifeActive',
+	},
+	{
+		id = 'WifeInactive',
+	},
+	{
+		id = 'CrowbellActive',
+	},
+	{
+		id = 'CrowbellInactive',
+	},
+	{
+		id = 'ExecutionerActive',
+	},
+	{
+		id = 'ExecutionerInactive',
+	},
+	{
+		id = 'GargoyleActive',
+	},
+	{
+		id = 'GargoyleInactive',
+	},
+	{
+		id = 'CountActive',
+	},
+	{
+		id = 'CountInactive',
+	},
+	{
+		id = 'RathbreakerActive',
+	},
+	{
+		id = 'RathbreakerInactive',
+	},
+	{
+		id = 'BalbalaActive',
+	},
+	{
+		id = 'BalbalaInactive',
+	},
+	{
+		id = 'GateMechanismActive',
+	},
+	{
+		id = 'GateMechanismInactive',
+	},
+	{
+		id = 'LimActive',
+	},
+	{
+		id = 'LimInactive',
+	},
+	{
+		id = 'PerennialHumanActive',
+	},
+	{
+		id = 'PerennialHumanInactive',
+	},
+	{
+		id = 'KabalaActive',
+	},
+	{
+		id = 'KabalaInactive',
+	},
+	{
+		id = 'BeetleBossActive',
+	},
+	{
+		id = 'BeetleBossInactive',
+	},
+	{
+		id = 'ForsakenSonActive',
+	},
+	{
+		id = 'ForsakenSonInactive',
+	},
+	{
+		id = 'MastodonActive',
+	},
+	{
+		id = 'MastodonInactive',
+	},
+	{
+		id = 'TitanRuneActive',
+	},
+	{
+		id = 'TitanRuneInactive',
+	},
+	{
+		id = 'TitanHandActive',
+	},
+	{
+		id = 'TitanHandInactive',
+	},
+	{
+		id = 'TitanActive',
+	},
+	{
+		id = 'TitanInactive',
+	},
+	{
+		id = 'TorGulActive',
+	},
+	{
+		id = 'TorGulInactive',
+	},
+	{
+		id = 'RudjaActive',
+	},
+	{
+		id = 'RudjaInactive',
+	},
+	{
+		id = 'PerennialCorruptedActive',
+	},
+	{
+		id = 'PerennialCorruptedInactive',
+	},
+	{
+		id = 'PlayerGravestone',
+	},
+	{
+		id = 'ClearfellCampsiteActive',
+	},
+	{
+		id = 'ClearfellCampsiteInactive',
+	},
+	{
+		id = 'CarnivorousPlantActive',
+	},
+	{
+		id = 'CarnivorousPlantInactive',
+	},
+	{
+		id = 'MedallionUI',
+	},
+	{
+		id = 'MausoleumSecretActive',
+	},
+	{
+		id = 'MausoleumSecretInactive',
+	},
+	{
+		id = 'GraveyardSecretActive',
+	},
+	{
+		id = 'GraveyardSecretInactive',
+	},
+	{
+		id = 'CourtyardSecretActive',
+	},
+	{
+		id = 'CourtyardSecretInactive',
+	},
+	{
+		id = 'HuntingGroundsSecretActive',
+	},
+	{
+		id = 'HuntingGroundsSecretInactive',
+	},
+	{
+		id = 'FarmlandsSecretActive',
+	},
+	{
+		id = 'FarmlandsSecretInactive',
+	},
+	{
+		id = 'TitanGrottoEntranceActive',
+	},
+	{
+		id = 'TitanGrottoEntranceInActive',
+	},
+	{
+		id = 'TombEncounterActive',
+	},
+	{
+		id = 'TombEncounterInactive',
+	},
+	{
+		id = 'KethSanctumOfferingEncounterActive',
+	},
+	{
+		id = 'KethSanctumOfferingEncounterInactive',
+	},
+	{
+		id = 'LowerTempleDistrictBeetleAmbushActive',
+	},
+	{
+		id = 'LowerTempleDistrictBeetleAmbushInactive',
+	},
+	{
+		id = 'SandsweptMarshCorpseSecretActive',
+	},
+	{
+		id = 'SandsweptMarshCorpseSecretInactive',
+	},
+	{
+		id = 'RootdredgeBossActive',
+	},
+	{
+		id = 'RootdredgeBossInactive',
+	},
+	{
+		id = 'SilverbackBlackfistBossActive',
+	},
+	{
+		id = 'SilverbackBlackfistBossInactive',
+	},
+	{
+		id = 'SnakePitBossActive',
+	},
+	{
+		id = 'SnakePitBossInactive',
+	},
+	{
+		id = 'XyclucianBossActive',
+	},
+	{
+		id = 'XyclucianBossInactive',
+	},
+	{
+		id = 'BlackjawBossActive',
+	},
+	{
+		id = 'BlackjawBossInactive',
+	},
+	{
+		id = 'ZicoatlBossActive',
+	},
+	{
+		id = 'ZicoatlBossInactive',
+	},
+	{
+		id = 'IgnagdukBossActive',
+	},
+	{
+		id = 'IgnagdukBossInactive',
+	},
+	{
+		id = 'GoldcrushBossActive',
+	},
+	{
+		id = 'GoldcrushBossInactive',
+	},
+	{
+		id = 'QueenOfFilthBossActive',
+	},
+	{
+		id = 'QueenOfFilthBossInactive',
+	},
+	{
+		id = 'KaazuliBossActive',
+	},
+	{
+		id = 'KaazuliBossInactive',
+	},
+	{
+		id = 'ViperNapuatziBossActive',
+	},
+	{
+		id = 'ViperNapuatziBossInactive',
+	},
+	{
+		id = 'DoryaniBossActive',
+	},
+	{
+		id = 'DoryaniBossInactive',
+	},
+	{
+		id = 'CarverBogLandmarkActive',
+	},
+	{
+		id = 'CarverBogLandmarkInactive',
+	},
+	{
+		id = 'MarakethSanctumLocker',
+	},
+	{
+		id = 'MarakethSanctumRoomSelector',
+	},
+	{
+		id = 'MarakethSanctumFountain',
+	},
+	{
+		id = 'MarakethSanctumKey',
+	},
+	{
+		id = 'MarakethSanctumAscendancyAltar',
+	},
+	{
+		id = 'JungleDepthsLandmarkGraveActive',
+	},
+	{
+		id = 'JungleDepthsLandmarkGraveInactive',
+	},
+	{
+		id = 'SandsweptMarshLandmarkActive',
+	},
+	{
+		id = 'SandsweptMarshLandmarkInactive',
+	},
+	{
+		id = 'CorruptionAltarActive',
+	},
+	{
+		id = 'CorruptionAltarInactive',
+	},
+	{
+		id = 'LowerMachinariumCorruptionDeviceLandmarkActive',
+	},
+	{
+		id = 'LowerMachinariumCorruptionDeviceLandmarkInactive',
+	},
+	{
+		id = 'UpperMachinariumTreasureRoomLandmarkActive',
+	},
+	{
+		id = 'UpperMachinariumTreasureRoomLandmarkInactive',
+	},
+	{
+		id = 'JungleOutskirtsMaggotAmbushLandmarkActive',
+	},
+	{
+		id = 'JungleOutskirtsMaggotAmbushLandmarkInactive',
+	},
+	{
+		id = 'JungleDepthsAndOutskirtsExplorerLandmarkActive',
+	},
+	{
+		id = 'JungleDepthsAndOutskirtsExplorerLandmarkInactive',
+	},
+	{
+		id = 'ChimeralWetlandsExplorerLandmarkActive',
+	},
+	{
+		id = 'ChimeralWetlandsExplorerLandmarkInactive',
+	},
+	{
+		id = 'VastiriOutskirtsExplorerLandmarkActive',
+	},
+	{
+		id = 'VastiriOutskirtsExplorerLandmarkInactive',
+	},
+	{
+		id = 'WaterwaysShamanLandmarkActive',
+	},
+	{
+		id = 'WaterwaysShamanLandmarkInactive',
+	},
+	{
+		id = 'FriendlyCauldronCroneActive',
+	},
+	{
+		id = 'FriendlyCauldronCroneInactive',
+	},
+	{
+		id = 'DrownedCrawlerAmbushActive',
+	},
+	{
+		id = 'DrownedCrawlerAmbushInactive',
+	},
+	{
+		id = 'CraftingBenchIcon',
+	},
+	{
+		id = 'OghamVillageRenlysToolsActive',
+	},
+	{
+		id = 'OghamVillageRenlysToolsInactive',
+	},
+	{
+		id = 'SnakePitLandmarkActive',
+	},
+	{
+		id = 'SnakePitLandmarkInactive',
+	},
+	{
+		id = 'ChimeralWetlandsFlowerGauntletLandmarkActive',
+	},
+	{
+		id = 'ChimeralWetlandsFlowerGauntletLandmarkInactive',
+	},
+	{
+		id = 'SunkenRuinsSubareaLandmarkActive',
+	},
+	{
+		id = 'SunkenRuinsSubareaLandmarkInactive',
+	},
+	{
+		id = 'SacredSpiresShrineLandmarkActive',
+	},
+	{
+		id = 'SacredSpiresShrineLandmarkInactive',
+	},
+	{
+		id = 'MarakethSanctumKeyConverterActive',
+	},
+	{
+		id = 'MarakethSanctumKeyConverterInactive',
+	},
+	{
+		id = 'UtzaalGoldenIdolLandmarkActive',
+	},
+	{
+		id = 'UtzaalGoldenIdolLandmarkInactive',
+	},
+	{
+		id = 'AggoratSacrificialHeartLandmarkActive',
+	},
+	{
+		id = 'AggoratSacrificialHeartLandmarkInactive',
+	},
+	{
+		id = 'UtzaalUltimatumKeyLandmarkActive',
+	},
+	{
+		id = 'UtzaalUltimatumKeyLandmarkInactive',
+	},
+	{
+		id = 'TreasureVaultHammerActive',
+	},
+	{
+		id = 'TreasureVaultHammerInactive',
+	},
+	{
+		id = 'ShrineActive',
+	},
+	{
+		id = 'ShrineInactive',
+	},
+	{
+		id = 'UltimatumRewardChestActive',
+	},
+	{
+		id = 'UltimatumRewardChestInactive',
+	},
+	{
+		id = 'MournersPathVaseLandmarkActive',
+	},
+	{
+		id = 'MournersPathVaseLandmarkInactive',
+	},
+	{
+		id = 'MastodonBadlandsEffigyLandmarkActive',
+	},
+	{
+		id = 'MastodonBadlandsEffigyLandmarkInactive',
+	},
+	{
+		id = 'OldForestWitchHutLandmarkActive',
+	},
+	{
+		id = 'OldForestWitchHutLandmarkInactive',
+	},
+	{
+		id = 'LostCityOfKethShrineLandmarkActive',
+	},
+	{
+		id = 'LostCityOfKethShrineLandmarkInactive',
+	},
+	{
+		id = 'KethSanctumSacrophagusLandmarkActive',
+	},
+	{
+		id = 'KethSanctumSacrophagusLandmarkInactive',
+	},
+	{
+		id = 'BurialSpiresCorpsesLandmarkActive',
+	},
+	{
+		id = 'BurialSpiresCorpsesLandmarkInactive',
+	},
+	{
+		id = 'MudBurrowsEggLandmarkActive',
+	},
+	{
+		id = 'MudBurrowsEggLandmarkInactive',
+	},
+	{
+		id = 'GrimTangleBossActive',
+	},
+	{
+		id = 'GrimTangleBossInactive',
+	},
+	{
+		id = 'GraveyardBossActive',
+	},
+	{
+		id = 'GraveyardBossInactive',
+	},
+	{
+		id = 'PrecursorBeaconAcive',
+	},
+	{
+		id = 'PrecursorBeaconInactive',
+	},
+	{
+		id = 'RareMonsterAlive',
+	},
+	{
+		id = 'RareMonsterDead',
+	},
+	{
+		id = 'UniqueMonsterAlive',
+	},
+	{
+		id = 'UniqueMonsterDead',
+	},
+	{
+		id = 'TombWraithLandmarkActive',
+	},
+	{
+		id = 'TombWraithLandmarkInactive',
+	},
+	{
+		id = 'FarmlandsUnasHutLandmarkActive',
+	},
+	{
+		id = 'FarmlandsUnasHutLandmarkInactive',
+	},
+	{
+		id = 'UltimatumVaalSoulCoreGround',
+	},
+	{
+		id = 'FlameSeed',
+	},
+	{
+		id = 'UltimatumMonsterAlive',
+	},
+	{
+		id = 'Strongbox',
+	},
+	{
+		id = 'RuneMarkersActive',
+	},
+	{
+		id = 'RuneMarkersInactive',
+	},
+	{
+		id = 'BossSummoningLocationActive',
+	},
+	{
+		id = 'BossSummoningLocationInactive',
+	},
+	{
+		id = 'CastawayGoldPileActive',
+	},
+	{
+		id = 'CastawayGoldPileInactive',
+	},
+	{
+		id = 'GenericUtilityIcon',
+	},
+	{
+		id = 'IsleOfKinBossActive',
+	},
+	{
+		id = 'IsleOfKinBossInactive',
+	},
+	{
+		id = 'IsleOfKinRhoaPenLandmarkRareActive',
+	},
+	{
+		id = 'IsleOfKinRhoaPenLandmarkRareInactive',
+	},
+	{
+		id = 'IsleOfKinSulphiteSpireLandmarkActive',
+	},
+	{
+		id = 'IsleOfKinSulphiteSpireLandmarkInactive',
+	},
+	{
+		id = 'IsleOfKinDelveRoomLandmarkActive',
+	},
+	{
+		id = 'IsleOfKinDelveRoomLandmarkInactive',
+	},
+	{
+		id = 'Act4TreasureMapRoomLandmarkActive',
+	},
+	{
+		id = 'Act4TreasureMapRoomLandmarkInactive',
+	},
+	{
+		id = 'VolcanicWarrensBossActive',
+	},
+	{
+		id = 'VolcanicWarrensBossInactive',
+	},
+	{
+		id = 'VolcanicWarrensRattlecageLandmarkActive',
+	},
+	{
+		id = 'VolcanicWarrensRattlecageLandmarkInactive',
+	},
+	{
+		id = 'BossCheckpointActive',
+	},
+	{
+		id = 'SpiritActivated',
+	},
+	{
+		id = 'FragementedMirror',
+	},
+	{
+		id = 'Recombinator',
+	},
+	{
+		id = 'G2_8ForgottenHollowActive',
+	},
+	{
+		id = 'G2_8ForgottenHollowInactive',
+	},
+	{
+		id = 'G2_10_1FaridunWarCacheActive',
+	},
+	{
+		id = 'G2_10_1FaridunWarCacheInactive',
+	},
+	{
+		id = 'G2_7TitanSwordActive',
+	},
+	{
+		id = 'G2_7TitanSwordInactive',
+	},
+	{
+		id = 'SolitaryConfinementBossActive',
+	},
+	{
+		id = 'SolitaryConfinementBossInactive',
+	},
+	{
+		id = 'G4_5_2GoddessOfJusticeObjectActive',
+	},
+	{
+		id = 'G4_5_2GoddessOfJusticeObjectInactive',
+	},
+	{
+		id = 'G4_5_2GoddessOfJusticeLandmarkActive',
+	},
+	{
+		id = 'G4_5_2GoddessOfJusticeLandmarkInactive',
+	},
+	{
+		id = 'UniqueStrongboxEtchedBeetle',
+	},
+	{
+		id = 'G4_2_1_BoatLandmarkActive',
+	},
+	{
+		id = 'G4_2_1_BoatLandmarkInactive',
+	},
+	{
+		id = 'RogueExile',
+	},
+	{
+		id = 'ExpeditionSpecialRemnant',
+	},
+	{
+		id = 'ExpeditionPOI',
+	},
+	{
+		id = 'G4_4_2_Encounter_ValakoTribeActive',
+	},
+	{
+		id = 'G4_4_2_Encounter_ValakoTribeInactive',
+	},
+	{
+		id = 'G4_4_2_Encounter_TasalioTribeActive',
+	},
+	{
+		id = 'G4_4_2_Encounter_TasalioTribeInactive',
+	},
+	{
+		id = 'G4_4_2_Encounter_NgamahuTribeActive',
+	},
+	{
+		id = 'G4_4_2_Encounter_NgamahuTribeInactive',
+	},
+	{
+		id = 'G4_4_2BossActive',
+	},
+	{
+		id = 'G4_4_2BossInactive',
+	},
+	{
+		id = 'G4_4_1WaterfallLandmarkActive',
+	},
+	{
+		id = 'G4_4_1WaterfallLandmarkInactive',
+	},
+	{
+		id = 'PhrecianMagistrateTombstone',
+	},
+	{
+		id = 'G4_5_1ArmouryActive',
+	},
+	{
+		id = 'G4_5_1ArmouryInactive',
+	},
+	{
+		id = 'G4_3_2SirenEggsActive',
+	},
+	{
+		id = 'G4_3_2SirenEggsInactive',
+	},
+	{
+		id = 'G4_3_2BeckoningClamActive',
+	},
+	{
+		id = 'G4_3_2BeckoningClamInactive',
+	},
+	{
+		id = 'UniqueVentorsMysteryBox',
+	},
+	{
+		id = 'UniqueRevivingEzomyteStrongboxLarge',
+	},
+	{
+		id = 'UniqueCorruptionVaalStrongboxMartial',
+	},
+	{
+		id = 'G4_4_1TrialKaomActive',
+	},
+	{
+		id = 'G4_4_1TrialKaomInactive',
+	},
+	{
+		id = 'G4_4_1TrialRakiataActive',
+	},
+	{
+		id = 'G4_4_1TrialRakiataInactive',
+	},
+	{
+		id = 'G4_4_1TrialMaataActive',
+	},
+	{
+		id = 'G4_4_1TrialMaataInactive',
+	},
+	{
+		id = 'G4_2_1TidalArenaActive',
+	},
+	{
+		id = 'G4_2_1TidalArenaInactive',
+	},
+	{
+		id = 'P2_6_SevenSekhemasActive',
+	},
+	{
+		id = 'P2_6_SevenSekhemasInactive',
+	},
+	{
+		id = 'AbyssCrackActive',
+	},
+	{
+		id = 'AbyssCrackInactive',
+	},
+	{
+		id = 'AbyssPitActive',
+	},
+	{
+		id = 'AbyssPitInactive',
+	},
+	{
+		id = 'RegalBellActive',
+	},
+	{
+		id = 'RegalBellInactive',
+	},
+	{
+		id = 'ExaltedBellActive',
+	},
+	{
+		id = 'ExaltedBellInactive',
+	},
+	{
+		id = 'G4_2_2_BossActive',
+	},
+	{
+		id = 'G4_2_2_BossInactive',
+	},
+	{
+		id = 'G4_3_1_CrabActive',
+	},
+	{
+		id = 'G4_3_1_CrabInactive',
+	},
+	{
+		id = 'G4_3_1_BossActive',
+	},
+	{
+		id = 'G4_3_1_BossInactive',
+	},
+	{
+		id = 'G4_3_2_BossActive',
+	},
+	{
+		id = 'G4_3_2_BossInactive',
+	},
+	{
+		id = 'G4_4_2_YamaActive',
+	},
+	{
+		id = 'G4_4_2_YamaInactive',
+	},
+	{
+		id = 'G4_5_1_CellsActive',
+	},
+	{
+		id = 'G4_5_1_CellsInactive',
+	},
+	{
+		id = 'G4_5_2_WardensChamberActive',
+	},
+	{
+		id = 'G4_5_2_WardensChamberInactive',
+	},
+	{
+		id = 'G4_7_BossActive',
+	},
+	{
+		id = 'G4_7_BossInactive',
+	},
+	{
+		id = 'G4_7_NestActive',
+	},
+	{
+		id = 'G4_7_NestInactive',
+	},
+	{
+		id = 'G4_7_ImpaledKaruiActive',
+	},
+	{
+		id = 'G4_7_ImpaledKaruiInactive',
+	},
+	{
+		id = 'G4_10_BossActive',
+	},
+	{
+		id = 'G4_10_BossInactive',
+	},
+	{
+		id = 'G4_11_1b_MedicineWomanActive',
+	},
+	{
+		id = 'G4_11_1b_MedicineWomanInactive',
+	},
+	{
+		id = 'G4_11_2_BossActive',
+	},
+	{
+		id = 'G4_11_2_BossInactive',
+	},
+	{
+		id = 'G4_11_2_PaHoldoutActive',
+	},
+	{
+		id = 'G4_11_2_PaHoldoutInactive',
+	},
+	{
+		id = 'Act4TreasureMap_PetrifiedActive',
+	},
+	{
+		id = 'Act4TreasureMap_CaveActive',
+	},
+	{
+		id = 'Act4TreasureMap_BoatAshoreActive',
+	},
+	{
+		id = 'G4_8b_BossActive',
+	},
+	{
+		id = 'G4_8b_BossInactive',
+	},
+	{
+		id = 'P2_7_WellActive',
+	},
+	{
+		id = 'P2_7_WellInactive',
+	},
+	{
+		id = 'AbyssWellOfSouls',
+	},
+	{
+		id = 'P2_1_TitansHeadAnvilActive',
+	},
+	{
+		id = 'P2_1_TitansHeadAnvilInactive',
+	},
+	{
+		id = 'AtlasAnomalyEzomyte',
+	},
+	{
+		id = 'AtlasAnomalyKarui',
+	},
+	{
+		id = 'AtlasAnomalyMaraketh',
+	},
+	{
+		id = 'AbyssChestActive',
+	},
+	{
+		id = 'AbyssChestInactive',
+	},
+	{
+		id = 'AtlasAnomalyVaal',
+	},
+	{
+		id = 'IncursionAtiziriAccessChamberActive',
+	},
+	{
+		id = 'IncursionAtiziriAccessChamberInactive',
+	},
+	{
+		id = 'IncursionAlchemyLabActive',
+	},
+	{
+		id = 'IncursionAlchemyLabInactive',
+	},
+	{
+		id = 'IncursionArchitectActive',
+	},
+	{
+		id = 'IncursionArchitectInactive',
+	},
+	{
+		id = 'IncursionArmouryActive',
+	},
+	{
+		id = 'IncursionArmouryInactive',
+	},
+	{
+		id = 'IncursionAtziriActive',
+	},
+	{
+		id = 'IncursionAtziriInactive',
+	},
+	{
+		id = 'IncursionCommanderActive',
+	},
+	{
+		id = 'IncursionCommanderInactive',
+	},
+	{
+		id = 'IncursionCorruptionActive',
+	},
+	{
+		id = 'IncursionCorruptionInactive',
+	},
+	{
+		id = 'IncursionFleshSurgeonActive',
+	},
+	{
+		id = 'IncursionFleshSurgeonInactive',
+	},
+	{
+		id = 'IncursionGarrisonActive',
+	},
+	{
+		id = 'IncursionGarrisonInactive',
+	},
+	{
+		id = 'IncursionGeneratorActive',
+	},
+	{
+		id = 'IncursionGeneratorInactive',
+	},
+	{
+		id = 'IncursionGolemworksActive',
+	},
+	{
+		id = 'IncursionGolemworksInactive',
+	},
+	{
+		id = 'IncursionRewardCurrencyActive',
+	},
+	{
+		id = 'IncursionRewardCurrencyInactive',
+	},
+	{
+		id = 'IncursionRewardGemActive',
+	},
+	{
+		id = 'IncursionRewardGemInactive',
+	},
+	{
+		id = 'IncursionRewardSocketableActive',
+	},
+	{
+		id = 'IncursionRewardSocketableInactive',
+	},
+	{
+		id = 'IncursionRewardTabletActive',
+	},
+	{
+		id = 'IncursionRewardTabletInactive',
+	},
+	{
+		id = 'IncursionRewardUniqueActive',
+	},
+	{
+		id = 'IncursionRewardUniqueInactive',
+	},
+	{
+		id = 'IncursionSacrificialChamberActive',
+	},
+	{
+		id = 'IncursionSacrificialChamberInactive',
+	},
+	{
+		id = 'IncursionSmithyActive',
+	},
+	{
+		id = 'IncursionSmithyInactive',
+	},
+	{
+		id = 'IncursionSynthfleshLabActive',
+	},
+	{
+		id = 'IncursionSynthfleshLabInactive',
+	},
+	{
+		id = 'IncursionThaumaturgeActive',
+	},
+	{
+		id = 'IncursionThaumaturgeInactive',
+	},
+	{
+		id = 'IncursionTranscendentBarracksActive',
+	},
+	{
+		id = 'IncursionTranscendentBarracksInactive',
+	},
+	{
+		id = 'IncursionVaultActive',
+	},
+	{
+		id = 'IncursionVaultInactive',
+	},
+	{
+		id = 'IncursionViperLegionBarracksActive',
+	},
+	{
+		id = 'IncursionViperLegionBarracksInactive',
+	},
+	{
+		id = 'IncursionViperSpymasterActive',
+	},
+	{
+		id = 'IncursionViperSpymasterInactive',
+	},
+	{
+		id = 'IncursionUnsocketRewardActive',
+	},
+	{
+		id = 'IncursionUnsocketRewardInactive',
+	},
+	{
+		id = 'IncursionAtziriRewardRoomActive',
+	},
+	{
+		id = 'IncursionAtziriRewardRoomInactive',
+	},
+	{
+		id = 'IncursionCraft',
+	},
+	{
+		id = 'IncursionMedallion',
+	},
+	{
+		id = 'IncursionEncounterComplete',
+	},
+	{
+		id = 'BreachHandFaceLeft',
+	},
+	{
+		id = 'BreachHandFaceRight',
+	},
+	{
+		id = 'BreachHandDownFaceLeft',
+	},
+	{
+		id = 'BreachHandDownFaceRight',
+	},
+	{
+		id = 'Expedition2RemnantActive',
+	},
+	{
+		id = 'Expedition2RemnantDeactivated',
+	},
+	{
+		id = 'DeliriumShardBlueActive',
+	},
+	{
+		id = 'DeliriumShardBlueDeactive',
+	},
+	{
+		id = 'DeliriumShardRedActive',
+	},
+	{
+		id = 'DeliriumShardRedDeactive',
+	},
+	{
+		id = 'DeliriumShardTealActive',
+	},
+	{
+		id = 'DeliriumShardTealDeactive',
+	},
+	{
+		id = 'DeliriumShardPurpleActive',
+	},
+	{
+		id = 'DeliriumShardPurpleDeactive',
+	},
+	{
+		id = 'DeliriumMirror',
+	},
+	{
+		id = 'LavaChannelActive',
+	},
+	{
+		id = 'LavaChannelInactive',
+	},
+	{
+		id = 'ExpeditionCraftingBenchAct1',
+	},
+	{
+		id = 'ExpeditionCraftingBenchAct2',
+	},
+	{
+		id = 'GenesisTree',
+	},
+	{
+		id = 'ExpeditionAct3Pedestal',
+	},
+	{
+		id = 'ExpeditionQuestRunestoneAct1_1',
+	},
+	{
+		id = 'ExpeditionQuestRunestoneAct1_2',
+	},
+	{
+		id = 'ExpeditionQuestRunestoneAct1_3',
+	},
+	{
+		id = 'ExpeditionQuestRunestoneAct2_1',
+	},
+	{
+		id = 'ExpeditionQuestRunestoneAct2_2',
+	},
+	{
+		id = 'ExpeditionQuestRunestoneAct2_3',
+	},
+	{
+		id = 'ExpeditionQuestRunestoneAct3_1',
+	},
+	{
+		id = 'ExpeditionQuestRunestoneAct3_2',
+	},
+	{
+		id = 'ExpeditionQuestRunestoneAct3_3',
+	},
+	{
+		id = 'ExpeditionStarfallKnightVerisiumGeodeActive',
+	},
+	{
+		id = 'ExpeditionStarfallKnightVerisiumGeodeInactive',
+	},
+	{
+		id = 'DeliriumDecanterOfMadness',
+	},
+	{
+		id = 'DeliriumShardOrangeActive',
+	},
+	{
+		id = 'DeliriumShardOrangeDeactive',
+	},
+	{
+		id = 'IncursionBiomeRoomWaterActive',
+	},
+	{
+		id = 'IncursionBiomeRoomWaterDeactive',
+	},
+	{
+		id = 'IncursionBiomeRoomSwampActive',
+	},
+	{
+		id = 'IncursionBiomeRoomSwampDeactive',
+	},
+	{
+		id = 'IncursionBiomeRoomMountainActive',
+	},
+	{
+		id = 'IncursionBiomeRoomMountainDeactive',
+	},
+	{
+		id = 'IncursionBiomeRoomGrassActive',
+	},
+	{
+		id = 'IncursionBiomeRoomGrassDeactive',
+	},
+	{
+		id = 'IncursionBiomeRoomForestActive',
+	},
+	{
+		id = 'IncursionBiomeRoomForestDeactive',
+	},
+	{
+		id = 'IncursionBiomeRoomDesertActive',
+	},
+	{
+		id = 'IncursionBiomeRoomDesertDeactive',
+	},
+	{
+		id = 'VaalPressurePlateActive',
+	},
+	{
+		id = 'VaalPressurePlateDeactive',
+	},
+	{
+		id = 'GrandMirrorActive',
+	},
+	{
+		id = 'GrandMirrorDeactive',
+	},
+	{
+		id = 'WildBreachBossActive',
+	},
+	{
+		id = 'WildBreachBossInactive',
+	},
+	{
+		id = 'RewardChestRunes',
+	},
+	{
+		id = 'RewardChestCurrencyRare',
+	},
+	{
+		id = 'G5_6_BossActive',
+	},
+	{
+		id = 'G5_6_BossInactive',
+	},
+	{
+		id = 'G5_6_InjuredGladiatorActive',
+	},
+	{
+		id = 'G5_6_InjuredGladiatorInactive',
+	},
+	{
+		id = 'G5_6_RareBeastsActive',
+	},
+	{
+		id = 'G5_6_RareBeastsInactive',
+	},
+	{
+		id = 'G5_4_BossActive',
+	},
+	{
+		id = 'G5_4_BossInactive',
+	},
+	{
+		id = 'G5_4_DominatrixActive',
+	},
+	{
+		id = 'G5_4_DominatrixInactive',
+	},
+	{
+		id = 'G5_9_MazeActive',
+	},
+	{
+		id = 'G5_9_MazeInactive',
+	},
+	{
+		id = 'G5_9_ChessBoardActive',
+	},
+	{
+		id = 'G5_9_ChessBoardInactive',
+	},
+	{
+		id = 'G5_9_GreenhouseActive',
+	},
+	{
+		id = 'G5_9_GreenhouseInactive',
+	},
+	{
+		id = 'G5_10_RareArcherActive',
+	},
+	{
+		id = 'G5_10_RareArcherInactive',
+	},
+	{
+		id = 'G5_10_GateActive',
+	},
+	{
+		id = 'G5_10_GateInactive',
+	},
+	{
+		id = 'G5_12_SmugglersStashActive',
+	},
+	{
+		id = 'G5_12_SmugglersStashInactive',
+	},
+	{
+		id = 'G5_12_SpiderAmbushActive',
+	},
+	{
+		id = 'G5_12_SpiderAmbushInactive',
+	},
+	{
+		id = 'G5_12_VaseMonsterActive',
+	},
+	{
+		id = 'G5_12_VaseMonsterInactive',
+	},
+	{
+		id = 'G5_10_WineCellarActive',
+	},
+	{
+		id = 'G5_10_WineCellarInactive',
+	},
+	{
+		id = 'G5_9_RarePainterActive',
+	},
+	{
+		id = 'G5_9_RarePainterInactive',
+	},
+	{
+		id = 'G5_12_PrisonerActive',
+	},
+	{
+		id = 'G5_12_PrisonerInactive',
+	},
+	{
+		id = 'G5_8_1_GroundskeeperActive',
+	},
+	{
+		id = 'G5_8_1_GroundskeeperInactive',
+	},
+	{
+		id = 'G5_8_1_SkeletonAmbushActive',
+	},
+	{
+		id = 'G5_8_1_SkeletonAmbushInactive',
+	},
+	{
+		id = 'G5_1_CannoneerActive',
+	},
+	{
+		id = 'G5_1_CannoneerInactive',
+	},
+	{
+		id = 'G5_1_FaustusBoatActive',
+	},
+	{
+		id = 'G5_1_FaustusBoatInactive',
+	},
+	{
+		id = 'G5_1_BossActive',
+	},
+	{
+		id = 'G5_1_BossInactive',
+	},
+	{
+		id = 'G5_1_CedrusActive',
+	},
+	{
+		id = 'G5_1_CedrusInactive',
+	},
+	{
+		id = 'G5_2_NunActive',
+	},
+	{
+		id = 'G5_2_NunInactive',
+	},
+	{
+		id = 'G5_2_CagesAmbushActive',
+	},
+	{
+		id = 'G5_2_CagesAmbushInactive',
+	},
+	{
+		id = 'G5_2_Cellar1Active',
+	},
+	{
+		id = 'G5_2_Cellar1Inactive',
+	},
+	{
+		id = 'G5_2_Cellar2Active',
+	},
+	{
+		id = 'G5_2_Cellar2Inactive',
+	},
+	{
+		id = 'G5_2_Cellar3Active',
+	},
+	{
+		id = 'G5_2_Cellar3Inactive',
+	},
+	{
+		id = 'G5_2_BossActive',
+	},
+	{
+		id = 'G5_2_BossInactive',
+	},
+	{
+		id = 'G5_3_1_BossActive',
+	},
+	{
+		id = 'G5_3_1_BossInactive',
+	},
+	{
+		id = 'G5_3_1_CockroachManActive',
+	},
+	{
+		id = 'G5_3_1_CockroachManInactive',
+	},
+	{
+		id = 'G5_3_1_SmugglersStashActive',
+	},
+	{
+		id = 'G5_3_1_SmugglersStashInactive',
+	},
+	{
+		id = 'G5_3_1_RafesSuppliesActive',
+	},
+	{
+		id = 'G5_3_1_RafesSuppliesInactive',
+	},
+	{
+		id = 'G5_3_1_WaterwheelActive',
+	},
+	{
+		id = 'G5_3_1_WaterwheelInactive',
+	},
+	{
+		id = 'G5_5_BossActive',
+	},
+	{
+		id = 'G5_5_BossInactive',
+	},
+	{
+		id = 'G5_5_SculptorActive',
+	},
+	{
+		id = 'G5_5_SculptorInactive',
+	},
+	{
+		id = 'G5_7_BossActive',
+	},
+	{
+		id = 'G5_7_BossInactive',
+	},
+	{
+		id = 'G5_7_SinWorshipperActive',
+	},
+	{
+		id = 'G5_7_SinWorshipperInactive',
+	},
+	{
+		id = 'G5_7_StatuePuzzleActive',
+	},
+	{
+		id = 'G5_7_StatuePuzzleInactive',
+	},
+	{
+		id = 'G5_7_InnocenceActive',
+	},
+	{
+		id = 'G5_7_InnocenceInactive',
+	},
+	{
+		id = 'G5_11_BossActive',
+	},
+	{
+		id = 'G5_11_BossInactive',
+	},
+	{
+		id = 'G5_11_BedroomActive',
+	},
+	{
+		id = 'G5_11_BedroomInactive',
+	},
+	{
+		id = 'G5_11_CurrencyDisplayActive',
+	},
+	{
+		id = 'G5_11_CurrencyDisplayInactive',
+	},
+	{
+		id = 'G5_11_MapDeviceActive',
+	},
+	{
+		id = 'G5_11_MapDeviceInactive',
+	},
+	{
+		id = 'G5_11_Bust',
+	},
+	{
+		id = 'G5_8_2_ParasiteActive',
+	},
+	{
+		id = 'G5_8_2_ParasiteInactive',
+	},
+	{
+		id = 'G5_13_BossActive',
+	},
+	{
+		id = 'G5_13_BossInactive',
+	},
+	{
+		id = 'G5_13_HeadmasterActive',
+	},
+	{
+		id = 'G5_13_HeadmasterInactive',
+	},
+	{
+		id = 'G5_13_LibraryActive',
+	},
+	{
+		id = 'G5_13_LibraryInactive',
+	},
+	{
+		id = 'G5_13_OrianaOfficeActive',
+	},
+	{
+		id = 'G5_13_OrianaOfficeInactive',
+	},
+	{
+		id = 'G5_14_BossActive',
+	},
+	{
+		id = 'G5_14_BossInactive',
+	},
+	{
+		id = 'G5_14_AssassinActive',
+	},
+	{
+		id = 'G5_14_AssassinInactive',
+	},
+	{
+		id = 'G5_14_ReliquaryActive',
+	},
+	{
+		id = 'G5_14_ReliquaryInactive',
+	},
+	{
+		id = 'G5_15_BossActive',
+	},
+	{
+		id = 'G5_15_BossInactive',
+	},
+	{
+		id = 'G5_15_BellAlchemyActive',
+	},
+	{
+		id = 'G5_15_BellAlchemyInactive',
+	},
+	{
+		id = 'G5_15_BellChanceActive',
+	},
+	{
+		id = 'G5_15_BellChanceInactive',
+	},
+	{
+		id = 'G5_15_BellRegalActive',
+	},
+	{
+		id = 'G5_15_BellRegalInactive',
+	},
+	{
+		id = 'G5_16_BossActive',
+	},
+	{
+		id = 'G5_16_BossInactive',
+	},
+	{
+		id = 'G5_16_Chest1Active',
+	},
+	{
+		id = 'G5_16_Chest1Inactive',
+	},
+	{
+		id = 'G5_16_Chest2Active',
+	},
+	{
+		id = 'G5_16_Chest2Inactive',
+	},
+	{
+		id = 'G5_16_Chest3Active',
+	},
+	{
+		id = 'G5_16_Chest3Inactive',
+	},
+	{
+		id = 'G6_1_OrianaEntranceActive',
+	},
+	{
+		id = 'G6_1_OrianaEntranceInactive',
+	},
+	{
+		id = 'G6_2_BossActive',
+	},
+	{
+		id = 'G6_2_BossInactive',
+	},
+	{
+		id = 'G6_2_AmbushActive',
+	},
+	{
+		id = 'G6_2_AmbushInactive',
+	},
+	{
+		id = 'G6_3_BossActive',
+	},
+	{
+		id = 'G6_3_BossInactive',
+	},
+	{
+		id = 'G6_3_DoryaniWatcherActive',
+	},
+	{
+		id = 'G6_3_DoryaniWatcherInactive',
+	},
+	{
+		id = 'G6_4_BossActive',
+	},
+	{
+		id = 'G6_4_BossInactive',
+	},
+	{
+		id = 'G6_4_JadeAkoyaActive',
+	},
+	{
+		id = 'G6_4_JadeAkoyaInactive',
+	},
+	{
+		id = 'G6_5_BossActive',
+	},
+	{
+		id = 'G6_5_BossInactive',
+	},
+	{
+		id = 'G6_6_2_BossActive',
+	},
+	{
+		id = 'G6_6_2_BossInactive',
+	},
+	{
+		id = 'G5_11_GemCraftingActive',
+	},
+	{
+		id = 'G5_11_GemCraftingInactive',
+	},
+	{
+		id = 'GemCraftingDevice',
+	},
+	{
+		id = 'ImmuredFuryActive',
+	},
+	{
+		id = 'ImmuredFuryInactive',
+	},
+	{
+		id = 'G5_8_2_SarchophagusActive',
+	},
+	{
+		id = 'G5_8_2_SarchophagusInactive',
+	},
+	{
+		id = 'G5_8_2_BossActive',
+	},
+	{
+		id = 'G5_8_2_BossInactive',
+	},
+	{
+		id = 'ConquerorsEncounter',
+	},
+	{
+		id = 'QuestObjectNonQuest',
+	},
+	{
+		id = 'G5_3_1_StolenArtActive',
+	},
+	{
+		id = 'G5_3_1_StolenArtInactive',
+	},
+	{
+		id = 'G5_3_1_StolenBustActive',
+	},
+	{
+		id = 'G5_3_1_StolenBustInactive',
+	},
+	{
+		id = 'G6_2_WaterPriestessActive',
+	},
+	{
+		id = 'G6_2_WaterPriestessInactive',
+	},
+	{
+		id = 'G1_13_2_FlameWraithActive',
+	},
+	{
+		id = 'G1_13_2_FlameWraithInactive',
+	},
+	{
+		id = 'G2_9_2_LocustmasterActive',
+	},
+	{
+		id = 'G2_9_2_LocustmasterInactive',
+	},
+	{
+		id = 'G2_10_1_RashidaActive',
+	},
+	{
+		id = 'G2_10_1_RashidaInactive',
+	},
+	{
+		id = 'CorruptedPrecursorBeacon',
+	},
+	{
+		id = 'ConquerorsEncounterInactive',
+	},
+	{
+		id = 'ConquerorsCraftingBench',
+	},
+	{
+		id = 'G1_7_KnightGraveActive',
+	},
+	{
+		id = 'ConquerorsOghamPrisonTreasuryActive',
+	},
+	{
+		id = 'ConquerorsOghamPrisonTreasuryInactive',
+	},
+	{
+		id = 'G1_7_KnightGraveInactive',
+	},
+	{
+		id = 'ConquerorsBossActive',
+	},
+	{
+		id = 'ConquerorsBossInactive',
+	},
+	{
+		id = 'G1_8_BloodBasinActive',
+	},
+	{
+		id = 'G1_8_BloodBasinInactive',
+	},
+	{
+		id = 'G1_4_DeadMessengerActive',
+	},
+	{
+		id = 'G1_4_DeadMessengerInactive',
+	},
+	{
+		id = 'G1_5_AttackedCampActive',
+	},
+	{
+		id = 'G1_5_AttackedCampInactive',
+	},
+	{
+		id = 'G1_13_1_FrostwolfActive',
+	},
+	{
+		id = 'G1_13_1_FrostwolfInactive',
+	},
+	{
+		id = 'G2_4_1_MerchantRescueActive',
+	},
+	{
+		id = 'G2_4_1_MerchantRescueInactive',
+	},
+	{
+		id = 'G2_10_2_SealedVampireActive',
+	},
+	{
+		id = 'G2_10_2_SealedVampireInactive',
+	},
+	{
+		id = 'G2_5_1_OgTheManglerActive',
+	},
+	{
+		id = 'G2_5_1_OgTheManglerInactive',
+	},
+	{
+		id = 'G3_2_1_AntRareActive',
+	},
+	{
+		id = 'G3_2_1_AntRareInactive',
+	},
+	{
+		id = 'G3_8_ParasiteRareActive',
+	},
+	{
+		id = 'G3_8_ParasiteRareInactive',
+	},
+	{
+		id = 'G4_2_1_BathysphereActive',
+	},
+	{
+		id = 'G4_2_1_BathysphereInactive',
+	},
+	{
+		id = 'G4_3_1_WhaleCarcassActive',
+	},
+	{
+		id = 'G4_3_1_WhaleCarcassInactive',
+	},
+	{
+		id = 'G4_5_1_ChattersawActive',
+	},
+	{
+		id = 'G4_5_1_ChattersawInactive',
+	},
+	{
+		id = 'G4_5_2_SealedVampireActive',
+	},
+	{
+		id = 'G4_5_2_SealedVampireInactive',
+	},
+	{
+		id = 'HideoutBigSnake',
+	},
+	{
+		id = 'HideoutBigBird',
+	},
+	{
+		id = 'ConquerorsCastleThrone',
+	},
+	{
+		id = 'ConquerorsVampireSpiritActivated',
+	}
+}
+return data

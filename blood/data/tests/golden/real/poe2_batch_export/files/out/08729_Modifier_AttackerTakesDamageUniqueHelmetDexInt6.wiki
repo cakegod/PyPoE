@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AttackerTakesDamageUniqueHelmetDexInt6
+|mod_groups                       = AttackerTakesDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackerTakesDamage
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = minimum_physical_damage_to_return_to_melee_attacker
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = maximum_physical_damage_to_return_to_melee_attacker
+|stat2_min                        = 150
+|stat2_max                        = 150
+|stat_text                        = Reflects 100 to 150 [[Physical]] Damage to [[Melee]] Attackers
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Notable13
+|name                                = Kelari's Deception
+|flavour_text                        = "Listen not to his simpering words. He means to languish before you to weaken your resolve! He is duplicitous. An assassin, thriving on deception and lies. His lust for power is what drove his choice!" <br><br>Outrage trembled in Ruzhan's voice at the sentencing.
+|ascendancy_class                    = Disciple of Varashta
+|granted_skill                       = CommandSandDjinnExplosiveTeleportPlayer
+|is_notable                          = True
+|icon                                = SandDjinnExplosiveTeleport (DiscipleoftheDjinn)
+|stat_text                           = Grants Skill: [[Kelari's Deception]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Notable8
+|connections                         = AscendancySorceress3Notable8
+}}

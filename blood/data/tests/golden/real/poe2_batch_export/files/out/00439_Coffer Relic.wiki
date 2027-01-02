@@ -1,0 +1,12 @@
+{{Item
+|name = Coffer Relic
+|class_id = Relic
+|rarity_id = normal
+|metadata_id = Metadata/Items/Relics/SanctumRelic2x2
+|size_x = 2
+|size_y = 2
+|tags = large_sanctum_relic, default
+|drop_level = 78
+|help_text = Place this item on the Relic Altar at the start of the Trial of the Sekhemas
+|drop_rarities_ids = magic, unique
+}}

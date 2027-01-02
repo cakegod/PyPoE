@@ -1,0 +1,16 @@
+{{Mod
+|id                               = EssenceLightningRecoupLife1
+|mod_groups                       = LightningDamageTakenRecoupedAsLife
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 72
+|name                             = of the Essence
+|mod_type                         = EssenceLightningRecoupLife
+|tags                             = resource, life, elemental, lightning
+|stat1_id                         = lightning_damage_taken_goes_to_life_over_4_seconds_%
+|stat1_min                        = 26
+|stat1_max                        = 30
+|stat_text                        = (26-30)% of [[Lightning]] Damage taken [[Recoup]]ed as Life
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

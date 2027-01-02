@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = chaos36
+|name                                = Void
+|is_notable                          = True
+|icon                                = ChaosDamagenode
+|stat1_id                            = chaos_damage_+%
+|stat1_value                         = 29
+|stat2_id                            = enemies_chaos_resistance_%_while_cursed
+|stat2_value                         = -3
+|stat_text                           = 29% increased [[Chaos]] Damage<br>Enemies you [[Curse]] have -3% to Chaos [[Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_chaos6172,chaos18_
+|connections                         = mastery_chaos6172,chaos18_
+}}

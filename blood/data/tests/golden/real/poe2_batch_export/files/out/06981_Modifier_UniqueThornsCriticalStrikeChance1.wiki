@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueThornsCriticalStrikeChance1
+|mod_groups                       = Thorns
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ThornsCriticalStrikeChance
+|tags                             = damage, critical
+|stat1_id                         = base_thorns_critical_strike_chance
+|stat1_min                        = 2500
+|stat1_max                        = 2500
+|stat_text                        = +25% to Thorns [[Critical Hit]] Chance
+}}

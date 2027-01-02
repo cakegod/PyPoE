@@ -1,0 +1,16 @@
+{{Mod
+|id                               = EssenceIncreasedManaPercent1
+|mod_groups                       = MaximumManaIncreasePercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 72
+|name                             = Essences
+|mod_type                         = MaximumManaIncreasePercent
+|tags                             = resource, mana
+|stat1_id                         = maximum_mana_+%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% increased maximum Mana
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

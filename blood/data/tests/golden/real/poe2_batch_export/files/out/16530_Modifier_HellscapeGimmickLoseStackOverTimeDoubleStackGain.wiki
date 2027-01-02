@@ -1,0 +1,9 @@
+{{Mod
+|id                               = HellscapeGimmickLoseStackOverTimeDoubleStackGain
+|mod_groups                       = HellscapeGimmick
+|domain                           = 6
+|generation_type                  = 26
+|required_level                   = 1
+|mod_type                         = HellscapeGimmickLoseStackOverTimeDoubleStackGain
+|stat_text                        = 
+}}

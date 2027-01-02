@@ -1,0 +1,16 @@
+{{Mod
+|id                               = LifeLeechPermyriadLocalEssence2
+|mod_groups                       = LifeLeech
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 10
+|name                             = Essences
+|mod_type                         = LifeLeechLocalPermyriad
+|tags                             = resource, life, physical, attack
+|stat1_id                         = local_life_leech_from_physical_damage_permyriad
+|stat1_min                        = 60
+|stat1_max                        = 80
+|stat_text                        = [[Leech]]es (0.6-0.8)% of [[Physical]] Damage as Life
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

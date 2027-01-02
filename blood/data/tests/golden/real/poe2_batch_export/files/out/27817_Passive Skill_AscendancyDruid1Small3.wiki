@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Small3
+|name                                = Life and Mana Regeneration Rate
+|ascendancy_class                    = Oracle
+|icon                                = OracleNode (Oracle)
+|stat1_id                            = life_regeneration_rate_+%
+|stat1_value                         = 8
+|stat2_id                            = mana_regeneration_rate_+%
+|stat2_value                         = 8
+|stat_text                           = 8% increased Life Regeneration rate<br>8% increased Mana Regeneration Rate
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Notable3,AscendancyDruid1Start
+|connections                         = AscendancyDruid1Notable3,AscendancyDruid1Start
+}}

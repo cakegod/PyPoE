@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ExpeditionRelicUpsideIncreasedArtifactsChest
+|mod_groups                       = ExpeditionRelicModifierIncreasedArtifactChest
+|domain                           = 31
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierIncreasedArtifactChest
+|domain_name                      = Expedition Relic
+|stat1_id                         = expedition_chest_currency_drop_quantity_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased Quantity of Artifacts found in Excavated Chests
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

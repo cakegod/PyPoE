@@ -1,0 +1,14 @@
+{{Mod
+|id                               = UniqueSkillBloodMoonCrystals1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsTriggeredBloodMoonCrystals
+|tags                             = skill
+|granted_skill                    = TriggeredBloodMoonCrystalPlayer
+|stat1_id                         = trigger_blood_moon_crystals_on_hitting_bleeding_frozen_enemy
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Trigger Blood Moon Crystals on [[Hit Damage|Hitting]] a [[Bleeding]] and [[Freeze|Frozen]] target
+}}

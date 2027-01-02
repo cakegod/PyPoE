@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMinionChanceToApplyGruelingMadness1
+|mod_groups                       = GruelingMadness
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionChanceToApplyGruelingMadness
+|stat1_id                         = minion_chance_to_apply_gruelling_madness_on_hit_%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = [[Minion]]s have (10-20)% chance to inflict [[Gruelling Madness]] on [[Hit]]
+}}

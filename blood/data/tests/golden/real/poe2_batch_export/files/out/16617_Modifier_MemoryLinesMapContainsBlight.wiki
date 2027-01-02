@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MemoryLinesMapContainsBlight
+|mod_groups                       = MapBlightLeagueMemoryLine
+|domain                           = 34
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapBlightLeagueMemoryLine
+|domain_name                      = Memory Line
+|stat1_id                         = map_blight_league
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_num_extra_blights_
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Area contains a Blight Encounter
+}}

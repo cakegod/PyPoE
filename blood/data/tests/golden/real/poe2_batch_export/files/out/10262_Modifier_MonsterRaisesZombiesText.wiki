@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterRaisesZombiesText
+|mod_groups                       = MonsterRaisesZombiesText
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterRaisesZombiesText
+|stat1_id                         = monster_raises_zombies_text
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

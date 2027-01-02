@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SwordImplicitLocalArmourBreakOnHit2
+|mod_groups                       = BreakArmour
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalBreakArmourOnHit
+|stat1_id                         = local_apply_X_armour_break_on_hit
+|stat1_min                        = 100
+|stat1_max                        = 150
+|stat_text                        = [[Break]]s (100-150) [[Armour]] on [[Hit]]
+}}

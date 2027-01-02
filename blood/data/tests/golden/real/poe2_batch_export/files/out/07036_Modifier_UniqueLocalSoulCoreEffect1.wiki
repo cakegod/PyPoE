@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLocalSoulCoreEffect1
+|mod_groups                       = SoulCore
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 60
+|mod_type                         = LocalSoulCoreEffect
+|stat1_id                         = local_soul_core_effect_+%
+|stat1_min                        = 66
+|stat1_max                        = 333
+|stat_text                        = (66-333)% increased effect of Socketed [[Soul Core]]s
+}}

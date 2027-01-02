@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = oracle_self_sacrificing5_
+|name                                = Self Sacrificing
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = base_spirit_reservation_efficiency_+%
+|stat1_value                         = -20
+|stat2_id                            = reservation_efficiency_+%_of_minion_skills
+|stat2_value                         = 40
+|stat_text                           = 20% reduced [[Spirit]] [[Reservation]] [[Efficiency]] of Skills<br>40% increased [[Reservation]] [[Efficiency]] of [[Minion]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = oracle_self_sacrificing_mastery1,oracle_self_sacrificing3,oracle_self_sacrificing2
+|connections                         = oracle_self_sacrificing_mastery1,oracle_self_sacrificing3,oracle_self_sacrificing2
+}}

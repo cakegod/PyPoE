@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = physical29
+|name                                = Physical Damage
+|icon                                = PhysicalDamageNode
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = physical37,physical28
+|connections                         = physical37,physical28
+}}

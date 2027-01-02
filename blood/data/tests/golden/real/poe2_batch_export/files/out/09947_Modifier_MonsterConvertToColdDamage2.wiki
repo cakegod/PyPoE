@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterConvertToColdDamage2
+|mod_groups                       = ColdDamageAsPortionOfDamage
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterConvertPhysicalDamageToCold
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, cold
+|stat1_id                         = non_skill_base_physical_damage_%_to_convert_to_cold
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% of [[Physical]] Damage [[Damage conversion|Converted]] to [[Cold]] Damage (Hidden)
+}}

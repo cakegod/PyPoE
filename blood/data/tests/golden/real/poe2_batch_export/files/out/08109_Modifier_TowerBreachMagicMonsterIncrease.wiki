@@ -1,0 +1,18 @@
+{{Mod
+|id                               = TowerBreachMagicMonsterIncrease
+|mod_groups                       = BreachMagicMonsterIncrease
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of the Horde
+|mod_type                         = BreachMagicMonsterIncrease
+|domain_name                      = Tablet
+|stat1_id                         = map_breach_number_of_magic_packs_+%
+|stat1_min                        = 40
+|stat1_max                        = 70
+|stat_text                        = Breaches in Map spawn (40-70)% increased Magic Monsters
+|spawn_weight1_tag                = tower_augment_breach
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

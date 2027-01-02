@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueEnfeebleOnBlockChance1
+|mod_groups                       = CurseOnBlock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnfeebleOnBlockChance
+|tags                             = block, curse
+|stat1_id                         = curse_on_block_enfeeble_chance_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Curse]] Enemies with [[Enfeeble]] on [[Block]]
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWarrior2Small1
+|name                                = Armour Break
+|ascendancy_class                    = Warbringer
+|icon                                = WarbringerNode (Warbringer)
+|stat1_id                            = armour_break_amount_+%
+|stat1_value                         = 25
+|stat_text                           = [[Break]] 25% increased [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior2Notable1,AscendancyWarrior2Start
+|connections                         = AscendancyWarrior2Notable1,AscendancyWarrior2Start
+}}

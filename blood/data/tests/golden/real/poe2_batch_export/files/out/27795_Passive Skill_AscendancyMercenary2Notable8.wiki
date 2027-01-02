@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMercenary2Notable8
+|name                                = Weapon Master
+|ascendancy_class                    = Witchhunter
+|weapon_points_granted               = 100
+|is_notable                          = True
+|icon                                = WitchunterSpecPoints (Witchhunter)
+|stat_text                           = 100 Passive Skill Points become [[Weapon Set Passive Skill Points|Weapon Set Skill Points]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary2Small8_
+|connections                         = AscendancyMercenary2Small8_
+}}

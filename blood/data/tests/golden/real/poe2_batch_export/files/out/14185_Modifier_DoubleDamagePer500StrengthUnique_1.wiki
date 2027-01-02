@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DoubleDamagePer500StrengthUnique__1
+|mod_groups                       = DoubleDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 63
+|mod_type                         = DoubleDamagePer500Strength
+|tags                             = damage
+|stat1_id                         = chance_to_deal_double_damage_%_per_500_strength
+|stat1_min                        = 6
+|stat1_max                        = 6
+|stat_text                        = 6% chance to deal Double Damage per 500 [[Strength]]
+}}

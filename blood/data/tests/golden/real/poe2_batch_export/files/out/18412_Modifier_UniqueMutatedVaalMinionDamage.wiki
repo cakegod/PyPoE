@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalMinionDamage
+|mod_groups                       = MinionDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionDamage
+|tags                             = minion_damage, mutatedunique_vaal, damage, minion
+|stat1_id                         = minion_damage_+%
+|stat1_min                        = -30
+|stat1_max                        = 30
+|stat_text                        = [[Minion]]s deal (-30-30)% increased Damage
+}}

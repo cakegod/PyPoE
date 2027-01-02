@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = area_attacks9
+|name                                = Area Damage
+|icon                                = AreaDmgNode
+|stat1_id                            = attack_area_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Attack]] Area Damage
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks27,area_attacks13,area_attacks6__
+|connections                         = area_attacks27,area_attacks13,area_attacks6__
+}}

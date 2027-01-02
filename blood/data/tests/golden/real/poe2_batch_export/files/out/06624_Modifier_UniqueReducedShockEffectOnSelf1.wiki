@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueReducedShockEffectOnSelf1
+|mod_groups                       = ShockEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedShockEffectOnSelf
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = shocked_effect_on_self_+%
+|stat1_min                        = -50
+|stat1_max                        = -35
+|stat_text                        = (35-50)% reduced [[Buff|effect]] of [[Shock]] on you
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength79
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = strength76,attack_speed28,life_regeneration33,strength50
+|connections                         = strength76,attack_speed28,life_regeneration33,strength50
+}}

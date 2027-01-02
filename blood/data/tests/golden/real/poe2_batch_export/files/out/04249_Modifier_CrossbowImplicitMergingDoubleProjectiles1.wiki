@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CrossbowImplicitMergingDoubleProjectiles1
+|mod_groups                       = AdditionalProjectiles
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MergingDoubleProjectiles
+|stat1_id                         = merging_skills_%_chance_to_fire_doubled_amount_of_projectiles
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% chance to double [[Projectile]]s of [[Merging]] Skills
+}}

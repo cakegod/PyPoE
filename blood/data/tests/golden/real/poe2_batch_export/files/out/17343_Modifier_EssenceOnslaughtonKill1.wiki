@@ -1,0 +1,16 @@
+{{Mod
+|id                               = EssenceOnslaughtonKill1
+|mod_groups                       = Onslaught
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 72
+|name                             = of the Essence
+|mod_type                         = EssenceOnslaughtonKill
+|tags                             = speed
+|stat1_id                         = local_chance_to_gain_onslaught_on_killing_blow_%
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat_text                        = (20-25)% chance to gain [[Onslaught]] on Killing [[Hit Damage|Hits]] with this Weapon
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

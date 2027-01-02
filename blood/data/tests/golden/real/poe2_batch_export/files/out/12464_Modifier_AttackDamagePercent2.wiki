@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AttackDamagePercent2
+|mod_groups                       = AttackDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 15
+|name                             = Thug's
+|mod_type                         = AttackDamage
+|tags                             = damage, attack
+|stat1_id                         = attack_damage_+%
+|stat1_min                        = 9
+|stat1_max                        = 16
+|stat_text                        = (9-16)% increased [[Attack]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

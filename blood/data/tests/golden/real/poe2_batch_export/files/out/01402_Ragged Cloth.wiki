@@ -1,0 +1,13 @@
+{{Item
+|name = Ragged Cloth
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/RitualPinnacleEffigyPieceQuest5
+|size_x = 1
+|size_y = 1
+|tags = quest_item, default
+|drop_level = 1
+|description = Attach this item to the effigy in Caer Tarth to be able to perform the [[Rite of the Nameless]].
+|help_text = Attach this item to the effigy in Caer Tarth to be able to perform the [[Rite of the Nameless]].
+|flavour_text = Accept oblivion.
+}}

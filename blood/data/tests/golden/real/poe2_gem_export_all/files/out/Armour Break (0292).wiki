@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Armour Break
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemSplinter
+|gem_effect_id                           = ArmourBreakSupport
+|skill_id                                = SupportArmourBreakPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Physical
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Break Endurance
+|gem_description                         = Supports Skills that [[Hit]], causing the Skill to have a chance based on the target's [[Power]] to grant an [[Endurance Charge]] when [[Fully Break]]ing target [[Armour]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = 10% [[Surpassing Chance]] to gain an [[Endurance Charge]] per [[Power]] of enemies [[Fully Armour Broken]] by Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break
+|static_stat1_value                      = 10
+|level1                                  = 1
+}}

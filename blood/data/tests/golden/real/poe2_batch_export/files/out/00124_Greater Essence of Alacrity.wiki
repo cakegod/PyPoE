@@ -1,0 +1,15 @@
+{{Item
+|name = Greater Essence of Alacrity
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyGreaterEssenceSpeedCaster
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 1
+|description = Upgrades a [[Magic]] item to a [[Rare]] item, adding a guaranteed modifier<br>[[Focus]] or [[Wand]]: (22-24)% increased Cast Speed<br>[[Staff]]: (34-37)% increased Cast Speed
+|help_text = Right click this item then left click a Magic item to apply it.
+|essence_monster_modifier_ids = MonsterGreaterEssenceModSpeedCaster1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

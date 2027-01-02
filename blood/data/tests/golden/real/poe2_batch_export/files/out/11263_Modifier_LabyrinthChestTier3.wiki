@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LabyrinthChestTier3
+|mod_groups                       = ChestItemRarity
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestItemRarity
+|stat1_id                         = chest_item_rarity_+%
+|stat1_min                        = 2300
+|stat1_max                        = 2300
+|stat_text                        = 2300% increased Rarity of Contained Items
+}}

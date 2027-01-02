@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ChestReviveMonsters
+|mod_groups                       = ChestReviveMonsters
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Reaper's
+|mod_type                         = ChestReviveMonsters
+|stat1_id                         = chest_display_revive_nearby_monsters
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Revives nearby dead Monsters with Onslaught
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

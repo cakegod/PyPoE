@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeSwampNotable1
+|name                                = Mysterious Transference
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = SwampBiome (AtlasTrees)
+|stat1_id                            = map_swamp_essence_passes_to_random_unique_monster_when_slain_chance_%
+|stat1_value                         = 25
+|stat_text                           = [[Essence (encounter)|Essences]] in [[Biome|Swamp]] Areas have 25% chance to transfer to a random [[Unique]] Monster when the Essence Monster is slain
+}}

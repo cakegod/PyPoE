@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ChargeBonusAddedFireDamagePerEnduranceCharge
+|mod_groups                       = AddedFireDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalAddedFireDamagePerEnduranceCharge
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = minimum_added_fire_damage_per_endurance_charge
+|stat1_min                        = 7
+|stat1_max                        = 9
+|stat2_id                         = maximum_added_fire_damage_per_endurance_charge
+|stat2_min                        = 13
+|stat2_max                        = 14
+|stat_text                        = (7-9) to (13-14) Fire Damage per Endurance Charge
+}}

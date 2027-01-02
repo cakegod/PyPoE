@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ManaLeechPermyriadCrafted
+|mod_groups                       = ManaLeech
+|domain                           = 10
+|generation_type                  = 3
+|required_level                   = 30
+|name                             = Yearning
+|mod_type                         = ManaLeechPermyriad
+|tags                             = resource, mana, physical, attack
+|stat1_id                         = base_mana_leech_from_physical_attack_damage_permyriad
+|stat1_min                        = 20
+|stat1_max                        = 40
+|stat_text                        = [[Leech]] (0.2-0.4)% of [[Physical]] [[Attack]] Damage as Mana
+}}

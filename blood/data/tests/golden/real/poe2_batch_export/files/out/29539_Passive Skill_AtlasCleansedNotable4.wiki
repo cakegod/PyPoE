@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasCleansedNotable4
+|name                                = Freed From Corruption
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ModifierTier (AtlasTrees)
+|stat1_id                            = map_cleansed_tormented_spirits_touched_+%_power_when_slain
+|stat1_value                         = 50
+|stat_text                           = 50% increased [[Azmeri Spirit]] empowerment when defeating<br>[[SpiritTouched|Spirit-Influenced]] Monsters in [[Cleansed]] Areas
+}}

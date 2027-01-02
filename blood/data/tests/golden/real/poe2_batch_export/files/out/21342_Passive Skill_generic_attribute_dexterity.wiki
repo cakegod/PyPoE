@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = generic_attribute_dexterity
+|name                                = Dexterity
+|icon                                = plusdexterity
+|stat1_id                            = base_dexterity
+|stat1_value                         = 5
+|stat_text                           = +5 to [[Dexterity]]
+}}

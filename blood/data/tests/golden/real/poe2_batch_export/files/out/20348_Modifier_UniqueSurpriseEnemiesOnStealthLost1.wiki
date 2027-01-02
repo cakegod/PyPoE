@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSurpriseEnemiesOnStealthLost1
+|mod_groups                       = SurpriseEnemiesOnStealthLost
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SurpriseEnemiesOnStealthLost
+|stat1_id                         = surprise_enemies_in_presence_when_you_lose_stealth
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Surprised|Surprise]] enemies in your [[Presence]] when you break [[Stealth]]
+}}

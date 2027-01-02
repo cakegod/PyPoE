@@ -1,0 +1,13 @@
+{{Item
+|name = Soul Tether
+|class_id = Belt
+|rarity_id = unique
+|base_item = Long Belt
+|implicit1_text = Has (1-3) Charm Slots
+|implicit2_text = (15-20)% increased Charm Effect Duration
+|explicit1_text = +(40-60) to maximum Energy Shield
+|explicit2_text = +(20-30) to Intelligence
+|explicit3_text = You lose 5% of maximum Energy Shield per second
+|explicit4_text = Excess Life Recovery from Leech is applied to Energy Shield
+|flavour_text = Vaal bloodpriests were among the earliest intellectuals on record.<br>It was they who found that a newly freed soul would<br>desperately cling to any other source of life.
+}}

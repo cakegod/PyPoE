@@ -1,0 +1,21 @@
+{{Mod
+|id                               = HeistNPCGlobalAddedPhysicalDamage4_
+|mod_groups                       = AddedPhysicalDamage
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 83
+|name                             = Honed
+|mod_type                         = HeistNPCGlobalAddedPhysicalDamage
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = player_and_minion_global_minimum_added_physical_damage
+|stat1_min                        = 7
+|stat1_max                        = 9
+|stat2_id                         = player_and_minion_global_maximum_added_physical_damage
+|stat2_min                        = 12
+|stat2_max                        = 14
+|stat_text                        = (7-9) to (12-14) added Physical Damage<br>Players and their Minions have (7-9) to (12-14) added Physical Damage
+|spawn_weight1_tag                = heist_equipment_weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

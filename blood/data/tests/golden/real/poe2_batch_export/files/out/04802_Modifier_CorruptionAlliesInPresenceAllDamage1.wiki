@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionAlliesInPresenceAllDamage1
+|mod_groups                       = AllDamage
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = AlliesInPresenceAllDamage
+|tags                             = damage
+|stat1_id                         = allies_in_presence_damage_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Allies]] in your [[Presence]] deal (20-30)% increased Damage
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

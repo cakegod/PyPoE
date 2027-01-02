@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalIncreasedEvasionRatingPercent17
+|mod_groups                       = DefencesPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalEvasionRatingIncreasePercent
+|tags                             = defences, evasion
+|stat1_id                         = local_evasion_rating_+%
+|stat1_min                        = 100
+|stat1_max                        = 150
+|stat_text                        = (100-150)% increased [[Evasion]] Rating
+}}

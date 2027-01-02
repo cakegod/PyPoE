@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = fragment10
+|name                                = Fragment Skill Detonation Time
+|icon                                = RangerShearingBolts
+|stat1_id                            = fragment_skill_detonation_time_+%
+|stat1_value                         = 10
+|stat_text                           = [[Fragment]] Skills have 10% increased [[DetonationTime|Detonation Time]]
+}}

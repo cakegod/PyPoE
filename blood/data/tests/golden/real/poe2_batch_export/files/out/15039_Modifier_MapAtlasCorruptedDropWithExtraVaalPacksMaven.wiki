@@ -1,0 +1,22 @@
+{{Mod
+|id                               = MapAtlasCorruptedDropWithExtraVaalPacksMaven
+|mod_groups                       = MapAtlasVaalPacks
+|domain                           = 12
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = MapAtlasCorruptedDropsWithExtraVaalPacks
+|stat1_id                         = sextant_uses_remaining
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat2_id                         = map_contains_additional_packs_of_vaal_monsters
+|stat2_min                        = 8
+|stat2_max                        = 8
+|stat3_id                         = map_vaal_monster_items_drop_corrupted_%
+|stat3_min                        = 30
+|stat3_max                        = 30
+|stat_text                        = 15 uses remaining<br>Your Maps contain 8 additional packs of Corrupted Vaal Monsters<br>Items dropped by Corrupted Vaal Monsters in your Maps have 30% chance to be [[Corrupted]]
+|spawn_weight1_tag                = no_monster_packs
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = IncreasedAttackSpeed4
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 60
+|name                             = of Renown
+|mod_type                         = IncreasedAttackSpeed
+|tags                             = attack, speed
+|stat1_id                         = attack_speed_+%
+|stat1_min                        = 14
+|stat1_max                        = 16
+|stat_text                        = (14-16)% increased [[Attack]] Speed
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = quiver
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

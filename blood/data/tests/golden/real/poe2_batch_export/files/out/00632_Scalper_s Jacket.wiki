@@ -1,0 +1,19 @@
+{{Item
+|name = Scalper's Jacket
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyDexInt6
+|size_x = 2
+|size_y = 3
+|tags = dex_int_armour, vaal_basetype, body_armour, armour, default
+|drop_level = 39
+|required_level = 39
+|required_dexterity = 35
+|required_intelligence = 35
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 51
+|energy_shield_min = 51
+|evasion_max = 154
+|evasion_min = 154
+|movement_speed = -3
+}}

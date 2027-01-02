@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ChaosResistanceJewel
+|mod_groups                       = ChaosResistance
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Order
+|mod_type                         = ChaosResistanceForJewel
+|tags                             = chaos_resistance, chaos, resistance
+|stat1_id                         = base_chaos_damage_resistance_%
+|stat1_min                        = 7
+|stat1_max                        = 13
+|stat_text                        = +(7-13)% to [[Chaos Resistance]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

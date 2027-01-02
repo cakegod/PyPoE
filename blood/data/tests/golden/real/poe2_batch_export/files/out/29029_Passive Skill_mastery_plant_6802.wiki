@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = mastery_plant_6802
+|name                                = Plant Mastery
+|is_icon_only                        = True
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = physical67,physical68__,physical70_
+|connections                         = physical67,physical68__,physical70_
+}}

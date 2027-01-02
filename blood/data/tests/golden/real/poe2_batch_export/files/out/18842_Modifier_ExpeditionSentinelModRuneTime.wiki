@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ExpeditionSentinelModRuneTime
+|mod_groups                       = ExpeditionMonsterModRuneTime
+|domain                           = 33
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = ExpeditionSentinelModRuneTime
+|domain_name                      = Sentinel
+|stat1_id                         = dummy_expedition_sentinel_time_rune
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Time Rune]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

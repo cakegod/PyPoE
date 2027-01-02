@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveLogbookQuestRune4Used__
+|name                                = Medved's Boon
+|is_free                             = True
+|stat1_id                            = maximum_life_+%
+|stat1_value                         = 5
+|stat2_id                            = maximum_mana_+%
+|stat2_value                         = 5
+|stat_text                           = 5% increased maximum Life<br>5% increased maximum Mana
+}}

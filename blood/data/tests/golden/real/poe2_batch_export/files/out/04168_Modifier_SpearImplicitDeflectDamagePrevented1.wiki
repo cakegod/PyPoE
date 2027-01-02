@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SpearImplicitDeflectDamagePrevented1
+|mod_groups                       = DeflectDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DeflectDamageTaken
+|stat1_id                         = base_damage_%_deflected
+|stat1_min                        = 3
+|stat1_max                        = 7
+|stat_text                        = Prevent +(3-7)% of Damage from [[Deflect]]ed [[Hit Damage|Hits]]
+}}

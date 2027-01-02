@@ -1,0 +1,11 @@
+{{Area
+|id                               = Conquerors_Ziggurat_Endgame
+|name                             = Barren Marsh
+|act                              = 10
+|area_level                       = 65
+|loading_screen                   = CastleLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapOneChestContainsWaystone
+|is_map_area                      = True
+|flavour_text                     = Where desert sands and humid jungle meet.
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1StyleSelection3Choice3_
+|name                                = Bait and Switch
+|flavour_text                        = Make your foe think they've the upper hand,<br>then strike back without mercy.
+|ascendancy_class                    = Master at Arms
+|icon                                = MasterAtArmsSlums1 (MasterAtArms)
+|stat1_id                            = always_deflect_if_you_havent_been_hit_recently
+|stat1_value                         = 1
+|stat2_id                            = gain_a_frenzy_charge_when_you_deflect_if_you_havent_gained_a_frenzy_charge_recently
+|stat2_value                         = 1
+|stat_text                           = [[Deflect]] [[Hit]]s you take if you haven't [[Deflect]]ed [[Recently]]<br>[[Deflect]]ing grants a Frenzy [[Charge]] if you haven't [[Deflect]]ed [[Recently]]
+}}

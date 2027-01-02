@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartPrefixIncreasedSkillSpeed
+|mod_groups                       = IncreasedSpeed
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedSkillSpeed
+|tags                             = unveiled_mod, heart_unique_jewel_prefix, speed
+|stat1_id                         = skill_speed_+%
+|stat1_min                        = 4
+|stat1_max                        = 8
+|stat_text                        = (4-8)% increased [[Skill Speed]]
+|spawn_weight1_tag                = heart_unique_jewel_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

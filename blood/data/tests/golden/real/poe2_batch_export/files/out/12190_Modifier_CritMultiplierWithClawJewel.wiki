@@ -1,0 +1,22 @@
+{{Mod
+|id                               = CritMultiplierWithClawJewel
+|mod_groups                       = SpecificWeaponCritMultiplier
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of the Bear FIX ME
+|mod_type                         = CritMultiplierWithClawForJewel
+|tags                             = damage, attack, critical
+|stat1_id                         = claw_critical_strike_multiplier_+
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = +(8-10)% to [[Critical Damage Bonus]] with Claws
+|spawn_weight1_tag                = claw
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = specific_weapon
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = not_dex
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

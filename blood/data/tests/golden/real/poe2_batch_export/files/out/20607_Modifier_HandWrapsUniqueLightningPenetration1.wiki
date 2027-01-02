@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueLightningPenetration1
+|mod_groups                       = LightningResistancePenetration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningResistancePenetration
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = base_reduce_enemy_lightning_resistance_%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = Damage [[Resistance Penetration|Penetrates]] (20-30)% [[Lightning Resistance]]
+}}

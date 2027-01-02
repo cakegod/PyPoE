@@ -1,0 +1,14 @@
+{{Item
+|name = Breachstone
+|class_id = Breachstone
+|rarity_id = normal
+|metadata_id = Metadata/Items/MapFragments/CurrencyBreachFragment
+|size_x = 1
+|size_y = 1
+|tags = breachstone, default
+|drop_level = 68
+|help_text = Required to reveal Breach Strongholds on the Atlas.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = The Twisted Breachlord reaches out from his<br>Domain with maddened agony and anger.
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable2
+|name                                = Invigorated Sacrifices
+|atlas_sub_tree                      = Ritual
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = RitualNotable4 (AtlasTrees)
+|stat1_id                            = dummy_display_ritual_difficulty_selector
+|stat1_value                         = 1
+|stat_text                           = Alter the difficulty and rewards of [[ContainsRitual|Rituals]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall10
+|connections                         = AtlasRitualSmall10
+}}

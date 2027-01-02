@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Notable4b
+|name                                = Izaro's Prototype
+|flavour_text                        = Locked deep within the Lord's Labyrinth laid a device unfinished but entirely remarkable.<br>Izaro himself deemed it too oppressive, even for his budding ascendants.
+|ascendancy_class                    = Infiltrator
+|granted_skill                       = IzarosPrototypePlayer
+|is_notable                          = True
+|icon                                = InflitratorIzarosPrototype (Infiltrator)
+|stat_text                           = Grants Skill: [[Izaro's Prototype]]
+}}

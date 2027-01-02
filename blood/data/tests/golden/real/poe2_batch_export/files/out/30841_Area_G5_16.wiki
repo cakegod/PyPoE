@@ -1,0 +1,13 @@
+{{Area
+|id                               = G5_16
+|name                             = Square of the Saviour
+|act                              = 5
+|area_level                       = 60
+|tags                             = area_with_water
+|loading_screen                   = GatesBeast
+|parent_area_id                   = G5_town
+|boss_monster_ids                 = Metadata/Monsters/Domerius/LumeriusBoss
+|has_waypoint                     = True
+|connection_ids                   = G5_15
+|flavour_text                     = A new dawn threatens Oriath square.
+}}

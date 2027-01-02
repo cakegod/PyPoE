@@ -1,0 +1,21 @@
+{{Item
+|name = Ornate Buckler
+|class_id = Buckler
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Shields/FourShieldDex11
+|size_x = 2
+|size_y = 2
+|tags = dex_armour, dex_shield, oriath_basetype, buckler, shield, armour, default
+|inventory_icon = Ornate Buckler
+|drop_level = 54
+|required_level = 54
+|required_dexterity = 77
+|block = 20
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 124
+|evasion_min = 124
+|implicit1 = BucklerImplicitDisplayParry1
+|inherent_skill1_id = ParryPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+}}

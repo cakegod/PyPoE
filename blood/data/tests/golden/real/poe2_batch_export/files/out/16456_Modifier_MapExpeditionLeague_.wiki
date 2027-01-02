@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapExpeditionLeague_
+|mod_groups                       = ExpeditionLeague
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ExpeditionLeague
+|stat1_id                         = map_expedition_league
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Area contains an [[Expedition|Expedition Encounter]]
+}}

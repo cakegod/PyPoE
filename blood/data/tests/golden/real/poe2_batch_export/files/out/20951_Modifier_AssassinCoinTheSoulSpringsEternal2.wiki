@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinTheSoulSpringsEternal2
+|mod_groups                       = Energy
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - The Soul Springs Eternal
+|mod_type                         = EnergyGeneration
+|domain_name                      = Assassin Coin
+|stat1_id                         = energy_generated_+%
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = [[Meta]] Skills gain (40-50)% increased [[Energy]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

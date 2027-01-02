@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = damage_from_mana9_
+|name                                = Hidden Reserves
+|is_notable                          = True
+|icon                                = damage_blue
+|stat1_id                            = base_damage_removed_from_mana_before_life_%
+|stat1_value                         = 10
+|stat_text                           = 10% of Damage is taken from Mana before Life
+}}

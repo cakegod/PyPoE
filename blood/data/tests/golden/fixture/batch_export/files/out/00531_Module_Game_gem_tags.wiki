@@ -1,0 +1,11 @@
+local data = {}
+data.tags = {
+	spell = {
+		id = 1,
+		tag = 'Spell',
+	},
+}
+data.lookup = {
+	Spell = 'spell',
+}
+return data

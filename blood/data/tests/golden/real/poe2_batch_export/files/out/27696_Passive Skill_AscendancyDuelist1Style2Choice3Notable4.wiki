@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice3Notable4
+|name                                = Tsoatha's Blessing
+|flavour_text                        = The sea is but a liaison to<br>the unfathomable power lying in ruins below.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasterAtArmsBrinerot4 (MasterAtArms)
+|stat1_id                            = weaponmaster_added_attack_damage_%_of_sacrificed_weapon_lightning_damage
+|stat1_value                         = 30
+|stat_text                           = Gain added [[Lightning]] [[Attack]] damage equal to 30% of thrown weapon's [[Lightning]] damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection2
+|connections                         = AscendancyDuelist1StyleSelection2
+}}

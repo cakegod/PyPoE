@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ZealotryCriticalStrikesPenetratesElementalResistances
+|mod_groups                       = AuraBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ZealotryCriticalStrikesPenetratesElementalResistances
+|tags                             = elemental_damage, damage, elemental, critical
+|stat1_id                         = critical_strikes_penetrates_%_elemental_resistances_while_affected_by_zealotry
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = [[Critical Hit]]s Penetrate (8-10)% of Enemy Elemental Resistances while affected by Zealotry
+}}

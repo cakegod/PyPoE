@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HarbingerCurrencyShardsStrong
+|mod_groups                       = HarbingerCurrencyShards
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HarbingerCurrencyShards
+|stat1_id                         = harbinger_base_currency_shard_stack_tenths_to_drop
+|stat1_min                        = 38
+|stat1_max                        = 38
+|stat2_id                         = harbinger_base_currency_shard_stack_tenths_to_drop_best_of_3_outcomes
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = 
+}}

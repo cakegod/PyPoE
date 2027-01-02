@@ -1,0 +1,20 @@
+{{Mod
+|id                               = SpellDamageRing2
+|mod_groups                       = SpellDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 20
+|name                             = Adept's
+|mod_type                         = SpellDamage
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%
+|stat1_min                        = 10
+|stat1_max                        = 13
+|stat_text                        = (10-13)% increased [[Spell]] Damage
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_caster
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

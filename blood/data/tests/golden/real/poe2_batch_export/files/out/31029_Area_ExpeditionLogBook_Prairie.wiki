@@ -1,0 +1,11 @@
+{{Area
+|id                               = ExpeditionLogBook_Prairie
+|name                             = Grazed Prairie
+|act                              = 10
+|area_level                       = 65
+|tags                             = area_with_water
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|is_map_area                      = True
+|flavour_text                     = The land has forgotten what came before.
+}}

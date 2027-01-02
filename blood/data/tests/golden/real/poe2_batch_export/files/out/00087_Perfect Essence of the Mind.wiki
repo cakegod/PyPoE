@@ -1,0 +1,15 @@
+{{Item
+|name = Perfect Essence of the Mind
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyPerfectEssenceMana
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 72
+|description = Removes a random modifier and augments a [[Rare]] item with a new guaranteed modifier<br>Ring: (4-6)% increased maximum Mana
+|help_text = Right click this item then left click a Rare item to apply it.
+|essence_monster_modifier_ids = MonsterPerfectEssenceModMana1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

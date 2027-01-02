@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasEssenceNotable9
+|name                                = Intensifying Energies
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_monsters_have_an_additional_essence_%_chance_per_explicit_map_mod_affecting_area
+|stat1_value                         = 10
+|stat_text                           = [[Essence (encounter)|Essence]] Monsters have 10% [[Surpassing]] chance to have an<br>additional Essence per Explicit Modifier on the Map
+}}

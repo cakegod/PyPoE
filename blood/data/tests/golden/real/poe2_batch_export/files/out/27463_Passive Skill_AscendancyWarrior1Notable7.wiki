@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWarrior1Notable7
+|name                                = Mysterious Lineage
+|ascendancy_class                    = Titan
+|is_notable                          = True
+|icon                                = TitanMoreMaxLife (Titan)
+|stat1_id                            = titan_maximum_life_+%_final
+|stat1_value                         = 15
+|stat_text                           = 15% more Maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior1Small7
+|connections                         = AscendancyWarrior1Small7
+}}

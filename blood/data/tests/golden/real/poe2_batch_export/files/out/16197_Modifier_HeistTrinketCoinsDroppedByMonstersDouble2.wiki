@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketCoinsDroppedByMonstersDouble2
+|mod_groups                       = HeistTrinketCoinsDroppedByMonstersDouble
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 50
+|name                             = Lucky
+|mod_type                         = HeistTrinketCoinsDroppedByMonstersDouble
+|stat1_id                         = heist_coins_dropped_by_monsters_double_%
+|stat1_min                        = 7
+|stat1_max                        = 8
+|stat_text                        = Monsters have (7-8)% chance to Duplicate dropped Rogue's Marker
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = Spiteful Floret
+|class_id = Talisman
+|rarity_id = unique
+|base_item = Nettle Talisman
+|implicit1_text = Grants Skill: Level 2 Sanguine Revelry
+|explicit1_text = (60-90)% increased Physical Damage
+|explicit2_text = (6-10)% increased Attack Speed
+|explicit3_text = +(7-14) to Strength
+|explicit4_text = 50% chance to inflict Bleeding on Hit
+|explicit5_text = Every 5 Rage also grants 5% of Damage taken Recouped as Life
+|flavour_text = If you see the blushing tree of the northern woods,<br>remember: "Blossoms of red, the tree's been fed.<br>Blossoms of white, prepare for a fight."
+}}

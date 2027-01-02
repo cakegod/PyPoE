@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapTempestInfernoRace_
+|mod_groups                       = MapEclipse
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = MapTempestSummonStorms
+|stat1_id                         = map_summon_exploding_buff_storms
+|stat1_min                        = 34
+|stat1_max                        = 34
+|stat_text                        = 
+}}

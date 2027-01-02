@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Vilenta's Propulsion
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemVilentasPropulsion
+|gem_effect_id                           = VilentasPropulsionSupport
+|skill_id                                = SupportVilentasPropulsionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Spell, Projectile
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Projectile Speed
+|gem_description                         = Supports [[Spell]]s that fire [[Projectile]]s, causing increases and reductions to cast speed to also apply to [[Projectile]] speed.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Day and night, she hammered away, obsessed with proving it<br>could be done; a vast ring of artifice under the earth, pushing<br>energy to speeds never before seen - all to prove Qotra wrong.
+|stat_text                               = 75% of increases and reductions to Cast speed also apply to [[Projectile]] Speed for Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = cast_speed_additive_modifiers_also_apply_to_projectile_speed_at_%_value
+|static_stat1_value                      = 75
+|level1                                  = 1
+}}

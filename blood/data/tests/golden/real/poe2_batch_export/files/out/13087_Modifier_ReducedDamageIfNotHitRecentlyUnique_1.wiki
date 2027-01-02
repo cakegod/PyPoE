@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ReducedDamageIfNotHitRecentlyUnique__1
+|mod_groups                       = ReducedDamageIfNotHitRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedDamageIfNotHitRecently
+|stat1_id                         = damage_taken_+%_if_not_hit_recently_final
+|stat1_min                        = -35
+|stat1_max                        = -35
+|stat_text                        = 35% less Damage taken if you have not been [[Hit]] [[Recently]]
+}}

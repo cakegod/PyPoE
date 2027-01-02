@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GainEnergyShieldOnKillShockedEnemyUnique__1_
+|mod_groups                       = EnergyShieldGainedFromEnemyDeath
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainEnergyShieldOnKillShockedEnemy
+|tags                             = defences, energy_shield
+|stat1_id                         = gain_X_energy_shield_on_killing_shocked_enemy
+|stat1_min                        = 90
+|stat1_max                        = 120
+|stat_text                        = +(90-120) [[Energy Shield]] gained on killing a [[Shock]]ed enemy
+}}

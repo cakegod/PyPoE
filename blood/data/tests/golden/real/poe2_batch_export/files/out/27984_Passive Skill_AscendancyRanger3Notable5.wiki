@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable5
+|name                                = Sustainable Practices
+|ascendancy_class                    = Pathfinder
+|is_notable                          = True
+|icon                                = PathfinderEvasionDmgReducVsElementalDmg (PathFinder)
+|stat1_id                            = elemental_damage_reduction_%_from_evasion_rating
+|stat1_value                         = 60
+|stat_text                           = 60% of [[Evasion Rating]] also grants [[Elemental Damage]] reduction
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger3Small5
+|connections                         = AscendancyRanger3Small5
+}}

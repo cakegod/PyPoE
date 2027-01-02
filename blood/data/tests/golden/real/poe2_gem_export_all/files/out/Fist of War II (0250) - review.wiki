@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Fist of War II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFistOfWarTwo
+|gem_effect_id                           = FistOfWarSupportTwo
+|skill_id                                = FistOfWarSupportPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Slam
+|gem_tier                                = 3
+|support_item_level                      = 33
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Fist of War
+|gem_description                         = Supports [[Slam]]s you use yourself, providing a powerful [[Ancestral Boost]] every few seconds.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Attack]]s with Supported Skill are [[Ancestrally Boosted]], no more than once every 4 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 150
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_ancestral_slam_big_hit_max_count
+|static_stat1_value                      = 1
+|static_stat2_id                         = ancestral_slam_interval_duration
+|static_stat2_value                      = 4000
+|level1                                  = 1
+}}

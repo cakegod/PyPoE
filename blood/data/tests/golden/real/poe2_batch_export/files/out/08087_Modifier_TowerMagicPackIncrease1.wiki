@@ -1,0 +1,16 @@
+{{Mod
+|id                               = TowerMagicPackIncrease1
+|mod_groups                       = MapMagicPackIncrease
+|domain                           = 36
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Teeming
+|mod_type                         = MapMagicPackIncrease
+|domain_name                      = Tablet
+|stat1_id                         = map_number_of_magic_packs_+%
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = Map has (30-40)% increased [[Magic]] Monsters
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

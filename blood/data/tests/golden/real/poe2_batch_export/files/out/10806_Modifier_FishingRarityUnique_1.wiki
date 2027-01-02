@@ -1,0 +1,12 @@
+{{Mod
+|id                               = FishingRarityUnique__1
+|mod_groups                       = FishingRarity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FishingRarity
+|stat1_id                         = fish_rarity_+%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% increased Rarity of Fish Caught
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Druidic Focus
+|class_id = Focus
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Focii/FourFocus3Endgame
+|size_x = 2
+|size_y = 3
+|tags = int_armour, focus, armour, default
+|drop_level = 65
+|required_level = 65
+|required_intelligence = 91
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 62
+|energy_shield_min = 62
+}}

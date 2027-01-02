@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAncientsChallengeOnOffHandDamage1
+|mod_groups                       = AncientsChallenge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AncientsChallengeOnOffHandDamage
+|stat1_id                         = off_hand_apply_ancients_challenge_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Off-hand [[Hit Damage|Hits]] inflict [[Runefather's Challenge]]
+}}

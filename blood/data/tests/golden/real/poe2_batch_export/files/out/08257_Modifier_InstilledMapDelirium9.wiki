@@ -1,0 +1,15 @@
+{{Mod
+|id                               = InstilledMapDelirium9
+|mod_groups                       = AfflictionMapDeliriumStacks
+|domain                           = 6
+|generation_type                  = 33
+|required_level                   = 1
+|mod_type                         = InstilledMapDelirium9
+|stat1_id                         = map_endgame_fog_depth
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat2_id                         = map_unique_monster_num_additional_modifiers
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Players in Area are 25% [[Delirious]]<br>[[Unique]] Monsters have 1 additional Rare [[Monster modifier|Modifier]]
+}}

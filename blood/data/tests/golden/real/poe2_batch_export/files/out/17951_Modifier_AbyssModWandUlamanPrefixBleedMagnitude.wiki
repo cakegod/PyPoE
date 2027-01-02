@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModWandUlamanPrefixBleedMagnitude
+|mod_groups                       = DamageOverTime
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Ulaman's
+|mod_type                         = DamageOverTime
+|tags                             = unveiled_mod, ulaman_mod, damage
+|stat1_id                         = damage_over_time_+%
+|stat1_min                        = 74
+|stat1_max                        = 89
+|stat_text                        = (74-89)% increased Damage over Time
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

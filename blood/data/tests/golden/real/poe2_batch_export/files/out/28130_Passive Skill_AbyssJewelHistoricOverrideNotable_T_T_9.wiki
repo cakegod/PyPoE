@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_9
+|name                                = Vainglorious
+|is_notable                          = True
+|icon                                = AbyssStrNotableConverted
+|stat1_id                            = glory_generation_+%_if_you_have_at_least_100_tribute
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[Glory]] generation if you have at least 100 Tribute
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterIgnoresDelveDarkness
+|mod_groups                       = MonsterIgnoresDelveDarkness
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterIgnoresDelveDarkness
+|stat1_id                         = monster_ignores_delve_darkness_mechanic
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

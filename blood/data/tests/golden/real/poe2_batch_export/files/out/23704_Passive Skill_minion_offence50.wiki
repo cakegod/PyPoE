@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_offence50
+|name                                = Command Skill Damage
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_commanded_skill_damage_+%
+|stat1_value                         = 20
+|stat_text                           = [[Minion]]s deal 20% increased Damage with [[Command]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = minion_offence44_
+|connections                         = minion_offence44_
+}}

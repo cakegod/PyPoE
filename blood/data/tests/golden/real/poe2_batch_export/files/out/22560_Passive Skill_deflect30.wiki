@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = deflect30
+|name                                = Deflection
+|icon                                = ArmourAndEvasionNode
+|stat1_id                            = base_deflection_rating_%_of_evasion_rating
+|stat1_value                         = 5
+|stat2_id                            = physical_damage_reduction_rating_+%
+|stat2_value                         = 10
+|stat_text                           = Gain [[Deflect|Deflection Rating]] equal to 5% of [[Evasion Rating]]<br>10% increased [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = deflect33,dexterity79,deflect31
+|connections                         = deflect33,dexterity79,deflect31
+}}

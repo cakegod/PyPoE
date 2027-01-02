@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Small1_1
+|name                                = Reduced Mana
+|ascendancy_class                    = Ritualist
+|icon                                = PrimalistNode (Primalist)
+|stat1_id                            = maximum_mana_+%
+|stat1_value                         = -30
+|stat_text                           = 30% reduced maximum Mana
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Notable2,AscendancyHuntress3Start
+|connections                         = AscendancyHuntress3Notable2,AscendancyHuntress3Start
+}}

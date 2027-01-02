@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterAuraEnemyLifeDegenCold
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterAuraEnemyLifeDegenCold
+|tags                             = elemental_damage, damage, elemental, cold
+|granted_buff_id                  = LocustSwarmStackingDegenAuraCold
+|granted_buff_value               = 10
+|stat1_id                         = base_cold_damage_%_of_maximum_life_plus_maximum_ES_taken_per_minute
+|stat1_min                        = 900
+|stat1_max                        = 900
+|stat_text                        = 
+}}

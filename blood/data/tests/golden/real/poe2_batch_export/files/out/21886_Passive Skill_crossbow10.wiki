@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = crossbow10
+|name                                = Repeating Explosives
+|is_notable                          = True
+|icon                                = GrenadeNotable
+|stat1_id                            = grenade_skill_%_chance_to_explode_twice
+|stat1_value                         = 15
+|stat_text                           = [[Grenade]]s have 15% chance to activate a second time
+|tree1_id                            = Default
+|tree1_connections                   = mastery_crossbow_6418,crossbow24,crossbow9
+|connections                         = mastery_crossbow_6418,crossbow24,crossbow9
+}}

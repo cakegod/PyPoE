@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueInstantManaFlaskOnLowMana1
+|mod_groups                       = BeltFlaskRecoveryRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = InstantManaFlaskOnLowMana
+|stat1_id                         = mana_flask_recovery_is_instant_while_on_low_mana
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Mana [[Flask]]s used while on [[Low Mana]] apply Recovery Instantly
+}}

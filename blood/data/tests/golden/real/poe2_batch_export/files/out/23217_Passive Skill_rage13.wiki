@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = rage13
+|name                                = Later Rage Loss Start
+|icon                                = Rage
+|stat1_id                            = rage_loss_delay_ms_+
+|stat1_value                         = 1000
+|stat_text                           = Inherent [[Rage]] loss starts 1 second later
+|tree1_id                            = Default
+|tree1_connections                   = rage14_,rage12
+|connections                         = rage14_,rage12
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = channelling10
+|name                                = Channelling Damage and Defences
+|icon                                = ChannellingSpeed
+|stat1_id                            = channelled_skill_damage_+%
+|stat1_value                         = 6
+|stat2_id                            = armour_evasion_energy_shield_+%_while_channelling
+|stat2_value                         = 4
+|stat_text                           = [[Channelling]] Skills deal 6% increased Damage<br>4% increased [[Armour]], [[Evasion]] and [[EnergyShield|Energy Shield]] while [[Channelling]]
+|tree1_id                            = Default
+|tree1_connections                   = channelling17,channelling6,attributes54_
+|connections                         = channelling17,channelling6,attributes54_
+}}

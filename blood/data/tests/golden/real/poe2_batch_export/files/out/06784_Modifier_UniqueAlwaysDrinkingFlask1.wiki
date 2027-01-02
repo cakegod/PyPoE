@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueAlwaysDrinkingFlask1
+|mod_groups                       = AlwaysActiveFlask
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 62
+|mod_type                         = FlaskAlwaysDrinking
+|tags                             = flask
+|stat1_id                         = local_flask_always_drinking
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = This Flask cannot be Used but applies its Effect constantly
+}}

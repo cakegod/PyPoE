@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncreasedRarityWhenSlayingFrozenUniqueOneHandMace4
+|mod_groups                       = MonsterDroppedItemRarity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedRarityWhenSlayingFrozen
+|stat1_id                         = killed_monster_dropped_item_rarity_+%_when_frozen
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% increased Rarity of Items Dropped by Frozen Enemies
+}}

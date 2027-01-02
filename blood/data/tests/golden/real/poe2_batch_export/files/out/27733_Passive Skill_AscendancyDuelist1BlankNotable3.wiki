@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1BlankNotable3
+|name                                = Warband: Fighting
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasteryBlank
+|stat1_id                            = dummy_master_at_arms_warband_required
+|stat1_value                         = 1
+|stat_text                           = Select a Warband to reveal new Passive Skills
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection2
+|connections                         = AscendancyDuelist1StyleSelection2
+}}

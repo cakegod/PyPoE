@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = block12
+|name                                = Unstoppable Barrier
+|is_notable                          = True
+|icon                                = blockstr
+|stat1_id                            = block_chance_+%
+|stat1_value                         = 10
+|stat2_id                            = base_slow_potency_+%
+|stat2_value                         = -15
+|stat_text                           = 10% increased [[Block]] chance<br>15% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|tree1_id                            = Default
+|tree1_connections                   = mastery_block_6339,block24,block23
+|connections                         = mastery_block_6339,block24,block23
+}}

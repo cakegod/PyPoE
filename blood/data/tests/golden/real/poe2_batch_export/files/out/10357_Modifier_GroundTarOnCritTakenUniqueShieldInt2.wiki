@@ -1,0 +1,19 @@
+{{Mod
+|id                               = GroundTarOnCritTakenUniqueShieldInt2
+|mod_groups                       = GroundTarOnCritTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GroundTarOnCritTaken
+|tags                             = speed
+|stat1_id                         = ground_tar_on_take_crit_base_area_of_effect_radius
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat2_id                         = ground_tar_on_take_crit_duration_ms
+|stat2_min                        = 4500
+|stat2_max                        = 4500
+|stat3_id                         = ground_tar_on_take_crit_monvement_speed_pluspercent
+|stat3_min                        = -50
+|stat3_max                        = -50
+|stat_text                        = Spreads Tar when you take a [[Critical Hit]]
+}}

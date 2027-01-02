@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = endurance_charges13
+|name                                = Fire Damage if Consumed Endurance Charge
+|icon                                = chargestr
+|stat1_id                            = fire_damage_+%_if_consumed_endurance_charge_in_past_8_seconds
+|stat1_value                         = 18
+|stat_text                           = 18% increased [[Fire]] Damage if you've consumed an [[Endurance Charge]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = endurance_charges14,strength42,endurance_charges15
+|connections                         = endurance_charges14,strength42,endurance_charges15
+}}

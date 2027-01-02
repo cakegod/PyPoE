@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = melee22
+|name                                = Melee Accuracy
+|icon                                = MeleeAoENode
+|stat1_id                            = melee_accuracy_rating_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Accuracy]] Rating with [[Melee]] Weapons
+|tree1_id                            = Default
+|tree1_connections                   = melee36_,strength43,melee21
+|connections                         = melee36_,strength43,melee21
+}}

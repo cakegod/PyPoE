@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeMountainNotable4c
+|name                                = Mountain Mastery: Rarity
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = MountainBiome (AtlasTrees)
+|stat1_id                            = map_mountain_item_drop_rarity_+%
+|stat1_value                         = 6
+|stat_text                           = 6% increased [[Rarity]] of Items found in [[Biome|Mountain]] Areas
+}}

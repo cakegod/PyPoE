@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = bear3
+|name                                = Ignite Magnitude on You while Shapeshifted
+|icon                                = DruidShapeshiftBearNode
+|stat1_id                            = ignite_effect_on_self_+%_while_shapeshifted
+|stat1_value                         = -25
+|stat_text                           = 25% reduced [[Magnitude]] of [[Ignite]] on you while [[Shapeshift]]ed
+}}

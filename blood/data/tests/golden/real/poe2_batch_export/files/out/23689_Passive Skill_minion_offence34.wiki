@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = minion_offence34
+|name                                = Necrotic Touch
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_critical_hits_apply_life_regeneration_rate_+%_for_4_seconds
+|stat1_value                         = -75
+|stat_text                           = Enemies your [[Undead]] [[Minion]]s [[Critical]]ly [[Hit]] have 75% reduced Life Regeneration Rate for 4 seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minion_offence_6621,minion_offence35
+|connections                         = mastery_minion_offence_6621,minion_offence35
+}}

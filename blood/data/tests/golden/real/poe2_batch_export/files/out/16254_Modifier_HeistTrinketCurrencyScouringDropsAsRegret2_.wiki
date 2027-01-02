@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketCurrencyScouringDropsAsRegret2_
+|mod_groups                       = HeistTrinketCurrencyScouringDropsAsRegret
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 50
+|name                             = Lucky
+|mod_type                         = HeistTrinketCurrencyScouringDropsAsRegret
+|stat1_id                         = heist_currency_scouring_drops_as_regret_%
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = (16-20)% chance in Heists for Orbs of Scouring to drop as Orbs of Regret instead
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

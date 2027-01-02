@@ -1,0 +1,14 @@
+{{Item
+|name = Serle's Grit
+|class_id = One Hand Mace
+|rarity_id = unique
+|base_item = Kalguuran Forgehammer
+|implicit1_text = Grants Skill: Level 12 Runic Tempering
+|implicit2_text = Has 3 Sockets
+|explicit1_text = Maximum Quality is 40%
+|explicit2_text = Adds (23-30) to (35-55) Physical Damage
+|explicit3_text = +(20-30) to Strength
+|explicit4_text = Skills which Empower an Attack have (10-20)% chance to not count that Attack
+|explicit5_text = (40-50) to (80-100) added Physical Thorns damage per Runic Plate
+|flavour_text = A common soldier from a common family kept hammering into the night<br>after each grueling march, his eyes afire with starlight and determination.<br>Few suspected that he would one day become the greatest among them.
+}}

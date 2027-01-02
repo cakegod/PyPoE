@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PowerChargeOnBlockEssence1
+|mod_groups                       = PowerChargeOnBlock
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = PowerChargeOnBlock
+|tags                             = block, power_charge
+|stat1_id                         = power_charge_on_block_%_chance
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% chance to gain a Power Charge when you Block
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Area
+|id                               = G2_5_1
+|name                             = Mastodon Badlands
+|act                              = 2
+|area_level                       = 21
+|loading_screen                   = CaravanLandscape
+|parent_area_id                   = G2_town
+|has_waypoint                     = True
+|connection_ids                   = G2_town, G2_5_2, Abyss_Intro
+|flavour_text                     = Certain places of power predate people. Certain places of death do not.
+}}

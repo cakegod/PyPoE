@@ -1,0 +1,12 @@
+{{Item
+|name = Sacrificial Heart
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act3/SacrificialHeart
+|size_x = 2
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|help_text = Sacrifice this Heart at the proper ritual site to gain two [[Weapon Set Passive Skill Points]].
+|flavour_text = A soul still clings to fading shreds of life.
+}}

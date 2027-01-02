@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanViper3
+|mod_groups                       = PoisonDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 44
+|mod_type                         = PoisonDuration
+|tags                             = poison, soul_entrapment_soul, chaos, ailment
+|stat1_id                         = base_poison_duration_+%
+|stat1_min                        = 33
+|stat1_max                        = 33
+|stat_text                        = 33% increased [[Poison]] Duration
+}}

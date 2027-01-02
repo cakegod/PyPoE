@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = minion_defence43
+|name                                = Minion Revive Speed and Energy Shield Delay
+|icon                                = minionlife
+|stat1_id                            = minion_resummon_speed_+%
+|stat1_value                         = 3
+|stat2_id                            = energy_shield_delay_-%
+|stat2_value                         = 4
+|stat_text                           = [[Minion]]s [[Reviving|Revive]] 3% faster<br>4% [[Energy Shield|faster start of Energy Shield Recharge]]
+}}

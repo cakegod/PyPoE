@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shock4
+|name                                = Shock Effect
+|icon                                = lightningint
+|stat1_id                            = shock_effect_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Magnitude]] of [[Shock]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = shock3,shock16,shock15
+|connections                         = shock3,shock16,shock15
+}}

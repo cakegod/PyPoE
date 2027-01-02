@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Small6
+|name                                = Spell Damage
+|ascendancy_class                    = Infernalist
+|icon                                = InfernalistNode (Infernalist)
+|stat1_id                            = spell_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Spell]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Notable6,AscendancyWitch1Notable5
+|connections                         = AscendancyWitch1Notable6,AscendancyWitch1Notable5
+}}

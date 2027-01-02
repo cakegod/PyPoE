@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = archon6_
+|name                                = Archon Delay
+|icon                                = ArchonGeneric
+|stat1_id                            = archon_delay_expires_x%_faster
+|stat1_value                         = 10
+|stat_text                           = [[Archon]] recovery period expires 10% faster
+|tree1_id                            = Default
+|tree1_connections                   = archon7,archon5__
+|connections                         = archon7,archon5__
+}}

@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = mastery_axe_6321
+|name                                = Axe Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupAxe
+|stat_text                           = 
+}}

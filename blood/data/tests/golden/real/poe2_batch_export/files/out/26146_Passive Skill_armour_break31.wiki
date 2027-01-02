@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = armour_break31
+|name                                = Blind Effect
+|icon                                = SandStanceNode
+|stat1_id                            = blind_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Blind]] Effect
+|tree1_id                            = Default
+|tree1_connections                   = armour_break30,armour_break28
+|connections                         = armour_break30,armour_break28
+}}

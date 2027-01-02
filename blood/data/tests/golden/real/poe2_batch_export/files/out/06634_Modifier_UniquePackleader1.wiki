@@ -1,0 +1,21 @@
+{{Mod
+|id                               = UniquePackleader1
+|mod_groups                       = Packleader
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = Packleader
+|stat1_id                         = you_have_packleader_buff
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = pack_companion_damage_+%_final_per_parent_melee_attack
+|stat2_min                        = 6
+|stat2_max                        = 6
+|stat3_id                         = pack_companion_damage_+%_final_per_parent_melee_attack_max
+|stat3_min                        = 30
+|stat3_max                        = 30
+|stat4_id                         = dummy_stat_display_nothing
+|stat4_min                        = 1
+|stat4_max                        = 1
+|stat_text                        = [[Packleader]]
+}}

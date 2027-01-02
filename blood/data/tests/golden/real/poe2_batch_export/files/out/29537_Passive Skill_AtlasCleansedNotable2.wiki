@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = AtlasCleansedNotable2
+|name                                = Healing the Land
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ModifierTier (AtlasTrees)
+|stat_text                           = 
+}}

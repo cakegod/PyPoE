@@ -1,0 +1,13 @@
+{{Item
+|name = Ashcaller
+|class_id = Wand
+|rarity_id = unique
+|base_item = Searing Wand
+|implicit1_text = Grants Skill: Burning Effigy
+|implicit2_text = Grants Skill: Level 11 Spirit of Ngamahu
+|explicit1_text = Gain 50% of Damage as Extra Fire Damage
+|explicit2_text = (49-59)% more Spell Fire Damage
+|explicit3_text = The next (2-3) Fire Spells you cast after gaining a Fire Infusion are Ancestrally Boosted
+|explicit4_text = Ancestral Boost has (15-25)% increased effect on your skills per summoned Spirit of Ngamahu
+|explicit5_text = +1 to maximum Fire Infusions
+}}

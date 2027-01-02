@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapSimulacrumCriticalStrikeChance
+|mod_groups                       = MapSimulacrumMonsterOffence
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumCriticalStrikeChance
+|stat1_id                         = map_monsters_critical_strike_chance_+%
+|stat1_min                        = 200
+|stat1_max                        = 300
+|stat_text                        = Monsters have (200-300)% increased [[Critical Hit]] Chance (Hidden)
+}}

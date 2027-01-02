@@ -1,0 +1,17 @@
+{{Mod
+|id                               = JewelWarcryBuffEffect
+|mod_groups                       = WarcryEffect
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = of Warcries
+|mod_type                         = WarcryEffect
+|stat1_id                         = warcry_buff_effect_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased [[Warcry]] Buff Effect
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

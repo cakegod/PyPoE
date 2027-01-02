@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable12
+|name                                = Gaining Traction
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable5 (AtlasTrees)
+|stat1_id                            = map_expedition2_remnant_number_of_magic_and_rare_packs_+%_and_rare_monster_modifiers_chance_%_per_remnant_completed
+|stat1_value                         = 50
+|stat_text                           = [[ContainsExpedition2|Verisium Remnants]] have 50% increased [[MonsterRarity|Monster Rarity]] per Remnant Completed in Area
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasExpeditionSmall12,AtlasExpeditionSmall11
+|connections                         = AtlasExpeditionSmall12,AtlasExpeditionSmall11
+}}

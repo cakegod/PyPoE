@@ -1,0 +1,14 @@
+{{Item
+|name = Wylund's Stake
+|class_id = One Hand Mace
+|rarity_id = unique
+|base_item = Smithing Hammer
+|drop_enabled = false
+|implicit1_text = local weapon implicit hidden % base damage is fire [50]
+|explicit1_text = Adds (4-6) to (8-10) Physical Damage
+|explicit2_text = Adds (4-6) to (8-10) Fire Damage
+|explicit3_text = +(10-20) to Strength
+|explicit4_text = +(20-30)% to Fire Resistance
+|explicit5_text = Inflicts Elemental Exposure when this Weapon Fully Breaks Armour
+|explicit6_text = Breaks (30-50) Armour on Hit
+}}

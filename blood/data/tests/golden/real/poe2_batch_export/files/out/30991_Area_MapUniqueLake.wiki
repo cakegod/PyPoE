@@ -1,0 +1,13 @@
+{{Area
+|id                               = MapUniqueLake
+|name                             = The Fractured Lake
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = UniqueMapKalandraDuplicateRares, UniqueMapKalandraIncreasedRares, UniqueMapKalandraDisplayUniqueMirror
+|is_map_area                      = True
+|is_unique_map_area               = True
+|flavour_text                     = A mirror is a perfect prison for one's sense of self... until it cracks.
+}}

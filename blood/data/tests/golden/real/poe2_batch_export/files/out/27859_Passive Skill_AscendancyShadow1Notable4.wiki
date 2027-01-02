@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Notable4
+|name                                = Marked for Death
+|flavour_text                        = The mark is a brand upon your very soul.<br>Once marked, there is no hope for escape.
+|ascendancy_class                    = Assassin
+|granted_skill                       = AssassinsMarkPlayer
+|is_notable                          = True
+|icon                                = AssassinMarkedForDeath (Assassin)
+|stat_text                           = Grants Skill: [[Assassin's Mark]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Small4
+|connections                         = AscendancyShadow1Small4
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ItemRarityWhileWearingANormalItemUnique__1
+|mod_groups                       = ItemRarityWhileWearingANormalItem
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ItemRarityWhileWearingANormalItem
+|stat1_id                         = item_found_rarity_+%_if_wearing_a_normal_item
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = (80-100)% increased Rarity of Items found with a Normal Item [[Equipped]]
+}}

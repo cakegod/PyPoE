@@ -1,0 +1,17 @@
+{{Mod
+|id                               = JewelForkingProjectiles
+|mod_groups                       = ForkingProjectiles
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Forking
+|mod_type                         = ForkingProjectiles
+|stat1_id                         = chance_to_fork_extra_projectile_%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = Projectiles have (10-15)% chance for an additional Projectile when [[Fork]]ing
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

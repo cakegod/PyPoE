@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncursionMonsterRarity2
+|mod_groups                       = IncursionMonsterRarity
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionMonsterRarity
+|stat1_id                         = map_item_drop_rarity_+%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% increased [[Rarity]] of Items found in this Area
+}}

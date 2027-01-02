@@ -1,0 +1,24 @@
+{{Item
+|name = Fur-lined Targe
+|class_id = Targe
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Shields/FourShieldStrDex2Cruel
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, str_dex_shield, targe, shield, armour, default
+|drop_level = 48
+|required_level = 48
+|required_strength = 38
+|required_dexterity = 38
+|armour_max = 85
+|armour_min = 85
+|block = 25
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 76
+|evasion_min = 76
+|implicit1 = BucklerImplicitDisplayParry1
+|inherent_skill1_id = ParryPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|movement_speed = -1.5
+}}

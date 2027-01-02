@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = sentinels10
+|name                                = Bringer of Order
+|is_notable                          = True
+|icon                                = MiracleMaker
+|stat1_id                            = minion_damage_+%
+|stat1_value                         = 20
+|stat2_id                            = damage_+%
+|stat2_value                         = 20
+|stat_text                           = [[Minion]]s deal 20% increased Damage<br>20% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = mastery_miniondefence179,sentinels2
+|connections                         = mastery_miniondefence179,sentinels2
+}}

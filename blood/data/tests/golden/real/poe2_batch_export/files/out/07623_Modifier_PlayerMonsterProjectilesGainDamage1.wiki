@@ -1,0 +1,15 @@
+{{Mod
+|id                               = PlayerMonsterProjectilesGainDamage1
+|mod_groups                       = MonsterModProjectilesGainDamage
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Far Shot
+|mod_type                         = MonsterModProjectilesGainDamage
+|stat1_id                         = projectile_damage_+%_max_as_distance_travelled_increases
+|stat1_min                        = 60
+|stat1_max                        = 60
+|stat_text                        = Projectiles gain Damage as they travel farther, dealing up<br>to 60% increased Damage with Hits to targets (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ChestItemQuantityGrandmasterOrnateChest1
+|mod_groups                       = ChestItemQuantity
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestItemQuantity
+|stat1_id                         = chest_item_quantity_+%
+|stat1_min                        = 50
+|stat1_max                        = 80
+|stat_text                        = (50-80)% increased Quantity of Contained Items
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

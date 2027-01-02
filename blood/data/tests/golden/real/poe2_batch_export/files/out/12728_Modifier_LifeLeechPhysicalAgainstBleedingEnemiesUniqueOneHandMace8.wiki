@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeLeechPhysicalAgainstBleedingEnemiesUniqueOneHandMace8
+|mod_groups                       = LifeLeechPhysicalAgainstBleedingEnemies
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeLeechPhysicalAgainstBleedingEnemies
+|tags                             = resource, life
+|stat1_id                         = base_life_leech_from_physical_attack_damage_permyriad_vs_bleeding_enemies
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat_text                        = 
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = Eshtera's Path
+|class_id = Ring
+|rarity_id = unique
+|base_item = Ring
+|drop_text = Dropped by Zarokh, the Temporal
+|explicit1_text = You can only Socket Sapphire Jewels in this item
+|explicit2_text = +(5-10)% to Fire and Cold Resistances per Equipped Item with a Lightning Resistance Modifier
+|explicit3_text = (10-20)% increased Rarity of Items found
+|explicit4_text = +(10-20) to all Attributes
+|explicit5_text = Has 1 Jewel Socket (Hidden)
+|flavour_text = During the Winter of the World, her akhara began<br>shepherding jingakh across the harsh Vastiri. Sekhema<br>Eshtera planted the seeds of Maraketh diplomacy.
+}}

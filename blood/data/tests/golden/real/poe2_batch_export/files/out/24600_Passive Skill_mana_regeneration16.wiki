@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = mana_regeneration16
+|name                                = Investing Energies
+|is_notable                          = True
+|icon                                = manaregeneration
+|stat1_id                            = mana_regeneration_rate_+%_while_stationary
+|stat1_value                         = 35
+|stat_text                           = 35% increased Mana Regeneration Rate while stationary
+|tree1_id                            = Default
+|tree1_connections                   = mana_regeneration5,mastery_mana_6599
+|connections                         = mana_regeneration5,mastery_mana_6599
+}}

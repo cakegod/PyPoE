@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = links11_
+|name                                = Spirit Bonds
+|is_notable                          = True
+|icon                                = clustersLinknode2
+|stat1_id                            = link_skills_can_target_minions
+|stat1_value                         = 1
+|stat_text                           = [[Link]] Skills can target Damageable [[Minion]]s
+}}

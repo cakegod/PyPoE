@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LocalIncreasedAccuracy5
+|mod_groups                       = IncreasedAccuracy
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 36
+|name                             = Consistent
+|mod_type                         = LocalAccuracyRating
+|tags                             = attack
+|stat1_id                         = local_accuracy_rating
+|stat1_min                        = 124
+|stat1_max                        = 167
+|stat_text                        = +(124-167) to [[Accuracy]] Rating
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Small8
+|name                                = Detonator Area
+|ascendancy_class                    = Infiltrator
+|icon                                = InflitratorNode (Infiltrator)
+|stat1_id                            = detonator_skill_area_of_effect_+%
+|stat1_value                         = 10
+|stat_text                           = [[Detonator]] skills have 10% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow2Notable8,AscendancyShadow2Start
+|connections                         = AscendancyShadow2Notable8,AscendancyShadow2Start
+}}

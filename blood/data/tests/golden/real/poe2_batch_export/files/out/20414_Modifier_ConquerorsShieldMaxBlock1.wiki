@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsShieldMaxBlock1
+|mod_groups                       = MaximumBlockChance
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = MaximumBlockChance
+|tags                             = block, conquerors_ezomyte_mod
+|domain_name                      = Conquerors
+|stat1_id                         = additional_maximum_block_%
+|stat1_min                        = 2
+|stat1_max                        = 4
+|stat_text                        = +(2-4)% to maximum [[Block]] chance
+|spawn_weight1_tag                = shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

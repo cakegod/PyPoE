@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = totems41
+|name                                = Totem Placement Speed
+|icon                                = totemandbrandlife
+|stat1_id                            = summon_totem_cast_speed_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Totem]] Placement speed
+|tree1_id                            = Default
+|tree1_connections                   = totems42,strength59_
+|connections                         = totems42,strength59_
+}}

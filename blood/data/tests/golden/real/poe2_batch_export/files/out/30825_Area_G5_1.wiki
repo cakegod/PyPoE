@@ -1,0 +1,12 @@
+{{Area
+|id                               = G5_1
+|name                             = Oriath Harbour
+|act                              = 5
+|area_level                       = 54
+|tags                             = area_with_water
+|loading_screen                   = Plaza
+|boss_monster_ids                 = Metadata/Monsters/TwilightOrder/TwilightOrderHarbourGuard/HarbourGuardBoss
+|has_waypoint                     = True
+|connection_ids                   = G4_town, G5_town
+|flavour_text                     = Once-bustling docks crumble with disuse. 
+}}

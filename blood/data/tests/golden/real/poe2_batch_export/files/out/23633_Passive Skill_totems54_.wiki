@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = totems54_
+|name                                = Totem Physical Damage Reduction
+|icon                                = totemandbrandlife
+|stat1_id                            = totem_additional_physical_damage_reduction_%
+|stat1_value                         = 12
+|stat_text                           = [[Totem]]s have 12% additional [[Physical]] Damage Reduction
+|tree1_id                            = Default
+|tree1_connections                   = totems46,totems8
+|connections                         = totems46,totems8
+}}

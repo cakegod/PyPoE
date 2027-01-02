@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attacks_and_spells12
+|name                                = Emboldening Casts
+|is_notable                          = True
+|icon                                = IncreasedElementalDamageAttackCasteSpeed (Inquistitor)
+|stat1_id                            = attack_damage_+%_for_each_different_non_instant_spell_youve_cast_in_the_past_8_seconds
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Attack]] Damage for each different Non-Instant [[Spell]] you've used in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_caster_6360,attacks_and_spells10
+|connections                         = mastery_caster_6360,attacks_and_spells10
+}}

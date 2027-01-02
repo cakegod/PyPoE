@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueManaGainPerTarget1
+|mod_groups                       = ManaGainPerTarget
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaGainPerTarget
+|tags                             = resource, mana, attack
+|stat1_id                         = mana_gain_per_target
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = Gain 15 Mana per Enemy Hit with [[Attack]]s
+}}

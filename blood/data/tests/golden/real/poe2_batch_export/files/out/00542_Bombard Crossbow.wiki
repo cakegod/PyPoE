@@ -1,0 +1,21 @@
+{{Item
+|name = Bombard Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow7
+|size_x = 2
+|size_y = 4
+|tags = vaal_basetype, crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 33
+|required_level = 33
+|required_strength = 34
+|required_dexterity = 34
+|attack_speed = 1.55
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = CrossbowImplicitGrenadeProjectiles1
+|physical_damage_max = 55
+|physical_damage_min = 12
+|reload_time = 0.75
+|weapon_range = 12
+}}

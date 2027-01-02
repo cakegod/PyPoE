@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueAncestralBoostEveryXAttacksWhileShapeshifted1
+|mod_groups                       = AncestralBoostOnCondition
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AncestralBoostEveryXAttacksWhileShapeshifted
+|tags                             = attack
+|stat1_id                         = ancestral_slam_strike_every_other_strike_or_slam_while_shapeshifted
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Every second [[Slam]] Skill you use while [[Shapeshifting|Shapeshifted]] is [[Ancestrally Boosted]]<br>Every second [[Strike]] Skill you use while [[Shapeshifting|Shapeshifted]] is [[Ancestrally Boosted]]
+}}

@@ -1,0 +1,12 @@
+{{Item
+|name = Mahuxotl's Machination
+|class_id = CrestShield
+|rarity_id = unique
+|base_item = Omen Crest Shield
+|drop_text = Dropped by The Trialmaster
+|implicit1_text = Grants Skill: Raise Shield
+|explicit1_text = (66-333)% increased effect of Socketed Soul Cores
+|explicit2_text = (333-666)% increased Armour and Energy Shield
+|explicit3_text = Everlasting Sacrifice
+|flavour_text = The Banished Architect sought to employ the darkest secrets of the Vaal.
+}}

@@ -1,0 +1,23 @@
+{{Mod
+|id                               = MapMonstersDropsItemLevelSynthesis
+|mod_groups                       = MapMonstersDropsItemLevel
+|domain                           = 19
+|generation_type                  = 15
+|required_level                   = 68
+|mod_type                         = MapMonstersDropsItemLevel
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = map_monster_drop_higher_level_gear
+|stat4_min                        = 1
+|stat4_max                        = 3
+|stat_text                        = Monsters drop items (1-3) Levels higher
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

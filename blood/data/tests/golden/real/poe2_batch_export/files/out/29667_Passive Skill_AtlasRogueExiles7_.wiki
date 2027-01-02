@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasRogueExiles7_
+|name                                = Cleansed Areas: Rogue Exile Chance
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_cleansed_rogue_exile_chance_+%
+|stat1_value                         = 60
+|stat_text                           = [[Cleansed]] Areas have 60% increased chance of [[Rogue Exiles]]
+}}

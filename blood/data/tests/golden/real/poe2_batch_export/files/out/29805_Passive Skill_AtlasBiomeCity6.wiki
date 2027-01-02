@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeCity6
+|name                                = City Biome: Tablet Effect
+|is_atlas_passive                    = True
+|icon                                = CityBiomeNode (AtlasTrees)
+|stat1_id                            = tablet_effect_+%_when_opening_a_city_map
+|stat1_value                         = 8
+|stat_text                           = 8% increased Effect of [[Tablet]] Explicit Modifiers on your [[Biome|City]] Maps
+}}

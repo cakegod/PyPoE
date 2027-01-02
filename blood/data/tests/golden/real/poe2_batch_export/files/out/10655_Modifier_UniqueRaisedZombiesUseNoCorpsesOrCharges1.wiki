@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueRaisedZombiesUseNoCorpsesOrCharges1
+|mod_groups                       = CorpseConsumption
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 33
+|mod_type                         = RaisedZombiesUseNoCorpsesOrCharges
+|tags                             = minion
+|stat1_id                         = raise_zombie_does_not_consume_corpse_or_power_charge
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Raise Zombie does not [[Consume]] a [[Corpse]] or [[Power Charge]]
+}}

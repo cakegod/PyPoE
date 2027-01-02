@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SwordImplicitPurifyEnemyCorpses1
+|mod_groups                       = PurifyEnemyCorpses
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PurifyEnemyCorpses
+|stat1_id                         = local_weapon_purifies_corpse_on_killing_blow_chance_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Purified Corpses|Purifies]] on [[Killing Blow]]
+}}

@@ -1,0 +1,10 @@
+{{Area
+|id                               = G1_1
+|name                             = The Riverbank
+|act                              = 1
+|area_level                       = 1
+|loading_screen                   = OldForest
+|boss_monster_ids                 = Metadata/Monsters/SwollenMiller/SwollenMillerBoss
+|connection_ids                   = G1_town
+|flavour_text                     = Dregs and filth from the Manor gather in silence.
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes11
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity48,shadow_traps23,heralds1,heralds6,dexterity47,monkchakra9
+|connections                         = dexterity48,shadow_traps23,heralds1,heralds6,dexterity47,monkchakra9
+}}

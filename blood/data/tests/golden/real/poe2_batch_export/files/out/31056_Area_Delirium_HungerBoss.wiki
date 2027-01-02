@@ -1,0 +1,10 @@
+{{Area
+|id                               = Delirium_HungerBoss
+|name                             = Loathsome Mire
+|act                              = 10
+|area_level                       = 80
+|loading_screen                   = SeethingChyme
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapPinnacleNoExperienceGainOrLoss, MapDropNoItems, MapDropNoLeagueTablets
+|is_map_area                      = True
+}}

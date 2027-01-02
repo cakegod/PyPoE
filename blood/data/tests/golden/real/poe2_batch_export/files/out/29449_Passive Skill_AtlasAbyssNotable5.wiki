@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable5
+|name                                = Unholy Influence
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable3 (AtlasTrees)
+|stat1_id                            = map_abyss_monster_abyssal_modifier_chance_+%
+|stat1_value                         = 100
+|stat2_id                            = map_abyss_monster_lichborn_modifier_chance_+%
+|stat2_value                         = 100
+|stat_text                           = 100% increased chance for [[ContainsAbyss|Abyssal]] monsters to have [[AbyssalModifiers|Abyssal Modifiers]]<br>100% increased chance for [[ContainsAbyss|Abyssal]] monsters to have Lichborn Modifiers
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall16,AtlasAbyssSmall14_
+|connections                         = AtlasAbyssSmall16,AtlasAbyssSmall14_
+}}

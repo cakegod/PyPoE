@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Chronomancer
+|flavour_text = ''The tapestry of time is yours to weave; an element you alone may master.''
+}}

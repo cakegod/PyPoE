@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Small10_
+|name                                = Triggered Spell Damage
+|ascendancy_class                    = Invoker
+|icon                                = InvokerNode (Invoker)
+|stat1_id                            = triggered_spell_spell_damage_+%
+|stat1_value                         = 16
+|stat_text                           = [[Trigger]]ed [[Spell]]s deal 16% increased [[Spell]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Notable9,AscendancyMonk2Start
+|connections                         = AscendancyMonk2Notable9,AscendancyMonk2Start
+}}

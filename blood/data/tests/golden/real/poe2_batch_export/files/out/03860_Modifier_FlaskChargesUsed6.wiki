@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskChargesUsed6
+|mod_groups                       = FlaskChargesUsed
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 83
+|name                             = of the Chemist
+|mod_type                         = FlaskChargesUsed
+|tags                             = flask
+|stat1_id                         = local_charges_used_+%
+|stat1_min                        = -32
+|stat1_max                        = -30
+|stat_text                        = (30-32)% reduced Charges per use
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

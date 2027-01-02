@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterUsesPhaseRunText
+|mod_groups                       = MonsterUsesPhaseRunText
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterUsesPhaseRunText
+|stat1_id                         = monster_uses_phase_run_text
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

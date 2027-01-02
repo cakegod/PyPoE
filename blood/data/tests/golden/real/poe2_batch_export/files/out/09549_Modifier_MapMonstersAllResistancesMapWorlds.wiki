@@ -1,0 +1,34 @@
+{{Mod
+|id                               = MapMonstersAllResistancesMapWorlds
+|mod_groups                       = MapMonstersAllResistances
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Resistant
+|mod_type                         = MapMonstersAllResistancesMapWorlds
+|tags                             = chaos_resistance, elemental_resistance, elemental, chaos, resistance
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 13
+|stat1_max                        = 13
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 8
+|stat2_max                        = 8
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 5
+|stat3_max                        = 5
+|stat4_id                         = map_monsters_additional_chaos_resistance
+|stat4_min                        = 15
+|stat4_max                        = 15
+|stat5_id                         = map_monsters_additional_elemental_resistance
+|stat5_min                        = 20
+|stat5_max                        = 20
+|stat_text                        = 13% increased Quantity of Items found in this Area<br>8% increased [[Rarity]] of Items found in this Area<br>5% increased Pack size<br>+15% Monster Chaos Resistance<br>+20% Monster Elemental Resistances
+|spawn_weight1_tag                = low_tier_map
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = expedition_logbook
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = primordial_map
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

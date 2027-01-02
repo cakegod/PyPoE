@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = azmerianimals15
+|name                                = Charge Duration and Dexterity
+|icon                                = AzmeriVividStag
+|stat1_id                            = charge_duration_+%
+|stat1_value                         = 10
+|stat2_id                            = base_dexterity
+|stat2_value                         = 5
+|stat_text                           = 10% increased [[Charge|Endurance, Frenzy and Power Charge]] Duration<br>+5 to [[Dexterity]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals17,attributes27,azmerianimals13
+|connections                         = azmerianimals17,attributes27,azmerianimals13
+}}

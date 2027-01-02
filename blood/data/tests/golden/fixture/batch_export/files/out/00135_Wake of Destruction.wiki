@@ -1,0 +1,11 @@
+{{Item
+|name = Wake of Destruction
+|class_id = Boots
+|rarity_id = unique
+|base_item = Secured Leggings
+|explicit1_text = 10% increased Movement Speed
+|explicit2_text = (30-60)% increased Armour and Energy Shield
+|explicit3_text = Adds 1 to (30-50) Lightning damage to Attacks
+|explicit4_text = Drop Shocked Ground while moving, lasting 8 seconds
+|flavour_text = Tempest's power given form,<br>Flee before the walking storm.
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumGoldOnRoomCompletion3
+|mod_groups                       = SanctumGoldOnRoomCompletion
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 77
+|name                             = of the Oasis
+|mod_type                         = SanctumGoldOnRoomCompletion
+|stat1_id                         = gain_x_sanctum_gold_on_room_completion
+|stat1_min                        = 21
+|stat1_max                        = 30
+|stat_text                        = Gain (21-30) [[Sacred Water]] when you complete a Room
+|spawn_weight1_tag                = large_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

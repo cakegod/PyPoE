@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueRaisedZombiesInfiniteDuration1
+|mod_groups                       = MinionDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 33
+|mod_type                         = RaisedZombiesInfiniteDuration
+|tags                             = minion
+|stat1_id                         = raised_zombies_have_infinite_duration
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Raised Zombies have infinite Duration
+}}

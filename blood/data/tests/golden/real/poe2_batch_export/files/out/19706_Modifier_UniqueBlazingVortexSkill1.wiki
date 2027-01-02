@@ -1,0 +1,11 @@
+{{Mod
+|id                               = UniqueBlazingVortexSkill1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FireTornadoShot
+|tags                             = skill
+|granted_skill                    = BlazingVortexPlayer
+|stat_text                        = 
+}}

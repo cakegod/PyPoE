@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress1Small1
+|name                                = Mana Regeneration
+|ascendancy_class                    = Stormweaver
+|icon                                = StormweaverNode (Stormweaver)
+|stat1_id                            = mana_regeneration_rate_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased Mana Regeneration Rate
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress1Notable1,AscendancySorceress1Start_
+|connections                         = AscendancySorceress1Notable1,AscendancySorceress1Start_
+}}

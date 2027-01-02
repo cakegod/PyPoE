@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapExtraShrinesProphecySignature
+|mod_groups                       = AllowShrines
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = MapExtraShrinesEvent
+|stat1_id                         = map_num_extra_shrines
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_extra_content_weighting
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Area contains an additional [[Shrine]]
+}}

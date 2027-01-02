@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = RedCityMultichoice
+|name                                = History of the Precursors
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = dummy_display_city_precursor_history_multichoice
+|stat1_value                         = 1
+|stat_text                           = Select a bonus from Precursor energy for [[Biome|City]] Areas
+|tree1_id                            = Atlas
+|tree1_connections                   = RedCityNotable2,RedEzomyteCityMultichoice__,RedVaalCityMultichoice,RedFaridunCityMultichoice,RedCityNotable1
+|connections                         = RedCityNotable2,RedEzomyteCityMultichoice__,RedVaalCityMultichoice,RedFaridunCityMultichoice,RedCityNotable1
+}}

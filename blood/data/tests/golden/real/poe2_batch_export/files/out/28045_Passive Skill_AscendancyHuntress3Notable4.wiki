@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Notable4
+|name                                = Mind Phylacteries
+|ascendancy_class                    = Ritualist
+|is_notable                          = True
+|icon                                = PrimalistDrainManaActivateCharms (Primalist)
+|stat1_id                            = drain_%_max_mana_to_activate_expended_charms
+|stat1_value                         = 20
+|stat_text                           = Can instead consume 20% of maximum Mana to trigger [[Charm]]s with insufficient charges
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Small3
+|connections                         = AscendancyHuntress3Small3
+}}

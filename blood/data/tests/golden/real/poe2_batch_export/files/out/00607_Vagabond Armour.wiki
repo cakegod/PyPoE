@@ -1,0 +1,19 @@
+{{Item
+|name = Vagabond Armour
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrDex3
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, maraketh_basetype, body_armour, armour, default
+|drop_level = 16
+|required_level = 16
+|required_strength = 17
+|required_dexterity = 17
+|armour_max = 83
+|armour_min = 83
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 71
+|evasion_min = 71
+|movement_speed = -4
+}}

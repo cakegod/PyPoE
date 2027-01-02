@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyAttackSpeedRing1
+|mod_groups                       = IncreasedCastSpeed, IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of the Stars
+|mod_type                         = IncreasedAttackSpeedNoCastSpeed
+|tags                             = attack, speed
+|stat1_id                         = attack_speed_+%
+|stat1_min                        = 7
+|stat1_max                        = 9
+|stat_text                        = (7-9)% increased [[Attack]] Speed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

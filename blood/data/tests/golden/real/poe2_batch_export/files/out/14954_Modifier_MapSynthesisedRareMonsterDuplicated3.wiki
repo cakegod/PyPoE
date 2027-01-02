@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedRareMonsterDuplicated3
+|mod_groups                       = MapSynthesisedRareMonsterDuplicated
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 1
+|mod_type                         = MapSynthesisedRareMonsterDuplicated
+|stat1_id                         = map_duplicate_x_synthesised_rare_monsters
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Duplicate up to 10 Synthesised Rare Monsters
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

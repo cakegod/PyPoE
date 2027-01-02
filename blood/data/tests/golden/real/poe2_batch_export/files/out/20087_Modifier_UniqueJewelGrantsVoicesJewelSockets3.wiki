@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueJewelGrantsVoicesJewelSockets3
+|mod_groups                       = UniqueJewelGrantsVoicesJewelSockets
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueJewelGrantsVoicesJewelSockets
+|stat1_id                         = unique_jewel_grants_x_voices_jewel_sockets
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = Allocates 4 [[Sinister Jewel Sockets|Sinister]] [[Jewel]] sockets
+}}

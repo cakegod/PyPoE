@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinStrikeTrue1
+|mod_groups                       = CriticalWeaknessEffect
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Strike True
+|mod_type                         = CriticalWeaknessEffect
+|domain_name                      = Assassin Coin
+|stat1_id                         = critical_weakness_effect_+%
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased [[Magnitude]] of [[Critical Weakness]] inflicted
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

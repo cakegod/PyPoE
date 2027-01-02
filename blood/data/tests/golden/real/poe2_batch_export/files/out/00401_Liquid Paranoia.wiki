@@ -1,0 +1,16 @@
+{{Item
+|name = Liquid Paranoia
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/DistilledEmotion4
+|size_x = 1
+|size_y = 1
+|tags = mushrune, currency, default
+|drop_level = 1
+|description = Removes a random modifer and Augments a [[Rare]] [[Basic Jewel]] with a<br>new guaranteed [[Crafted]] modifier<br><br>Ruby Prefix: (8-12)% increased Attack Damage<br>Sapphire Suffix: (2-4)% increased Cast Speed<br>Emerald Suffix: (2-4)% increased Attack Speed
+|help_text = Can be used at The Withered Willow to Instil Amulets with a Notable Passive Skill.<br>Right click this item then left click a Rare Jewel to apply it.
+|liquid_emotion_mod = InstilledMapDelirium4
+|liquid_emotion_tier = 4
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

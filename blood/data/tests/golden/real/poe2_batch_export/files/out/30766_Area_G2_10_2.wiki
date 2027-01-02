@@ -1,0 +1,12 @@
+{{Area
+|id                               = G2_10_2
+|name                             = Mawdun Mine
+|act                              = 2
+|area_level                       = 18
+|loading_screen                   = CaravanLandscape
+|parent_area_id                   = G2_town
+|boss_monster_ids                 = Metadata/Monsters/RudjaDreadEngineer/RudjaDreadEngineer
+|has_waypoint                     = True
+|connection_ids                   = G2_10_1
+|flavour_text                     = To keep their plans secret, defectors were sealed away to die.
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalVolatilityOnCritChance
+|mod_groups                       = VolatilityOnCritChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = VolatilityOnCritChance
+|tags                             = mutatedunique_vaal
+|stat1_id                         = instability_on_critical_%_chance
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = (30-50)% chance to grant [[Volatility]] on [[Critical Hit]]
+}}

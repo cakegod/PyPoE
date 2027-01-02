@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueSpellsRemoveLifeFromNearbyMinion1
+|mod_groups                       = SpellsRemoveLifeFromNearbyMinion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellsRemoveLifeFromNearbyMinion
+|tags                             = caster, minion
+|stat1_id                         = spells_remove_%_of_maximum_life_from_a_nearby_minion
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = spells_deal_%_more_damage_when_life_removed_from_a_nearby_minion
+|stat2_min                        = 40
+|stat2_max                        = 60
+|stat_text                        = [[Spell]]s you cast remove 100% of your maximum Life from a nearby <br>[[Minion]] to deal (40-60)% more Damage
+}}

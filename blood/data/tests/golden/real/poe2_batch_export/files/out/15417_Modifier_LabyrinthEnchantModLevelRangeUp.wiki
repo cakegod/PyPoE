@@ -1,0 +1,15 @@
+{{Mod
+|id                               = LabyrinthEnchantModLevelRangeUp
+|mod_groups                       = Nothing
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LabyrinthEnchantModLevelRangeUp
+|stat1_id                         = labyrinth_enchant_mod_level_range_+
+|stat1_min                        = 8
+|stat1_max                        = 8
+|stat2_id                         = display_map_labyrinth_enchant_belts
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = The Divine Font may bless belts
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SanctumUniqueRelicLyciaDamageTaken1
+|mod_groups                       = SanctumUniqueRelic
+|domain                           = 8
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SanctumUniqueRelicLyciaDamageTaken
+|stat1_id                         = map_lycia2_damage_taken_+%_final
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = Zarokh, the Temporal takes 50% less Damage
+}}

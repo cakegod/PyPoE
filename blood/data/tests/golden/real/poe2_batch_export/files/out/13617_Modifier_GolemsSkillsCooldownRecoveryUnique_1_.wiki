@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GolemsSkillsCooldownRecoveryUnique__1_
+|mod_groups                       = GolemsSkillsCooldownRecoveryUnique
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GolemsSkillsCooldownRecoveryUnique
+|tags                             = minion
+|stat1_id                         = golem_cooldown_recovery_+%
+|stat1_min                        = 30
+|stat1_max                        = 45
+|stat_text                        = Summoned Golems have (30-45)% increased Cooldown Recovery Rate
+}}

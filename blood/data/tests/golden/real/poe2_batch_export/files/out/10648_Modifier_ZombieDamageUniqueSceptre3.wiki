@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ZombieDamageUniqueSceptre3
+|mod_groups                       = ZombieDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ZombieDamage
+|tags                             = minion_damage, physical_damage, damage, physical, minion
+|stat1_id                         = zombie_physical_damage_+%_final
+|stat1_min                        = 100
+|stat1_max                        = 125
+|stat_text                        = Raised Zombies deal (100-125)% more Physical Damage
+}}

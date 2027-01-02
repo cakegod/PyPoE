@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanMercenary3
+|mod_groups                       = GrenadeAdditionalDetonationChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = GrenadeAdditionalTriggerChance
+|tags                             = soul_entrapment_soul
+|stat1_id                         = grenade_skill_%_chance_to_explode_twice
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = [[Grenade]]s have 30% chance to activate a second time
+}}

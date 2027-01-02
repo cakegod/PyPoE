@@ -1,0 +1,2 @@
+pypoe wiki verify: This action requires network access and cannot be used with --offline.
+Try: pypoe wiki verify --help

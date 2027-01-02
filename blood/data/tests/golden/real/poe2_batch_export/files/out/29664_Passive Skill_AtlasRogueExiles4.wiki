@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasRogueExiles4
+|name                                = City Biome: Rogue Exile Chance
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_city_rogue_exile_chance_+%
+|stat1_value                         = 60
+|stat_text                           = [[Biome|City]] Areas have 60% increased chance of [[Rogue Exiles]]
+}}

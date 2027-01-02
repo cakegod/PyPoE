@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DamageAgainstNearEnemiesUnique__1Royale__
+|mod_groups                       = DamageAgainstNearEnemies
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageAgainstNearEnemies
+|tags                             = damage
+|stat1_id                         = damage_+%_vs_hindered_enemies
+|stat1_min                        = 20
+|stat1_max                        = 35
+|stat_text                        = (20-35)% increased Damage with [[Hit Damage|Hits]] against [[Hinder]]ed Enemies
+}}

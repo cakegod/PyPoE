@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ChestStrongboxReviveSingleMonster
+|mod_groups                       = ChestMonsters
+|domain                           = 5
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestReviveSingleMonsterNumTimes
+|stat1_id                         = chest_revive_single_monster_num_times_display
+|stat1_min                        = 3
+|stat1_max                        = 6
+|stat2_id                         = chest_delay_drops_until_daemons_finish
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Revives the fallen monster (3-6) times<br>Fallen monster gains an additional Modifier each time it revives
+}}

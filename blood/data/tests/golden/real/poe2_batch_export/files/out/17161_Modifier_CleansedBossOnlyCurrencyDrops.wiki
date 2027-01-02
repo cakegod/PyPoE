@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CleansedBossOnlyCurrencyDrops
+|mod_groups                       = Nothing
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CleansedBossOnlyCurrencyDrops
+|stat1_id                         = dropped_items_are_converted_to_currency_based_on_rarity
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

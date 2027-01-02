@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = frenzy_charges3
+|name                                = Damage if Consumed Frenzy Charge
+|icon                                = chargedex
+|stat1_id                            = damage_+%_if_consumed_frenzy_charge_in_past_8_seconds
+|stat1_value                         = 15
+|stat_text                           = 15% increased Damage if you've consumed a [[Frenzy Charge]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = frenzy_charges1,frenzy_charges2
+|connections                         = frenzy_charges1,frenzy_charges2
+}}

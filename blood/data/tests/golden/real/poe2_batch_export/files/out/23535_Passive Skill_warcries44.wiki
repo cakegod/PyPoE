@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = warcries44
+|name                                = Cremating Cries
+|is_notable                          = True
+|icon                                = firedamage
+|stat1_id                            = non_skill_base_physical_damage_%_to_gain_as_fire_with_empowered_attacks
+|stat1_value                         = 15
+|stat_text                           = [[Empowered]] [[Attack]]s [[Gain]] 15% of [[Physical]] Damage as Extra [[Fire]] damage
+|tree1_id                            = Default
+|tree1_connections                   = warcries46,mastery_warcry_6794,warcries43
+|connections                         = warcries46,mastery_warcry_6794,warcries43
+}}

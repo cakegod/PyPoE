@@ -1,0 +1,14 @@
+{{Mod
+|id                               = UniqueGrantsRequiemSkill
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 65
+|mod_type                         = GrantsRequiemSkill
+|tags                             = skill
+|granted_skill                    = CrossbowRequiemAmmoPlayer
+|stat1_id                         = enable_grand_design_clip_handling
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

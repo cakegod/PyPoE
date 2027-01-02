@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = slow_mitigation34
+|name                                = Slow Effect on You
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = base_slow_potency_+%
+|stat1_value                         = -8
+|stat_text                           = 8% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+}}

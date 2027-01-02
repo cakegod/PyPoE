@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = YellowLeagueWeightingMultichoice_
+|name                                = The Chosen Path
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = StreamOfConsciousnessKeystone
+|stat1_id                            = dummy_display_content_chances_selector
+|stat1_value                         = 300
+|stat_text                           = 300% increased chance of a certain content type
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowPowerfulBossesLeagueMultichoice1,YellowPowerfulBossesLeagueMultichoice2
+|connections                         = YellowPowerfulBossesLeagueMultichoice1,YellowPowerfulBossesLeagueMultichoice2
+}}

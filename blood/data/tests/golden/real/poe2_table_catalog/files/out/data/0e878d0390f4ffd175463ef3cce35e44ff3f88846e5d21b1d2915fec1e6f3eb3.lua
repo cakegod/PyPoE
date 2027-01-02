@@ -1,0 +1,1 @@
+return {["fields"]={"ChestsKey","Weight","HeistAreasKey","HeistChestTypesKey"},["types"]={"ref|out","int","ref|list|ref|out","int"},["key"]="",["count"]=0,["links"]={["ChestsKey"]={"Chests",0,""},["HeistAreasKey"]={"HeistAreas",0,""}},["rows"]={},["ids"]={}}

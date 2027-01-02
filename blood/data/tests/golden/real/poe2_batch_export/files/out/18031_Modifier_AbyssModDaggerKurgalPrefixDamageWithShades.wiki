@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModDaggerKurgalPrefixDamageWithShades
+|mod_groups                       = DamageWithShades
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Kurgal's
+|mod_type                         = DamageWithShades
+|tags                             = unveiled_mod, kurgal_mod, damage
+|stat1_id                         = damage_with_shades_+%
+|stat1_min                        = 60
+|stat1_max                        = 79
+|stat_text                        = (60-79)% increased damage with [[Shade]]s
+|spawn_weight1_tag                = dagger
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

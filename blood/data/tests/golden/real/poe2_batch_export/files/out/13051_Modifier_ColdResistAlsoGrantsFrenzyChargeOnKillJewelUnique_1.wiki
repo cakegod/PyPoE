@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ColdResistAlsoGrantsFrenzyChargeOnKillJewelUnique__1
+|mod_groups                       = ColdResistAlsoGrantsFrenzyChargeOnKillJewel
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ColdResistAlsoGrantsFrenzyChargeOnKillJewel
+|tags                             = frenzy_charge
+|stat1_id                         = local_unique_jewel_cold_resistance_also_grants_frenzy_charge_on_kill_chance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = local_jewel_effect_base_radius
+|stat2_min                        = 1500
+|stat2_max                        = 1500
+|stat_text                        = Passives granting Cold Resistance or all Elemental Resistances in Radius<br>also grant an equal chance to gain a Frenzy Charge on Kill
+}}

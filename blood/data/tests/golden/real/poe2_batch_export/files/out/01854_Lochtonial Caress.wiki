@@ -1,0 +1,12 @@
+{{Item
+|name = Lochtonial Caress
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Tempered Mitts
+|explicit1_text = (10-15)% increased Skill Speed
+|explicit2_text = +(15-25) to Armour
+|explicit3_text = +(40-60) to maximum Life
+|explicit4_text = (10-15)% reduced maximum Mana
+|explicit5_text = Share Charges with Allies in your Presence
+|flavour_text = Why cling to your sanity? It offers you nothing.<br>Surrender to me, and I will grant you everything.
+}}

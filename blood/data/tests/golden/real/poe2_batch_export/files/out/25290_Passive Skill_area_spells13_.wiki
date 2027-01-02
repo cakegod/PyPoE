@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = area_spells13_
+|name                                = Spell Area Damage
+|icon                                = areaofeffect
+|stat1_id                            = spell_area_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Spell]] Area Damage
+|tree1_id                            = Default
+|tree1_connections                   = area_spells28,area_spells12
+|connections                         = area_spells28,area_spells12
+}}

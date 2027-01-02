@@ -1,0 +1,4 @@
+return {["fields"]={"Unknown0","Unknown1","Unknown2","Unknown3","Unknown4","Unknown5","Unknown6","Unknown7","Unknown8","Unknown9","Unknown10","Unknown11","Unknown12","Unknown13","Unknown14","Unknown15","Unknown16","Unknown17","Unknown18","Unknown19"},["types"]={"int","float","float","float","float","int","int","int","int","int","int","int","int","float","float","int","int","int","int","int"},["key"]="",["count"]=4,["links"]={},["rows"]={{1,30.0,1.0,10.0,0.3799999952316284,0,0,11,33,100,100,100,100,100.0,150.0,4000,20,80,11,33},
+{65,30.0,5.0,15.0,0.05000000074505806,0,0,11,33,100,100,100,100,100.0,150.0,4000,20,80,11,33},
+{101,0.0,0.0,0.0,0.0,0,0,25,25,100,100,100,100,0.0,0.0,4000,50,50,25,25},
+{201,50.0,200.0,4.0,10.0,0,0,0,0,0,0,0,0,4.0,200.0,4000,0,0,0,0}},["ids"]={}}

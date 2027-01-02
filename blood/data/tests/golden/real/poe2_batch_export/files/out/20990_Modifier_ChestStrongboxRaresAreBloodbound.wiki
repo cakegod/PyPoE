@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ChestStrongboxRaresAreBloodbound
+|mod_groups                       = Nothing
+|domain                           = 5
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = ChestStrongboxRaresAreBloodbound
+|stat1_id                         = strongbox_rares_are_bloodbound
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Rare Monsters are Bloodbound
+}}

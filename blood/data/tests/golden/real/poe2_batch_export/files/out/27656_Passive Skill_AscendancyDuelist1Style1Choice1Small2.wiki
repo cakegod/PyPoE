@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style1Choice1Small2
+|name                                = Armour and Evasion
+|ascendancy_class                    = Master at Arms
+|icon                                = WeaponMasterNode (MasterAtArms)
+|stat1_id                            = evasion_and_physical_damage_reduction_rating_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Armour]] and [[Evasion]] Rating
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection1,AscendancyDuelist1Start
+|connections                         = AscendancyDuelist1StyleSelection1,AscendancyDuelist1Start
+}}

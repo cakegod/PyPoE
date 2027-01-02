@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice1Notable2
+|name                                = Heat Mirage
+|flavour_text                        = In the blistering heat, the air shimmers.<br>Hallucination or no, the caldera strikes.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasterAtArmsRedblade3 (MasterAtArms)
+|stat1_id                            = redblade_forge_stack_consumption_creates_forged_mirage
+|stat1_value                         = 1
+|stat_text                           = Consuming Redblade-Forged causes a Forged Mirage to [[Echo]] the [[Strike]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection2
+|connections                         = AscendancyDuelist1StyleSelection2
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = melee28
+|name                                = Critical Damage while Readied
+|icon                                = ReadyStanceNode
+|stat1_id                            = critical_strike_multiplier_+_if_used_from_readied
+|stat1_value                         = 20
+|stat_text                           = Skills used while [[ReadyStance|Readied]] have 20% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = melee43,melee41,melee39
+|connections                         = melee43,melee41,melee39
+}}

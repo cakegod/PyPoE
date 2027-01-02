@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = remnant2
+|name                                = Remnant Effect
+|icon                                = Remnant
+|stat1_id                            = remnant_effect_+%
+|stat1_value                         = 10
+|stat_text                           = [[Remnant]]s you create have 10% increased effect
+|tree1_id                            = Default
+|tree1_connections                   = remnant3,remnant1
+|connections                         = remnant3,remnant1
+}}

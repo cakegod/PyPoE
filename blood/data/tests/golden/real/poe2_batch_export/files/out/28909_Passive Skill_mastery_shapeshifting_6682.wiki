@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_shapeshifting_6682
+|name                                = Shapeshifting Mastery
+|is_icon_only                        = True
+|icon                                = AltMinionDamageHeraldMastery
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = shapeshifting11,shapeshifting12,shapeshifting5
+|connections                         = shapeshifting11,shapeshifting12,shapeshifting5
+}}

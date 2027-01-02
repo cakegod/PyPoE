@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModRingAmuletKurgalPrefixSpellDamageWhileEnergyShieldFull
+|mod_groups                       = IncreasedSpellDamageOnFullEnergyShield
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Kurgal's
+|mod_type                         = IncreasedSpellDamageOnFullEnergyShield
+|tags                             = caster_damage, unveiled_mod, kurgal_mod, damage, caster
+|stat1_id                         = spell_damage_+%_while_es_full
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% increased [[Spell]] Damage while on Full [[Energy Shield]]
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = kurgal_mod
+|spawn_weight4_value              = 1
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = RitualRiteIncreasedTribute
+|mod_groups                       = RitualTributeIncrease
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualTributeIncrease
+|stat1_id                         = map_ritual_tribute_+%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat2_id                         = ritual_additional_core_league_level
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = Monsters Sacrificed at [[Ritual|Ritual Altars]] in Area grant 25% increased Tribute
+}}

@@ -1,0 +1,7 @@
+{{Item
+|name = Seven-League Step
+|class_id = Boots
+|rarity_id = unique
+|base_item = Featherweight Boots
+|explicit1_text = 40% increased Movement Speed
+}}

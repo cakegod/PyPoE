@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence69
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = passive_keystone_chaos_inoculation,triggers1,stun_threshold_from_energy_shield13,cold65,attributes86,shadow_stealth36,intelligence68
+|connections                         = passive_keystone_chaos_inoculation,triggers1,stun_threshold_from_energy_shield13,cold65,attributes86,shadow_stealth36,intelligence68
+}}

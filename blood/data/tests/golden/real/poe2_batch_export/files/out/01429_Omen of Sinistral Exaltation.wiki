@@ -1,0 +1,14 @@
+{{Item
+|name = Omen of Sinistral Exaltation
+|class_id = Omen
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/OmenOnExaltAddPrefixes
+|size_x = 1
+|size_y = 1
+|tags = default
+|drop_level = 1
+|description = While this item is active in your inventory your next<br>Exalted Orb will add only prefix modifiers
+|help_text = Right click this item in your inventory to set it to be active. This item is consumed when triggered.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

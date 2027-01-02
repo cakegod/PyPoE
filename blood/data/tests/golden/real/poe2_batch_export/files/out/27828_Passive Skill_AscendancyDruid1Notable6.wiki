@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Notable6
+|name                                = Unnamed Heartwood
+|ascendancy_class                    = Oracle
+|is_notable                          = True
+|icon                                = OracleTotemLimit (Oracle)
+|stat1_id                            = number_of_additional_totems_allowed
+|stat1_value                         = 1
+|stat2_id                            = last_tremor_duration_ms
+|stat2_value                         = 6000
+|stat3_id                            = skills_used_by_totem_cost_efficiency_+%
+|stat3_value                         = 50
+|stat_text                           = +1 to maximum number of Summoned [[Totem]]s<br>[[Totem]]s die 6 seconds after their Life is reduced to 0<br>50% increased Cost [[Efficiency]] of Skills used by [[Totem]]s
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Small6
+|connections                         = AscendancyDruid1Small6
+}}

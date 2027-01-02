@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shapeshifting27
+|name                                = Bear's Roar
+|is_notable                          = True
+|icon                                = DruidGenericShapeshiftNotable
+|stat1_id                            = hit_damage_stun_multiplier_+%_if_youve_shapeshifted_to_animal_recently
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[Stun]] buildup if you have [[Shapeshift]]ed to an Animal form [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_shapeshifting_6688,shapeshifting31
+|connections                         = mastery_shapeshifting_6688,shapeshifting31
+}}

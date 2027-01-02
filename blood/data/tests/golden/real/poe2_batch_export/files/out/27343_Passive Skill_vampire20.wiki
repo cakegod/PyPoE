@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = vampire20
+|name                                = Corrupted Blood Reduction and Physical Damage
+|icon                                = FasterBleeding2
+|stat1_id                            = extra_life_loss_+%_from_corrupted_blood
+|stat1_value                         = -10
+|stat2_id                            = physical_damage_+%
+|stat2_value                         = 8
+|stat_text                           = 10% reduced additional [[LifeLoss|Life Loss]] from [[CorruptedBlood|Corrupted Blood]]<br>8% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = vampire15,vampire18_
+|connections                         = vampire15,vampire18_
+}}

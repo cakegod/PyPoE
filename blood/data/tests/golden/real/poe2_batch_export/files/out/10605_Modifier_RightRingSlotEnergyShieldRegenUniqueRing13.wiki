@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RightRingSlotEnergyShieldRegenUniqueRing13
+|mod_groups                       = EnergyShieldRegeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 38
+|mod_type                         = RightRingSlotEnergyShieldRegen
+|tags                             = defences, energy_shield
+|stat1_id                         = local_right_ring_slot_base_energy_shield_regeneration_rate_per_minute_%
+|stat1_min                        = 360
+|stat1_max                        = 360
+|stat_text                        = Right ring slot: Regenerate 6% of maximum [[Energy Shield]] per second
+}}

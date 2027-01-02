@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ProjectileDamagePerPowerChargeUniqueAmulet15
+|mod_groups                       = ProjectileDamagePerPowerCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ProjectileDamagePerPowerCharge
+|tags                             = damage
+|stat1_id                         = projectile_damage_+%_per_power_charge
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = 5% increased [[Projectile]] Damage per [[Power Charge]]
+}}

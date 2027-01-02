@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueRageOnAnyHit1
+|mod_groups                       = RageOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RageOnAnyHit
+|stat1_id                         = base_gain_x_rage_on_hit
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = Gain (6-8) [[Rage]] on [[Hit]]
+}}

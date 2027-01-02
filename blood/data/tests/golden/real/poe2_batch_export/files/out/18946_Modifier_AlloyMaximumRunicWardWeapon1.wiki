@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyMaximumRunicWardWeapon1
+|mod_groups                       = BaseRunicWard
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 25
+|name                             = of the Stars
+|mod_type                         = GlobalMaximumRunicWard
+|tags                             = runic_ward
+|stat1_id                         = base_maximum_ward
+|stat1_min                        = 51
+|stat1_max                        = 74
+|stat_text                        = +(51-74) to maximum [[Runic Ward]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

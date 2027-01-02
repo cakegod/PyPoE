@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = criticals29
+|name                                = Oath of the Brotherhood
+|is_notable                          = True
+|icon                                = DexterityStealthNotable
+|stat1_id                            = collect_all_remnants_in_presence_when_losing_stealth
+|stat1_value                         = 1
+|stat2_id                            = remnant_effect_+%
+|stat2_value                         = 20
+|stat_text                           = Collect all [[Remnant]]s in your [[Presence]] when [[Stealth]] breaks<br>[[Remnant]]s you create have 20% increased effect
+|tree1_id                            = Default
+|tree1_connections                   = criticals45,shadow_stealth15,criticals13,criticals44,mastery_stealth3
+|connections                         = criticals45,shadow_stealth15,criticals13,criticals44,mastery_stealth3
+}}

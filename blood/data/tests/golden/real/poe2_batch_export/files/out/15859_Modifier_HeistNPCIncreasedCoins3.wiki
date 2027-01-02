@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCIncreasedCoins3
+|mod_groups                       = HeistNPCIncreasedCoins
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Veteran's
+|mod_type                         = HeistNPCIncreasedCoins
+|stat1_id                         = heist_coins_dropped_by_monsters_double_%
+|stat1_min                        = 11
+|stat1_max                        = 12
+|stat_text                        = Monsters have (11-12)% chance to Duplicate dropped Rogue's Marker
+|spawn_weight1_tag                = heist_equipment_reward
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

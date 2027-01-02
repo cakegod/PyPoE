@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = auras22
+|name                                = Attack Damage with Ally
+|icon                                = auraeffect
+|stat1_id                            = attack_damage_+%_while_ally_in_presence
+|stat1_value                         = 16
+|stat_text                           = 16% increased [[Attack]] Damage while you have an [[Ally]] in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = auras20,auras24
+|connections                         = auras20,auras24
+}}

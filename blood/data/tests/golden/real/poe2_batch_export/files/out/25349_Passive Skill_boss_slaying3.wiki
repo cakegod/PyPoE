@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = boss_slaying3
+|name                                = Attack Speed
+|icon                                = executioner
+|stat1_id                            = attack_speed_+%_if_rare_or_unique_enemy_nearby
+|stat1_value                         = 4
+|stat_text                           = 4% increased [[Attack]] Speed while a [[Rarity|Rare or Unique]] Enemy is in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = boss_slaying9_,boss_slaying5,boss_slaying6
+|connections                         = boss_slaying9_,boss_slaying5,boss_slaying6
+}}

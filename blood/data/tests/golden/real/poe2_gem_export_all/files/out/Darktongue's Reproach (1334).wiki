@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Darktongue's Reproach
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDarktonguesReproach
+|gem_effect_id                           = BoneSpireSupport
+|skill_id                                = SupportBoneSpirePlayer
+|additional_skill_ids                    = TriggeredBoneSpirePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Spell, Trigger, AoE, Physical
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Darktongue's Reproach
+|gem_description                         = Supports Skills which [[Hit]] enemies. Supported Skills cannot cause [[Pinned|Pin]] buildup, but trigger Bone Spire when hitting [[Pinned]] enemies, [[Effect Consumption|Consuming]] their [[Pinned|Pin]] and dealing heavy [[Physical]] [[Spell]] Damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = The coven tore into her body. With wonder, they examined<br>her viscera, pulling her apart. Doedre taught them the power<br>of flesh, as every bone shot through their curious heads.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills cannot cause [[Pinned|Pin]] buildup<br>Supported Skills [[Trigger]] Bone Spire on hitting [[Pinned]] enemies<br><br><big>{{c|gem|Bone Spire}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cast Time: Instant<br>[[Critical Hit]] Chance: 15%<br>Deals (14-473) to (21-709) [[Physical]] Damage<br>Cannot cause [[Pinned|Pin]] buildup<br>Spire radius is 1 metre
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = cannot_pin
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_bone_spire_trigger_on_hit
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

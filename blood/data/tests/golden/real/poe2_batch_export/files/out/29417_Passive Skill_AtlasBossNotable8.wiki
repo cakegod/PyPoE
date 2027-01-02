@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBossNotable8
+|name                                = Organised Forces
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotablePlusOneLevel (AtlasTrees)
+|stat1_id                            = maps_with_bosses_are_irradiated
+|stat1_value                         = 1
+|stat_text                           = [[ContainsIrradiated|Non-Irradiated]] Areas with [[PowerfulMapBoss|Powerful Map Bosses]] have +1 Level
+}}

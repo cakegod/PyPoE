@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_recoup41
+|name                                = Physical Life Recoup
+|icon                                = LifeRecoupNode
+|stat1_id                            = physical_damage_taken_recouped_as_life_%
+|stat1_value                         = 6
+|stat_text                           = 6% of [[Physical]] Damage taken [[Recoup]]ed as Life
+|tree1_id                            = Default
+|tree1_connections                   = life_recoup37,life_recoup42_
+|connections                         = life_recoup37,life_recoup42_
+}}

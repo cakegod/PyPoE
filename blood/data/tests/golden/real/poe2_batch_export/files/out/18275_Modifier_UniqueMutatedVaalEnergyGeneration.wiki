@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalEnergyGeneration
+|mod_groups                       = Energy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnergyGeneration
+|tags                             = mutatedunique_vaal
+|stat1_id                         = energy_generated_+%
+|stat1_min                        = -30
+|stat1_max                        = 30
+|stat_text                        = [[Meta]] Skills gain (-30-30)% increased [[Energy]]
+}}

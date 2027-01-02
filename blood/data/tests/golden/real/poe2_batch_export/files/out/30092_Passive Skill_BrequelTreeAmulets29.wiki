@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets29
+|name                                = Additional Item Chance
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_additional_item_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% [[Surpassing]] chance to Birth an additional Item
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCompanionLife1
+|mod_groups                       = CompanionLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CompanionLife
+|tags                             = resource, life, minion
+|stat1_id                         = companion_maximum_life_+%
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = [[Companion]]s have (30-50)% increased maximum Life
+}}

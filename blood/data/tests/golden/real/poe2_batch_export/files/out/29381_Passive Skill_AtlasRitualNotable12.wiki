@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable12
+|name                                = Royal Tithe
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = WheelofDisablingRitual (AtlasTrees)
+|stat1_id                            = map_ritual_offered_tribute_rate_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased progress towards an [[AudienceWithTheKing|Audience With The King]] when offering Tribute
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall13_,AtlasRitualSmall6,AtlasRitualSmall19,AtlasRitualSmall5,AtlasRitualSmall16
+|connections                         = AtlasRitualSmall13_,AtlasRitualSmall6,AtlasRitualSmall19,AtlasRitualSmall5,AtlasRitualSmall16
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChaosResistDoubledUnique__1
+|mod_groups                       = ChaosResistDoubled
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosResistDoubled
+|tags                             = chaos_resistance, chaos, resistance
+|stat1_id                         = chaos_damage_resistance_is_doubled
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Chaos]] Resistance is doubled
+}}

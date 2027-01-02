@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinPerfectCrime1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Perfect Crime
+|mod_type                         = ShadeTakeDamageBeforeYou
+|domain_name                      = Assassin Coin
+|stat1_id                         = shade_takes_%_damage_before_you
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = (10-12)% of Damage from [[Hit Damage|Hits]] is taken from your nearest [[Shade]]'s Life before you
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

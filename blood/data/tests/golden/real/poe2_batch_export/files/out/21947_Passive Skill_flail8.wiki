@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = flail8
+|name                                = Flail Damage
+|icon                                = macedmg
+|stat1_id                            = flail_damage_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Damage with [[Flail]]s
+|tree1_id                            = Default
+|tree1_connections                   = flail15,flail11,flail18,jewel_slot1977
+|connections                         = flail15,flail11,flail18,jewel_slot1977
+}}

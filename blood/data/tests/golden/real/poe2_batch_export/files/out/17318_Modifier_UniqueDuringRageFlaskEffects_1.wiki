@@ -1,0 +1,18 @@
+{{Mod
+|id                               = UniqueDuringRageFlaskEffects__1
+|mod_groups                       = DoubleMaximumRageFlask
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DoubleMaximumRageFlask
+|stat1_id                         = local_flask_gain_x_rage_when_hit_during_effect
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat2_id                         = local_flask_no_inherent_rage_loss_during_effect
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = local_flask_damage_taken_goes_to_life_over_4_seconds_%_during_effect
+|stat3_min                        = 15
+|stat3_max                        = 30
+|stat_text                        = Gain (3-5) [[Rage]] when [[Hit]] by an Enemy during effect<br>No Inherent loss of [[Rage]] during effect<br>(15-30)% of Damage taken during effect [[Recoup]]ed as Life
+}}

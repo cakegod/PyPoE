@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasBiomeGenericNotable4
+|name                                = Highs and Lows
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = GemlingSkillsAdditionalSupport (Gemling)
+|stat1_id                            = map_mountain_item_drop_rarity_+%
+|stat1_value                         = 10
+|stat2_id                            = map_swamp_item_drop_rarity_+%
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Rarity]] of Items found in [[Biome|Mountain]] Areas<br>10% increased [[Rarity]] of Items found in [[Biome|Swamp]] Areas
+}}

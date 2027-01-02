@@ -1,0 +1,29 @@
+{{Mod
+|id                               = MapMonsterElementalReflection3MapWorldsExpedition
+|mod_groups                       = MapMonsterElementalReflection
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 78
+|name                             = Mirrored
+|mod_type                         = MapMonsterElementalReflectionMapWorlds
+|tags                             = elemental_damage, damage, elemental
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 6
+|stat2_max                        = 6
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 4
+|stat3_max                        = 4
+|stat4_id                         = map_monsters_reflect_%_elemental_damage
+|stat4_min                        = 18
+|stat4_max                        = 18
+|stat_text                        = 10% increased Quantity of Items found in this Area<br>6% increased [[Rarity]] of Items found in this Area<br>4% increased Pack size<br>Monsters reflect 18% of Elemental Damage
+|spawn_weight1_tag                = top_tier_map
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = expedition_logbook
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

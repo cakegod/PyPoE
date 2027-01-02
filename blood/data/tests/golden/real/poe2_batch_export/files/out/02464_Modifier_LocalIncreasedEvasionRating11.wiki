@@ -1,0 +1,28 @@
+{{Mod
+|id                               = LocalIncreasedEvasionRating11
+|mod_groups                       = BaseLocalDefences
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 79
+|name                             = Fugitive
+|mod_type                         = LocalEvasionRating
+|tags                             = defences, evasion
+|stat1_id                         = local_base_evasion_rating
+|stat1_min                        = 262
+|stat1_max                        = 300
+|stat_text                        = +(262-300) to [[Evasion]] Rating
+|spawn_weight1_tag                = shield
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = helmet
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = gloves
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = boots
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = dex_armour
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = str_dex_int_armour
+|spawn_weight6_value              = 1
+|spawn_weight7_tag                = default
+|spawn_weight7_value              = 0
+}}

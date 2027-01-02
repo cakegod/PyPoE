@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWarrior3Small3
+|name                                = Melee Damage
+|ascendancy_class                    = Smith of Kitava
+|icon                                = SmithofKitavaNode (SmithofKitava)
+|stat1_id                            = melee_damage_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Melee]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior3Notable3,AscendancyWarrior3Start
+|connections                         = AscendancyWarrior3Notable3,AscendancyWarrior3Start
+}}

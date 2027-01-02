@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainXGuardPerComboLostUsingSkills1
+|mod_groups                       = GrantsGuardBuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainXGuardPerComboLostUsingSkills1
+|stat1_id                         = unique_gain_x_guard_for_500_ms_per_combo_lost_using_skills
+|stat1_min                        = 500
+|stat1_max                        = 1000
+|stat_text                        = Gain (500-1000) [[Guard]] for 0.5 seconds per [[Combo]] expended when using Skills
+}}

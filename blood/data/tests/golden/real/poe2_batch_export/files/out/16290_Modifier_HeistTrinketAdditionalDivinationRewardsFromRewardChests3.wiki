@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketAdditionalDivinationRewardsFromRewardChests3
+|mod_groups                       = HeistTrinketAdditionalDivinationRewardsFromRewardChests
+|domain                           = 25
+|generation_type                  = 2
+|required_level                   = 70
+|name                             = of Superstition
+|mod_type                         = HeistTrinketAdditionalDivinationRewardsFromRewardChests
+|stat1_id                         = heist_additional_divination_rewards_from_reward_chests_%
+|stat1_min                        = 7
+|stat1_max                        = 8
+|stat_text                        = (7-8)% chance to receive additional Divination Card items when opening a Reward Chest in a Heist
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,16 @@
+{{Item
+|name = Raider Plate
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStr4
+|size_x = 2
+|size_y = 3
+|tags = str_armour, maraketh_basetype, body_armour, armour, default
+|drop_level = 16
+|required_level = 16
+|required_strength = 28
+|armour_max = 150
+|armour_min = 150
+|drop_rarities_ids = normal, magic, rare, unique
+|movement_speed = -5
+}}

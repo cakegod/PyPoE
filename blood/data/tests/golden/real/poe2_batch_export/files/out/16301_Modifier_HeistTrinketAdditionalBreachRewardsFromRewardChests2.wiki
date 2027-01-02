@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketAdditionalBreachRewardsFromRewardChests2
+|mod_groups                       = HeistTrinketAdditionalBreachRewardsFromRewardChests
+|domain                           = 25
+|generation_type                  = 2
+|required_level                   = 50
+|name                             = of Superstition
+|mod_type                         = HeistTrinketAdditionalBreachRewardsFromRewardChests
+|stat1_id                         = heist_additional_breach_rewards_from_reward_chests_%
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 3% chance to receive additional Breach items when opening a Reward Chest in a Heist
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

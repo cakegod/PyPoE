@@ -1,0 +1,18 @@
+{{Mod
+|id                               = TowerExpeditionArtifactIncrease
+|mod_groups                       = ExpeditionArtifactIncrease
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Verisium
+|mod_type                         = ExpeditionArtifactIncrease
+|domain_name                      = Tablet
+|stat1_id                         = map_expedition_artifact_quantity_+%
+|stat1_min                        = 15
+|stat1_max                        = 30
+|stat_text                        = (15-30)% increased quantity of [[Expedition]] Artifacts dropped by Monsters in Map
+|spawn_weight1_tag                = tower_augment_expedition
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

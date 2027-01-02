@@ -1,0 +1,21 @@
+{{Mod
+|id                               = TowerExpeditionExplosionRadius
+|mod_groups                       = ExpeditionExplosionRadius
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Demolition
+|mod_type                         = ExpeditionExplosionRadius
+|domain_name                      = Tablet
+|stat1_id                         = map_expedition_explosion_area_of_effect_+%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat2_id                         = expedition_additional_core_league_level
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = (5-10)% increased [[Expedition]] Explosive Area of Effect in Map
+|spawn_weight1_tag                = tower_augment_expedition
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

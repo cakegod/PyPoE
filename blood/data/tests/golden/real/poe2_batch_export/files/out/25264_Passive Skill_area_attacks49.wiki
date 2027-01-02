@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = area_attacks49
+|name                                = Attack Area and Combo
+|icon                                = DexterityAttackAreaofEffectNode
+|stat1_id                            = attack_area_of_effect_+%
+|stat1_value                         = 4
+|stat2_id                            = additional_combo_gain_chance_%
+|stat2_value                         = 5
+|stat_text                           = 4% increased Area of Effect for [[Attack]]s<br>5% Chance to build an additional [[Combo]] on [[Hit]]
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks59,area_attacks46
+|connections                         = area_attacks59,area_attacks46
+}}

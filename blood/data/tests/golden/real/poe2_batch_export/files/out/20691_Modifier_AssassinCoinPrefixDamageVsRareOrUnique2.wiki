@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixDamageVsRareOrUnique2
+|mod_groups                       = DamageVsRareOrUnique
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = DamageVsRareOrUnique
+|tags                             = damage
+|domain_name                      = Assassin Coin
+|stat1_id                         = damage_+%_to_rare_and_unique_enemies
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Damage with [[Hit Damage|Hits]] against [[Rarity|Rare and Unique]] Enemies
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = mana_regeneration40
+|name                                = Ether Flow
+|is_notable                          = True
+|icon                                = manaregeneration
+|stat1_id                            = mana_regeneration_rate_+%_while_stationary
+|stat1_value                         = -25
+|stat2_id                            = mana_regeneration_rate_+%_while_moving
+|stat2_value                         = 50
+|stat3_id                            = movement_speed_penalty_+%_while_performing_action
+|stat3_value                         = -5
+|stat_text                           = 25% reduced Mana Regeneration Rate while stationary<br>50% increased Mana Regeneration Rate while moving<br>5% reduced Movement Speed Penalty from using Skills while moving
+|tree1_id                            = Default
+|tree1_connections                   = mastery_mana158,mana_regeneration33__,mana_regeneration34
+|connections                         = mastery_mana158,mana_regeneration33__,mana_regeneration34
+}}

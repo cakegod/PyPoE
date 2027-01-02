@@ -1,0 +1,12 @@
+{{Item
+|name = Artificer's Shard
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyAddEquipmentSocketShard
+|size_x = 1
+|size_y = 1
+|tags = currency_shard, currency, default
+|drop_level = 5
+|help_text = A stack of 10 shards becomes an [[Artificer's Orb]].
+|stack_size = 10
+}}

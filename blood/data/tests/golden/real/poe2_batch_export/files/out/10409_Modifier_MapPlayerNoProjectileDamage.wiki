@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapPlayerNoProjectileDamage
+|mod_groups                       = MapPlayerProjectileDamage
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapPlayerProjectileDamage
+|tags                             = damage
+|stat1_id                         = map_player_projectile_damage_+%_final
+|stat1_min                        = -100
+|stat1_max                        = -100
+|stat_text                        = Players deal 100% less Projectile Damage
+}}

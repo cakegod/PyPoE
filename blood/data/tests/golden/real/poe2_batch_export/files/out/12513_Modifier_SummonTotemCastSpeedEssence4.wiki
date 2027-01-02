@@ -1,0 +1,16 @@
+{{Mod
+|id                               = SummonTotemCastSpeedEssence4
+|mod_groups                       = SummonTotemCastSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 82
+|name                             = of the Essence
+|mod_type                         = SummonTotemCastSpeed
+|tags                             = speed
+|stat1_id                         = summon_totem_cast_speed_+%
+|stat1_min                        = 36
+|stat1_max                        = 45
+|stat_text                        = (36-45)% increased [[Totem]] Placement speed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

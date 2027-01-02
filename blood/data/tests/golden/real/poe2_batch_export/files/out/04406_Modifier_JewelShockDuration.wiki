@@ -1,0 +1,20 @@
+{{Mod
+|id                               = JewelShockDuration
+|mod_groups                       = ShockDuration
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Paralyzing
+|mod_type                         = ShockDuration
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = shock_duration_+%
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = (16-24)% increased [[Shock]] Duration
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = intjewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

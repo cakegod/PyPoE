@@ -1,0 +1,13 @@
+{{Item
+|name = Olroth's Reliquary Key
+|class_id = VaultKey
+|rarity_id = normal
+|metadata_id = Metadata/Items/MapFragments/VaultKeyExpedition
+|size_x = 1
+|size_y = 1
+|tags = fake_currency, default
+|drop_level = 35
+|help_text = Open a Reliquary portal by using this item at The Reliquary Vault. Can only be used once.
+|implicit1 = VaultKeyReliquarySetExpedition
+|flavour_text = They knew the truth, but had no choice<br>Generations hence, perhaps, one day,<br>there would be a chance
+}}

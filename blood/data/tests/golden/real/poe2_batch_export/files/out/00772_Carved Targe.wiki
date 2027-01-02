@@ -1,0 +1,24 @@
+{{Item
+|name = Carved Targe
+|class_id = Targe
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Shields/FourShieldStrDex8
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, str_dex_shield, karui_basetype, targe, shield, armour, default
+|drop_level = 51
+|required_level = 51
+|required_strength = 40
+|required_dexterity = 40
+|armour_max = 89
+|armour_min = 89
+|block = 25
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 81
+|evasion_min = 81
+|implicit1 = BucklerImplicitDisplayParry1
+|inherent_skill1_id = ParryPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|movement_speed = -1.5
+}}

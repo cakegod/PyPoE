@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shapeshifting14
+|name                                = Rage on Hit
+|icon                                = Rage
+|stat1_id                            = gain_x_rage_on_melee_hit
+|stat1_value                         = 1
+|stat_text                           = Gain 1 [[Rage]] on [[Melee]] [[Hit]]
+|tree1_id                            = Default
+|tree1_connections                   = shapeshifting18,shapeshifting4
+|connections                         = shapeshifting18,shapeshifting4
+}}

@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Fortress II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFortressTwo
+|gem_effect_id                           = WallFortressTwo
+|skill_id                                = SupportWallFortressPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Fortress
+|gem_description                         = Supports Skills that create walls in a line, causing them to be created in a circle instead but deal less [[Hit]] damage and have lowered area of effect.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills deal 30% less damage with [[Hit Damage|Hits]]<br>Walls from Supported Skills are created in a Circle instead
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = wall_maximum_length_+%
+|static_stat1_value                      = 100
+|static_stat2_id                         = support_wall_fortress_hit_damage_+%_final
+|static_stat2_value                      = -30
+|static_stat3_id                         = wall_is_created_in_a_circle_instead
+|static_stat3_value                      = 1
+|level1                                  = 1
+}}

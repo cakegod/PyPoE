@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BeltImplicitInstantFlaskRecoveryPercent1
+|mod_groups                       = InstantFlaskRecovery
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 69
+|mod_type                         = InstantFlaskRecoveryPercent
+|stat1_id                         = flask_recovery_amount_%_to_recover_instantly
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% of [[Flask]] Recovery applied Instantly
+}}

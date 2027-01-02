@@ -1,0 +1,21 @@
+{{Mod
+|id                               = AccuracyAndCritsJewel
+|mod_groups                       = AccuracyAndCrits
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Deadliness
+|mod_type                         = AccuracyAndCritsForJewel
+|tags                             = attack, critical
+|stat1_id                         = accuracy_rating_+%
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat2_id                         = critical_strike_chance_+%
+|stat2_min                        = 6
+|stat2_max                        = 10
+|stat_text                        = (6-10)% increased [[Accuracy]] Rating<br>(6-10)% increased [[Critical Hit]] Chance
+|spawn_weight1_tag                = not_dex
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

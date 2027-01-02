@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana_regeneration26
+|name                                = Arcane Surge Effect
+|icon                                = manaregeneration
+|stat1_id                            = arcane_surge_effect_on_self_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Buff|effect]] of [[ArcaneSurge|Arcane Surge]] on you
+|tree1_id                            = Default
+|tree1_connections                   = mana_regeneration31_,mana_regeneration27
+|connections                         = mana_regeneration31_,mana_regeneration27
+}}

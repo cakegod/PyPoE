@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAlwaysCoatedInBlood1
+|mod_groups                       = BloodCoating
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AlwaysCoatedInBlood
+|stat1_id                         = always_coated_in_blood
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You are [[Blood-Soaked]]
+}}

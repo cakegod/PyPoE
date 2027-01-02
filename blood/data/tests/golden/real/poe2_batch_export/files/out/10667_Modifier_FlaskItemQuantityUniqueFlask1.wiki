@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FlaskItemQuantityUniqueFlask1
+|mod_groups                       = FlaskItemQuantity
+|domain                           = 2
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskItemQuantity
+|tags                             = flask
+|stat1_id                         = local_unique_flask_item_quantity_+%_while_healing
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased Quantity of Items found during Effect
+}}

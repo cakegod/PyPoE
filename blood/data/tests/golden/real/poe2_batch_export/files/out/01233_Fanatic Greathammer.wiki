@@ -1,0 +1,19 @@
+{{Item
+|name = Fanatic Greathammer
+|class_id = Two Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace5Endgame
+|size_x = 2
+|size_y = 4
+|tags = mace, two_hand_weapon, twohand, weapon, default
+|drop_level = 78
+|required_level = 78
+|required_strength = 163
+|attack_speed = 1.05
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitSplashDamage1
+|physical_damage_max = 125
+|physical_damage_min = 92
+|weapon_range = 1.5
+}}

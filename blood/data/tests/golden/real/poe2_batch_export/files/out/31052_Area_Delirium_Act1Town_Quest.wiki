@@ -1,0 +1,11 @@
+{{Area
+|id                               = Delirium_Act1Town_Quest
+|name                             = Simulacrum of Delusion
+|act                              = 10
+|area_level                       = 80
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapNoArrowAttachment, MapDropNoLeagueTablets, MapNoPortals
+|is_map_area                      = True
+|flavour_text                     = Delusions of suffering...<br>and death.
+}}

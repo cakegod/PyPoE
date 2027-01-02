@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = cold31
+|name                                = Sigil of Ice
+|is_notable                          = True
+|icon                                = colddamage
+|stat1_id                            = hit_damage_+%_vs_chilled_enemies
+|stat1_value                         = 30
+|stat_text                           = 30% increased Damage with Hits against Chilled Enemies
+|tree1_id                            = Default
+|tree1_connections                   = elemental5,mastery_elemental93
+|connections                         = elemental5,mastery_elemental93
+}}

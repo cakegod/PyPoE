@@ -1,0 +1,20 @@
+{{Item
+|name = Heroic Armour
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrDex11
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, thebeast_basetype, body_armour, armour, default
+|drop_level = 61
+|required_level = 61
+|required_strength = 58
+|required_dexterity = 58
+|armour_max = 257
+|armour_min = 257
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 234
+|evasion_min = 234
+|implicit1 = BodyArmourImplicitBannerEffect1
+|movement_speed = -4
+}}

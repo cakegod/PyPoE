@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ChaosResistanceWhileUsingFlaskEssence1
+|mod_groups                       = ChaosResistanceWhileUsingFlask
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = ChaosResistanceWhileUsingFlask
+|tags                             = chaos_resistance, flask, chaos, resistance
+|stat1_id                         = chaos_resistance_+_while_using_flask
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = +50% to Chaos Resistance during any [[Flask]] Effect
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

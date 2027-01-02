@@ -1,0 +1,14 @@
+{{Item
+|name = Tangletongue
+|class_id = Spear
+|rarity_id = unique
+|base_item = Forked Spear
+|implicit1_text = Grants Skill: Spear Throw
+|implicit2_text = Final Strikes can be performed twice in succession
+|explicit1_text = Adds (14-18) to (30-36) Physical Damage
+|explicit2_text = +(4-6)% to Critical Hit Chance
+|explicit3_text = +(15-25) to Intelligence
+|explicit4_text = Bifurcates Critical Hits
+|explicit5_text = 10% of Skill Mana Costs Converted to Life Costs
+|flavour_text = "In the hands of Orbala, it made a god bleed."<br>- Wranga, tale-woman of the Wahida akhara
+}}

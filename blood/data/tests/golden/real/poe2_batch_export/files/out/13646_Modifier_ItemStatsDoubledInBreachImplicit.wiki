@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ItemStatsDoubledInBreachImplicit
+|mod_groups                       = StatsDoubledInBreach
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StatsDoubledInBreach
+|stat1_id                         = local_item_stats_are_doubled_in_breach
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Properties are doubled while in a Breach
+}}

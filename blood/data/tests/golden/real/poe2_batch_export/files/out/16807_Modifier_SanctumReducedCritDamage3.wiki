@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumReducedCritDamage3
+|mod_groups                       = SanctumReducedCritDamage
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 76
+|name                             = of Unwavering
+|mod_type                         = SanctumReducedCritDamage
+|stat1_id                         = map_player_base_self_critical_strike_multiplier_-%
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat_text                        = Hits against you have (20-25)% reduced [[Critical Damage Bonus]]
+|spawn_weight1_tag                = small_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

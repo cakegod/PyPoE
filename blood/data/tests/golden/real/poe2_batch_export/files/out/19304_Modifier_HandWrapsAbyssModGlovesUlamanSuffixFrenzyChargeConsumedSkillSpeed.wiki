@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsAbyssModGlovesUlamanSuffixFrenzyChargeConsumedSkillSpeed
+|mod_groups                       = AttackSpeedHitRecently
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Ulaman
+|mod_type                         = AttackSpeedIfNotHitRecently
+|tags                             = attack, speed
+|stat1_id                         = attack_speed_+%_if_not_been_hit_recently
+|stat1_min                        = 13
+|stat1_max                        = 17
+|stat_text                        = (13-17)% increased [[Attack]] Speed if you haven't been [[Hit]] [[Recently]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

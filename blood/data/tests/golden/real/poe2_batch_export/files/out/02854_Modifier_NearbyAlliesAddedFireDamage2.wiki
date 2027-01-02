@@ -1,0 +1,21 @@
+{{Mod
+|id                               = NearbyAlliesAddedFireDamage2
+|mod_groups                       = FireDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 8
+|name                             = Smouldering
+|mod_type                         = AlliesInPresenceAddedFireDamage
+|tags                             = elemental_damage, damage, elemental, fire, attack
+|stat1_id                         = allies_in_presence_attack_minimum_added_fire_damage
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat2_id                         = allies_in_presence_attack_maximum_added_fire_damage
+|stat2_min                        = 6
+|stat2_max                        = 9
+|stat_text                        = [[Allies]] in your [[Presence]] deal (3-5) to (6-9) added [[Attack]] [[Fire]] Damage
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

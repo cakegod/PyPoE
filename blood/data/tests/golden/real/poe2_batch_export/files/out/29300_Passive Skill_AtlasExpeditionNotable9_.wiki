@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable9_
+|name                                = Expanding Territory
+|atlas_sub_tree                      = Expedition
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable3 (AtlasTrees)
+|stat1_id                            = dummy_display_expedition_vs_remnants_bonus_selector
+|stat1_value                         = 1
+|stat_text                           = Select additional [[ContainsExpedition2|Verisium Remnant]] or [[ContainsExpedition|Expedition]] chance
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasExpeditionSmall11,AtlasExpeditionSmall7
+|connections                         = AtlasExpeditionSmall11,AtlasExpeditionSmall7
+}}

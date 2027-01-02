@@ -1,0 +1,14 @@
+{{Item
+|name = Uhtred's Crest of the Chalice
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyVerisiumMetalUnique3
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 38
+|help_text = Can be used at the Verisium Anvil to transform [[Unique]] items.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+|flavour_text = The Order of the Chalice still exists today.<br>Its priests teach engineering, mathematics,<br>and science to all those who would learn.<br>
+}}

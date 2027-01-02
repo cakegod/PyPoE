@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable11_
+|name                                = Is this about me... or you?
+|atlas_sub_tree                      = Delirium
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable8 (AtlasTrees)
+|stat1_id                            = map_megalomaniac_3_mod_can_drop
+|stat1_value                         = 1
+|stat2_id                            = map_enable_simulacrum_splinter_drops
+|stat2_value                         = 1
+|stat_text                           = [[MegalomaniacUnique|Megalomaniac]] Jewels found have a 10% chance to allocate 3 notable passive skills<br>[[DeliriumSplinter|Simulacrum Splinters]] can drop from [[ContainsDelirium|Delirium]] Monsters in level 75+ Map Areas
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasDeliriumSmall16
+|connections                         = AtlasDeliriumSmall16
+}}

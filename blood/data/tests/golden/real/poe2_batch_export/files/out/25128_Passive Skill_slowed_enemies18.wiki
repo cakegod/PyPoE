@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = slowed_enemies18
+|name                                = Lasting Boons
+|is_notable                          = True
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = buff_time_passed_+%_only_buff_category
+|stat1_value                         = -10
+|stat2_id                            = base_slow_potency_+%
+|stat2_value                         = -20
+|stat_text                           = [[Buff]]s on you expire 10% slower<br>20% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|tree1_id                            = Default
+|tree1_connections                   = slowed_enemies24,slowed_enemies17
+|connections                         = slowed_enemies24,slowed_enemies17
+}}

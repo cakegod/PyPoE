@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueInflictXImpalesAgainstFrozenEnemiesOnHit1
+|mod_groups                       = ImpaleOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = InflictXImpalesAgainstFrozenEnemiesOnHit
+|tags                             = elemental, cold, ailment
+|stat1_id                         = local_hits_with_this_weapon_inflict_X_impales_against_frozen_enemies
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = [[Hit Damage|Hits]] with this [[Martial Weapons|Weapon]] [[Impale]] [[Frozen]] Enemies 5 times
+}}

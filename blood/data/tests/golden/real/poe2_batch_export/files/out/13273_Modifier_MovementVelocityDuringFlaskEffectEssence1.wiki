@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MovementVelocityDuringFlaskEffectEssence1
+|mod_groups                       = MovementSpeedDuringFlaskEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = MovementSpeedDuringFlaskEffect
+|tags                             = flask, speed
+|stat1_id                         = movement_speed_+%_during_flask_effect
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Movement Speed during any [[Flask]] Effect
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

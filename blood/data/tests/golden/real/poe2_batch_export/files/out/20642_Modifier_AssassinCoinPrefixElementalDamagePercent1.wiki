@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixElementalDamagePercent1
+|mod_groups                       = ElementalDamagePercent
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ElementalDamagePercent
+|tags                             = elemental_damage, damage, elemental, fire, cold, lightning
+|domain_name                      = Assassin Coin
+|stat1_id                         = elemental_damage_+%
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% increased [[Elemental Damage]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = charms3
+|name                                = Primal Protection
+|is_notable                          = True
+|icon                                = CharmNotable1
+|stat1_id                            = charm_charges_gained_+%
+|stat1_value                         = 40
+|stat2_id                            = charm_duration_+%
+|stat2_value                         = 40
+|stat_text                           = 40% increased [[Charm]] Charges gained<br>40% increased [[Charm]] Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = charms23
+|connections                         = charms23
+}}

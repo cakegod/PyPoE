@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = companions2
+|name                                = Inspiring Ally
+|is_notable                          = True
+|icon                                = CompanionsNotable1
+|stat1_id                            = companion_damage_increases_and_reductions_also_affects_you
+|stat1_value                         = 1
+|stat_text                           = Increases and Reductions to [[Companion]] Damage also apply to you
+|tree1_id                            = Default
+|tree1_connections                   = mastery_companion289,companions18,companions15
+|connections                         = mastery_companion289,companions18,companions15
+}}

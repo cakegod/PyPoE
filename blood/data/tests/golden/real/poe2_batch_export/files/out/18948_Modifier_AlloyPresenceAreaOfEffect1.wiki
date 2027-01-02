@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyPresenceAreaOfEffect1
+|mod_groups                       = PresenceRadius
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 25
+|name                             = of the Stars
+|mod_type                         = PresenceRadius
+|tags                             = aura
+|stat1_id                         = presence_area_+%
+|stat1_min                        = 35
+|stat1_max                        = 50
+|stat_text                        = (35-50)% increased [[Presence]] Area of Effect
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

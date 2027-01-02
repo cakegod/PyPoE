@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = life_flasks25_
+|name                                = Succour
+|is_notable                          = True
+|icon                                = flaskstr
+|stat1_id                            = life_regeneration_rate_+%_if_used_life_flask_in_past_8_seconds
+|stat1_value                         = 40
+|stat_text                           = 40% increased Life Regeneration rate if you've used a Life [[Flask]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = life_flasks28,mastery_attack18,life_flasks26
+|connections                         = life_flasks28,mastery_attack18,life_flasks26
+}}

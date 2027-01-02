@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyAltWitch1Notable4
+|name                                = Steward of Kulemak
+|ascendancy_class                    = Abyssal Lich
+|granted_skill                       = TriggeredAbyssalApparitionPlayer
+|is_notable                          = True
+|icon                                = AbyssalLichAbyssalApparition (Lich)
+|stat1_id                            = ascendancy_lich_consume_power_for_apparition
+|stat1_value                         = 1
+|stat_text                           = Grants Skill: [[Abyssal Apparition]]<br>Damaging [[Spell]]s consume a [[Power Charge]] if able to trigger Abyssal Apparition
+}}

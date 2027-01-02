@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueDamageRemovedFromCompanion1
+|mod_groups                       = DamageRemovedFromMinion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageRemovedFromCompanion
+|stat1_id                         = companion_takes_%_damage_before_you
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% of Damage from [[Hit Damage|Hits]] is taken from your Damageable [[Companion]]'s Life before you
+}}

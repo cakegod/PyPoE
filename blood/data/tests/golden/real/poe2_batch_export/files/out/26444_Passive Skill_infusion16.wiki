@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = infusion16
+|name                                = Infused Spell Damage
+|icon                                = InstillationsNode1
+|stat1_id                            = chance_to_not_consume_infusion_%
+|stat1_value                         = 5
+|stat_text                           = Skills have 5% chance to not remove [[Elemental Infusion]]s but still count as consuming them
+|tree1_id                            = Default
+|tree1_connections                   = infusion5,attributes68
+|connections                         = infusion5,attributes68
+}}

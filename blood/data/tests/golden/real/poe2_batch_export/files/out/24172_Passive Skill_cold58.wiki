@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cold58
+|name                                = Rhythm of Ice
+|is_notable                          = True
+|icon                                = colddamage
+|stat1_id                            = cold_damage_+%
+|stat1_value                         = 20
+|stat2_id                            = surpassing_chance_%_per_monster_power_for_freeze_consumptions_+
+|stat2_value                         = 5
+|stat_text                           = 20% increased [[Cold]] Damage<br>5% [[Surpassing]] chance per monster [[Power]] for [[Freeze]] you inflict to be [[Consume|Consumable]] +1 time before being removed
+|tree1_id                            = Default
+|tree1_connections                   = cold52,elemental19,mastery_elemental_6472
+|connections                         = cold52,elemental19,mastery_elemental_6472
+}}

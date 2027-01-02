@@ -1,0 +1,17 @@
+{{Mod
+|id                               = MoreSpellDamageOnFocus2
+|mod_groups                       = WeaponCasterDamagePrefix
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 12
+|name                             = Adept's
+|mod_type                         = FocusMoreSpellDamage
+|stat1_id                         = foci_mod_all_spell_damage_+%_final
+|stat1_min                        = 13
+|stat1_max                        = 15
+|stat_text                        = (13-15)% more [[Spell]] Damage
+|spawn_weight1_tag                = focus
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = BowImplicitBaseChaosDamage1
+|mod_groups                       = WeaponImplicitDamageType
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponImplicitBaseChaosDamage
+|stat1_id                         = local_weapon_implicit_hidden_added_minimum_chaos_damage
+|stat1_min                        = 7
+|stat1_max                        = 7
+|stat2_id                         = local_weapon_implicit_hidden_added_maximum_chaos_damage
+|stat2_min                        = 19
+|stat2_max                        = 19
+|stat_text                        = Adds 7 to 19 Chaos Damage (Hidden)
+}}

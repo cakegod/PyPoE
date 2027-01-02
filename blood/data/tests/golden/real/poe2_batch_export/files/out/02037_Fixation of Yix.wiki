@@ -1,0 +1,14 @@
+{{Item
+|name = Fixation of Yix
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Stellar Amulet
+|implicit1_text = +(5-7) to all Attributes
+|explicit1_text = Allies in your Presence have (30-50)% increased Critical Hit Chance
+|explicit2_text = Allies in your Presence have (30-50)% increased Critical Damage Bonus
+|explicit3_text = Allies in your Presence have (10-20)% increased Attack Speed
+|explicit4_text = Allies in your Presence have (10-20)% increased Cast Speed
+|explicit5_text = +100 to maximum Life
+|explicit6_text = 50% reduced Presence Area of Effect
+|flavour_text = He knew not why he was changing, only<br>that he wanted to hold his family close...
+}}

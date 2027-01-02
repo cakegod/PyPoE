@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Blade Eruption
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemBladeEruption
+|gem_effect_id                           = BladeEruptionSupport
+|skill_id                                = SupportBladeEruptionPlayer
+|additional_skill_ids                    = TriggeredBladePillarOnHitPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Trigger, Melee, Sustained, Duration
+|gem_tier                                = 1
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Blade Eruption
+|gem_description                         = Supports [[Melee]] [[Attack]]s you use yourself that [[Hit]], causing them to [[Trigger]] Buried Blade on [[Hit]]. Does not support Skills which [[Trigger]] Buried Blades.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills have 5% chance to [[Trigger]] Buried Blade on [[Hit]], no more than once every 0.15 seconds<br><br><big>{{c|gem|Eruption}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cost: 0 Mana<br>Attack Damage: (25-78)% of base<br>A blade erupts from the ground, damaging nearby enemies and persisting for a duration. Blades can be charged by [[Chain]]ing [[Lightning]] beams, causing them to fire their own [[Chain]] [[Lightning]] at nearby targets.<br>Attack Damage: (25-78)%<br>Eruption radius is 1 metre<br>Blade duration is 8 seconds<br>[[Limit]] 12 active Blades<br>Blades charge for 4 seconds when [[Hit]] by [[Lightning]] beams<br><br><big>{{c|gem|Charged Blades}}</big><br>Attack Damage: (12-43)%<br>[[Damage conversion|Converts]] 100% of [[Physical]] damage to [[Lightning]] damage<br>Zaps every 0.8 seconds<br>Zaps targets within 3.5 metre radius<br>Zaps 3 targets
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_trigger_buried_blade_on_hit_%
+|static_stat1_value                      = 5
+|static_stat2_id                         = support_trigger_buried_blade_on_hit_base_minimum_interval_ms
+|static_stat2_value                      = 150
+|level1                                  = 1
+}}

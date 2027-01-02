@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = mastery_mark_6605
+|name                                = Mark Mastery
+|is_icon_only                        = True
+|icon                                = MarkMastery
+|stat_text                           = 
+}}

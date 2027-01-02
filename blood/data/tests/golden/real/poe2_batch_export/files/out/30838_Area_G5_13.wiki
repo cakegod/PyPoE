@@ -1,0 +1,12 @@
+{{Area
+|id                               = G5_13
+|name                             = Cradle of the Nine
+|act                              = 5
+|area_level                       = 59
+|loading_screen                   = Plaza
+|parent_area_id                   = G5_town
+|boss_monster_ids                 = Metadata/Monsters/EssiePaulius/EssiePaulius_Paulius
+|has_waypoint                     = True
+|connection_ids                   = G5_12, G5_14
+|flavour_text                     = The onus of their birth has finally arrived.
+}}

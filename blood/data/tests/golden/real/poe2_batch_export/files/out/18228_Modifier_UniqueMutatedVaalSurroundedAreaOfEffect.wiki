@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalSurroundedAreaOfEffect
+|mod_groups                       = SurroundedAreaOfEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SurroundedAreaOfEffect
+|tags                             = mutatedunique_vaal
+|stat1_id                         = surrounded_area_of_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Surrounded]] Area of Effect
+}}

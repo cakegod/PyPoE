@@ -1,0 +1,1 @@
+return {["fields"]={"Id","DDSFiles","Data0"},["types"]={"ref|out","ref|list|ref|string","ref|list|int"},["key"]="Id",["count"]=1,["links"]={["Id"]={"MtxTypeGameSpecific",0,""}},["rows"]={{3893,{"Art/2DItems/Rings/CosmicPolaricDevastation_left.dds","Art/2DItems/Rings/CosmicPolaricDevastation_right.dds"},{31,32}}},["ids"]={["3893"]=1}}

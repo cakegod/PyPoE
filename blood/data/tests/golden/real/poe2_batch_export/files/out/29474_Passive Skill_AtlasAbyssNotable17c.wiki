@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable17c
+|name                                = Armaments of Evil: Sockets
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable4 (AtlasTrees)
+|stat1_id                            = map_abyss_monsters_dropped_tier_5_rares_have_maximum_sockets
+|stat1_value                         = 1
+|stat_text                           = Guarantee maximum Sockets
+}}

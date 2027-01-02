@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterCooldownRecovery___
+|mod_groups                       = CooldownRecovery
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalCooldownRecovery
+|stat1_id                         = base_cooldown_speed_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased [[Cooldown Recovery Rate]] (Hidden)
+}}

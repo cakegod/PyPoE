@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AllDamageTakenCanChillUnique__2
+|mod_groups                       = AllDamageCanChill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AllDamageTakenCanChill
+|stat1_id                         = base_all_damage_taken_can_chill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Damage type|All Damage]] taken from [[Hit Damage|Hits]] [[Contributes]] to Magnitude of [[Chill]] inflicted on you
+}}

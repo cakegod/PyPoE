@@ -1,0 +1,20 @@
+{{Mod
+|id                               = JewelRadiusIgniteChance
+|mod_groups                       = IgniteChanceIncrease
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Ignition
+|mod_type                         = IgniteChanceIncrease
+|tags                             = elemental, fire, ailment
+|stat1_id                         = ignite_chance_+%
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = (2-3)% increased [[Flammability]] [[Magnitude]]
+|spawn_weight1_tag                = str_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = int_radius_jewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

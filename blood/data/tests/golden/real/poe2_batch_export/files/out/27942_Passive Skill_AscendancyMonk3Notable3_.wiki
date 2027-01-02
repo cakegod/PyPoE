@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Notable3_
+|name                                = Sap of Nightmares
+|ascendancy_class                    = Acolyte of Chayula
+|is_notable                          = True
+|icon                                = AcolyteOfChayulaExtraChaosDamage (AcolyteofChayula)
+|stat1_id                            = leech_also_recovers_based_on_chaos_damage_as_well
+|stat1_value                         = 1
+|stat_text                           = [[Leech]] recovers based on [[Chaos]] Damage as well as [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk3Small3
+|connections                         = AscendancyMonk3Small3
+}}

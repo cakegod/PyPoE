@@ -1,0 +1,20 @@
+{{Mod
+|id                               = MinionDamage3
+|mod_groups                       = MinionDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 33
+|name                             = Schemer's
+|mod_type                         = MinionDamage
+|tags                             = minion_damage, damage, minion
+|stat1_id                         = minion_damage_+%
+|stat1_min                        = 13
+|stat1_max                        = 15
+|stat_text                        = [[Minion]]s deal (13-15)% increased Damage
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_minion
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

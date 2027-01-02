@@ -1,0 +1,17 @@
+{{Mod
+|id                               = TormentSpiritCharlatanDegenerationAura
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TormentSpiritCharlatanDegenerationAura
+|tags                             = physical_damage, damage, physical
+|granted_buff_id                  = monster_aura_physical_degen
+|granted_buff_value               = 40
+|stat1_id                         = base_physical_damage_%_of_maximum_life_taken_per_minute
+|stat1_min                        = 240
+|stat1_max                        = 240
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

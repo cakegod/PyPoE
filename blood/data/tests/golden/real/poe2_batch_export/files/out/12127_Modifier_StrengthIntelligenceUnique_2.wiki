@@ -1,0 +1,13 @@
+{{Mod
+|id                               = StrengthIntelligenceUnique__2
+|mod_groups                       = StrengthIntelligence
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StrengthIntelligenceForJewel
+|tags                             = attribute
+|stat1_id                         = additional_strength_and_intelligence
+|stat1_min                        = 10
+|stat1_max                        = 30
+|stat_text                        = +(10-30) to [[Strength]] and [[Intelligence]]
+}}

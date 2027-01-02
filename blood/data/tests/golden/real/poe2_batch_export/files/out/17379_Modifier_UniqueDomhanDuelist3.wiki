@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanDuelist3
+|mod_groups                       = BleedDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = BleedDuration
+|tags                             = bleed, soul_entrapment_soul, physical, attack, ailment
+|stat1_id                         = base_bleed_duration_+%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% increased [[Bleeding]] Duration
+}}

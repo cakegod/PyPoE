@@ -1,0 +1,13 @@
+{{Item
+|name = Duality
+|class_id = Warstaff
+|rarity_id = unique
+|base_item = Warding Quarterstaff
+|implicit1_text = +(30-50) to maximum Runic Ward
+|explicit1_text = (200-300)% increased Physical Damage
+|explicit2_text = +(20-30)% to Critical Damage Bonus
+|explicit3_text = (12-22)% increased Attack Speed
+|explicit4_text = Gain Finality for 0.5 seconds per Combo expended when using Skills
+|explicit5_text = Gain (500-1000) Guard for 0.5 seconds per Combo expended when using Skills
+|flavour_text = Dannig saw Seren in his mind's eye, a public ornament of<br>extravagance. Until she bore Cadigan a son and vanished.<br>Decadence covering brutality, like all Kalguuran customs.
+}}

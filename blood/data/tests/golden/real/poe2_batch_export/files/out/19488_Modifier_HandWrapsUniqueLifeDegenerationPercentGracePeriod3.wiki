@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueLifeDegenerationPercentGracePeriod3
+|mod_groups                       = ManaDegeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LoseManaPercentPerSecond
+|tags                             = resource, mana
+|stat1_id                         = mana_degeneration_per_minute_%
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat_text                        = Lose 5% of maximum Mana per Second
+}}

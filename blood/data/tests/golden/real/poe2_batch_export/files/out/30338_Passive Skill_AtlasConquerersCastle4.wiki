@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasConquerersCastle4
+|name                                = The Sanguar Sanctuary
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|stat_text                           = 
+|tree1_id                            = EndgameMap
+|tree1_connections                   = AtlasConquerersVampireLeadup
+|connections                         = AtlasConquerersVampireLeadup
+}}

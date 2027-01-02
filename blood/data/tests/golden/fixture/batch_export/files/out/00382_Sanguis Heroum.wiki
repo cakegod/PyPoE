@@ -1,0 +1,12 @@
+{{Item
+|name = Sanguis Heroum
+|class_id = UtilityFlask
+|rarity_id = unique
+|base_item = Staunching Charm
+|implicit1_text = Used when you start Bleeding
+|explicit1_text = Gains (0.15-0.2) Charges per Second
+|explicit2_text = Creates Consecrated Ground on use
+|explicit3_text = charm create consecrated ground when used duration ms [4000]
+|explicit4_text = charm create consecrated ground when used radius [14]
+|flavour_text = Wraeclast has known too few true heroes.<br>It remembers those that stood in defiance.
+}}

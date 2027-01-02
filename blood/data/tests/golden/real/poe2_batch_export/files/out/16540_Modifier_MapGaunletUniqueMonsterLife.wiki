@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapGaunletUniqueMonsterLife
+|mod_groups                       = MapGaunletUniqueMonsterLife
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapGaunletUniqueMonsterLife
+|stat1_id                         = map_gauntlet_unique_monster_life_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Unique Monsters have 100% increased Maximum Life
+}}

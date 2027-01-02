@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1StyleSelection3Choice1
+|name                                = Restraint
+|flavour_text                        = Anger is a double-edged sword.<br>Keep control, and you will reap its rewards.
+|ascendancy_class                    = Master at Arms
+|icon                                = MasterAtArmsBlackguard2 (MasterAtArms)
+|stat1_id                            = lose_permilliage_of_life_per_rage_over_4_seconds_instead
+|stat1_value                         = 5
+|stat2_id                            = master_at_arms_restraint_rage_effect_+%_final
+|stat2_value                         = -30
+|stat_text                           = Prevent 0.5% of Life Loss from [[Hit]]s per [[Rage]], up to a maximum of 50%, then lose<br>that much Life over 4 seconds<br>30% less effects of [[Rage]]
+}}

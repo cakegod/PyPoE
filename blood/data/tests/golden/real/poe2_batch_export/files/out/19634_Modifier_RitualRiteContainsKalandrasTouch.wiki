@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RitualRiteContainsKalandrasTouch
+|mod_groups                       = RitualRiteContainsKalandrasTouch
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualRiteContainsKalandrasTouch
+|stat1_id                         = map_ritual_contains_kalandras_touch
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Foretold Bounty]]: Kalandra's Touch
+}}

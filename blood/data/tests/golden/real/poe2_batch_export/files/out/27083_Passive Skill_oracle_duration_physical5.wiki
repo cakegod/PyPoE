@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_duration_physical5
+|name                                = Physical Damage
+|icon                                = PhysicalDamageNode
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 16
+|stat_text                           = 16% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = oracle_duration_physical6,oracle_duration_physical4
+|connections                         = oracle_duration_physical6,oracle_duration_physical4
+}}

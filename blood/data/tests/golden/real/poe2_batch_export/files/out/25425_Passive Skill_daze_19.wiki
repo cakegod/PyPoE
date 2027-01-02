@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = daze_19
+|name                                = Dizzying Hits
+|is_notable                          = True
+|icon                                = DexterityDazeNotable
+|stat1_id                            = daze_magnitude_+%
+|stat1_value                         = 35
+|stat2_id                            = daze_duration_+%
+|stat2_value                         = 35
+|stat_text                           = 35% increased [[Magnitude]] of [[Daze]]<br>35% increased [[Daze]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = daze_7,daze_9
+|connections                         = daze_7,daze_9
+}}

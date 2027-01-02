@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = spells57
+|name                                = Spell and Minion Damage
+|icon                                = miniondamageBlue
+|stat1_id                            = spell_damage_+%
+|stat1_value                         = 10
+|stat2_id                            = minion_damage_+%
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Spell]] Damage<br>[[Minion]]s deal 10% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = spells53,spells60
+|connections                         = spells53,spells60
+}}

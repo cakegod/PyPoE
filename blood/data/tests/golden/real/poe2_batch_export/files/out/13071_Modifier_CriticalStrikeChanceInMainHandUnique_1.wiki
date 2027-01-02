@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CriticalStrikeChanceInMainHandUnique_1
+|mod_groups                       = CriticalStrikeChanceInMainHand
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalStrikeChanceInMainHand
+|tags                             = critical
+|stat1_id                         = critical_strike_chance_+%_when_in_main_hand
+|stat1_min                        = 60
+|stat1_max                        = 80
+|stat_text                        = (60-80)% increased Global [[Critical Hit]] Chance when in Main Hand
+}}

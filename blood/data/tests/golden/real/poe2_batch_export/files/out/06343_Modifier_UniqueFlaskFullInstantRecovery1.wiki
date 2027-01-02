@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueFlaskFullInstantRecovery1
+|mod_groups                       = FlaskBuffWhileHealing
+|domain                           = 2
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskFullInstantRecovery
+|tags                             = flask
+|stat1_id                         = local_flask_recovers_instantly
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = local_flask_amount_to_recover_+%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = Instant Recovery
+}}

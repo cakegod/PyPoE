@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = monkchakra8
+|name                                = Damage vs Blinded
+|icon                                = MonkAccuracyChakra
+|stat1_id                            = damage_+%_vs_blinded_enemies
+|stat1_value                         = 15
+|stat_text                           = 15% increased Damage with [[Hit]]s against [[Blind]]ed Enemies
+|tree1_id                            = Default
+|tree1_connections                   = monkchakra12,monkchakra7
+|connections                         = monkchakra12,monkchakra7
+}}

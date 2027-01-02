@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TakeNoExtraDamageFromCriticalStrikesUnique__1
+|mod_groups                       = TakeNoExtraDamageFromCriticalStrikes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TakeNoExtraDamageFromCriticalStrikes
+|tags                             = critical
+|stat1_id                         = self_take_no_extra_damage_from_critical_strikes
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Take no Extra Damage from [[Critical Hit]]s
+}}

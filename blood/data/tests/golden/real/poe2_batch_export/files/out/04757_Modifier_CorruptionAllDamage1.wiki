@@ -1,0 +1,19 @@
+{{Mod
+|id                               = CorruptionAllDamage1
+|mod_groups                       = AllDamage
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = AllDamage
+|tags                             = damage
+|stat1_id                         = damage_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Damage
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = quiver
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

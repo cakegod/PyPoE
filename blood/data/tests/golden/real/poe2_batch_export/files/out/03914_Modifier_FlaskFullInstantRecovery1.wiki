@@ -1,0 +1,23 @@
+{{Mod
+|id                               = FlaskFullInstantRecovery1
+|mod_groups                       = FlaskBuffWhileHealing
+|domain                           = 2
+|generation_type                  = 1
+|required_level                   = 42
+|name                             = Seething
+|mod_type                         = FlaskFullInstantRecovery
+|tags                             = flask
+|stat1_id                         = local_flask_recovers_instantly
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = local_flask_amount_to_recover_+%
+|stat2_min                        = -50
+|stat2_max                        = -50
+|stat_text                        = Instant Recovery<br>50% reduced Amount Recovered
+|spawn_weight1_tag                = life_flask
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = mana_flask
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

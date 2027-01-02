@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable8d_
+|name                                = Balance of Power: Anarchy
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable1 (AtlasTrees)
+|stat1_id                            = dummy_display_abyss_faction_random
+|stat1_value                         = 1
+|stat_text                           = [[ContainsAbyss|Abyssal]] monsters may be loyal to any faction
+}}

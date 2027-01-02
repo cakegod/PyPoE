@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = slow_mitigation15
+|name                                = Spray and Pray
+|is_notable                          = True
+|icon                                = legstrength
+|stat1_id                            = attack_damage_+%_while_moving
+|stat1_value                         = 50
+|stat2_id                            = accuracy_rating_+%_while_moving
+|stat2_value                         = -20
+|stat3_id                            = movement_speed_penalty_+%_while_performing_action
+|stat3_value                         = -5
+|stat_text                           = 50% increased [[Attack]] Damage while moving<br>20% reduced [[Accuracy]] Rating while moving<br>5% reduced Movement Speed Penalty from using Skills while moving
+|tree1_id                            = Default
+|tree1_connections                   = slow_mitigation11
+|connections                         = slow_mitigation11
+}}

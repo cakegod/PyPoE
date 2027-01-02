@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsUniqueMutatedVaalIncreasedLifePercent
+|mod_groups                       = IncreasedLife
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = IncreasedLife
+|tags                             = resource, mutatedunique_vaal, life
+|stat1_id                         = base_maximum_life
+|stat1_min                        = 205
+|stat1_max                        = 221
+|stat_text                        = +(205-221) to maximum Life
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

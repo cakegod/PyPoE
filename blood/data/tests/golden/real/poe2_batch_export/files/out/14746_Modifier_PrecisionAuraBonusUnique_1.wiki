@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PrecisionAuraBonusUnique__1
+|mod_groups                       = ReducedManaReservationsCost
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PrecisionAuraBonus
+|tags                             = resource, mana, aura
+|stat1_id                         = precision_mana_reservation_efficiency_+100%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Precision has 100% increased Mana Reservation Efficiency
+}}

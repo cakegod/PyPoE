@@ -1,0 +1,19 @@
+{{Item
+|name = Rune of Accumulation
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneOfTheAncients19
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 15
+|required_level = 15
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = Gloves: Gain 3 Life per Enemy Hit with [[Attack]]s<br>Gain 1 Mana per Enemy Hit with [[Attack]]s<br>Crossbow, Bow or Spear: On [[Hit]]ting an enemy, gains maximum added [[Cold]] damage equal to the enemy's [[Power]] for 20 seconds, up to a total of 32
+|augment_stat_text_bonded = Gloves: +30 to maximum Life<br>+30 to maximum Mana<br>Crossbow, Bow or Spear: 30% increased [[Freeze]] Buildup
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

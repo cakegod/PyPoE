@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana_regeneration36_
+|name                                = Mana Recoup
+|icon                                = manaregeneration
+|stat1_id                            = damage_taken_goes_to_mana_%
+|stat1_value                         = 3
+|stat_text                           = 3% of Damage taken [[Recoup]]ed as Mana
+|tree1_id                            = Default
+|tree1_connections                   = damage_from_mana10,mana_regeneration37
+|connections                         = damage_from_mana10,mana_regeneration37
+}}

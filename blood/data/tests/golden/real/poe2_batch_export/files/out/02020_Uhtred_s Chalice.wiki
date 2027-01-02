@@ -1,0 +1,13 @@
+{{Item
+|name = Uhtred's Chalice
+|class_id = ManaFlask
+|rarity_id = unique
+|base_item = Transcendent Mana Flask
+|drop_text = Dropped by Expedition
+|explicit1_text = (200-300)% increased Amount Recovered
+|explicit2_text = 70% reduced Recovery rate
+|explicit3_text = (50-60)% reduced maximum Charges
+|explicit4_text = Lose 5% Life per second while you have no Runic Ward during Effect
+|explicit5_text = Mana Recovery from Flasks can Overflow maximum Mana during Effect
+|flavour_text = Uhtred drank. Verisium burned through his veins.<br>He gazed at death's face. With all his strength,<br>he turned instead to the stars, and witnessed Truth.
+}}

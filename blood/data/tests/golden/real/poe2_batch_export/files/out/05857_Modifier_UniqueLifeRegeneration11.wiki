@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLifeRegeneration11
+|mod_groups                       = LifeRegeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRegeneration
+|tags                             = flat_life_regen, resource, life
+|stat1_id                         = base_life_regeneration_rate_per_minute
+|stat1_min                        = 180
+|stat1_max                        = 300
+|stat_text                        = (3-5) Life Regeneration per second
+}}

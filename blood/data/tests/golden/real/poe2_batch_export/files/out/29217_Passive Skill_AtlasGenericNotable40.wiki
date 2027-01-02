@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable40
+|name                                = Keen Crafters
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_maximum_natural_sockets_on_items_chance_%
+|stat1_value                         = 100
+|stat_text                           = Items on [[Rogue Exiles]] have maximum Sockets
+}}

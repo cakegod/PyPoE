@@ -1,0 +1,11 @@
+{{Area
+|id                               = G1_3
+|name                             = Mud Burrow
+|act                              = 1
+|area_level                       = 3
+|loading_screen                   = OldForest
+|parent_area_id                   = G1_town
+|boss_monster_ids                 = Metadata/Monsters/MudBurrower/MudBurrowerHeadBoss
+|connection_ids                   = G1_2
+|flavour_text                     = Hungry jaws hide in dripping darkness.
+}}

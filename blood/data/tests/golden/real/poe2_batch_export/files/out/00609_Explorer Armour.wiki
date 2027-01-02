@@ -1,0 +1,19 @@
+{{Item
+|name = Explorer Armour
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrDex5
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, vaal_basetype, body_armour, armour, default
+|drop_level = 33
+|required_level = 33
+|required_strength = 31
+|required_dexterity = 31
+|armour_max = 149
+|armour_min = 149
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 132
+|evasion_min = 132
+|movement_speed = -4
+}}

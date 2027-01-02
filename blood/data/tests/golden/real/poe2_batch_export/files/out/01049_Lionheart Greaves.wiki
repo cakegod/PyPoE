@@ -1,0 +1,15 @@
+{{Item
+|name = Lionheart Greaves
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsStr3Cruel
+|size_x = 2
+|size_y = 2
+|tags = str_armour, boots, armour, default
+|drop_level = 51
+|required_level = 51
+|required_strength = 68
+|armour_max = 195
+|armour_min = 195
+|drop_rarities_ids = normal, magic, rare, unique
+}}

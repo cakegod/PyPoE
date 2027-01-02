@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals14
+|name                                = Charge Duration
+|icon                                = AzmeriVividStag
+|stat1_id                            = charge_duration_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Charge|Endurance, Frenzy and Power Charge]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals13,azmerianimals18,azmerianimals16
+|connections                         = azmerianimals13,azmerianimals18,azmerianimals16
+}}

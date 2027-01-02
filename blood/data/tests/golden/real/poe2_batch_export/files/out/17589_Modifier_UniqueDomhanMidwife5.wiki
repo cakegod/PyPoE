@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanMidwife5
+|mod_groups                       = LocalNearbyAlliesGainDamageBasedOnWeapon
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 54
+|mod_type                         = LocalNearbyAlliesGainDamageBasedOnWeapon
+|tags                             = soul_entrapment_soul
+|stat1_id                         = local_aura_grant_%_base_attack_damage_to_nearby_allies
+|stat1_min                        = 35
+|stat1_max                        = 35
+|stat_text                        = [[Rallying|Rallies]] for 35% of Weapon Damage
+}}

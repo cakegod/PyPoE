@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DaggerImplicitExtraChain1
+|mod_groups                       = Chain
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalAdditionalChainChance
+|stat1_id                         = local_additional_attack_chain_chance_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Projectile]] [[Attack]]s [[Chain]] an additional time
+}}

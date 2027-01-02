@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets35_
+|name                                = Increased Absent Amulet Chance
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_absent_amulet_chance_+%
+|stat1_value                         = 100
+|stat_text                           = Birthed Items have 100% increased chance to be [[AbsentAmulet|Absent Amulets]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets32
+|connections                         = BrequelTreeAmulets32
+}}

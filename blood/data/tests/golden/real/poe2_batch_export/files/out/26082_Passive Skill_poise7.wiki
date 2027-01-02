@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = poise7
+|name                                = Fragment Skill Freeze Buildup
+|icon                                = RangerShearingBolts
+|stat1_id                            = fragment_skill_hit_damage_freeze_multiplier_+%
+|stat1_value                         = 15
+|stat_text                           = [[Fragment]] Skills have 15% increased [[Freeze|Freeze Buildup]]
+|tree1_id                            = Default
+|tree1_connections                   = poise6,poise39
+|connections                         = poise6,poise39
+}}

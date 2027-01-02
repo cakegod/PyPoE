@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MainHandChanceToIgniteUniqueOneHandAxe2
+|mod_groups                       = MainHandChanceToIgnite
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MainHandChanceToIgnite
+|tags                             = elemental, fire, ailment
+|stat1_id                         = unique_ignite_chance_%_when_in_main_hand
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 
+}}

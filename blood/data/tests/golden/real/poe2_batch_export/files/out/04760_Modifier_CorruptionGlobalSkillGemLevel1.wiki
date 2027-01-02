@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionGlobalSkillGemLevel1
+|mod_groups                       = IncreaseSocketedGemLevel
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = GlobalSkillGemLevel
+|tags                             = gem
+|stat1_id                         = all_skill_gem_level_+
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to Level of all Skills
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = auras19
+|name                                = Profane Commander
+|is_notable                          = True
+|icon                                = auraeffect
+|stat1_id                            = spirit_+%
+|stat1_value                         = 4
+|stat2_id                            = presence_area_+%
+|stat2_value                         = 30
+|stat_text                           = 4% increased [[Spirit]]<br>30% increased [[Presence]] Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = mastery_aura_6310,auras6
+|connections                         = mastery_aura_6310,auras6
+}}

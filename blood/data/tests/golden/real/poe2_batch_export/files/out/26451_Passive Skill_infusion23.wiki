@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = infusion23
+|name                                = Frozen Limit
+|is_notable                          = True
+|icon                                = InstillationsNotable1
+|stat1_id                            = maximum_cold_infusion_stacks
+|stat1_value                         = 1
+|stat_text                           = +1 to maximum [[Infusion|Cold Infusions]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_infusion295_,infusion19_
+|connections                         = mastery_infusion295_,infusion19_
+}}

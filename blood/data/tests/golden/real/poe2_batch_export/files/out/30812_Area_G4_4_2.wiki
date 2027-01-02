@@ -1,0 +1,13 @@
+{{Area
+|id                               = G4_4_2
+|name                             = Halls of the Dead
+|act                              = 4
+|area_level                       = 47
+|tags                             = area_with_water
+|loading_screen                   = Act4Sailing
+|parent_area_id                   = G4_town
+|boss_monster_ids                 = Metadata/Monsters/YamaBoss/YamaBoss
+|has_waypoint                     = True
+|connection_ids                   = G4_4_1, G4_4_3
+|flavour_text                     = The greatest warriors in history challenge one another eternal.
+}}

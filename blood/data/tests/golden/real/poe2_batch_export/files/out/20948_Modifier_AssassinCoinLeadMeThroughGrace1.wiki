@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinLeadMeThroughGrace1
+|mod_groups                       = BaseSpirit
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Lead me through Grace
+|mod_type                         = MaximumSpiritPercentage
+|domain_name                      = Assassin Coin
+|stat1_id                         = spirit_+%
+|stat1_min                        = 12
+|stat1_max                        = 15
+|stat_text                        = (12-15)% increased [[Spirit]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

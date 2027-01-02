@@ -1,0 +1,16 @@
+{{Item
+|name = Sylvan's Effigy
+|class_id = Sceptre
+|rarity_id = unique
+|base_item = Stoic Sceptre
+|drop_text = Dropped by The Bodach
+|implicit1_text = Grants Skill: Discipline
+|implicit2_text = Grants Skill: Level 14 Azmerian Wolf
+|explicit1_text = (50-75)% increased Spirit
+|explicit2_text = Allies in your Presence Regenerate (50-100) Life per second
+|explicit3_text = +(6-12) to all Attributes
+|explicit4_text = Companions deal (50-100)% increased damage to your Marked targets
+|explicit5_text = You can have any number of Companions of different types
+|explicit6_text = discipline art variation [1]
+|flavour_text = Darkness howls through ancient bones, a wistful cry<br>on hollow winds. The moon listens. The pack gathers.
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana_leech6
+|name                                = Surpassing Impale Extraction Chance
+|icon                                = DexterityImpaleNode1
+|stat1_id                            = surpassing_chance_%_to_extract_up_to_an_additional_impale_stack
+|stat1_value                         = 15
+|stat_text                           = 15% [[Surpassing]] chance to extract an additional [[Impale]]
+|tree1_id                            = Default
+|tree1_connections                   = mana_leech19,attack17,attack8,melee31
+|connections                         = mana_leech19,attack17,attack8,melee31
+}}

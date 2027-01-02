@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModSpearKurgalPrefixMeleeDamageIfProjectileAttackHitEightSeconds
+|mod_groups                       = MeleeDamage
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Kurgal's
+|mod_type                         = MeleeDamageIfProjectileAttackHitRecently
+|tags                             = unveiled_mod, kurgal_mod
+|stat1_id                         = melee_damage_+%_if_youve_dealt_projectile_attack_hit_recently
+|stat1_min                        = 60
+|stat1_max                        = 79
+|stat_text                        = (60-79)% increased [[Melee]] Damage if you've dealt a [[Projectile]] [[Attack]] [[Hit]] in the past eight seconds
+|spawn_weight1_tag                = spear
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

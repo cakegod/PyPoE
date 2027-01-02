@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyHuntress2Small4
+|name                                = Shared Companion Damage
+|ascendancy_class                    = Spirit Walker
+|icon                                = WildspeakerNode (Wildspeaker)
+|stat1_id                            = companion_damage_+%
+|stat1_value                         = 10
+|stat2_id                            = damage_+%_while_in_presence_of_companion
+|stat2_value                         = 10
+|stat_text                           = [[Companion]]s deal 10% increased Damage<br>10% increased Damage while your [[Companion]] is in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress2Notable4,AscendancyHuntress2Notable3
+|connections                         = AscendancyHuntress2Notable4,AscendancyHuntress2Notable3
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AddedColdDamageToSpellsAndAttacksUnique__1
+|mod_groups                       = AddedColdDamageToSpellsAndAttacks
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AddedColdDamageToSpellsAndAttacks
+|tags                             = caster_damage, elemental_damage, damage, elemental, cold, attack, caster
+|stat1_id                         = spell_and_attack_minimum_added_cold_damage
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat2_id                         = spell_and_attack_maximum_added_cold_damage
+|stat2_min                        = 40
+|stat2_max                        = 50
+|stat_text                        = Adds (15-25) to (40-50) Cold Damage to Spells and [[Attack]]s
+}}

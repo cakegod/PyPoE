@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable14_
+|name                                = Hunt the Apex
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_boss_can_be_selected_as_spirit_target_by_ruleset
+|stat1_value                         = 1
+|stat_text                           = [[Azmeri Spirit]]s may [[SpiritPossessed|Possess]] [[MapBoss|Map Bosses]]
+}}

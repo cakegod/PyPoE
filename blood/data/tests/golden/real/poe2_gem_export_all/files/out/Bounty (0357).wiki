@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Bounty
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemBounty
+|gem_effect_id                           = BountySupport
+|skill_id                                = SupportBountyPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 2
+|support_item_level                      = 16
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Bounty
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing enemies it kills to grant [[Flask]] and [[Charm]] charges.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Gain 5 Life [[Flask]], Mana [[Flask]] and Charm Charges when you kill an enemy with Supported Skills<br>Gain 10 Life [[Flask]], Mana [[Flask]] and Charm Charges 4 seconds after you kill an enemy with Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = gain_X_flask_and_charm_charges_on_kill
+|static_stat1_value                      = 5
+|static_stat2_id                         = gain_X_flask_and_charm_charges_after_4_seconds_after_on_kill
+|static_stat2_value                      = 10
+|level1                                  = 1
+}}

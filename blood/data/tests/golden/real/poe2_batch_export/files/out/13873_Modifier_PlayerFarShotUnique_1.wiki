@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PlayerFarShotUnique__1
+|mod_groups                       = FarShot
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PlayerFarShot
+|stat1_id                         = player_far_shot
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Far Shot
+}}

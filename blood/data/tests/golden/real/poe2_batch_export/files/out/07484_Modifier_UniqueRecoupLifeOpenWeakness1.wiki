@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueRecoupLifeOpenWeakness1
+|mod_groups                       = UniqueRecoupLifeAgainstOpenWeakness
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueRecoupLifeAgainstOpenWeakness
+|stat1_id                         = recoup_%_of_damage_taken_from_enemies_with_open_weakness_as_life
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = (80-100)% of damage taken from enemies with an [[Revealing Weaknesses|Open Weakness]] [[Recoup]]ed as Life
+}}

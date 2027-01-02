@@ -1,0 +1,12 @@
+return {["fields"]={"Id","ActiveSkills"},["types"]={"ref|string","ref|list|ref|out"},["key"]="Id",["count"]=12,["links"]={["ActiveSkills"]={"ActiveSkills",0,""}},["rows"]={{"Witch",{73,64}},
+{"Sorceress",{49,220,34}},
+{"Maurader",{568,569,589}},
+{"Brute",{0,446,74}},
+{"Ranger",{106,116,26}},
+{"Huntress",{540,542,535}},
+{"Templar",{57,179,416}},
+{"Druid",{674,646,653}},
+{"Duelist",{34,74,128}},
+{"Mercenary",{593,635}},
+{"Assasssin",{61,21}},
+{"Monk",{644,643,623}}},["ids"]={["Witch"]=1,["Sorceress"]=2,["Maurader"]=3,["Brute"]=4,["Ranger"]=5,["Huntress"]=6,["Templar"]=7,["Druid"]=8,["Duelist"]=9,["Mercenary"]=10,["Assasssin"]=11,["Monk"]=12}}

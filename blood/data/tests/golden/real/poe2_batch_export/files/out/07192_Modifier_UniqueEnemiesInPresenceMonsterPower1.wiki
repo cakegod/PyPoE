@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueEnemiesInPresenceMonsterPower1
+|mod_groups                       = MonsterPower
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemiesInPresenceMonsterPower
+|tags                             = aura
+|stat1_id                         = unique_redblade_banner_enemies_in_presence_monster_power_+%_final
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 
+}}

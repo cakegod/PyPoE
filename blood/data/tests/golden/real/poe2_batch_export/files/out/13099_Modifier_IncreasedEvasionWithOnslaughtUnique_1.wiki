@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedEvasionWithOnslaughtUnique_1
+|mod_groups                       = IncreasedEvasionWithOnslaught
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedEvasionWithOnslaught
+|tags                             = defences, evasion
+|stat1_id                         = evasion_rating_+%_while_onslaught_is_active
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased [[Evasion]] Rating during Onslaught
+}}

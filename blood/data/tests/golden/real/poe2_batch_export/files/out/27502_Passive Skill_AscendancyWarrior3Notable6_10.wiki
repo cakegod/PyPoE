@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyWarrior3Notable6_10
+|name                                = Internal Layer
+|ascendancy_class                    = Smith of Kitava
+|is_notable                          = True
+|icon                                = SmithOfKitavaNormalArmourBonus10 (SmithofKitava)
+|stat1_id                            = body_armour_grants_x_base_self_critical_strike_multiplier_-%
+|stat1_value                         = 100
+|stat2_id                            = base_physical_damage_reduction_rating_no_display
+|stat2_value                         = 200
+|stat_text                           = Body Armour grants [[Hit]]s against you have 100% reduced [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior3Notable6_0
+|connections                         = AscendancyWarrior3Notable6_0
+}}

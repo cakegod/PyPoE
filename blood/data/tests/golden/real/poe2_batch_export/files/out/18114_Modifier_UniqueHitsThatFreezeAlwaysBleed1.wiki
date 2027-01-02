@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueHitsThatFreezeAlwaysBleed1
+|mod_groups                       = FreezeDamageIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueHitsThatFreezeAlwaysBleed1
+|tags                             = bleed, ailment
+|stat1_id                         = hits_that_freeze_enemies_always_inflict_bleeding
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Hit Damage|Hits]] that [[Freeze]] targets always inflict [[Bleeding]]
+}}

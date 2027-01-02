@@ -1,0 +1,16 @@
+{{Item
+|name = Silk Robe
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyInt5
+|size_x = 2
+|size_y = 3
+|tags = int_armour, maraketh_basetype, body_armour, armour, default
+|drop_level = 22
+|required_level = 22
+|required_intelligence = 37
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 64
+|energy_shield_min = 64
+|movement_speed = -3
+}}

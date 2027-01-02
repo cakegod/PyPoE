@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_warcry254
+|name                                = Warcry Mastery
+|is_icon_only                        = True
+|icon                                = WarcryMastery
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = warcries13,warcries17,warcries18,warcries3
+|connections                         = warcries13,warcries17,warcries18,warcries3
+}}

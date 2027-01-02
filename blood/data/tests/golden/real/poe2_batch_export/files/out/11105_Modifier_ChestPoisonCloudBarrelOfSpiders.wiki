@@ -1,0 +1,17 @@
+{{Mod
+|id                               = ChestPoisonCloudBarrelOfSpiders
+|mod_groups                       = ChestDelayedSkill
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestPoisonCloud
+|stat1_id                         = chest_display_caustic_clouds
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = chest_play_warning_sound
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

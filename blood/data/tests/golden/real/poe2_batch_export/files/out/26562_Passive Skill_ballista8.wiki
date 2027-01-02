@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ballista8
+|name                                = Ballista Critical Damage
+|icon                                = RangedTotemDamage
+|stat1_id                            = ballista_critical_damage_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Ballista]] [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = ballista9
+|connections                         = ballista9
+}}

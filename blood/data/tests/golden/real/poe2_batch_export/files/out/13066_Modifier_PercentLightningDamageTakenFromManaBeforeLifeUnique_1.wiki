@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PercentLightningDamageTakenFromManaBeforeLifeUnique__1
+|mod_groups                       = PercentLightningDamageTakenFromManaBeforeLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PercentLightningDamageTakenFromManaBeforeLife
+|tags                             = resource, life, mana, elemental, lightning
+|stat1_id                         = lightning_damage_%_taken_from_mana_before_life
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% of Lightning Damage is taken from Mana before Life
+}}

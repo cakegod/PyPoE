@@ -1,0 +1,15 @@
+{{Mod
+|id                               = VaalFragmentImplicit2
+|mod_groups                       = MapItemDropQuantity
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = VaalMortalFragment
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = map_mortal_fragment_count
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 10% increased Quantity of Items found in this Area
+}}

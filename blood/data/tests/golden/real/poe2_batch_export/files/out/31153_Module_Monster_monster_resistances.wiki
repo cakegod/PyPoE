@@ -1,0 +1,1563 @@
+local data = {
+	{
+		id = 'None',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MinorColdResist',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			30
+		},
+		cold2 = {
+			30
+		},
+		cold3 = {
+			30
+		},
+		cold4 = {
+			15,
+			15,
+			20,
+			45
+		},
+		cold5 = {
+			0,
+			45,
+			64,
+			76
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MajorColdResist',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			75
+		},
+		cold2 = {
+			60
+		},
+		cold3 = {
+			50
+		},
+		cold4 = {
+			30,
+			30,
+			50,
+			90
+		},
+		cold5 = {
+			0,
+			45,
+			64,
+			76
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MinorColdVuln',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			-30
+		},
+		cold2 = {
+			-30
+		},
+		cold3 = {
+			-30
+		},
+		cold4 = {
+			-15
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MajorColdVuln',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			-50
+		},
+		cold2 = {
+			-50
+		},
+		cold3 = {
+			-50
+		},
+		cold4 = {
+			-30
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MinorFireResist',
+		fire1 = {
+			30
+		},
+		fire2 = {
+			30
+		},
+		fire3 = {
+			30
+		},
+		fire4 = {
+			15,
+			15,
+			20,
+			45
+		},
+		fire5 = {
+			0,
+			45,
+			64,
+			76
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MajorFireResist',
+		fire1 = {
+			75
+		},
+		fire2 = {
+			60
+		},
+		fire3 = {
+			50
+		},
+		fire4 = {
+			30,
+			30,
+			50,
+			90
+		},
+		fire5 = {
+			0,
+			45,
+			64,
+			76
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MinorFireVuln',
+		fire1 = {
+			-30
+		},
+		fire2 = {
+			-30
+		},
+		fire3 = {
+			-30
+		},
+		fire4 = {
+			-15
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MajorFireVuln',
+		fire1 = {
+			-50
+		},
+		fire2 = {
+			-50
+		},
+		fire3 = {
+			-50
+		},
+		fire4 = {
+			-15
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MinorLightningResist',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			30
+		},
+		lightning2 = {
+			30
+		},
+		lightning3 = {
+			30
+		},
+		lightning4 = {
+			15,
+			15,
+			20,
+			45
+		},
+		lightning5 = {
+			0,
+			45,
+			64,
+			76
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MajorLightningResist',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			75
+		},
+		lightning2 = {
+			60
+		},
+		lightning3 = {
+			50
+		},
+		lightning4 = {
+			30,
+			30,
+			50,
+			90
+		},
+		lightning5 = {
+			0,
+			45,
+			64,
+			76
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MinorLightningVuln',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			-30
+		},
+		lightning2 = {
+			-30
+		},
+		lightning3 = {
+			-30
+		},
+		lightning4 = {
+			-15
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MajorLightningVuln',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			-50
+		},
+		lightning2 = {
+			-50
+		},
+		lightning3 = {
+			-50
+		},
+		lightning4 = {
+			-30
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MinorAllElementalResists',
+		fire1 = {
+			30
+		},
+		fire2 = {
+			30
+		},
+		fire3 = {
+			30
+		},
+		fire4 = {
+			15
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			30
+		},
+		cold2 = {
+			30
+		},
+		cold3 = {
+			30
+		},
+		cold4 = {
+			15
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			30
+		},
+		lightning2 = {
+			30
+		},
+		lightning3 = {
+			30
+		},
+		lightning4 = {
+			15
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MajorAllElementalResists',
+		fire1 = {
+			75
+		},
+		fire2 = {
+			60
+		},
+		fire3 = {
+			50
+		},
+		fire4 = {
+			30
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			75
+		},
+		cold2 = {
+			60
+		},
+		cold3 = {
+			50
+		},
+		cold4 = {
+			30
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			75
+		},
+		lightning2 = {
+			60
+		},
+		lightning3 = {
+			50
+		},
+		lightning4 = {
+			30
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MinionLowAll',
+		fire1 = {
+			10
+		},
+		fire2 = {
+			10
+		},
+		fire3 = {
+			10
+		},
+		fire4 = {
+			10
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			10
+		},
+		cold2 = {
+			10
+		},
+		cold3 = {
+			10
+		},
+		cold4 = {
+			10
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			10
+		},
+		lightning2 = {
+			10
+		},
+		lightning3 = {
+			10
+		},
+		lightning4 = {
+			10
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MinionHighAll',
+		fire1 = {
+			25
+		},
+		fire2 = {
+			25
+		},
+		fire3 = {
+			25
+		},
+		fire4 = {
+			25
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			25
+		},
+		cold2 = {
+			25
+		},
+		cold3 = {
+			25
+		},
+		cold4 = {
+			25
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			25
+		},
+		lightning2 = {
+			25
+		},
+		lightning3 = {
+			25
+		},
+		lightning4 = {
+			25
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MinionLightning',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			50
+		},
+		lightning2 = {
+			50
+		},
+		lightning3 = {
+			50
+		},
+		lightning4 = {
+			50
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MinionCold',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			50
+		},
+		cold2 = {
+			50
+		},
+		cold3 = {
+			50
+		},
+		cold4 = {
+			50
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MinionFire',
+		fire1 = {
+			50
+		},
+		fire2 = {
+			50
+		},
+		fire3 = {
+			50
+		},
+		fire4 = {
+			50
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			0
+		},
+		chaos2 = {
+			0
+		},
+		chaos3 = {
+			0
+		},
+		chaos4 = {
+			0
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MinorChaosResist',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			20
+		},
+		chaos2 = {
+			20
+		},
+		chaos3 = {
+			20
+		},
+		chaos4 = {
+			10,
+			10,
+			15,
+			30
+		},
+		chaos5 = {
+			0,
+			30,
+			45,
+			50
+		},
+	},
+	{
+		id = 'MajorChaosResist',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			50
+		},
+		chaos2 = {
+			40
+		},
+		chaos3 = {
+			35
+		},
+		chaos4 = {
+			20,
+			20,
+			35,
+			60
+		},
+		chaos5 = {
+			0,
+			30,
+			45,
+			50
+		},
+	},
+	{
+		id = 'MinorChaosVuln',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			-20
+		},
+		chaos2 = {
+			-20
+		},
+		chaos3 = {
+			-20
+		},
+		chaos4 = {
+			-10
+		},
+		chaos5 = {
+			0
+		},
+	},
+	{
+		id = 'MajorChaosVuln',
+		fire1 = {
+			0
+		},
+		fire2 = {
+			0
+		},
+		fire3 = {
+			0
+		},
+		fire4 = {
+			0
+		},
+		fire5 = {
+			0
+		},
+		cold1 = {
+			0
+		},
+		cold2 = {
+			0
+		},
+		cold3 = {
+			0
+		},
+		cold4 = {
+			0
+		},
+		cold5 = {
+			0
+		},
+		lightning1 = {
+			0
+		},
+		lightning2 = {
+			0
+		},
+		lightning3 = {
+			0
+		},
+		lightning4 = {
+			0
+		},
+		lightning5 = {
+			0
+		},
+		chaos1 = {
+			-35
+		},
+		chaos2 = {
+			-35
+		},
+		chaos3 = {
+			-35
+		},
+		chaos4 = {
+			-20
+		},
+		chaos5 = {
+			0
+		},
+	}
+}
+return data

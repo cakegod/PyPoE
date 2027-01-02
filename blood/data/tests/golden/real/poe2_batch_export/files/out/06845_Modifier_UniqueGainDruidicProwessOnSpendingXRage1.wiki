@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainDruidicProwessOnSpendingXRage1
+|mod_groups                       = DruidicProwess
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainDruidicProwessOnSpendingXRage
+|stat1_id                         = gain_druidic_prowess_per_X_rage_spent
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Gain 1 [[Druidic Prowess]] for every 20 total Rage spent
+}}

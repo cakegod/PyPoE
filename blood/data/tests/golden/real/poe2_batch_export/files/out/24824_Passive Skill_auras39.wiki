@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = auras39
+|name                                = Aura Effect
+|icon                                = auraeffect
+|stat1_id                            = aura_effect_+%
+|stat1_value                         = 5
+|stat_text                           = [[Aura]] Skills have 5% increased [[Magnitude]]s
+}}

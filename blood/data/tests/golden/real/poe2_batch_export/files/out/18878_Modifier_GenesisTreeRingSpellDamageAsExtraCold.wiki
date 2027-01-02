@@ -1,0 +1,22 @@
+{{Mod
+|id                               = GenesisTreeRingSpellDamageAsExtraCold
+|mod_groups                       = ColdDamage
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Tempest Rider's
+|mod_type                         = SpellDamageGainedAsCold
+|tags                             = elemental_damage, damage, elemental, cold
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_cold_with_spells
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = [[Gain]] (8-12)% of Damage as Extra [[Cold]] Damage with [[Spell]]s
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = breach_desecration
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

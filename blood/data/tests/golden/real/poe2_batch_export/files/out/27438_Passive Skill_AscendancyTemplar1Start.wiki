@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyTemplar1Start
+|name                                = Inquisitor
+|ascendancy_class                    = [DNT-UNUSED] Seaman
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyTemplar1Small1,AscendancyTemplar1Small6,AscendancyTemplar1Small5,AscendancyTemplar1Small3_,AscendancyTemplar1Small7,templar598
+|connections                         = AscendancyTemplar1Small1,AscendancyTemplar1Small6,AscendancyTemplar1Small5,AscendancyTemplar1Small3_,AscendancyTemplar1Small7,templar598
+}}

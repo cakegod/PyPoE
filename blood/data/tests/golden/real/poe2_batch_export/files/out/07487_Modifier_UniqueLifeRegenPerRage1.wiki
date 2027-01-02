@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLifeRegenPerRage1
+|mod_groups                       = UniqueLifeRegenPerRage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueLifeRegenPerRage
+|stat1_id                         = base_life_regeneration_rate_per_minute_per_rage
+|stat1_min                        = 60
+|stat1_max                        = 60
+|stat_text                        = Every [[Rage]] also grants 1 Life Regeneration per second
+}}

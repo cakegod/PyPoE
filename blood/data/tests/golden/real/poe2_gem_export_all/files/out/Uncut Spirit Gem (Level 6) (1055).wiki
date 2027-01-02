@@ -1,0 +1,12 @@
+{{Item
+|name                                    = Uncut Spirit Gem (Level 6)
+|class_id                                = UncutReservationGemStackable
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/ReservationGemUncut6
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = default
+|drop_level                              = 19
+|description                             = Creates a Persistent Buff Skill Gem or Level an existing gem to Level #
+|help_text                               = Right Click to engrave a Persistent Buff Skill Gem.
+}}

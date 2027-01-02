@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = criticals66
+|name                                = Critical Armour Break
+|icon                                = criticalstrikechance
+|stat1_id                            = armour_break_+%_on_critical_strikes
+|stat1_value                         = 25
+|stat_text                           = [[Critical Hit]]s [[Break]] 25% increased [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = criticals67__,strength50,duelist110
+|connections                         = criticals67__,strength50,duelist110
+}}

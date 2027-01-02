@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = lightning17
+|name                                = Lightning Damage
+|icon                                = LightningDamagenode
+|stat1_id                            = lightning_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Lightning]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = intelligence58,lightning19
+|connections                         = intelligence58,lightning19
+}}

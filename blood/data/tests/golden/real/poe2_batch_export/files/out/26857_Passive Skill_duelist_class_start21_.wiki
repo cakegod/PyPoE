@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = duelist_class_start21_
+|name                                = Armour and Evasion
+|icon                                = ArmourAndEvasionNode
+|stat1_id                            = base_physical_damage_reduction_rating
+|stat1_value                         = 10
+|stat2_id                            = base_evasion_rating
+|stat2_value                         = 8
+|stat_text                           = +10 to [[Armour]]<br>+8 to [[Evasion]] Rating
+}}

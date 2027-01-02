@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixExertedAttackDamage2
+|mod_groups                       = ExertedAttackDamage
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ExertedAttackDamage
+|tags                             = damage, attack
+|domain_name                      = Assassin Coin
+|stat1_id                         = empowered_attack_damage_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Empowered skill|Empowered Attacks]] deal (20-30)% increased Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

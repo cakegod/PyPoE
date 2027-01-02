@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = triggers31_
+|name                                = Triggered Spell Damage
+|icon                                = auraeffect
+|stat1_id                            = triggered_spell_spell_damage_+%
+|stat1_value                         = 25
+|stat_text                           = [[Trigger]]ed [[Spell]]s deal 25% increased [[Spell]] Damage
+}}

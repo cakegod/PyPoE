@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Lundara's Gale
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemLundarasGale
+|gem_effect_id                           = LundarasGaleSupport
+|skill_id                                = SupportLundarasGalePlayer
+|additional_skill_ids                    = TriggeredLundarasGalePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Trigger, Projectile, AoE, Physical, Duration, Wind, Storm
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Lundara's Gale
+|gem_description                         = Supports [[Storm]] Skills, causing them to [[Trigger]] Gale repeatedly for their duration, firing twisters that deal spell damage and gain extra damage from [[Elemental Ground Surfaces]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Lundara rode, swift as a storm, racing the night.<br>She charged toward the furious sun, her<br>anguished cries sweeping the desert clean.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported [[Storm]] Skills [[Trigger]] Gale every 2.5 seconds<br>Modifiers to Cooldown Recovery Rate of Supported Skills also apply to Gale [[Trigger]] frequency<br><br><big>{{c|gem|Gale}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cast Time: Instant<br>[[Critical Hit]] Chance: 7%<br>Fires multiple twisters over a short time, which moves forward erratically repeatedly [[Hit Damage|Hitting]] enemies to deal Spell damage. The twisters will deal extra damage of [[Elemental damage|Elements]] matching [[Elemental Ground Surfaces]] they pass over, or which have already boosted the [[Trigger]]ing storm.<br>Deals (7-180) to (10-271) [[Physical]] Damage<br>Fires 5 [[Projectile]]s<br>[[Pierce]]s all Targets<br>Twister radius is 0.5 metres<br>Twister duration is 2 seconds<br>Elemental twisters [[Gain]] 50% of damage as damage of the corresponding [[Elemental damage|Type]]<br>Twisters fired from the same [[Trigger]] can [[Hit]] the same target no more than once every 0.66 seconds<br>Fires Twisters over 2.2 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 140
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_lundaras_gale_base_repeat_interval_ms
+|static_stat1_value                      = 2500
+|static_stat2_id                         = support_lundaras_gale_cooldown_recovery_modifiers_also_apply_to_repeat_interval
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

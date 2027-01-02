@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HistoricAbyssJewelAttributesGrantExtraAllAttributes
+|mod_groups                       = HistoricAbyssJewelVeiledPrefix1-5
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HistoricAbyssJewelAttributesGrantExtraAllAttributes
+|tags                             = unveiled_mod, historic_abyss_jewel_1, attribute
+|stat1_id                         = local_historic_abyss_jewel_conquered_attribute_passives_grant_all_attributes
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = Conquered Attribute Passive Skills also grant +(2-3) to all [[Attributes]]
+|spawn_weight1_tag                = historic_abyss_jewel_1
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

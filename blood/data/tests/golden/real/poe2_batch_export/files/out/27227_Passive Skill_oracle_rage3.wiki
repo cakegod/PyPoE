@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = oracle_rage3
+|name                                = Anger Management
+|is_notable                          = True
+|icon                                = Rage
+|stat1_id                            = rage_loss_delay_recovery_rate_+%
+|stat1_value                         = 200
+|stat2_id                            = maximum_rage
+|stat2_value                         = 15
+|stat_text                           = 200% faster start of inherent [[Rage]] loss<br>+15 to Maximum [[Rage]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_rage2
+|connections                         = oracle_rage2
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = jagged_ground25
+|name                                = Perforation
+|is_notable                          = True
+|icon                                = icongroundslam
+|stat1_id                            = aggravate_bleeding_when_inflicted_vs_enemies_on_jagged_ground_chance_%
+|stat1_value                         = 20
+|stat2_id                            = jagged_ground_duration_+%
+|stat2_value                         = 40
+|stat_text                           = 20% chance for [[Bleeding]] to be [[Aggravate]]d when Inflicted against Enemies on [[JaggedGround|Jagged Ground]]<br>40% increased [[JaggedGround|Jagged Ground]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = jagged_ground5,jagged_ground6,mastery_mace152
+|connections                         = jagged_ground5,jagged_ground6,mastery_mace152
+}}

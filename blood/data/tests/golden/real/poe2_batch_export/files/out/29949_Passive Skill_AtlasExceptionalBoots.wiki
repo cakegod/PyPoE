@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasExceptionalBoots
+|name                                = Exceptional Footwear
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExceptionalItemsBoots (AtlasTrees)
+|stat1_id                            = map_boots_can_be_exceptional
+|stat1_value                         = 1
+|stat_text                           = Boots may be found as [[ExceptionalItem|Exceptional Items]]
+}}

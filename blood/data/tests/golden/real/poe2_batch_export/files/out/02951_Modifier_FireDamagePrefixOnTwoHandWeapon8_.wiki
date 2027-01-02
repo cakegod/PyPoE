@@ -1,0 +1,20 @@
+{{Mod
+|id                               = FireDamagePrefixOnTwoHandWeapon8_
+|mod_groups                       = WeaponDamageTypePrefix
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 81
+|name                             = Pyromancer's
+|mod_type                         = FireDamageWeaponPrefix
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = fire_damage_+%
+|stat1_min                        = 209
+|stat1_max                        = 238
+|stat_text                        = (209-238)% increased [[Fire]] Damage
+|spawn_weight1_tag                = no_fire_spell_mods
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = staff
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

@@ -1,0 +1,10 @@
+{{Item
+|name = Valako's Roar
+|class_id = UtilityFlask
+|rarity_id = unique
+|base_item = Topaz Charm
+|implicit1_text = Used when you take Lightning damage from a Hit
+|explicit1_text = (30-40)% increased Charges gained
+|explicit2_text = Grants a Frenzy Charge on use
+|flavour_text = The sea swells, the sky thunders; two ships tilt at odds.<br>Flashes of light show only swinging axes... and a grin.
+}}

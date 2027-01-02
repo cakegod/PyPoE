@@ -1,0 +1,35 @@
+{{Mod
+|id                               = SpiritPossessedDex
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|mod_type                         = SpiritPossessedDex
+|granted_buff_id                  = tormented_spirit_power
+|granted_buff_value               = 0
+|stat1_id                         = from_league_item_rarity_+%_permyriad
+|stat1_min                        = 10000
+|stat1_max                        = 10000
+|stat2_id                         = attack_and_cast_speed_+%
+|stat2_min                        = 20
+|stat2_max                        = 20
+|stat3_id                         = damage_+%
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = base_movement_velocity_+%
+|stat4_min                        = 20
+|stat4_max                        = 20
+|stat5_id                         = monster_difficulty_tankiness_+%
+|stat5_min                        = 0
+|stat5_max                        = 0
+|stat6_id                         = monster_is_possessed
+|stat6_min                        = 1
+|stat6_max                        = 1
+|stat7_id                         = possessed_by_vivid_spirit
+|stat7_min                        = 1
+|stat7_max                        = 1
+|stat8_id                         = monster_spirit_possessed_power_permyriad
+|stat8_min                        = 0
+|stat8_max                        = 0
+|stat_text                        = 20% increased [[Attack]] and Cast Speed (Hidden)<br>20% increased Movement Speed (Hidden)
+}}

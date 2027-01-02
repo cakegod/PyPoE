@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = block10
+|name                                = Block
+|icon                                = blockstr
+|stat1_id                            = recover_X_life_on_block
+|stat1_value                         = 5
+|stat_text                           = Recover 5 Life when you [[Block]]
+|tree1_id                            = Default
+|tree1_connections                   = block9,strength87,block6
+|connections                         = block9,strength87,block6
+}}

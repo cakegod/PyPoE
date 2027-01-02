@@ -1,0 +1,18 @@
+{{Item
+|name = Gauze Wraps
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesDexInt1
+|size_x = 2
+|size_y = 2
+|tags = dex_int_armour, ezomyte_basetype, gloves, armour, default
+|drop_level = 4
+|required_level = 4
+|required_dexterity = 6
+|required_intelligence = 6
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 6
+|energy_shield_min = 6
+|evasion_max = 9
+|evasion_min = 9
+}}

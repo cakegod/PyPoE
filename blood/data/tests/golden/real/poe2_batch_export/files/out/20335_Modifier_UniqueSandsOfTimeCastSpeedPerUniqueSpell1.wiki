@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSandsOfTimeCastSpeedPerUniqueSpell1
+|mod_groups                       = IncreasedCastSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CastSpeedPerDifferentSpellCastRecently
+|stat1_id                         = cast_speed_+%_per_num_unique_spells_cast_recently
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% increased Cast Speed for each different Non-Instant [[Spell]] you've Cast [[Recently]]
+}}

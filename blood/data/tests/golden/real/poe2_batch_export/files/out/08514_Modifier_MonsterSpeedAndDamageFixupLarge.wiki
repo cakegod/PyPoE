@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterSpeedAndDamageFixupLarge
+|mod_groups                       = MonsterSpeedAndDamageFixup
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterSpeedAndDamageFixup
+|tags                             = caster_damage, caster_speed, damage, attack, caster, speed
+|stat1_id                         = monster_base_type_attack_cast_speed_+%_and_damage_-%_final
+|stat1_min                        = 22
+|stat1_max                        = 22
+|stat_text                        = 
+}}

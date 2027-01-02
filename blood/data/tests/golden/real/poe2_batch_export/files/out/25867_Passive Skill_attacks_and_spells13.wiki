@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attacks_and_spells13
+|name                                = Enhancing Attacks
+|is_notable                          = True
+|icon                                = IncreasedElementalDamageAttackCasteSpeed (Inquistitor)
+|stat1_id                            = spell_damage_+%_for_each_different_non_instant_attack_youve_used_in_the_past_8_seconds
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Spell]] Damage for each different Non-Instant [[Attack]] you've used in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_caster_6360,attacks_and_spells9
+|connections                         = mastery_caster_6360,attacks_and_spells9
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist103
+|name                                = Two Handed Accuracy
+|icon                                = 2handeddamage
+|stat1_id                            = two_handed_melee_accuracy_rating_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Accuracy]] Rating with Two Handed [[Melee]] Weapons
+|tree1_id                            = Default
+|tree1_connections                   = duelist93
+|connections                         = duelist93
+}}

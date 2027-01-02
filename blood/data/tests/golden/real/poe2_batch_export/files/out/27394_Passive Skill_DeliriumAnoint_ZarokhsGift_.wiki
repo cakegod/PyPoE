@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_ZarokhsGift_
+|name                                = Zarokh's Gift
+|is_jewel_socket                     = True
+|stat1_id                            = dummy_stat_zarokhs_gift_jewel_slot
+|stat1_value                         = 1
+|stat_text                           = [[SinisterJewelSockets|Sinister]] [[Jewel]] Socket
+}}

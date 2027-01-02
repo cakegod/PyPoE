@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals62
+|name                                = Attack Cost Efficiency
+|icon                                = flaskint
+|stat1_id                            = base_attack_skill_cost_efficiency_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased Cost [[Efficiency]] of [[Attack]]s
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals66,azmerianimals65
+|connections                         = azmerianimals66,azmerianimals65
+}}

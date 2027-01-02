@@ -1,0 +1,17 @@
+{{Mod
+|id                               = BerserkInfluenceRageCostEfficiency1
+|mod_groups                       = RageCost
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 45
+|name                             = Vorana's
+|mod_type                         = RageCostEfficiency
+|stat1_id                         = base_rage_cost_efficiency_+%
+|stat1_min                        = 20
+|stat1_max                        = 34
+|stat_text                        = (20-34)% increased [[Rage]] Cost [[Efficiency]]
+|spawn_weight1_tag                = berserking
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

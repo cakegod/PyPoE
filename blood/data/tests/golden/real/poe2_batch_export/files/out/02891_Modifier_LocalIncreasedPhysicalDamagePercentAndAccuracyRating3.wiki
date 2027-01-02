@@ -1,0 +1,21 @@
+{{Mod
+|id                               = LocalIncreasedPhysicalDamagePercentAndAccuracyRating3
+|mod_groups                       = LocalIncreasedPhysicalDamagePercentAndAccuracyRating
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 23
+|name                             = Reaver's
+|mod_type                         = LocalIncreasedPhysicalDamagePercentAndAccuracyRating
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = local_physical_damage_+%
+|stat1_min                        = 25
+|stat1_max                        = 34
+|stat2_id                         = local_accuracy_rating
+|stat2_min                        = 47
+|stat2_max                        = 72
+|stat_text                        = (25-34)% increased [[Physical]] Damage<br>+(47-72) to [[Accuracy]] Rating
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

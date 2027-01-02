@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MaceImplicitWardUnique1
+|mod_groups                       = BaseRunicWard
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalMaximumRunicWard
+|tags                             = runic_ward
+|stat1_id                         = base_maximum_ward
+|stat1_min                        = 100
+|stat1_max                        = 150
+|stat_text                        = +(100-150) to maximum [[Runic Ward]]
+}}

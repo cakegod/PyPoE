@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Notable6_Choice
+|name                                = Lucid Dreaming
+|ascendancy_class                    = Acolyte of Chayula
+|is_notable                          = True
+|icon                                = AcolyteOfChayulaFlameSelector (AcolyteofChayula)
+|stat1_id                            = remnant_effect_+%
+|stat1_value                         = 50
+|stat2_id                            = remnant_pickup_range_+%
+|stat2_value                         = 50
+|stat_text                           = [[Remnant]]s you create have 50% increased effect<br>[[Remnant]]s can be collected from 50% further away
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk3Small6
+|connections                         = AscendancyMonk3Small6
+}}

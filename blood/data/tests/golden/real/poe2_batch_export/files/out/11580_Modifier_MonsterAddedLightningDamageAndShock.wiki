@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterAddedLightningDamageAndShock
+|mod_groups                       = MonsterElementalEffects
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AddedLightningDamageAndShock
+|tags                             = bleed, elemental_damage, physical_damage, damage, physical, elemental, lightning, ailment
+|granted_buff_id                  = lightning_damage_and_shock
+|granted_buff_value               = 0
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_lightning
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat2_id                         = base_chance_to_shock_%
+|stat2_min                        = 20
+|stat2_max                        = 20
+|stat_text                        = 
+}}

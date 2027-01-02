@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = cast_speed39
+|name                                = Infinite Incantation
+|is_notable                          = True
+|icon                                = castspeed
+|stat1_id                            = cast_speed_+%_per_spell_echoed_recently_up_to_30%
+|stat1_value                         = 6
+|stat_text                           = 6% increased Cast Speed per [[Spell]] Echoed [[Recently]], up to 30%
+|tree1_id                            = Default
+|tree1_connections                   = cast_speed7,cast_speed6
+|connections                         = cast_speed7,cast_speed6
+}}

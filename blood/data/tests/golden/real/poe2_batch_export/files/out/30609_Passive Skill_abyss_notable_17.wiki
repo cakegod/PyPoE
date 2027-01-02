@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = abyss_notable_17
+|name                                = Opportunistic Dexterity
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = AbyssDexNotable
+|stat1_id                            = parry_skill_effect_duration_+%_per_10_tribute
+|stat1_min                           = 2
+|stat1_max                           = 2
+|stat2_id                            = base_dexterity_per_25_tribute
+|stat2_min                           = 2
+|stat2_max                           = 2
+|stat_text                           = 2% increased [[Parried Debuff]] Duration per 10 Tribute<br>+2 to [[Dexterity]] per 25 Tribute
+}}

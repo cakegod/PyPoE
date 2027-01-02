@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets40a
+|name                                = Burn the Harvest: Crimson Amulet
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_no_crimson_amulets
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot be Crimson Amulets
+}}

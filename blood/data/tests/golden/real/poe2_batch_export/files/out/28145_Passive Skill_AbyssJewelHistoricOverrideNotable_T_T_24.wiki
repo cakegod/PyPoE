@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_24
+|name                                = Kingslayer
+|is_notable                          = True
+|icon                                = AbyssDexNotableConverted
+|stat1_id                            = damage_+%_to_rare_and_unique_enemies_if_you_have_at_least_100_tribute
+|stat1_value                         = 50
+|stat_text                           = 50% increased Damage with [[Hit]]s against [[Rarity|Rare and Unique]] Enemies if you have at least 100 Tribute
+}}

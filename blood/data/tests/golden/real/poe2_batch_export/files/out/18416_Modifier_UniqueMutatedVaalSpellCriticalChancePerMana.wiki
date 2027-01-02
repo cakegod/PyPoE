@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalSpellCriticalChancePerMana
+|mod_groups                       = SpellCriticalChancePerMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellCriticalChancePerManaNonChannelling
+|tags                             = mutatedunique_vaal
+|stat1_id                         = spell_critical_strike_chance_+%_per_100_max_mana_with_non_channelling_skills
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Non-[[Channelling]] Skills have 3% increased [[Spell]] [[Critical Hit Chance]] per 100 maximum Mana
+}}

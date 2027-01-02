@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePhysicalDamageAddedAsChaosAttacks1
+|mod_groups                       = PhysicalDamageAddedAsChaos
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageAddedAsChaosAttacks
+|tags                             = physical, chaos, attack
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_chaos_with_attacks
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = [[Attack]]s [[Gain]] (10-20)% of [[Physical]] Damage as extra [[Chaos]] Damage
+}}

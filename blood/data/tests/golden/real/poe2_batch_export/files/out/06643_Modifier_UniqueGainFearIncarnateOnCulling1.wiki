@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainFearIncarnateOnCulling1
+|mod_groups                       = ItemGrantsBuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainFearIncarnate
+|stat1_id                         = grant_fear_incarnate_stack_on_culling_enemies
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain 1 [[Fear Incarnate]] when you [[Cull]] a target
+}}

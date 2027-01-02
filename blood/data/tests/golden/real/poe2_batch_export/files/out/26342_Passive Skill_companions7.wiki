@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = companions7
+|name                                = Lifelong Friend
+|is_notable                          = True
+|icon                                = CompanionsNotable1
+|stat1_id                            = minion_resummon_speed_+%_if_all_active_minions_are_companions
+|stat1_value                         = 35
+|stat_text                           = [[Minion]]s [[Reviving|Revive]] 35% faster if all your [[Minion]]s are [[Companion]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_companion289,companions17,jewel_slot1964
+|connections                         = mastery_companion289,companions17,jewel_slot1964
+}}

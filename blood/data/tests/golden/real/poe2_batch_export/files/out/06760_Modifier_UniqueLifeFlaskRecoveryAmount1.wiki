@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLifeFlaskRecoveryAmount1
+|mod_groups                       = FlaskRecoveryAmount
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HuskOfDreamsLifeFlaskRecoveryAmount
+|stat1_id                         = unique_body_armour_life_flask_life_recovery_+%_final
+|stat1_min                        = -70
+|stat1_max                        = -60
+|stat_text                        = (60-70)% less Life [[Flask]] Recovery
+}}

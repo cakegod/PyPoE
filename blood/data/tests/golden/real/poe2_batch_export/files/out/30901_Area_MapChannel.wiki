@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapChannel
+|name                             = Channel
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/Act2/ForsakenSonMap
+|is_map_area                      = True
+|flavour_text                     = The waters have returned, but no empire remains to greet them.
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyMercenary3Notable2
+|name                                = Implanted Gems
+|ascendancy_class                    = Gemling Legionnaire
+|is_notable                          = True
+|icon                                = GemlingLevelAllSkillGems (Gemling)
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary3Small2
+|connections                         = AscendancyMercenary3Small2
+}}

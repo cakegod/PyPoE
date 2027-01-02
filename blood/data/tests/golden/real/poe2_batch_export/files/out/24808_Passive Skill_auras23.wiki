@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = auras23
+|name                                = Warlord Leader
+|is_notable                          = True
+|icon                                = auraeffect
+|stat1_id                            = presence_area_+%
+|stat1_value                         = 40
+|stat2_id                            = allies_in_presence_damage_+%
+|stat2_value                         = 40
+|stat_text                           = 40% increased [[Presence]] Area of Effect<br>[[Allies]] in your [[Presence]] deal 40% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = auras25,mastery_aura_6311_,auras21
+|connections                         = auras25,mastery_aura_6311_,auras21
+}}

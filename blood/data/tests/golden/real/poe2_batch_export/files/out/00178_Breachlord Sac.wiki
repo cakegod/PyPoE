@@ -1,0 +1,14 @@
+{{Item
+|name = Breachlord Sac
+|class_id = MapFragment
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/Breach/BreachPinnacleKey
+|size_x = 2
+|size_y = 2
+|tags = default
+|drop_level = 1
+|help_text = Bring this to the Dreamer in the Monastery of the Keepers.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = Locked within the unseen fabric<br>lie the chains of power and control.
+}}

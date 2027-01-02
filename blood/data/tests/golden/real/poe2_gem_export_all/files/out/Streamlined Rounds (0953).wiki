@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Streamlined Rounds
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemStreamlinedRounds
+|gem_effect_id                           = StreamlinedRoundsSupport
+|skill_id                                = SupportStreamlinedRoundsPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Ammunition, Projectile
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Streamlined Rounds
+|gem_description                         = Supports [[Crossbow]] [[Ammunition]] Skills. Supported Skills have significantly higher [[Attack]] speed and bolt capacity, but deal less damage and have a longer [[Reload]] time.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 50% more [[Attack]] speed<br>Supported Skills deal 50% less Damage<br>Supported Skills have 30% less [[Reload]] speed<br>Supported Skills load 5 additional bolts
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_auto_shotgun_attack_speed_+%_final
+|static_stat1_value                      = 50
+|static_stat2_id                         = support_auto_shotgun_damage_+%_final
+|static_stat2_value                      = -50
+|static_stat3_id                         = support_auto_shotgun_reload_speed_+%_final
+|static_stat3_value                      = -30
+|static_stat4_id                         = support_double_barrel_number_of_crossbow_bolts_+
+|static_stat4_value                      = 5
+|level1                                  = 1
+}}

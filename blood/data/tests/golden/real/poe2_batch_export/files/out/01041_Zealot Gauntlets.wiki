@@ -1,0 +1,18 @@
+{{Item
+|name = Zealot Gauntlets
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesStrDex3Cruel
+|size_x = 2
+|size_y = 2
+|tags = str_dex_armour, gloves, armour, default
+|drop_level = 59
+|required_level = 59
+|required_strength = 41
+|required_dexterity = 41
+|armour_max = 82
+|armour_min = 82
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 74
+|evasion_min = 74
+}}

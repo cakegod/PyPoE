@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice2Small3
+|name                                = Freeze Buildup
+|ascendancy_class                    = Master at Arms
+|icon                                = WeaponMasterNode (MasterAtArms)
+|stat1_id                            = hit_damage_freeze_multiplier_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Freeze]] Buildup
+}}

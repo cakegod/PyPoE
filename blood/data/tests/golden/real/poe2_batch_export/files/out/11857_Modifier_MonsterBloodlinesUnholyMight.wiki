@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MonsterBloodlinesUnholyMight
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Otherworldly
+|mod_type                         = MonsterBloodlinesUnholyMight
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 3000
+|stat1_max                        = 5000
+|stat2_id                         = dummy_stat_display_nothing
+|stat2_min                        = -50
+|stat2_max                        = -50
+|stat_text                        = 
+}}

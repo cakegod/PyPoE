@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency18
+|name                                = Increased Quality Currency Chance
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_quality_currency_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance to Birth Quality Currency
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency20,BrequelTreeCurrency19_,BrequelTreeCurrency14
+|connections                         = BrequelTreeCurrency20,BrequelTreeCurrency19_,BrequelTreeCurrency14
+}}

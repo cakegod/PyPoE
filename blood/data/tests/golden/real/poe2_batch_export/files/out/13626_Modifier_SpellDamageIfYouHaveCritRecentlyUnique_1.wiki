@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SpellDamageIfYouHaveCritRecentlyUnique__1
+|mod_groups                       = SpellDamageIfCritPast8Seconds
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamageIfCritPast8Seconds
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%_if_have_crit_in_past_8_seconds
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat_text                        = 200% increased [[Spell]] Damage if you've dealt a [[Critical Hit]] in the past 8 seconds
+}}

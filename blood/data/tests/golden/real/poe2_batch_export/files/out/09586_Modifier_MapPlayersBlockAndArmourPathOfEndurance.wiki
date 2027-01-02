@@ -1,0 +1,25 @@
+{{Mod
+|id                               = MapPlayersBlockAndArmourPathOfEndurance
+|mod_groups                       = MapPlayersBlockAndArmour
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapPlayersBlockAndArmour
+|tags                             = block, defences, armour
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = map_players_block_chance_+%
+|stat4_min                        = -40
+|stat4_max                        = -40
+|stat5_id                         = map_players_armour_+%_final
+|stat5_min                        = -50
+|stat5_max                        = -50
+|stat_text                        = Players have 40% reduced Chance to Block<br>Players have 50% less [[Armour]]
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixManaRegeneration2
+|mod_groups                       = ManaRegeneration
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ManaRegeneration
+|tags                             = resource, mana
+|domain_name                      = Assassin Coin
+|stat1_id                         = mana_regeneration_rate_+%
+|stat1_min                        = 13
+|stat1_max                        = 19
+|stat_text                        = (13-19)% increased Mana Regeneration Rate
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

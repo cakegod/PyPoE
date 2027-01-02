@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mercenary2
+|name                                = Ailment Duration
+|icon                                = WitchunterNode (Witchhunter)
+|stat1_id                            = ailment_duration_+%_vs_beasts
+|stat1_value                         = 10
+|stat_text                           = 10% increased duration of [[Ailments]] on Beasts
+|tree1_id                            = Default
+|tree1_connections                   = mercenary11,mercenary5
+|connections                         = mercenary11,mercenary5
+}}

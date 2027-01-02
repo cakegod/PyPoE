@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = buckler6
+|name                                = Off-Balancing Retort
+|is_notable                          = True
+|icon                                = BucklersNotable1
+|stat1_id                            = parry_skill_effect_duration_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Parried Debuff]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = mastery_buckler281,buckler1,buckler5
+|connections                         = mastery_buckler281,buckler1,buckler5
+}}

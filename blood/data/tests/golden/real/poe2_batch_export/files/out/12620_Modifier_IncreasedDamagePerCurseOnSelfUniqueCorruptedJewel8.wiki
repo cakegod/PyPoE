@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedDamagePerCurseOnSelfUniqueCorruptedJewel8
+|mod_groups                       = IncreasedDamagePerCurseOnSelf
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedDamagePerCurseOnSelf
+|tags                             = damage, curse
+|stat1_id                         = damage_+%_per_active_curse_on_self
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased Damage per [[Curse]] on you
+}}

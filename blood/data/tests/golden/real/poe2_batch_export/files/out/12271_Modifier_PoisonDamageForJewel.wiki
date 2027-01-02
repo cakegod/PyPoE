@@ -1,0 +1,18 @@
+{{Mod
+|id                               = PoisonDamageForJewel
+|mod_groups                       = PoisonDamage
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Venom
+|mod_type                         = PoisonDamageForJewel
+|tags                             = chaos_damage, poison, damage, chaos, ailment
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = 
+|spawn_weight1_tag                = not_dex
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

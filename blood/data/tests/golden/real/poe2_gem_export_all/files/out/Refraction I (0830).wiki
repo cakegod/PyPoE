@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Refraction I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemRefraction
+|gem_effect_id                           = RefractionSupport
+|skill_id                                = SupportRefractionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Buff, Persistent
+|gem_tier                                = 2
+|support_item_level                      = 16
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Refraction
+|gem_description                         = Supports [[Banner]] Skills, causing those affected by [[Aura]]s of [[Banner]]s you place to gain Refractive Plating, a [[Buff]] which grants [[Deflect|Deflection Rating]] and causes [[Armour]] to partially apply to [[Elemental damage|Elemental Hit damage]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Refractive Plating grants [[Deflect|Deflection Rating]] equal to 15% of [[Evasion Rating]]<br>Refractive Plating causes 20% of [[Armour]] to apply to [[Elemental Hit Damage]] taken
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 10
+|static_stat1_id                         = support_tempered_valour_deflection_rating_%_of_evasion_rating
+|static_stat1_value                      = 15
+|static_stat2_id                         = support_tempered_valour_%_armour_to_apply_to_elemental_damage
+|static_stat2_value                      = 20
+|level1                                  = 1
+}}

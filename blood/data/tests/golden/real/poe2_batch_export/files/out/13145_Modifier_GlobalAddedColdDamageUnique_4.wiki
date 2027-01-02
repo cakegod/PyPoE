@@ -1,0 +1,16 @@
+{{Mod
+|id                               = GlobalAddedColdDamageUnique__4
+|mod_groups                       = AddedColdDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalAddedColdDamage
+|tags                             = elemental_damage, damage, elemental, cold
+|stat1_id                         = global_minimum_added_cold_damage
+|stat1_min                        = 16
+|stat1_max                        = 19
+|stat2_id                         = global_maximum_added_cold_damage
+|stat2_min                        = 25
+|stat2_max                        = 29
+|stat_text                        = Adds (16-19) to (25-29) Cold Damage
+}}

@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = area_of_effect11
+|name                                = Area of Effect
+|icon                                = areaofeffect
+|stat_text                           = 
+}}

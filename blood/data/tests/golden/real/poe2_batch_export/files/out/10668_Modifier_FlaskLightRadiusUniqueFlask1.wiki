@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FlaskLightRadiusUniqueFlask1
+|mod_groups                       = FlaskLightRadius
+|domain                           = 2
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskLightRadius
+|tags                             = flask
+|stat1_id                         = local_unique_flask_light_radius_+%_while_healing
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% increased [[Light Radius]] during Effect
+}}

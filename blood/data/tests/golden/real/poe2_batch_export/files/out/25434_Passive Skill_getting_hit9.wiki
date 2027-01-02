@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = getting_hit9
+|name                                = Revenge
+|is_notable                          = True
+|icon                                = ThornsNotable1
+|stat1_id                            = base_body_armour_permyriad_to_gain_as_physical_thorns_damage
+|stat1_value                         = 1000
+|stat_text                           = Gain [[Physical]] [[Thorns]] damage equal to 10% of [[ItemArmour|Item Armour]] on [[Equipped]] Body Armour
+|tree1_id                            = Default
+|tree1_connections                   = getting_hit2,mastery_thorns309,getting_hit3_
+|connections                         = getting_hit2,mastery_thorns309,getting_hit3_
+}}

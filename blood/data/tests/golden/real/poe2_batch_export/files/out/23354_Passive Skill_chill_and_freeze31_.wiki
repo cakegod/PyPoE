@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = chill_and_freeze31_
+|name                                = Blessing of the Moon
+|is_notable                          = True
+|icon                                = avoidchilling
+|stat1_id                            = skill_effect_duration_+%_per_enemy_frozen_last_8_seconds
+|stat1_value                         = 8
+|stat_text                           = 8% increased Skill Effect Duration per Enemy you've [[Freeze|Frozen]] in the past 8 seconds, up to 40%
+|tree1_id                            = Default
+|tree1_connections                   = mastery_projectile203,chill_and_freeze28,chill_and_freeze30
+|connections                         = mastery_projectile203,chill_and_freeze28,chill_and_freeze30
+}}

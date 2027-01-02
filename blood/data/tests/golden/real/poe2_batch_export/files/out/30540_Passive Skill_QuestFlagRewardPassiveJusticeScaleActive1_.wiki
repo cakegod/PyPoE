@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveJusticeScaleActive1_
+|name                                = Goddess of Justice
+|is_free                             = True
+|stat1_id                            = flask_life_to_recover_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased Life Recovery from [[Flask]]s
+}}

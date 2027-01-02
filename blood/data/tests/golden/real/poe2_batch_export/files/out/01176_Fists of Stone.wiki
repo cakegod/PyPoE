@@ -1,0 +1,14 @@
+{{Item
+|name = Fists of Stone
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesDexIntAscendancy
+|size_x = 2
+|size_y = 2
+|tags = dex_int_armour, gloves, gloves, armour, default
+|drop_level = 1
+|required_level = 1
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = HandWrapsImplicitLocalCopyPlayerLevelValue
+|implicit2 = HandWrapsImplicitLocalBaseEvasionAndEnergyShieldPerLevel
+}}

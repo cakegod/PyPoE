@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LifeGainPerTargetLocal1
+|mod_groups                       = LifeGainPerTarget
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 8
+|name                             = of Rejuvenation
+|mod_type                         = LifeGainPerTargetLocal
+|tags                             = resource, life, attack
+|stat1_id                         = local_life_gain_per_target
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Grants 2 Life per Enemy [[Hit]]
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

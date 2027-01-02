@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_physical194
+|name                                = Physical Mastery
+|is_icon_only                        = True
+|icon                                = MasteryPhysicalDamage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = physical37
+|connections                         = physical37
+}}

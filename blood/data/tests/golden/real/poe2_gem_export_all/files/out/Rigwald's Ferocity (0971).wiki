@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Rigwald's Ferocity
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemRigwaldsFerocity
+|gem_effect_id                           = RigwaldsFerocitySupport
+|skill_id                                = SupportRigwaldsFerocityPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Attack
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Rapid Attacks
+|gem_description                         = Supports [[Attack]]s, granting them [[Attack]] speed at the cost of damage or damage at the cost of [[Attack]] speed depending on the [[Weapon Set]] they are used in. Cannot Support Skills used by [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "Skothe kept us idle, sitting safe on these islands, while our<br>brethren remain slaves. We are one and the same! We must<br>fight! So, I bring you his head. I am now your Wolven King!"
+|stat_text                               = Supported Skills have 30% increased [[Attack]] Speed if<br>used in [[Weapon Set]] I<br>Supported Skills deal 15% less Damage if<br>used in [[Weapon Set]] I<br>Supported Skills have 10% reduced [[Attack]] Speed if<br>used in [[Weapon Set]] II<br>Supported Skills deal 30% more Damage if<br>used in [[Weapon Set]] II
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_rigwald_attack_speed_+%_in_weapon_set_one
+|static_stat1_value                      = 30
+|static_stat2_id                         = support_rigwald_damage_+%_final_in_weapon_set_one
+|static_stat2_value                      = -15
+|static_stat3_id                         = support_rigwald_attack_speed_+%_in_weapon_set_two
+|static_stat3_value                      = -10
+|static_stat4_id                         = support_rigwald_damage_+%_final_in_weapon_set_two
+|static_stat4_value                      = 30
+|level1                                  = 1
+}}

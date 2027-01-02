@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Mobility
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemMobility
+|gem_effect_id                           = MobilitySupport
+|skill_id                                = SupportMobilityPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Mobility
+|gem_description                         = Supports Skills that can be used while moving, allowing you to move faster while using them.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = 25% less Movement Speed penalty while<br>using Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_mobility_movement_speed_penalty_+%_final_while_performing_action
+|static_stat1_value                      = -25
+|level1                                  = 1
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = physical37
+|name                                = Battle Fever
+|is_notable                          = True
+|icon                                = PhysicalDamageNode
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 25
+|stat2_id                            = skill_speed_+%
+|stat2_value                         = 4
+|stat_text                           = 25% increased [[Physical]] Damage<br>4% increased [[SkillSpeed|Skill Speed]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_physical194,physical29
+|connections                         = mastery_physical194,physical29
+}}

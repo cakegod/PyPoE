@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskBleedCorruptingBloodImmunity1
+|mod_groups                       = FlaskRemovesBleeding
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 8
+|name                             = of Sealing
+|mod_type                         = FlaskBleedCorruptingBloodImmunity
+|tags                             = flask
+|stat1_id                         = local_flask_bleeding_immunity_if_bleeding_and_remove_corrupted_blood_s
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = Grants Immunity to Bleeding for (6-8) seconds if used while Bleeding<br>Grants Immunity to Corrupted Blood for (6-8) seconds if used while affected by Corrupted Blood
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

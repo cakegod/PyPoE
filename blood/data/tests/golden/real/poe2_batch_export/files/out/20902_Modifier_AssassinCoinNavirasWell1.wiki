@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinNavirasWell1
+|mod_groups                       = EnergyShieldRecovery
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Navira's Well
+|mod_type                         = EnergyShieldRecoveryRate
+|tags                             = defences, energy_shield
+|domain_name                      = Assassin Coin
+|stat1_id                         = energy_shield_recovery_rate_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Energy Shield]] Recovery rate
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes35
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes22_,lightning_penetration7,attributes75,deflect43
+|connections                         = attributes22_,lightning_penetration7,attributes75,deflect43
+}}

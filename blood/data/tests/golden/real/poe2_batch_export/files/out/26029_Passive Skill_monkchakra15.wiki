@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = monkchakra15
+|name                                = Life Regeneration
+|icon                                = MonkHealthChakra
+|stat1_id                            = life_regeneration_rate_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Life Regeneration rate
+}}

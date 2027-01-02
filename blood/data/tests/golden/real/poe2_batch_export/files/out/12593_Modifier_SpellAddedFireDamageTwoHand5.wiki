@@ -1,0 +1,19 @@
+{{Mod
+|id                               = SpellAddedFireDamageTwoHand5
+|mod_groups                       = SpellAddedElementalDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 33
+|name                             = Flaming
+|mod_type                         = SpellAddedFireDamageTwoHand
+|tags                             = caster_damage, elemental_damage, damage, elemental, fire, caster
+|stat1_id                         = spell_minimum_added_fire_damage
+|stat1_min                        = 25
+|stat1_max                        = 33
+|stat2_id                         = spell_maximum_added_fire_damage
+|stat2_min                        = 50
+|stat2_max                        = 59
+|stat_text                        = Adds (25-33) to (50-59) Fire Damage to Spells
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

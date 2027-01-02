@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = bleed52
+|name                                = Strike Fast
+|is_notable                          = True
+|icon                                = Blood2
+|stat1_id                            = bleeding_magnitude_+%_for_each_time_you_have_hit_recently_up_to_50%
+|stat1_value                         = 5
+|stat2_id                            = attack_speed_+%
+|stat2_value                         = 3
+|stat_text                           = 5% increased [[Magnitude]] of [[Bleeding]] for each time you have [[Hit]] an Enemy [[Recently]], up to 50%<br>3% increased [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = bleed50,mastery_bleeding_6329
+|connections                         = bleed50,mastery_bleeding_6329
+}}

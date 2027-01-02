@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = abyss_notable_24
+|name                                = Hollow Bones
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = AbyssDexNotable
+|stat1_id                            = evasion_rating_+%_per_10_tribute
+|stat1_min                           = 2
+|stat1_max                           = 2
+|stat2_id                            = base_deflection_rating_%_of_evasion_rating_per_25_tribute
+|stat2_min                           = 2
+|stat2_max                           = 2
+|stat_text                           = 2% increased [[Evasion Rating]] per 10 Tribute<br>Gain [[Deflect|Deflection Rating]] equal to 2% of [[Evasion Rating]] per 25 Tribute
+}}

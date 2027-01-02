@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1StyleSelection1
+|name                                = Formative Years
+|flavour_text                        = The choices of your past inform the strategies of your future.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasterAtArmsUpbringingMainChoice (MasterAtArms)
+|stat1_id                            = dummy_display_weaponmaster_youth
+|stat1_value                         = 1
+|stat_text                           = Select a clever trick learned in your youth
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1Style1Choice1Small2,AscendancyDuelist1Style1Choice2Small2,AscendancyDuelist1Style1Choice2Small1
+|connections                         = AscendancyDuelist1Style1Choice1Small2,AscendancyDuelist1Style1Choice2Small2,AscendancyDuelist1Style1Choice2Small1
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dexterity65_
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity66,strength87,immobilisation1,charms16,enemies_on_low_life14,accuracy24,ranged15
+|connections                         = dexterity66,strength87,immobilisation1,charms16,enemies_on_low_life14,accuracy24,ranged15
+}}

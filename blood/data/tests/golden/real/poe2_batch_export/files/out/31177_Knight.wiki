@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Knight
+|flavour_text = ''You will deliver the righteous justice this cruel world did not afford you.''
+}}

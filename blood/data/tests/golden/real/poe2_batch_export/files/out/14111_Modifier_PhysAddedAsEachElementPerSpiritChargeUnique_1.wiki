@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PhysAddedAsEachElementPerSpiritChargeUnique__1
+|mod_groups                       = PhysAddedAsEachElementPerSpiritCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysAddedAsEachElementPerSpiritCharge
+|tags                             = earth_elemental, physical
+|stat1_id                         = non_skill_physical_damage_%_to_gain_as_each_element_per_spirit_charge
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = [[Gain]] 5% of [[Physical]] Damage as Extra Damage of each [[Elemental damage|Element]] per Spirit Charge
+}}

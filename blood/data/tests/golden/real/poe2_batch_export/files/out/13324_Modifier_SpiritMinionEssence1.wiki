@@ -1,0 +1,16 @@
+{{Mod
+|id                               = SpiritMinionEssence1
+|mod_groups                       = GrantsMinion
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = GrantsEssenceMinion
+|tags                             = minion
+|stat1_id                         = base_number_of_essence_spirits_allowed
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Triggers Level 20 Spectral Spirits when Equipped<br>+3 to maximum number of Spectral Spirits
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

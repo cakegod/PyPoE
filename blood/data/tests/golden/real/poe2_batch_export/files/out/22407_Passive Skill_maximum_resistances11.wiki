@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = maximum_resistances11
+|name                                = Armour Applies to Lightning Damage Hits
+|icon                                = lightningstr
+|stat1_id                            = base_armour_%_applies_to_lightning_damage
+|stat1_value                         = 15
+|stat_text                           = +15% of [[Armour]] also applies to [[Lightning|Lightning Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = maximum_resistances10,strength59_
+|connections                         = maximum_resistances10,strength59_
+}}

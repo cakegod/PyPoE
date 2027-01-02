@@ -1,0 +1,1 @@
+return {["fields"]={"DroneType","Unknown0","Unknown1","Unknown2","Unknown3"},["types"]={"ref|out","int","int","int","int"},["key"]="",["count"]=0,["links"]={["DroneType"]={"DroneTypes",0,""}},["rows"]={},["ids"]={}}

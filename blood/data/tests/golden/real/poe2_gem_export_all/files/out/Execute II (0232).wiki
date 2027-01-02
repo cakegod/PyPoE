@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Execute II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemExecuteTwo
+|gem_effect_id                           = ExecuteSupportTwo
+|skill_id                                = SupportExecutePlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 4
+|support_item_level                      = 45
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Execute
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing it to deal more damage against targets on [[Low Life]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills deal 50% more Damage with [[Hit Damage|Hits]] against Enemies that are on [[Low Life]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_executioner_damage_vs_enemies_on_low_life_+%_final
+|static_stat1_value                      = 50
+|level1                                  = 1
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable30
+|name                                = Guiding Light
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = VividPrimalWildWisps (AtlasTrees)
+|stat1_id                            = map_tormented_spirit_chance_+%
+|stat1_value                         = 40
+|stat_text                           = 40% increased chance of [[Azmeri Spirit]]s
+}}

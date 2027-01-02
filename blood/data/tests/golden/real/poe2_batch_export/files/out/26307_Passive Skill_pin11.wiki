@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = pin11
+|name                                = Lockdown
+|is_notable                          = True
+|icon                                = IncreasedProjectileSpeedNode
+|stat1_id                            = damage_+%_vs_immobilised_enemies
+|stat1_value                         = 60
+|stat_text                           = 60% increased Damage against [[Immobilised]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = pin3
+|connections                         = pin3
+}}

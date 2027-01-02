@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionUpgradeLightningPenetration1
+|mod_groups                       = LightningResistancePenetration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningResistancePenetration
+|tags                             = elemental_damage, upgraded_corruption_mod, damage, elemental, lightning
+|stat1_id                         = base_reduce_enemy_lightning_resistance_%
+|stat1_min                        = 25
+|stat1_max                        = 40
+|stat_text                        = Damage [[Resistance Penetration|Penetrates]] (25-40)% [[Lightning Resistance]]
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Notable3
+|name                                = Beidat's Will
+|ascendancy_class                    = Infernalist
+|is_notable                          = True
+|icon                                = InfernalistConvertLifeToSpirit (Infernalist)
+|stat1_id                            = ascendancy_beidats_will_spirit_+_per_X_maximum_life
+|stat1_value                         = 25
+|stat2_id                            = life_reserved_by_stat_only_for_midnight_bargain_and_infernalist_%
+|stat2_value                         = 33
+|stat_text                           = +1 to Maximum [[Spirit]] per 25 Maximum Life<br>[[Reservation|Reserves]] 33% of Life
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Small3
+|connections                         = AscendancyWitch1Small3
+}}

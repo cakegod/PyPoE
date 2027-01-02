@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapNecropolis
+|name                             = Necropolis
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/HusbandMonster/HusbandMonsterMAP
+|is_map_area                      = True
+|flavour_text                     = Silent stones mark ancient graves and forgotten sorrows.
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ColdResistanceWhenSocketedWithGreenGemUniqueRing25
+|mod_groups                       = ColdResistanceWhenSocketedWithGreenGem
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ColdResistanceWhenSocketedWithGreenGem
+|tags                             = cold_resistance, elemental_resistance, elemental, cold, resistance, gem
+|stat1_id                         = unique_cold_damage_resistance_%_when_green_gem_socketed
+|stat1_min                        = 75
+|stat1_max                        = 100
+|stat_text                        = +(75-100)% to Cold Resistance when Socketed with a Green Gem
+}}

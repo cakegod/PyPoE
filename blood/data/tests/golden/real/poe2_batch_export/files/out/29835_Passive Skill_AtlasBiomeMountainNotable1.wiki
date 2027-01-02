@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeMountainNotable1
+|name                                = Forgotten Heights
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = MountainBiome (AtlasTrees)
+|stat1_id                            = map_mountain_chest_item_quantity_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased Quantity of Items found in Chests in [[Biome|Mountain]] Areas
+}}

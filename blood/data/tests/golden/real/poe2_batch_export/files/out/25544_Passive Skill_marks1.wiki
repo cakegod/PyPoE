@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = marks1
+|name                                = Hold Focus
+|is_notable                          = True
+|icon                                = MarkNode
+|stat1_id                            = mark_effect_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Effect of your [[Mark]] Skills
+}}

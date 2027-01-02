@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ExpeditionRelicUpsideExperienceKarui
+|mod_groups                       = ExpeditionRelicModifierExperience
+|domain                           = 31
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierExperience
+|domain_name                      = Expedition Relic
+|stat1_id                         = monster_slain_experience_+%
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat_text                        = Monsters grant 200% increased Experience
+|spawn_weight1_tag                = expedition_tropical_remnant_logbook
+|spawn_weight1_value              = 1
+}}

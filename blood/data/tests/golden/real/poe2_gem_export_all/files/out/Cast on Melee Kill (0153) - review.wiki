@@ -1,0 +1,36 @@
+{{Item
+|name                                    = Cast on Melee Kill
+|class_id                                = Meta Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SkillGemCastOnMeleeKill
+|gem_effect_id                           = CastOnMeleeKill
+|skill_id                                = MetaCastOnMeleeKillPlayer
+|active_skill_name                       = Cast on Melee Kill
+|additional_skill_ids                    = SupportMetaCastOnMeleeKillPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = gem, default
+|gem_tags                                = Buff, Persistent, Trigger, Meta
+|gem_tier                                = 0
+|strength_percent                        = 50
+|intelligence_percent                    = 50
+|cast_time                               = 0.0
+|gem_description                         = While active, gains [[Energy]] when you kill enemies with [[Melee]] [[Attack]]s and triggers socketed spells on reaching maximum [[Energy]].
+|help_text                               = Place one or more Skill Gems into this Meta Gem's sockets in the Skills Panel. The socketed Skills will be incorporated into the Meta Gem's effect.
+|stat_text                               = <big>{{c|gem|Cast on Melee Kill}}</big><br>Gains 300 [[Energy]] when you kill an enemy with a [[Melee]] [[Hit]]<br>Triggers all Socketed [[Spell]]s and loses all [[Energy]] on reaching maximum [[Energy]]<br><br><big>{{c|gem|Support}}</big><br>Cooldown Time: 0.2s<br>Has 10 maximum Energy per 0.1 seconds of base cast time of Socketed [[Spell]]s<br>Socketed Skills deal 50% more Damage
+|static_attack_speed_multiplier          = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 60
+|static_stat1_id                         = base_deal_no_damage
+|static_stat1_value                      = 1
+|static_stat2_id                         = generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills
+|static_stat2_value                      = 1
+|static_stat3_id                         = cast_on_melee_kill_gain_X_centienergy_per_monster_power_on_melee_kill
+|static_stat3_value                      = 300
+|static_stat4_id                         = generic_ongoing_trigger_triggers_at_maximum_energy
+|static_stat4_value                      = 1
+|level1                                  = 8
+|level1_level_requirement                = 26
+|level1_strength_requirement             = 28
+|level1_intelligence_requirement         = 28
+}}

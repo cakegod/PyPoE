@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FireDamageArmourPenetrationUnique__1
+|mod_groups                       = ArmourPenetration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FireDamageArmourPenetration
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = armour_break_fire_damage_%_dealt_as_armour_break
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = [[Break Armour]] equal to 15% of [[Fire Damage]] dealt
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ManaRegeneratedPerSecondPerPowerChargeUnique__1
+|mod_groups                       = ManaRegeneratedPerSecondPerPowerCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaRegeneratedPerSecondPerPowerCharge
+|tags                             = resource, mana
+|stat1_id                         = mana_regeneration_rate_per_minute_per_power_charge
+|stat1_min                        = 120
+|stat1_max                        = 120
+|stat_text                        = Regenerate 2 Mana per Second per Power Charge
+}}

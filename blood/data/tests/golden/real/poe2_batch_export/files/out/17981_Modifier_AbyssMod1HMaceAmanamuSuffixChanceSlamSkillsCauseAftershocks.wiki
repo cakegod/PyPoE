@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssMod1HMaceAmanamuSuffixChanceSlamSkillsCauseAftershocks
+|mod_groups                       = AftershockChance
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = MaceSkillSlamAftershockChance
+|tags                             = unveiled_mod, amanamu_mod, attack
+|stat1_id                         = your_mace_slam_aftershock_chance_%
+|stat1_min                        = 14
+|stat1_max                        = 20
+|stat_text                        = (14-20)% [[Surpassing]] chance for [[Mace]] [[Slam]] Skills you use yourself to cause an [[Aftershock]]
+|spawn_weight1_tag                = two_hand_weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = mace
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = ulaman_mod
+|spawn_weight4_value              = 1
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = getting_hit14
+|name                                = Thornhide
+|is_notable                          = True
+|icon                                = ThornsNotable1
+|stat1_id                            = base_thorns_critical_strike_chance
+|stat1_value                         = 600
+|stat_text                           = +6% to Thorns [[Critical Hit]] Chance
+|tree1_id                            = Default
+|tree1_connections                   = getting_hit22
+|connections                         = getting_hit22
+}}

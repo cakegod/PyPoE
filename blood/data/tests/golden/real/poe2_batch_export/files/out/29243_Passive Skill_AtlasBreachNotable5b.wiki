@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable5b
+|name                                = Tear Open the Rift: Minor Breach
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachNotable4 (AtlasTrees)
+|stat1_id                            = dummy_display_breach_breachstone_extra_modifier
+|stat1_value                         = 1
+|stat_text                           = Add a Modifier to one revealed Map
+}}

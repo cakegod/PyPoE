@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = bleed12
+|name                                = Perfectly Placed Knife
+|is_notable                          = True
+|icon                                = Blood2
+|stat1_id                            = attack_damage_vs_bleeding_enemies_+%
+|stat1_value                         = 30
+|stat2_id                            = critical_hit_bleeding_effect_+%
+|stat2_value                         = 30
+|stat_text                           = 30% increased [[Attack]] Damage against [[Bleeding]] Enemies<br>30% increased [[Magnitude]] of [[Bleeding]] you inflict with [[Critical Hit]]s
+|tree1_id                            = Default
+|tree1_connections                   = bleed7
+|connections                         = bleed7
+}}

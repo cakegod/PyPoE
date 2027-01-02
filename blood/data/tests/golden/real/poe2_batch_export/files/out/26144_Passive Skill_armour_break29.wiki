@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = armour_break29
+|name                                = Physical Damage
+|icon                                = ArmourBreak1BuffIcon
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = armour_break37,armour_break38,armour_break28
+|connections                         = armour_break37,armour_break38,armour_break28
+}}

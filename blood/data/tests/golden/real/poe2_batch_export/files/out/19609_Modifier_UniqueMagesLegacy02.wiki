@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMagesLegacy02
+|mod_groups                       = MagesLegacy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueMagesLegacy02
+|stat1_id                         = local_unique_mages_legacy_2
+|stat1_min                        = 1
+|stat1_max                        = 14
+|stat_text                        = Legacy of &lt;Utility Flask&gt;
+}}

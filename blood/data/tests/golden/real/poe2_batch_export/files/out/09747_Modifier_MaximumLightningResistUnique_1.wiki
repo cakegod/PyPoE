@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MaximumLightningResistUnique__1
+|mod_groups                       = MaximumLightningResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumLightningResistance
+|tags                             = elemental_resistance, lightning_resistance, elemental, lightning, resistance
+|stat1_id                         = base_maximum_lightning_damage_resistance_%
+|stat1_min                        = -3
+|stat1_max                        = 3
+|stat_text                        = +(-3-3)% to [[Maximum Lightning Resistance]]
+}}

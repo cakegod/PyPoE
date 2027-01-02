@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = crossbow14
+|name                                = Reusable Ammunition
+|is_notable                          = True
+|icon                                = CrossbowNotable
+|stat1_id                            = crossbow_attack_%_chance_to_not_consume_ammo_if_reloaded_recently
+|stat1_value                         = 30
+|stat_text                           = Bolts fired by [[Crossbow]] [[Attack]]s have 30% chance to not<br>expend [[Ammunition]] if you've [[Reload]]ed [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = crossbow15_,mastery_crossbow_6418,jewel_slot1975,crossbow3
+|connections                         = crossbow15_,mastery_crossbow_6418,jewel_slot1975,crossbow3
+}}

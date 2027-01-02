@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PercentOfPhysicalHitDamageAsAdditionalBloodLoss
+|mod_groups                       = PercentOfPhysicalHitDamageAsAdditionalBloodLoss
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PercentOfPhysicalHitDamageAsAdditionalBloodLoss
+|stat1_id                         = %_of_physical_hit_damage_you_deal_causes_additional_blood_loss
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% of [[Physical]] damage dealt by your [[Hit Damage|Hits]] causes [[Blood Loss]]
+}}

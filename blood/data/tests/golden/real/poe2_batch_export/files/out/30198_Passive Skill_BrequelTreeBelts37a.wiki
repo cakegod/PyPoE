@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts37a
+|name                                = Shepherd's Touch: Coherence
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_minion_reservation_efficiency_crafted_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have 5% chance to be crafted with [[GenesisTreeBeltMinionReservationEfficiencyCrafted|''of Coherence'']]
+}}

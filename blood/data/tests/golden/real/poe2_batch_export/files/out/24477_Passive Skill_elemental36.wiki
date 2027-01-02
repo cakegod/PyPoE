@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = elemental36
+|name                                = Overexposure
+|is_notable                          = True
+|icon                                = elementaldamage
+|stat1_id                            = exposure_effect_+%
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[Exposure]] Effect
+|tree1_id                            = Default
+|tree1_connections                   = elemental34,elemental35
+|connections                         = elemental34,elemental35
+}}

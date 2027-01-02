@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Notable4_
+|name                                = Suppressing Fire
+|ascendancy_class                    = Tactician
+|is_notable                          = True
+|icon                                = TacticianProjectileBuildsPin (Tactician)
+|stat1_id                            = ascendancy_tactician_suppressing_fire_hit_damage_immobilisation_multiplier_+%_final
+|stat1_value                         = 40
+|stat_text                           = 40% more [[Immobilised|Immobilisation]] buildup
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Small4,AscendancyMercenary1Small5_
+|connections                         = AscendancyMercenary1Small4,AscendancyMercenary1Small5_
+}}

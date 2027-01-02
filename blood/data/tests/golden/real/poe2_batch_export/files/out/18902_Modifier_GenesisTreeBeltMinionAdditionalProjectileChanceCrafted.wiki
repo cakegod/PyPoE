@@ -1,0 +1,18 @@
+{{Mod
+|id                               = GenesisTreeBeltMinionAdditionalProjectileChanceCrafted
+|mod_groups                       = MinionAdditionalProjectileChance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Scattering
+|mod_type                         = MinionAdditionalProjectileChance
+|tags                             = minion
+|stat1_id                         = minion_chance_to_fire_1_additional_projectile_%_with_rollover
+|stat1_min                        = 50
+|stat1_max                        = 100
+|stat_text                        = Minions have +(50-100)% [[Surpassing]] chance to fire an additional [[Projectile]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 0
+}}

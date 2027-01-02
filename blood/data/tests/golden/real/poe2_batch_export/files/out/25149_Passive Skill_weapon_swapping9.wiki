@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = weapon_swapping9
+|name                                = Steady Footing
+|is_notable                          = True
+|icon                                = life1
+|stat1_id                            = stun_threshold_+%
+|stat1_value                         = 40
+|stat2_id                            = stun_threshold_+%_when_not_stunned_recently
+|stat2_value                         = 20
+|stat_text                           = 40% increased [[Stun Threshold]]<br>20% increased [[Stun Threshold]] if you haven't been [[Stun]]ned [[Recently]]
+}}

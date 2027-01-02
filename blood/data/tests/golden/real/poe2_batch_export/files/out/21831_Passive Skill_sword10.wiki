@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = sword10
+|name                                = Sword Speed
+|icon                                = damagesword
+|stat1_id                            = sword_attack_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed with Swords
+}}

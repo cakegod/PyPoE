@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsMarksmanInfluenceIncreasedMarkDuration1
+|mod_groups                       = SpreadMarkOnConsume
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Hunt
+|mod_type                         = SpreadMarkOnConsume
+|stat1_id                         = your_marks_spread_to_a_nearby_enemies_on_consume_%_chance
+|stat1_min                        = 10
+|stat1_max                        = 19
+|stat_text                        = When your [[Mark]]s are [[Effect Consumption|Consumed]], they have (10-19)% chance to Mark another Enemy within 3 metres
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

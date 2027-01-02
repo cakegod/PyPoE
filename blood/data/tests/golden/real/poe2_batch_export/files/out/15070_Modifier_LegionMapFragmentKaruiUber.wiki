@@ -1,0 +1,31 @@
+{{Mod
+|id                               = LegionMapFragmentKaruiUber
+|mod_groups                       = LegionMapFragment
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LegionMapFragmentKarui2Uber
+|tags                             = resource, life, damage
+|stat1_id                         = map_fragment_level_+
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat2_id                         = map_monsters_damage_+%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_monsters_life_+%
+|stat3_min                        = 10
+|stat3_max                        = 10
+|stat4_id                         = uber_domain_monster_life_regeneration_rate_per_minute_%_per_revival
+|stat4_min                        = 60
+|stat4_max                        = 60
+|stat5_id                         = uber_domain_monster_avoid_stun_%_per_revival
+|stat5_min                        = 20
+|stat5_max                        = 20
+|stat6_id                         = display_legion_uber_fragment_improved_rewards_+%
+|stat6_min                        = 10
+|stat6_max                        = 10
+|stat7_id                         = uber_domain_monster_maximum_life_+%_per_revival
+|stat7_min                        = 10
+|stat7_max                        = 10
+|stat_text                        = 10% more Monster Life<br>Monsters Regenerate 1% of maximum Life per second for each time they have been Revived<br>Monsters gain +20% chance to Avoid being Stunned each time they are Revived<br>10% improved Rewards<br>Monsters gain 10% increased Maximum Life each time they are Revived
+}}

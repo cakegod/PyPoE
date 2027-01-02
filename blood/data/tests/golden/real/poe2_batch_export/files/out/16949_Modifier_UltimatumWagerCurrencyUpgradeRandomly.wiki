@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UltimatumWagerCurrencyUpgradeRandomly
+|mod_groups                       = UltimatumWagerType
+|domain                           = 37
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Chancing
+|mod_type                         = UltimatumWagerType
+|domain_name                      = Ultimatum Key
+|stat1_id                         = ultimatum_wager_type_hash
+|stat1_min                        = -20510
+|stat1_max                        = -20510
+|stat_text                        = Sacrifice up to 3 Orbs of Chance to receive double on Trial completion
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

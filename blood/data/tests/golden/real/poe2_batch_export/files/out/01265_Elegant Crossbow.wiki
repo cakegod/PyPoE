@@ -1,0 +1,21 @@
+{{Item
+|name = Elegant Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow10Endgame
+|size_x = 2
+|size_y = 4
+|tags = karui_basetype, crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 78
+|required_level = 78
+|required_strength = 89
+|required_dexterity = 89
+|attack_speed = 1.55
+|critical_strike_chance = 8.5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = CrossbowImplicitAdditionalPierce1
+|physical_damage_max = 111
+|physical_damage_min = 24
+|reload_time = 0.85
+|weapon_range = 12
+}}

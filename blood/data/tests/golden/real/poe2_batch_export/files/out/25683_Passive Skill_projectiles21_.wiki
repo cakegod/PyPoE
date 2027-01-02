@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = projectiles21_
+|name                                = Projectile Damage
+|icon                                = projectilespeed
+|stat1_id                            = projectile_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Projectile]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = attack_speed14,duelist_mercenary_notable2,projectiles20
+|connections                         = attack_speed14,duelist_mercenary_notable2,projectiles20
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelEnergyShieldDelay
+|mod_groups                       = EnergyShieldDelay
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Serene
+|mod_type                         = EnergyShieldDelay
+|tags                             = defences, energy_shield
+|stat1_id                         = energy_shield_delay_-%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% [[Energy Shield|faster start of Energy Shield Recharge]]
+|spawn_weight1_tag                = intjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

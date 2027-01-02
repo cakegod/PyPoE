@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable1_
+|name                                = Running Assault
+|ascendancy_class                    = Pathfinder
+|is_notable                          = True
+|icon                                = PathfinderMoreMovemenSpeedUsingSkills (PathFinder)
+|stat1_id                            = deadeye_movement_speed_penalty_+%_final_while_performing_action
+|stat1_value                         = -40
+|stat2_id                            = cannot_be_heavy_stunned_while_sprinting
+|stat2_value                         = 1
+|stat_text                           = 40% less Movement Speed Penalty from using Skills while moving<br>Cannot be [[HeavyStun|Heavy Stunned]] while [[Sprint]]ing
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger3Small3
+|connections                         = AscendancyRanger3Small3
+}}

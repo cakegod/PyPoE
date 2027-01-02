@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Ruthless
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemRuthless
+|gem_effect_id                           = RuthlessSupport
+|skill_id                                = RuthlessSupportPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Ruthless
+|gem_description                         = Supports [[Attack]]s that [[Hit]], causing repeated uses to be more effective at [[Stun]]ning targets.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Every fifth use of Supported [[Attack]]s causes 500% more [[Stun|Stun Buildup]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_ruthless_big_hit_max_count
+|static_stat1_value                      = 5
+|static_stat2_id                         = support_ruthless_big_hit_stun_damage_+%_final
+|static_stat2_value                      = 500
+|level1                                  = 1
+}}

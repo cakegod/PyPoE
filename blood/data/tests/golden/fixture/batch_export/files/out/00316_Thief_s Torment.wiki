@@ -1,0 +1,14 @@
+{{Item
+|name = Thief's Torment
+|class_id = Ring
+|rarity_id = unique
+|base_item = Emerald Ring
+|implicit1_text = +(120-160) to Accuracy Rating
+|explicit1_text = (30-40)% increased Rarity of Items found
+|explicit2_text = +(10-15)% to all Elemental Resistances
+|explicit3_text = Gain 25 Life per Enemy Hit with Attacks
+|explicit4_text = Can't use other Rings
+|explicit5_text = Gain 15 Mana per Enemy Hit with Attacks
+|explicit6_text = 50% reduced Duration of Curses on you
+|flavour_text = The ring I stole,<br>My finger they took,<br>A shrouded mind,<br>Cut their curses short,<br>As I drained their spirit<br>And stole their soul.<br>A blessing is often a curse.
+}}

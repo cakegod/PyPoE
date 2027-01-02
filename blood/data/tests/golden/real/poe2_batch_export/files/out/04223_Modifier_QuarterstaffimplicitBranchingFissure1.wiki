@@ -1,0 +1,12 @@
+{{Mod
+|id                               = QuarterstaffimplicitBranchingFissure1
+|mod_groups                       = SurpassingChanceFissure
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SurpassingChanceBranchingFissure
+|stat1_id                         = surpassing_chance_%_for_fissures_to_branch
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Fissures Branch an additional time
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLoreweaveSekhemasResolveLightning1BigRange
+|mod_groups                       = FireAndColdResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueSekhemaLightningRingResMod
+|tags                             = resistance
+|stat1_id                         = fire_and_cold_resist_+_per_equipped_item_with_a_lightning_resistance_mod
+|stat1_min                        = -15
+|stat1_max                        = 15
+|stat_text                        = +(-15-15)% to [[Fire]] and [[Cold]] [[Resistances]] per [[Equipped|Equipped Item]] with a [[Lightning]] [[Resistance]] Modifier
+}}

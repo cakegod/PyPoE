@@ -1,0 +1,11 @@
+return {["fields"]={"Id","MonsterPack","Unknown0","Unknown1","Unknown2"},["types"]={"ref|string","ref|list|ref|out","int","int","int"},["key"]="Id",["count"]=11,["links"]={["MonsterPack"]={"MonsterPacks",0,""}},["rows"]={{"Ant",{40},1,1,12},
+{"Arachnid",{41},1,1,12},
+{"Crustacean",{42},1,0,0},
+{"Parasite",{43},1,0,0},
+{"AntBigger",{44,40},1,13,100},
+{"ArachnidBigger",{45,41},1,13,100},
+{"CrustaceanBigger",{46,42},1,13,100},
+{"ParasiteBigger",{47,43},1,13,100},
+{"FodderPlaguemorphs",{48},0,1,100},
+{"FodderPlaguebringers",{49},0,13,100},
+{"FodderTumourStatues",{50},0,1,100}},["ids"]={["Ant"]=1,["Arachnid"]=2,["Crustacean"]=3,["Parasite"]=4,["AntBigger"]=5,["ArachnidBigger"]=6,["CrustaceanBigger"]=7,["ParasiteBigger"]=8,["FodderPlaguemorphs"]=9,["FodderPlaguebringers"]=10,["FodderTumourStatues"]=11}}

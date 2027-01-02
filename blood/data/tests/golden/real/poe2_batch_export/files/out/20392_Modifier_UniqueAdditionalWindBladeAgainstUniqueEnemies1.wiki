@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAdditionalWindBladeAgainstUniqueEnemies1
+|mod_groups                       = WindBlades
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueAdditionalWindBladeAgainstUniqueEnemies
+|stat1_id                         = wind_blade_skills_apply_x_additional_wind_blades_to_unique_enemies
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Hit Damage|Hits]] which inflict [[Wind Blades]] on [[Unique]] targets inflict +1 [[Wind Blades|Wind Blade]]
+}}

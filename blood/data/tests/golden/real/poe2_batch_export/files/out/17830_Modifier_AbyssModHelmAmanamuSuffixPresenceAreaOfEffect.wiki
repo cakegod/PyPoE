@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModHelmAmanamuSuffixPresenceAreaOfEffect
+|mod_groups                       = PresenceRadius
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = PresenceRadius
+|tags                             = unveiled_mod, amanamu_mod, aura
+|stat1_id                         = presence_area_+%
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = (25-35)% increased [[Presence]] Area of Effect
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

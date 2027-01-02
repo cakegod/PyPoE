@@ -1,0 +1,12 @@
+{{Mod
+|id                               = TrapImplicitGlobalLimit1
+|mod_groups                       = TrapGlobalLimit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TrapGlobalLimit
+|stat1_id                         = base_number_of_traps_allowed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to [[Trap]] [[Limit]]
+}}

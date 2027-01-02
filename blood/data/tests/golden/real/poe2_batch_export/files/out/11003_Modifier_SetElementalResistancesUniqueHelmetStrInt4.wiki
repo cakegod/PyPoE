@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SetElementalResistancesUniqueHelmetStrInt4
+|mod_groups                       = SetElementalResistances
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SetElementalResistances
+|tags                             = elemental_resistance, elemental, resistance
+|stat1_id                         = your_elemental_resistances_do_not_exist
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You have no [[Elemental]] [[Resistances]]
+}}

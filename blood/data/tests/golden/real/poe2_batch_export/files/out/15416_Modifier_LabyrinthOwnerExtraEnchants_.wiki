@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LabyrinthOwnerExtraEnchants_
+|mod_groups                       = Nothing
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LabyrinthOwnerExtraEnchants
+|stat1_id                         = labyrinth_owner_x_addition_enchants
+|stat1_min                        = 6
+|stat1_max                        = 6
+|stat_text                        = Labyrinth owner receives 6 additional uses of the Divine Font
+}}

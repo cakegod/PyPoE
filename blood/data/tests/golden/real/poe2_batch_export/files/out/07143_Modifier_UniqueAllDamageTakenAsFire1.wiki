@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAllDamageTakenAsFire1
+|mod_groups                       = DamageTakenAsFire
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AllDamageTakenAsFire
+|stat1_id                         = all_damage_taken_%_as_fire_damage
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% of [[Damage type|Non-Fire Damage]] is taken as [[Fire]] damage
+}}

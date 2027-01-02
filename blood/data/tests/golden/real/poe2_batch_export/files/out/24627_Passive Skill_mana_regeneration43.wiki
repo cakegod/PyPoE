@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana_regeneration43
+|name                                = Arcane Surge Spell Damage
+|icon                                = manaregeneration
+|stat1_id                            = spell_damage_+%_while_you_have_arcane_surge
+|stat1_value                         = 15
+|stat_text                           = 15% increased Spell Damage while you have [[ArcaneSurge|Arcane Surge]]
+|tree1_id                            = Default
+|tree1_connections                   = mana_regeneration44_,mana_regeneration42
+|connections                         = mana_regeneration44_,mana_regeneration42
+}}

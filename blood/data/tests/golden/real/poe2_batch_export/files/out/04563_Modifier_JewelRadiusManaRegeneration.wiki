@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusManaRegeneration
+|mod_groups                       = ManaRegeneration
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Energy
+|mod_type                         = ManaRegeneration
+|tags                             = resource, mana
+|stat1_id                         = mana_regeneration_rate_+%
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = (1-2)% increased Mana Regeneration Rate
+|spawn_weight1_tag                = int_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

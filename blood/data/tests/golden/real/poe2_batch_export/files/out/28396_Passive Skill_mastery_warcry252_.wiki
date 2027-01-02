@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_warcry252_
+|name                                = Life Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupLife
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = stun_threshold31
+|connections                         = stun_threshold31
+}}

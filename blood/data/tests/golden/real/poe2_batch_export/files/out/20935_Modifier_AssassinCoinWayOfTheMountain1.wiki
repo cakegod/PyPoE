@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinWayOfTheMountain1
+|mod_groups                       = Immobilise
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Way of the Mountain
+|mod_type                         = ImmobilisationBuildup
+|domain_name                      = Assassin Coin
+|stat1_id                         = hit_damage_immobilisation_multiplier_+%
+|stat1_min                        = 35
+|stat1_max                        = 45
+|stat_text                        = (35-45)% increased [[Immobilised|Immobilisation]] Buildup
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

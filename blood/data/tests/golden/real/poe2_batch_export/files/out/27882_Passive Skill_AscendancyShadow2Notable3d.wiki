@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Notable3d
+|name                                = Target: Cadigan's Forge
+|flavour_text                        = The King of Kalguur's personal forge is tended by untold hammers. Legends of what they've wrought somehow have carried across the sea.
+|ascendancy_class                    = Infiltrator
+|granted_skill                       = AscendancyFragmentsOfThePastPlayer
+|is_notable                          = True
+|icon                                = InflitratorTargetRunefatherForge (Infiltrator)
+|stat1_id                            = ward_+_per_armour_and_evasion_rating_on_body_armour
+|stat1_value                         = 1
+|stat2_id                            = ward_+_per_maximum_energy_shield_on_body_armour
+|stat2_value                         = 2
+|stat3_id                            = infilitrator_stolen_kalguuran_skill_no_reservation
+|stat3_value                         = 1
+|stat4_id                            = infilitrator_stolen_kalguuran_skill_ward_cost_efficiency_+%
+|stat4_value                         = 100
+|stat_text                           = Grants Skill: [[Fragments Of The Past]]<br>• +1 to maximum [[Ward|Runic Ward]] per 5 [[ItemArmour|Armour]] and [[ItemEvasion|Evasion]] on [[Equipped]] Body Armour<br>• +2 to maximum [[Ward|Runic Ward]] per 5 [[ItemEnergyShield|Energy Shield]] on [[Equipped]] Body Armour<br>• Chosen Skill has 100% increased [[Ward|Runic Ward]] Cost [[Efficiency]] and no base Reservation
+}}

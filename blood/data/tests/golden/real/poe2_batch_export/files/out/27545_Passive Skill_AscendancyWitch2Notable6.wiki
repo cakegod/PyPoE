@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Notable6
+|name                                = Vitality Siphon
+|ascendancy_class                    = Blood Mage
+|is_notable                          = True
+|icon                                = BloodMageDamageLeechedLife (Bloodmage)
+|stat1_id                            = base_life_leech_from_all_spell_damage_permyriad
+|stat1_value                         = 2000
+|stat_text                           = 20% of [[Spell]] Damage [[LifeLeech|Leeched as Life]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch2Small2,AscendancyWitch2Small6
+|connections                         = AscendancyWitch2Small2,AscendancyWitch2Small6
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ArrowPierceUniqueBow7
+|mod_groups                       = ArrowPierce
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArrowsAlwaysPierce
+|tags                             = attack
+|stat1_id                         = base_arrows_always_pierce
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Arrows Pierce all Targets
+}}

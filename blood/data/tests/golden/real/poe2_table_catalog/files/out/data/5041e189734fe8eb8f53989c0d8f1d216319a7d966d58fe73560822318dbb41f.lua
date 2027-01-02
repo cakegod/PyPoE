@@ -1,0 +1,12 @@
+return {["fields"]={"Id","Name","Key0","JewelArt","SoundEffect","KeystoneArt"},["types"]={"int","ref|out","ref|out","ref|string","ref|out","ref|string"},["key"]="Id",["count"]=12,["links"]={["Name"]={"Words",0,""},["SoundEffect"]={"SoundEffects",0,""}},["rows"]={{0,1277,nil,"Art/2DArt/UIImages/InGame/PassiveSkillScreenJewelSocketActiveDeliriumJewel",nil,""},
+{1,1802,nil,"Art/2DArt/UIImages/InGame/PassiveSkillScreenJewelSocketActiveExpeditionJewel",nil,""},
+{2,1807,nil,"Art/2DArt/UIImages/InGame/PassiveSkillScreenJewelSocketActiveRitualJewel",nil,""},
+{3,1808,nil,"Art/2DArt/UIImages/InGame/PassiveSkillScreenJewelSocketActiveBreachJewel",nil,""},
+{4,1806,nil,"Art/2DArt/UIImages/InGame/PassiveSkillScreenJewelSocketActiveSacredFlameJewel",nil,""},
+{5,1803,nil,"Art/2DArt/UIImages/InGame/PassiveSkillScreenJewelSocketActiveSpecialSanctumJewel",nil,""},
+{6,1729,nil,"Art/2DArt/UIImages/InGame/PassiveSkillScreenJewelSocketActiveTrialmasterJewel",nil,""},
+{7,3085,nil,"Art/2DArt/UIImages/InGame/PassiveSkillScreenJewelSocketActiveAbyssJewel",nil,"Art/2DArt/UIImages/InGame/Abyss/AbyssActivePatternKeystone"},
+{8,3088,nil,"Art/2DArt/UIImages/InGame/PassiveSkillScreenJewelSocketActiveApostatesHeartJewel",nil,""},
+{9,3089,nil,"Art/2DArt/UIImages/InGame/PassiveSkillScreenJewelSocketActiveVivisectionJewel",nil,""},
+{10,1276,nil,"Art/2DArt/UIImages/InGame/PassiveSkillScreenJewelSocketActiveDeliriumJewel",1389,""},
+{11,1128,nil,"Art/2DArt/UIImages/InGame/PassiveSkillScreenJewelSocketActiveExpeditionJewelConquerersDemandJewel",nil,""}},["ids"]={["0"]=1,["1"]=2,["2"]=3,["3"]=4,["4"]=5,["5"]=6,["6"]=7,["7"]=8,["8"]=9,["9"]=10,["10"]=11,["11"]=12}}

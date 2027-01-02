@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueAttacksDealPercentIncreasedDamagePerTargetPower1UNUSED
+|mod_groups                       = DamagePerMonsterPower
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedAttackDamagePerTargetPower
+|tags                             = damage, attack
+|stat1_id                         = attack_damage_+%_per_target_power
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = (3-5)% increased [[Attack]] damage per [[Power]] of target
+}}

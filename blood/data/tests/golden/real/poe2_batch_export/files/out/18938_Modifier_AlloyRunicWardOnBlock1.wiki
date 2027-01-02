@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AlloyRunicWardOnBlock1
+|mod_groups                       = GainFlatLifeOnBlock
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 13
+|name                             = of the Stars
+|mod_type                         = WardOnBlock
+|stat1_id                         = recover_X_ward_on_block
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = Recover (10-15) [[Runic Ward]] when you [[Block]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Cold Attunement
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemColdInfusion
+|gem_effect_id                           = AddedColdDamageSupport
+|skill_id                                = SupportAddedColdDamagePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Cold
+|gem_tier                                = 1
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Cold Attunement
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing it to [[Gain]] [[Cold]] damage but deal less [[Fire]] and [[Lightning]] damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Gain]] 25% of Damage as Extra [[Cold]] Damage<br>Supported Skills deal 50% less [[Fire]] and [[Lightning]] Damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = non_skill_base_all_damage_%_to_gain_as_cold
+|static_stat1_value                      = 25
+|static_stat2_id                         = support_fire_and_lightning_damage_+%_final
+|static_stat2_value                      = -50
+|level1                                  = 1
+}}

@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ElementalHitDisableLightningUniqueJewel_1
+|mod_groups                       = ElementalHitJewel
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalHitDisableLightningJewel
+|tags                             = elemental_damage, damage, elemental, lightning, attack
+|stat1_id                         = local_unique_jewel_elemental_hit_cannot_roll_lightning_damage_with_40_dex_+_str_in_radius
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = local_jewel_effect_base_radius
+|stat2_min                        = 1200
+|stat2_max                        = 1200
+|stat3_id                         = local_unique_jewel_elemental_hit_50%_less_lightning_damage_per_40_str_and_dex
+|stat3_min                        = 1
+|stat3_max                        = 1
+|stat_text                        = With 40 total [[Dexterity]] and [[Strength]] in Radius, Prismatic Skills cannot choose Lightning<br>With 40 total [[Dexterity]] and [[Strength]] in Radius, Prismatic Skills deal 50% less Lightning Damage
+}}

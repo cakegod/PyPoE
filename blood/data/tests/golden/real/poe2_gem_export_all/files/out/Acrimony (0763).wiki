@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Acrimony
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemAcrimony
+|gem_effect_id                           = AcrimonySupport
+|skill_id                                = SupportAcrimonyPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Acrimony
+|gem_description                         = Supports Skills which deal damage. Non-[[Ailment]] damage over time from Supported Skills deals more damage and cause targets to have reduced Life regeneration rate. Cannot Support Skills used by [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Enemies affected by non-[[Damaging Ailments|Ailment]] Damage over time from Supported Skills have 100% reduced Life regeneration rate<br>Supported Skills deal 20% more non-[[Ailment]] Damage over Time
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = skill_enemies_affected_by_non_ailment_damage_over_time_life_regeneration_rate_+%
+|static_stat1_value                      = -100
+|static_stat2_id                         = support_acrimony_damage_over_time_+%_final
+|static_stat2_value                      = 20
+|level1                                  = 1
+}}

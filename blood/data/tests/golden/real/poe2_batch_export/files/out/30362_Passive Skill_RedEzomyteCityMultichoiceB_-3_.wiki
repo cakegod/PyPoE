@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = RedEzomyteCityMultichoiceB___
+|name                                = History of the Ezomytes: Northern Ezomyr
+|is_atlas_passive                    = True
+|icon                                = SwampBiome (AtlasTrees)
+|stat1_id                            = map_city_ezomyte_also_count_as_swamp
+|stat1_value                         = 1
+|stat_text                           = Ezomyte [[Biome|Cities]] are also considered [[Biome|Swamp]] Areas
+}}

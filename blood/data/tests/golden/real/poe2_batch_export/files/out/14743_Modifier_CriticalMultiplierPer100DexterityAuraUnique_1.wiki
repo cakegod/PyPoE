@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CriticalMultiplierPer100DexterityAuraUnique__1
+|mod_groups                       = AuraPerAttributes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalMultiplierPer100DexterityAura
+|tags                             = damage, critical
+|stat1_id                         = dominance_critical_strike_multiplier_+_on_nearby_allies_per_100_dexterity
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = Nearby Allies have +(6-8)% to [[Critical Damage Bonus]] per 100 [[Dexterity]] you have
+}}

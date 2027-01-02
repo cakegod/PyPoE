@@ -1,0 +1,16 @@
+{{Mod
+|id                               = EssenceAuraEffect1
+|mod_groups                       = AuraEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 72
+|name                             = of the Essence
+|mod_type                         = EssenceAuraEffect
+|tags                             = aura
+|stat1_id                         = aura_effect_+%
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = [[Aura]] Skills have (15-20)% increased [[Magnitude]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

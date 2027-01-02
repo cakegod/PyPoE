@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = cast_speed36_
+|name                                = Practiced Signs
+|is_notable                          = True
+|icon                                = castspeed
+|stat1_id                            = base_cast_speed_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased Cast Speed
+|tree1_id                            = Default
+|tree1_connections                   = cast_speed15_,spell_criticals10,cast_speed10,mastery_mana165
+|connections                         = cast_speed15_,spell_criticals10,cast_speed10,mastery_mana165
+}}

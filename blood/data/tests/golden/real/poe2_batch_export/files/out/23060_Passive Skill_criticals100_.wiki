@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = criticals100_
+|name                                = Presence Area
+|icon                                = auraareaofeffect
+|stat1_id                            = presence_area_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[Presence]] Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = criticals97
+|connections                         = criticals97
+}}

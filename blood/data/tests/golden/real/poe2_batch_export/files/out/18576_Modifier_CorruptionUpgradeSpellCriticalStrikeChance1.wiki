@@ -1,0 +1,19 @@
+{{Mod
+|id                               = CorruptionUpgradeSpellCriticalStrikeChance1
+|mod_groups                       = SpellCriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellCriticalStrikeChance
+|tags                             = caster_critical, upgraded_corruption_mod, caster, critical
+|stat1_id                         = spell_critical_strike_chance_+%
+|stat1_min                        = 50
+|stat1_max                        = 75
+|stat_text                        = (50-75)% increased [[Critical Hit Chance]] for [[Spell]]s
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = staff
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

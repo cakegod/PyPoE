@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AttackerTakesChaosDamageUniqueBodyStrInt4
+|mod_groups                       = AttackerTakesChaosDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackerTakesChaosDamageNoRange
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = chaos_damage_to_return_to_melee_attacker
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Reflects 30 Chaos Damage to [[Melee]] Attackers
+}}

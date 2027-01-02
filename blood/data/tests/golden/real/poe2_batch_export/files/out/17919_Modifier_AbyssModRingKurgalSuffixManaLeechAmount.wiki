@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModRingKurgalSuffixManaLeechAmount
+|mod_groups                       = ManaLeechAmount
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = ManaLeechAmount
+|tags                             = resource, unveiled_mod, kurgal_mod, mana
+|stat1_id                         = base_mana_leech_amount_+%
+|stat1_min                        = 12
+|stat1_max                        = 20
+|stat_text                        = (12-20)% increased amount of Mana [[Leech]]ed
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

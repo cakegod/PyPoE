@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = warcries21
+|name                                = Admonisher
+|is_notable                          = True
+|icon                                = WarCryEffect
+|stat1_id                            = warcry_cooldown_speed_+%
+|stat1_value                         = 25
+|stat2_id                            = warcry_speed_+%
+|stat2_value                         = 25
+|stat_text                           = 25% increased [[Warcry]] Cooldown Recovery Rate<br>25% increased [[Warcry]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = warcries20,mastery_warcry251,warcries22
+|connections                         = warcries20,mastery_warcry251,warcries22
+}}

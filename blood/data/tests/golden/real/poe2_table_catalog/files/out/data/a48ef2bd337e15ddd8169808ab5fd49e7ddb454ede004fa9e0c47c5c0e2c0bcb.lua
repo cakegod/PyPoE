@@ -1,0 +1,11 @@
+return {["fields"]={"Id","HideoutDoodadsKeys","BaseTypeHideoutDoodadsKey","Unknown0","Unknown1","Flag0","UnlockQuest","WorldArea","Flag1"},["types"]={"ref|string","ref|list|ref|out","ref|out","int","int","bool","ref|out","ref|out","bool"},["key"]="Id",["count"]=11,["links"]={["HideoutDoodadsKeys"]={"HideoutDoodads",0,""},["BaseTypeHideoutDoodadsKey"]={"HideoutDoodads",0,""},["UnlockQuest"]={"Quest",0,""},["WorldArea"]={"WorldAreas",0,""}},["rows"]={{"Stash",{1319,1071,1073,1075,1077,1079,1081,1083,1085,1087,1089,1091,1093,1095,1518,1520,1524,1526,1542,1544,1546,1554,1998},1319,5031,43,false,nil,nil,true},
+{"GuildStash",{1320,1072,1074,1076,1078,1080,1082,1084,1086,1088,1090,1092,1094,1096,1519,1521,1525,1527,1543,1545,1547,1555,1999},1320,5031,43,false,nil,nil,true},
+{"Waypoint",{1321,1166,1211,1258,1260,1263,1259,1261,1262,1295,1704,1733,1734},1321,5031,43,false,nil,nil,true},
+{"MapDevice",{1432,1054,1055,1056,1057,1165,1196,1212,1249,1277,1278,1344,1367,1368,1429,1430,1431,1433,1435,1436,1437,1457,1466,1468,1467,1469,1491,1493,1515,1516,1582,1587,1650,1641,1642,1643,1693,1700,1701,1702,1705,1744,1752,1893,1953,1995,1996},1432,5031,43,false,nil,nil,true},
+{"RelicLocker",{1128},1128,1011,17,false,25,nil,true},
+{"ReforgingBench",{1129},1129,4079,18,false,29,nil,true},
+{"SalvageBench",{1130,1333,1345,1649,1753,1754,1755,1997},1130,4026,19,false,5,nil,true},
+{"Well",{1131,1132,1577,1578,1133,1703,1579,2010},1131,5031,43,false,nil,nil,true},
+{"Wardrobe",{1517},1517,5031,43,false,nil,nil,true},
+{"VerisiumAnvil",{1714},1714,4419,33,false,109,nil,true},
+{"ConquerorsBench",{1965},1965,240,43,false,130,nil,false}},["ids"]={["Stash"]=1,["GuildStash"]=2,["Waypoint"]=3,["MapDevice"]=4,["RelicLocker"]=5,["ReforgingBench"]=6,["SalvageBench"]=7,["Well"]=8,["Wardrobe"]=9,["VerisiumAnvil"]=10,["ConquerorsBench"]=11}}

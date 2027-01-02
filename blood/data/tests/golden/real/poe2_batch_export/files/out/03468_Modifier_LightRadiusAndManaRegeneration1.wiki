@@ -1,0 +1,27 @@
+{{Mod
+|id                               = LightRadiusAndManaRegeneration1
+|mod_groups                       = LightRadiusAndManaRegeneration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 8
+|name                             = of Warmth
+|mod_type                         = LightRadiusAndManaRegeneration
+|tags                             = resource, mana
+|stat1_id                         = light_radius_+%
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat2_id                         = mana_regeneration_rate_+%
+|stat2_min                        = 8
+|stat2_max                        = 12
+|stat_text                        = 5% increased [[Light Radius]]<br>(8-12)% increased Mana Regeneration Rate
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = staff
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = sceptre
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = ring
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+}}

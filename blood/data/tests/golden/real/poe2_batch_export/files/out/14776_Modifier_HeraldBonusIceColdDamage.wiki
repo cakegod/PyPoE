@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HeraldBonusIceColdDamage
+|mod_groups                       = HeraldBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeraldBonusIceColdDamage
+|tags                             = elemental_damage, damage, elemental, cold
+|stat1_id                         = cold_damage_+%_while_affected_by_herald_of_ice
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = (40-60)% increased [[Cold]] Damage while affected by [[Herald]] of Ice
+}}

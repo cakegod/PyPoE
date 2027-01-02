@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dagger17
+|name                                = Blighted Blade
+|is_notable                          = True
+|icon                                = criticaldaggerint
+|stat1_id                            = withered_on_hit_%_chance_with_ambushing_dagger_skills
+|stat1_value                         = 50
+|stat_text                           = 50% chance to [[Wither]] on [[Hit]] for 4 seconds with [[Ambushing]] [[Dagger]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = dagger14,jewel_slot1997
+|connections                         = dagger14,jewel_slot1997
+}}

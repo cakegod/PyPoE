@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelMinionCriticalMultiplier
+|mod_groups                       = MinionCriticalStrikeMultiplier
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Gripping
+|mod_type                         = MinionCriticalStrikeMultiplier
+|tags                             = minion_damage, damage, minion, critical
+|stat1_id                         = minion_critical_strike_multiplier_+
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = [[Minion]]s have (16-24)% increased [[Critical Damage Bonus]]
+|spawn_weight1_tag                = intjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

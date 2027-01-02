@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LocalIncreasedEvasionRatingPercent4
+|mod_groups                       = DefencesPercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 46
+|name                             = Wraith's
+|mod_type                         = LocalEvasionRatingIncreasePercent
+|tags                             = defences, evasion
+|stat1_id                         = local_evasion_rating_+%
+|stat1_min                        = 56
+|stat1_max                        = 67
+|stat_text                        = (56-67)% increased [[Evasion]] Rating
+|spawn_weight1_tag                = dex_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

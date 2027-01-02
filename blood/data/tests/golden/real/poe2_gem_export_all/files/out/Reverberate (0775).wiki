@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Reverberate
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemReverberate
+|gem_effect_id                           = ReverberateSupport
+|skill_id                                = SupportReveberatePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Slam
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Reverberate
+|gem_description                         = Supports [[Slam]]s. Supported Skills that have a chance to [[Aftershock]] have increased chance to cause [[Aftershock]]s the longer their [[Attack]] time.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 15% increased chance to cause [[Aftershock]]s for every quarter second of [[Attack]] time
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = chance_to_aftershock_+%_per_250_ms_attack_time
+|static_stat1_value                      = 15
+|level1                                  = 1
+}}

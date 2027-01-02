@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueBreakArmourWithPhysicalSpells1
+|mod_groups                       = SpellBreakArmour
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalSpellArmourBreak
+|tags                             = physical, caster
+|stat1_id                         = armour_break_equal_to_%_physical_damage_dealt_spells
+|stat1_min                        = 5
+|stat1_max                        = 8
+|stat_text                        = [DNT-UNUSED] [ArmourBreak{{!}}Break Armour] equal to (5-8)% of [Physical] [Spell] damage dealt
+}}

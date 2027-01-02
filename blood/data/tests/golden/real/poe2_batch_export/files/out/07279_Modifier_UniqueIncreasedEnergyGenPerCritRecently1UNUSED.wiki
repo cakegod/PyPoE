@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueIncreasedEnergyGenPerCritRecently1UNUSED
+|mod_groups                       = EnergyGain
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnergyGainPercentPerCritRecently
+|tags                             = critical
+|stat1_id                         = energy_generated_+%_per_spell_crit_dealt_recently
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = [[Meta]] Skills gain (5-10)% increased [[Energy]] for each [[Critical]] [[Hit]] you've dealt with [[Spell]]s [[Recently]]
+}}

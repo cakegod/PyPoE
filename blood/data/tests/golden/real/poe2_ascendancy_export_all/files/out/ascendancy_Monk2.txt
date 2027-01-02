@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Invoker
+|flavour_text = ''True strength lies within. One must only focus... and believe.''
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ExpeditionLogbookMapExpeditionRemnantsHaveAtLeast5SlotsAldursSaga
+|mod_groups                       = MapExpeditionRemnantsHaveAtLeastXSlots
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 1
+|mod_type                         = MapExpeditionRemnantsHaveAtLeastXSlots
+|stat1_id                         = map_expedition2_remnants_have_at_least_x_slots
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = All [[Verisium Remnant]]s have at least 5 Rune slots
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

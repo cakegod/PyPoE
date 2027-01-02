@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = physical_witch31_
+|name                                = Pin Buildup
+|icon                                = WitchBoneStorm
+|stat1_id                            = hit_damage_pin_multiplier_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Pinned|Pin]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = physical_witch22,physical_witch29
+|connections                         = physical_witch22,physical_witch29
+}}

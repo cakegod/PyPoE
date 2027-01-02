@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = one_handed25_
+|name                                = One Handed Ailment Chance
+|icon                                = onehanddamage
+|stat1_id                            = one_handed_attack_ailment_chance_+%
+|stat1_value                         = 15
+|stat_text                           = [[Attack]]s with [[One-Handed]] [[MartialWeapon|Weapons]] have 15% increased Chance to inflict [[Ailments]]
+|tree1_id                            = Default
+|tree1_connections                   = one_handed22
+|connections                         = one_handed22
+}}

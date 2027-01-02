@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ranged24
+|name                                = Projectile Stun Buildup
+|icon                                = projectilespeed
+|stat1_id                            = projectile_hit_damage_stun_multiplier_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Projectile]] [[Stun|Stun Buildup]]
+|tree1_id                            = Default
+|tree1_connections                   = enemies_on_low_life5,ranged22,ranged25
+|connections                         = enemies_on_low_life5,ranged22,ranged25
+}}

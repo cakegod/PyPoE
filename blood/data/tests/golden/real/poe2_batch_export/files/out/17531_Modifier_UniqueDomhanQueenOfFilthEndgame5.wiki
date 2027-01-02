@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanQueenOfFilthEndgame5
+|mod_groups                       = UniqueFrenzyChargeOnCorpseConsume
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = UniqueFrenzyChargeOnCorpseConsume
+|tags                             = soul_entrapment_soul
+|stat1_id                         = add_frenzy_charge_on_consuming_corpse_%_chance
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% chance to gain a [[Frenzy Charge]] when you Consume a [[Corpse]]
+}}

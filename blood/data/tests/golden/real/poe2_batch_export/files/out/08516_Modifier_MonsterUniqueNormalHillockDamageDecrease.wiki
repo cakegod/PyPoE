@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterUniqueNormalHillockDamageDecrease
+|mod_groups                       = MonsterDamage
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterDamageIncrease
+|tags                             = damage
+|stat1_id                         = damage_+%
+|stat1_min                        = -12
+|stat1_max                        = -12
+|stat_text                        = 12% reduced Damage (Hidden)
+}}

@@ -1,0 +1,12 @@
+{{Item
+|name = Black Sun Crest
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Wrapped Greathelm
+|explicit1_text = (50-80)% increased Armour
+|explicit2_text = (5-15)% increased Strength
+|explicit3_text = (5-15)% increased Dexterity
+|explicit4_text = (5-15)% increased Intelligence
+|explicit5_text = 20% reduced Light Radius
+|flavour_text = The beasts we fear the most<br>are the ones who dwell in total darkness.
+}}

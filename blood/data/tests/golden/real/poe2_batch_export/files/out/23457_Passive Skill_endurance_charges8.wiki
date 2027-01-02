@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = endurance_charges8
+|name                                = Guts
+|is_notable                          = True
+|icon                                = chargestr
+|stat1_id                            = endurance_charge_duration_+%
+|stat1_value                         = 30
+|stat2_id                            = recover_%_life_per_endurance_charge_consumed
+|stat2_value                         = 3
+|stat_text                           = 30% increased [[Endurance Charge]] Duration<br>Recover 3% of maximum Life for each [[Endurance Charge]] consumed
+|tree1_id                            = Default
+|tree1_connections                   = endurance_charges4_
+|connections                         = endurance_charges4_
+}}

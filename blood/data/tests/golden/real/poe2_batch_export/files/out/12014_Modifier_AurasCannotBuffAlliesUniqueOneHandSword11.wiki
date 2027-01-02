@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AurasCannotBuffAlliesUniqueOneHandSword11
+|mod_groups                       = AurasCannotBuffAllies
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AurasCannotBuffAllies
+|tags                             = aura
+|stat1_id                         = buff_auras_dont_affect_allies
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Your [[Aura]] [[Buffs]] do not affect [[Allies]]
+}}

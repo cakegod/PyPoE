@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = grenades4
+|name                                = Grenade Damage
+|icon                                = MineAreaOfEffectNode
+|stat1_id                            = grenade_skill_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Grenade]] Damage
+}}

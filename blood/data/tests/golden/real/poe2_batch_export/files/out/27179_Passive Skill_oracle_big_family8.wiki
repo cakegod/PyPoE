@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = oracle_big_family8
+|name                                = Trusted Partner
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = companion_takes_%_damage_before_you
+|stat1_value                         = 5
+|stat2_id                            = companion_maximum_life_+%
+|stat2_value                         = 20
+|stat_text                           = 5% of Damage from [[Hit]]s is taken from your Damageable [[Companion]]'s Life before you<br>[[Companion]]s have 20% increased maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = oracle_big_family6,oracle_big_family_mastery1__,oracle_big_family3
+|connections                         = oracle_big_family6,oracle_big_family_mastery1__,oracle_big_family3
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana_leech2
+|name                                = Poison Damage
+|icon                                = DexterityAttackDamageNode
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Attack]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = accuracy30,attack17,attack18,attack8
+|connections                         = accuracy30,attack17,attack18,attack8
+}}

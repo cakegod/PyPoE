@@ -1,0 +1,13 @@
+{{Mod
+|id                               = EventidePetalsVerisiumImplicitColdSkills1
+|mod_groups                       = GlobalDamageTypeGemLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalColdGemLevel
+|tags                             = elemental, cold, gem
+|stat1_id                         = cold_skill_gem_level_+
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = +(1-2) to Level of all [[Cold]] Skills
+}}

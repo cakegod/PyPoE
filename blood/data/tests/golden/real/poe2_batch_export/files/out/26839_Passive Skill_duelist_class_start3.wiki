@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = duelist_class_start3
+|name                                = Attack Damage
+|icon                                = DexterityAttackDamageNode
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Attack]] Damage
+}}

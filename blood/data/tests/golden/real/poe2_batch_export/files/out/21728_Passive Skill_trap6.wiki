@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = trap6
+|name                                = Surpassing Trap Rearm Chance
+|icon                                = trapdamage
+|stat1_id                            = trap_rearm_surpassing_%_chance
+|stat1_value                         = 5
+|stat_text                           = [[Trap]]s have 5% [[Surpassing|Surpassing Chance]] to [[Rearm]]
+|tree1_id                            = Default
+|tree1_connections                   = trap17,trap5
+|connections                         = trap17,trap5
+}}

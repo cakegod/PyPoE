@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = mana_flasks18
+|name                                = Celestial Concoction
+|is_notable                          = True
+|icon                                = flaskint
+|stat1_id                            = additive_modifiers_to_mana_regeneration_also_apply_to_mana_flask_recovery_amount
+|stat1_value                         = 1
+|stat_text                           = Increases and Reductions to Mana Regeneration Rate also<br>apply to amount of Mana Recovered by [[Flask]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_mana163,mana_flasks17,mana_flasks20,jewel_slot2007
+|connections                         = mastery_mana163,mana_flasks17,mana_flasks20,jewel_slot2007
+}}

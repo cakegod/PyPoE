@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence79
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence85,elemental22,attributes69,curses8,attributes38,lightning28,intelligence78
+|connections                         = intelligence85,elemental22,attributes69,curses8,attributes38,lightning28,intelligence78
+}}

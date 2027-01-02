@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RagingSpiritDurationResetOnIgnitedEnemyUnique__1
+|mod_groups                       = RagingSpiritDurationResetOnIgnitedEnemy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RagingSpiritDurationResetOnIgnitedEnemy
+|tags                             = minion
+|stat1_id                         = raging_spirits_refresh_duration_when_they_kill_ignited_enemy
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Summoned Raging Spirits refresh their Duration when they Kill an Ignited Enemy
+}}

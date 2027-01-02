@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PoisonDurationOnYouJewel
+|mod_groups                       = ReducedAilmentDuration
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Neutralisation
+|mod_type                         = ReducedPoisonDuration
+|tags                             = poison, chaos, ailment
+|stat1_id                         = self_poison_duration_+%
+|stat1_min                        = -35
+|stat1_max                        = -30
+|stat_text                        = (30-35)% reduced [[Poison]] Duration on you
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

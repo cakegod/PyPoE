@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = cooldowns17
+|name                                = Reduced Slows on You
+|icon                                = legstrength
+|stat1_id                            = base_slow_potency_+%
+|stat1_value                         = -8
+|stat_text                           = 8% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|tree1_id                            = Default
+|tree1_connections                   = cooldowns19,dexterity73
+|connections                         = cooldowns19,dexterity73
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueShareChargesWithAllies1
+|mod_groups                       = ShareChargesWithAllies
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ShareChargesWithAllies
+|stat1_id                         = share_charges_with_allies_in_your_presence
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Share [[Charges]] with [[Allies]] in your [[Presence]]
+}}

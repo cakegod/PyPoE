@@ -1,0 +1,13 @@
+{{Area
+|id                               = MapUniqueReactor_04
+|name                             = Site of the Chosen
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapIsQuestArea
+|is_map_area                      = True
+|has_waypoint                     = True
+|flavour_text                     = Selfless ancients gave themselves to save tomorrow.
+}}

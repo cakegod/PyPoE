@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeGainVsBleedingEnemiesUnique__1
+|mod_groups                       = LifeGainVsBleedingEnemies
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeGainVsBleedingEnemies
+|tags                             = resource, life
+|stat1_id                         = life_gained_on_bleeding_enemy_hit
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Gain 30 Life per Bleeding Enemy Hit
+}}

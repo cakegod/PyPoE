@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_duration_physical9
+|name                                = Everlasting Bloom
+|is_notable                          = True
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = skill_effect_duration_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = oracle_duration_physical_mastery1,oracle_duration_physical8
+|connections                         = oracle_duration_physical_mastery1,oracle_duration_physical8
+}}

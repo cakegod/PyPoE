@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = criticals77
+|name                                = Critical Hit Damage against Bleeding Enemies
+|icon                                = criticalstrikechance
+|stat1_id                            = critical_strike_multiplier_+_vs_bleeding_enemies
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[CriticalDamageBonus|Critical Damage Bonus]] against [[Bleeding]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = criticals78,criticals75_
+|connections                         = criticals78,criticals75_
+}}

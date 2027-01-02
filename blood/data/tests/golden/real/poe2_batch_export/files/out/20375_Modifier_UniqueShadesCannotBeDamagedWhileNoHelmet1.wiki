@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueShadesCannotBeDamagedWhileNoHelmet1
+|mod_groups                       = ShadesCannotBeDamagedWhileNoHelmet
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ShadesCannotBeDamagedWhileNoHelmet
+|stat1_id                         = shades_cannot_be_damaged_by_enemies_while_no_helmet
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Shade]]s cannot be damaged by enemies while you have no [[Armour (equipment)|Equipped Helmet]]
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMagicBarrierWhenInflictingParried1
+|mod_groups                       = ParriedDebuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainMagicBarrierWhenInflictingParryDebuff
+|stat1_id                         = gain_magic_barrier_when_you_inflict_parried
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain 1 [[Magic Barrier]] when you inflict [[Parried]]
+}}

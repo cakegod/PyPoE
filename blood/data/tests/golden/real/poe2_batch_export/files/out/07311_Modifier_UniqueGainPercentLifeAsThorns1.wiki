@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueGainPercentLifeAsThorns1
+|mod_groups                       = Thorns
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PercentOfMaximumLifeAsPhysicalThorns
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = gain_minimum_physical_thorns_damage_equal_to_x%_of_maximum_life
+|stat1_min                        = 8
+|stat1_max                        = 8
+|stat2_id                         = gain_maximum_physical_thorns_damage_equal_to_x%_of_maximum_life
+|stat2_min                        = 12
+|stat2_max                        = 12
+|stat_text                        = Gain [[Physical]] [[Thorns]] damage equal to 8% - 12% of maximum Life
+}}

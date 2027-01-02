@@ -1,0 +1,15 @@
+{{Item
+|name = Oro's Sacrifice
+|class_id = Two Hand Sword
+|rarity_id = unique
+|base_item = Twilight Longsword
+|implicit1_text = Grants Skill: Level 13 Infernal Step
+|implicit2_text = Bejewelled
+|explicit1_text = No Physical Damage
+|explicit2_text = Adds (234-268) to (332-410) Fire Damage
+|explicit3_text = (14-22)% increased Attack Speed
+|explicit4_text = Hits with this Weapon always Ignite targets that are on Full Life
+|explicit5_text = Gain 12% of Damage as Extra Fire Damage per Sacrificial Flame
+|explicit6_text = Gain 1 Frenzy Charge every 1 second while at maximum Sacrificial Flame
+|explicit7_text = unique oros sacrifice frenzy art variation [1]
+}}

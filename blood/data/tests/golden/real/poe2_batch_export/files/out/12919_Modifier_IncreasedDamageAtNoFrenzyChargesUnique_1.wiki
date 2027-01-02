@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedDamageAtNoFrenzyChargesUnique__1
+|mod_groups                       = DamageOnNoFrenzyCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageOnNoFrenzyCharges
+|tags                             = damage
+|stat1_id                         = damage_while_no_frenzy_charges_+%
+|stat1_min                        = 60
+|stat1_max                        = 80
+|stat_text                        = (60-80)% increased Damage while you have no Frenzy Charges
+}}

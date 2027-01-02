@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = totems64
+|name                                = Hinekora's Fury
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = enemies_killed_by_your_melee_totems_explode_for_25%_of_their_maximum_life_as_fire_chance_%
+|stat1_value                         = 10
+|stat_text                           = Enemies killed by your [[Melee]] [[Totem]]s have a 10% chance to Explode, dealing 25% of their maximum Life as [[Fire]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = totems68,mastery_totem234
+|connections                         = totems68,mastery_totem234
+}}

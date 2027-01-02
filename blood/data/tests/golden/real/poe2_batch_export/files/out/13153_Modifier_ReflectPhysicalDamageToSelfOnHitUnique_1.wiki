@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ReflectPhysicalDamageToSelfOnHitUnique__1
+|mod_groups                       = ReflectPhysicalDamageToSelfOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReflectPhysicalDamageToSelfOnHit
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = minimum_physical_damage_to_reflect_to_self_on_attack
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Enemies you [[Attack]] Reflect 100 Physical Damage to you
+}}

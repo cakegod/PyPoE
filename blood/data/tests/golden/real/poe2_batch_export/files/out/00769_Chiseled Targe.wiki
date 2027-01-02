@@ -1,0 +1,24 @@
+{{Item
+|name = Chiseled Targe
+|class_id = Targe
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Shields/FourShieldStrDex5
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, str_dex_shield, vaal_basetype, targe, shield, armour, default
+|drop_level = 33
+|required_level = 33
+|required_strength = 27
+|required_dexterity = 27
+|armour_max = 61
+|armour_min = 61
+|block = 25
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 54
+|evasion_min = 54
+|implicit1 = BucklerImplicitDisplayParry1
+|inherent_skill1_id = ParryPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|movement_speed = -1.5
+}}

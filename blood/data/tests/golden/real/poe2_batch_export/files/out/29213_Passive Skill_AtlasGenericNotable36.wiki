@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable36
+|name                                = Hidden Compartments
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable3 (AtlasTrees)
+|stat1_id                            = map_strongbox_close_after_opening_chance_%
+|stat1_value                         = 15
+|stat_text                           = [[Strongbox]]es have 15% chance to be openable twice
+}}

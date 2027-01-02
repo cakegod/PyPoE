@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Arbiter's Reach
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemArbitersReach
+|gem_effect_id                           = ArbitersReachSupport
+|skill_id                                = ArbitersReachWardPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Buff, Persistent, Duration
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Arbiter's Reach
+|gem_description                         = Supports [[Persistent]] [[Buff]] Skills, causing you periodically grant [[Guard]] to allies in your [[Presence]] while the Skill is active.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "They designed our salvation. No longer shall<br>our people's grief be in vain. From their hands,<br>perfection is wrought. Within His reach, we are safe."
+|stat_text                               = Allies in your [[Presence]] gain [[Guard]] equal to 10% of your maximum Life for 6 seconds, every 6 seconds while<br>a Supported Skill is active
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 30
+|static_stat1_id                         = support_mothers_ward_base_duration_ms
+|static_stat1_value                      = 6000
+|level1                                  = 1
+}}

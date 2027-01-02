@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = pathfinder_alternate_generic_attribute_cost_efficiency
+|name                                = Cost Efficiency
+|icon                                = PathfinderAdditionalPoints (PathFinder)
+|stat1_id                            = base_skill_cost_efficiency_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased Cost [[Efficiency]]
+}}

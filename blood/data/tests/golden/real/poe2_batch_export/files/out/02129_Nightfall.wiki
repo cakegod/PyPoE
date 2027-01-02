@@ -1,0 +1,16 @@
+{{Item
+|name = Nightfall
+|class_id = TowerShield
+|rarity_id = unique
+|base_item = Glacial Fortress
+|drop_text = Dropped by Breach
+|implicit1_text = Grants Skill: Raise Shield
+|implicit2_text = Grants Skill: Level 16 Soaring Midnight
+|explicit1_text = +150 Strength Requirement
+|explicit2_text = (10-20)% increased Block chance
+|explicit3_text = (350-450)% increased Armour
+|explicit4_text = +(30-40)% to Cold Resistance
+|explicit5_text = (10-20)% of Fire damage taken as Cold damage
+|explicit6_text = (10-20)% of Lightning damage taken as Cold damage
+|flavour_text = "Upon plains of endless chill,<br>They Who Never Tire... dominate.<br>They Who Never Surrender... terrify.<br>And They Who Lay Beneath... wait for Nightfall."<br>- Tul, She That Silences
+}}

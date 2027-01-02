@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ExpeditionLogbookMapExpeditionSagaContainsBoss_
+|mod_groups                       = MapExpeditionSagaContainsBoss
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 68
+|mod_type                         = MapExpeditionSagaContainsBoss
+|stat1_id                         = map_expedition_saga_contains_boss
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Area contains Medved, Feller of Heroes
+|spawn_weight1_tag                = expedition_faction_druids_of_the_broken_circle
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

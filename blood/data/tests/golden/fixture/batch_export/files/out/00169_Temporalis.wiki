@@ -1,0 +1,13 @@
+{{Item
+|name = Temporalis
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Silk Robe
+|drop_text = Dropped by Zarokh, the Temporal
+|explicit1_text = +(100-150) to maximum Energy Shield
+|explicit2_text = +(10-20)% to all Elemental Resistances
+|explicit3_text = (5-30)% of Damage taken Recouped as Life
+|explicit4_text = (5-30)% of Damage taken Recouped as Mana
+|explicit5_text = Skills have (-2--1) seconds to Cooldown
+|flavour_text = The final element the tale-women<br>mastered was Time itself.
+}}

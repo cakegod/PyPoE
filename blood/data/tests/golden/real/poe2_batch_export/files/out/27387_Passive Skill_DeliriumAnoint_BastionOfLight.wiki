@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_BastionOfLight
+|name                                = Bastion of Light
+|is_notable                          = True
+|icon                                = ShieldNodeOffensive
+|stat1_id                            = inflict_blind_on_enemies_within_x_meters_while_shield_is_raised
+|stat1_value                         = 3
+|stat2_id                            = raise_shield_skill_inflicts_parry
+|stat2_value                         = 2000
+|stat_text                           = [[Blind]] enemies 3 metres in front of you every 0.25 seconds while [[ActiveBlocking|Blocking]]<br>Raise Shield inflicts [[Parried]] on [[Hit]]
+}}

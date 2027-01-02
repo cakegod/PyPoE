@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanExecutioner4
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 12
+|mod_type                         = CriticalStrikeMultiplierAgainstLowLifeMonsters
+|tags                             = soul_entrapment_soul
+|stat1_id                         = critical_strike_damage_+%_against_low_life_monsters
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased [[Critical Damage Bonus]] against Enemies that are on [[Low Life]]
+}}

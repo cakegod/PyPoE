@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SpiritOfTheVampirePosessed
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Mark of the Sanguar
+|mod_type                         = SpiritOfTheVampirePosessed
+|stat1_id                         = tormented_spirit_release_chance_%
+|stat1_min                        = 10000
+|stat1_max                        = 10000
+|stat_text                        = 
+}}

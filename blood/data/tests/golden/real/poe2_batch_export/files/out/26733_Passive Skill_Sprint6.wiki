@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = Sprint6
+|name                                = Evasion while Sprinting
+|icon                                = MovementSpeedandEvasion
+|stat1_id                            = evasion_rating_+%_if_sprinting
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[Evasion Rating]] while [[Sprint]]ing
+|tree1_id                            = Default
+|tree1_connections                   = Sprint10,Sprint5
+|connections                         = Sprint10,Sprint5
+}}

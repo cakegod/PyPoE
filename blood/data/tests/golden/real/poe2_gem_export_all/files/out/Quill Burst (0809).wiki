@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Quill Burst
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemQuillBurst
+|gem_effect_id                           = QuillburstSupport
+|skill_id                                = SupportQuillburstPlayer
+|additional_skill_ids                    = TriggeredQuillburstPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Trigger, Melee, AoE, Physical
+|gem_tier                                = 3
+|support_item_level                      = 33
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Quill Burst
+|gem_description                         = Supports [[Melee]] [[Attack]] Skills that [[Hit]]. Supported Skills trigger Quill Burst, which deals your [[Thorns]] damage in an Area around the target struck. Quill Burst can only be triggered on [[Hit]] after you've <br>[[Thorns|Retaliated with Thorns]] damage. Cannot Support Skills used by [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills trigger Quill Burst on their next 3 [[Hit Damage|Hits]] after you [[Retaliate with Thorns]]<br><br><big>{{c|gem|Quill Burst}}</big><br>Cooldown Time: 0.15s<br>Deal your [[Thorns]] Damage in an Area. Cannot [[Hit]] the target this was [[Trigger]]ed from.<br>Explosion radius is 1.5 metres<br>Deals [[Thorns]] Damage to other targets in an area around the Triggering target
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = trigger_spiked_gauntlets_for_X_hits_after_thorns_trigger
+|static_stat1_value                      = 3
+|level1                                  = 1
+}}

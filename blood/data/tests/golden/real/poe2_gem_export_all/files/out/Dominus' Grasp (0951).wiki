@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Dominus' Grasp
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemPietysMercy
+|gem_effect_id                           = PietysMercySupport
+|skill_id                                = SupportPietysMercyPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Projectile, Chaining
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Dominus' Grasp
+|gem_description                         = Supports [[Projectile]] Skills and any other Skills that [[Chain]], causing them to [[Chain]] more times.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = The High Templar needed thousands of prisoners if his and<br>Piety's experiments were to succeed. Conspiring on the<br>matter, they decided to revive an age old tradition... exile.
+|stat_text                               = Supported Skills [[Chain]] 100% more times
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_dominus_grasp_chain_count_+%_final
+|static_stat1_value                      = 100
+|level1                                  = 1
+}}

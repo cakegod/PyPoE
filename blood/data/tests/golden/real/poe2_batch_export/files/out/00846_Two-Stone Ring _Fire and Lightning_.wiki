@@ -1,0 +1,13 @@
+{{Item
+|name = Two-Stone Ring
+|class_id = Ring
+|rarity_id = normal
+|metadata_id = Metadata/Items/Rings/FourRing13b
+|size_x = 1
+|size_y = 1
+|tags = ring, default
+|drop_level = 35
+|required_level = 35
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = RingImplicitFireLightningResistance
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = EssencePercentIntelligence1
+|mod_groups                       = PercentageIntelligence
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 72
+|name                             = of the Essence
+|mod_type                         = PercentageIntelligence
+|tags                             = attribute
+|stat1_id                         = intelligence_+%
+|stat1_min                        = 7
+|stat1_max                        = 10
+|stat_text                        = (7-10)% increased [[Intelligence]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

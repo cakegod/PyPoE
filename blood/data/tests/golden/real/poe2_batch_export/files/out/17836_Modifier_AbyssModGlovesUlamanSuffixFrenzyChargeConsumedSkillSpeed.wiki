@@ -1,0 +1,26 @@
+{{Mod
+|id                               = AbyssModGlovesUlamanSuffixFrenzyChargeConsumedSkillSpeed
+|mod_groups                       = IncreasedSpeed
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = SkillSpeedIfConsumedFrenzyChargeRecently
+|tags                             = unveiled_mod, ulaman_mod, speed
+|stat1_id                         = skill_speed_+%_if_consumed_frenzy_charge_recently
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased [[Skill Speed]] if you've consumed a [[Frenzy Charge]] [[Recently]]
+|spawn_weight1_tag                = str_armour
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = dex_armour
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = str_dex_armour
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = gloves
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = ulaman_mod
+|spawn_weight6_value              = 1
+}}

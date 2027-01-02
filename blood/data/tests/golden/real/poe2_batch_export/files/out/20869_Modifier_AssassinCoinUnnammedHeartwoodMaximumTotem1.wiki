@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinUnnammedHeartwoodMaximumTotem1
+|mod_groups                       = AdditionalTotems
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Unnamed Heartwood
+|mod_type                         = AdditionalTotems
+|domain_name                      = Assassin Coin
+|stat1_id                         = number_of_additional_totems_allowed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to maximum number of Summoned [[Totem]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

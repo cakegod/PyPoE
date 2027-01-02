@@ -1,0 +1,21 @@
+{{Mod
+|id                               = ConquerorsCasterPhysicalSpellsInflictBleed1
+|mod_groups                       = PhysicalSpellsInflictBleed
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = PhysicalSpellsInflictBleed
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|stat1_id                         = physical_spells_inflict_bleed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Physical]] [[Spell]] [[Hit Damage|Hits]] inflict [[Bleeding]]
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = staff
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

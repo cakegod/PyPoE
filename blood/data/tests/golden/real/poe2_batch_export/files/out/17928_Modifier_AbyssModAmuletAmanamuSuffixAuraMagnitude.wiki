@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModAmuletAmanamuSuffixAuraMagnitude
+|mod_groups                       = AuraEffect
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = AuraMagnitude
+|tags                             = unveiled_mod, amanamu_mod, aura
+|stat1_id                         = aura_effect_+%
+|stat1_min                        = 8
+|stat1_max                        = 16
+|stat_text                        = [[Aura]] Skills have (8-16)% increased [[Magnitude]]s
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

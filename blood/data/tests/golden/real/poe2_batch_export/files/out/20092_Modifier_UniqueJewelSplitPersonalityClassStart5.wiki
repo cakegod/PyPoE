@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueJewelSplitPersonalityClassStart5
+|mod_groups                       = UniqueJewelGrantsAlternateClassStart
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueJewelGrantsAlternateClassStartStrInt
+|stat1_id                         = local_jewel_can_allocate_passives_from_strint_start
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Can Allocate Passive Skills from the Templar's starting point
+}}

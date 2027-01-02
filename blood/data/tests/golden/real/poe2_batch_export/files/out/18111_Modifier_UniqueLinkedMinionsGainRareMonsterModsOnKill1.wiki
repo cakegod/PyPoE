@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLinkedMinionsGainRareMonsterModsOnKill1
+|mod_groups                       = GainRareMonsterModsOnKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LinkedMinionsGainRareMonsterModsOnKill
+|stat1_id                         = link_skills_grant_random_linked_minion_rare_monster_mods_on_kill_centiseconds
+|stat1_min                        = 6000
+|stat1_max                        = 6000
+|stat_text                        = On Killing a [[Rare]] monster, a random [[Link Skills|Linked]] [[Minion]] gains its [[Monster modifier|Modifiers]] for 60 seconds
+}}

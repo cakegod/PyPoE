@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable10
+|name                                = Recurring Nightmares
+|atlas_sub_tree                      = Delirium
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable5 (AtlasTrees)
+|stat1_id                            = dummy_display_delirium_adjust_fog_spread
+|stat1_value                         = 1
+|stat_text                           = Adjust the way [[ContainsDelirium|Delirium Fog]] spreads from [[DeliriumGigaMirror|Grand Mirrors]] throughout the world
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasDeliriumSmall13,AtlasDeliriumSmall14__
+|connections                         = AtlasDeliriumSmall13,AtlasDeliriumSmall14__
+}}

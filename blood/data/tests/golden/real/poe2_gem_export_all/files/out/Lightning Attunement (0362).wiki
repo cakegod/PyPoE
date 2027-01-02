@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Lightning Attunement
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemLightningInfusion
+|gem_effect_id                           = AddedLightningDamageSupport
+|skill_id                                = SupportAddedLightningDamagePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lightning
+|gem_tier                                = 1
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Lightning Attunement
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing it to [[Gain]] [[Lightning]] damage but deal less [[Cold]] and [[Fire]] damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Gain]] 25% of Damage as Extra [[Lightning]] Damage<br>Supported Skills deal 50% less [[Cold]] and [[Fire]] Damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = non_skill_base_all_damage_%_to_gain_as_lightning
+|static_stat1_value                      = 25
+|static_stat2_id                         = support_cold_and_fire_damage_+%_final
+|static_stat2_value                      = -50
+|level1                                  = 1
+}}

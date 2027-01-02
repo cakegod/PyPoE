@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = monkchakra25
+|name                                = Stun Threshold
+|icon                                = MonkStunChakra
+|stat1_id                            = stun_threshold_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Stun Threshold]]
+|tree1_id                            = Default
+|tree1_connections                   = monkchakra28,monkchakra26,intelligence25
+|connections                         = monkchakra28,monkchakra26,intelligence25
+}}

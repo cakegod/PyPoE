@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Notable7
+|name                                = Stay Light, Use Cover
+|ascendancy_class                    = Tactician
+|is_notable                          = True
+|icon                                = TacticianEvasionArmourHigher (Tactician)
+|stat1_id                            = double_armour_effect
+|stat1_value                         = 1
+|stat2_id                            = enemy_hits_against_you_have_distance_based_accuracy_falloff
+|stat2_value                         = 1
+|stat3_id                            = maximum_chance_to_evade_is_50%
+|stat3_value                         = 1
+|stat4_id                            = maximum_physical_damage_reduction_is_50%
+|stat4_value                         = 1
+|stat_text                           = Defend with 200% of [[Armour]]<br>Enemies have an [[Accuracy]] Penalty against you based on Distance<br>Maximum Chance to [[Evasion|Evade]] is 50%<br>Maximum [[Physical Damage]] Reduction is 50%
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Small6
+|connections                         = AscendancyMercenary1Small6
+}}

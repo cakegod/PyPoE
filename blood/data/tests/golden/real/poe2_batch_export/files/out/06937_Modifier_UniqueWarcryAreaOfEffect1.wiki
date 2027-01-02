@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueWarcryAreaOfEffect1
+|mod_groups                       = AreaOfEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WarcryAreaOfEffect
+|stat1_id                         = warcry_skill_area_of_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Warcry]] Skills have (20-30)% increased Area of Effect
+}}

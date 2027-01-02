@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSorceress3
+|mod_groups                       = BlindEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = BlindEffect
+|tags                             = soul_entrapment_soul
+|stat1_id                         = blind_effect_+%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% increased [[Blind]] Effect
+}}

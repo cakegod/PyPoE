@@ -1,0 +1,14 @@
+{{Mod
+|id                               = UniqueStormhuntSkill1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StormhuntSkill
+|tags                             = skill
+|granted_skill                    = StormhuntPlayer
+|stat1_id                         = werewolf_art_variation_from_unique
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 
+}}

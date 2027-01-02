@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapAddsExtraSynthesisSpecialMods
+|mod_groups                       = MapAddsExtraSynthesisSpecialMods
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapAddsExtraSynthesisSpecialMods
+|stat1_id                         = map_adds_X_extra_synthesis_special_mods
+|stat1_min                        = 2
+|stat1_max                        = 4
+|stat_text                        = Map has (2-4) additional Synthesis Global Modifiers
+}}

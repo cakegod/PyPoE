@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LabyrinthDarkshrineIzaroDropsAdditionalKeys
+|mod_groups                       = MapDarkShrine
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LabyrinthDarkshrineIzaroDropsAdditionalKeys
+|stat1_id                         = labyrinth_darkshrine_izaro_drops_x_additional_treasure_keys
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Izaro will drop an additional Treasure Key on Death
+}}

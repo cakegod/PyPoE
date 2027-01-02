@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStoneCircleNotable9
+|name                                = Runic Flare
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StoneCircles (AtlasTrees)
+|stat1_id                            = map_stone_circle_upgrade_nearby_map_boss_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance to upgrade the boss of a nearby Map into a [[PowerfulMapBoss|Powerful Map Boss]] when completing [[StoneSummoningCircle|Summoning Circles]]
+}}

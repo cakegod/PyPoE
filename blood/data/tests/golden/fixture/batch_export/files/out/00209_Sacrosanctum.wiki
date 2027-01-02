@@ -1,0 +1,14 @@
+{{Item
+|name = Sacrosanctum
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Corvus Mantle
+|implicit1_text = Temporary Minion Skills have +(1-2) to Limit of Minions summoned
+|explicit1_text = (80-120)% increased Armour and Energy Shield
+|explicit2_text = +(20-30) to Strength
+|explicit3_text = +(20-30) to Intelligence
+|explicit4_text = +(17-23)% to Chaos Resistance
+|explicit5_text = (10-20)% of Damage taken Recouped as Life
+|explicit6_text = Damage taken Recouped as Life is also Recouped as Energy Shield
+|flavour_text = The Twilight Order rejected the gods, choosing<br>instead to put their faith in each other.
+}}

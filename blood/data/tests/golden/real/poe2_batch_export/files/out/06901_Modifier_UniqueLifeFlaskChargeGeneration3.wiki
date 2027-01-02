@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLifeFlaskChargeGeneration3
+|mod_groups                       = FlaskChargeGeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeFlaskChargeGeneration
+|stat1_id                         = generate_x_charges_for_life_flasks_per_minute
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Life [[Flask]]s gain 0.5 charges per Second
+}}

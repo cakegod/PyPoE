@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyMercenary3Notable3
+|name                                = Gem Studded
+|ascendancy_class                    = Gemling Legionnaire
+|is_notable                          = True
+|icon                                = GemlingSameSupportMultipleTimes (Gemling)
+|stat1_id                            = skill_cost_+%_final_if_blue_support_count_highest
+|stat1_value                         = -30
+|stat2_id                            = no_self_critical_strike_multiplier_if_red_support_count_highest
+|stat2_value                         = 1
+|stat3_id                            = movement_speed_penalty_+%_final_while_performing_action_if_green_support_count_highest
+|stat3_value                         = -40
+|stat_text                           = For each colour of Socketed Support Gem that is most numerous, gain:<br>•Red: [[Hit]]s against you have no [[CriticalDamageBonus|Critical Damage Bonus]]<br>•Blue: Skills have 30% less cost<br>•Green: 40% less Movement Speed Penalty from using Skills while Moving
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary3Small8,AscendancyMercenary3Small3,AscendancyMercenary3Small7_
+|connections                         = AscendancyMercenary3Small8,AscendancyMercenary3Small3,AscendancyMercenary3Small7_
+}}

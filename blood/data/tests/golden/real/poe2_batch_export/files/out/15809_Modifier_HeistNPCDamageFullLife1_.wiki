@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCDamageFullLife1_
+|mod_groups                       = AllDamage
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Initiator's
+|mod_type                         = HeistNPCDamageFullLife
+|tags                             = damage
+|stat1_id                         = damage_+%_vs_enemies_on_full_life
+|stat1_min                        = 25
+|stat1_max                        = 28
+|stat_text                        = (25-28)% increased Damage with [[Hit Damage|Hits]] against Enemies that are on Full Life<br>Players deal (25-28)% increased Damage with [[Hit Damage|Hits]] against Enemies that are on Full Life
+|spawn_weight1_tag                = heist_equipment_utility
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

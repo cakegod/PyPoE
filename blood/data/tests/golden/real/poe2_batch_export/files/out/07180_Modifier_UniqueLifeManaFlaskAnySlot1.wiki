@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLifeManaFlaskAnySlot1
+|mod_groups                       = FlaskRecoveryAmount
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeManaFlaskAnySlot
+|tags                             = flask
+|stat1_id                         = life_and_mana_flasks_can_be_equipped_in_either_slot
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Life and Mana [[Flask]]s can be equipped in either slot
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeRings31b
+|name                                = Augmented Effigies: Cabal
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_minion_puppet_master_crafted_chance_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have an 5% chance to be crafted with [[GenesisTreeRingMinionPuppetMasterCrafted|''of the Cabal'']]
+}}

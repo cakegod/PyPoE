@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = companions3
+|name                                = Nurturing Guardian
+|is_notable                          = True
+|icon                                = CompanionsNotable1
+|stat1_id                            = life_recovery_from_flasks_applies_to_companions
+|stat1_value                         = 1
+|stat_text                           = Life Recovery from your [[Flask]]s also applies to your [[Companion]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_companion291,companions24
+|connections                         = mastery_companion291,companions24
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = rage41
+|name                                = Rage on Ignite
+|icon                                = Rage
+|stat1_id                            = gain_X_rage_on_ignite_hit
+|stat1_value                         = 1
+|stat_text                           = Gain 1 [[Rage]] when your [[Hit]] [[Ignite]]s a target
+|tree1_id                            = Default
+|tree1_connections                   = fire58,jewel_slot1993_,rage19
+|connections                         = fire58,jewel_slot1993_,rage19
+}}

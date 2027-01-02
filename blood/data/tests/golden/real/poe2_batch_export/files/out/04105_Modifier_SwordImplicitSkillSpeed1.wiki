@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SwordImplicitSkillSpeed1
+|mod_groups                       = IncreasedSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedSkillSpeed
+|tags                             = speed
+|stat1_id                         = skill_speed_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased [[Skill Speed]]
+}}

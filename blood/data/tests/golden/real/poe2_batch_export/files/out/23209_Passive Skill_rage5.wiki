@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = rage5
+|name                                = Ignore Pain
+|is_notable                          = True
+|icon                                = Rage
+|stat1_id                            = gain_x_rage_when_hit
+|stat1_value                         = 3
+|stat2_id                            = stun_threshold_+%_per_rage
+|stat2_value                         = 2
+|stat_text                           = Gain 3 [[Rage]] when [[Hit]] by an Enemy<br>Every [[Rage]] also grants 2% increased [[Stun Threshold]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_rage_6667,rage4
+|connections                         = mastery_rage_6667,rage4
+}}

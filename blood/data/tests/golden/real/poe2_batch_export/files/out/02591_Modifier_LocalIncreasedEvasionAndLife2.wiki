@@ -1,0 +1,25 @@
+{{Mod
+|id                               = LocalIncreasedEvasionAndLife2
+|mod_groups                       = BaseLocalDefencesAndLife
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 16
+|name                             = Fawn's
+|mod_type                         = LocalIncreasedEvasionAndLife
+|tags                             = defences, resource, life, evasion
+|stat1_id                         = local_evasion_rating_+%
+|stat1_min                        = 14
+|stat1_max                        = 20
+|stat2_id                         = base_maximum_life
+|stat2_min                        = 11
+|stat2_max                        = 19
+|stat_text                        = (14-20)% increased [[Evasion]] Rating<br>+(11-19) to maximum Life
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = shield
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = dex_armour
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

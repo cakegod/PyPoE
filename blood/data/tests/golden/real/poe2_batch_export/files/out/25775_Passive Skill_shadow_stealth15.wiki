@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_stealth15
+|name                                = Mana Regeneration while Stealthed
+|icon                                = DexterityStealthNode
+|stat1_id                            = mana_regeneration_+%_while_in_stealth
+|stat1_value                         = 20
+|stat_text                           = 20% increased Mana Regeneration rate while in [[Stealth]]
+|tree1_id                            = Default
+|tree1_connections                   = shadow_stealth16,shadow_stealth17,criticals29
+|connections                         = shadow_stealth16,shadow_stealth17,criticals29
+}}

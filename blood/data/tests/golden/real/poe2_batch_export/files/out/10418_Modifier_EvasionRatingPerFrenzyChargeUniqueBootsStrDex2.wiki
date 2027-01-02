@@ -1,0 +1,13 @@
+{{Mod
+|id                               = EvasionRatingPerFrenzyChargeUniqueBootsStrDex2
+|mod_groups                       = IncreasedEvasionRating
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedEvasionRatingPerFrenzyCharge
+|tags                             = defences, evasion
+|stat1_id                         = evasion_rating_+%_per_frenzy_charge
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased [[Evasion]] Rating per Frenzy Charge
+}}

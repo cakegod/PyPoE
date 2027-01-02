@@ -1,0 +1,19 @@
+{{Mod
+|id                               = IncreasedSpirit5
+|mod_groups                       = BaseSpirit
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 54
+|name                             = Countess'
+|mod_type                         = BaseSpirit
+|stat1_id                         = base_spirit_from_equipment
+|stat1_min                        = 47
+|stat1_max                        = 50
+|stat_text                        = +(47-50) to [[Spirit]]
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

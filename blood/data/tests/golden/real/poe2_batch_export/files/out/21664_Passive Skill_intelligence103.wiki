@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = intelligence103
+|name                                = Intelligence
+|icon                                = plusintelligence
+|stat1_id                            = base_intelligence
+|stat1_value                         = 8
+|stat_text                           = +8 to [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence60,intelligence101_,energy_shield44
+|connections                         = intelligence60,intelligence101_,energy_shield44
+}}

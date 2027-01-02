@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapSimulacrumStunAilmentThreshold
+|mod_groups                       = MapSimulacrumMonsterDefence
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumStunAilmentThreshold
+|stat1_id                         = map_monsters_stun_threshold_+%
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat2_id                         = map_monsters_ailment_threshold_+%
+|stat2_min                        = 80
+|stat2_max                        = 100
+|stat_text                        = Monsters have (80-100)% increased Stun Threshold (Hidden)<br>Monsters have (80-100)% increased Ailment Threshold (Hidden)
+}}

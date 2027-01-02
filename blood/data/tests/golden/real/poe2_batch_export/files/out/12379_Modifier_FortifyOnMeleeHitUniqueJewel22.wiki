@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FortifyOnMeleeHitUniqueJewel22
+|mod_groups                       = FortifyOnMeleeHit
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FortifyOnMeleeHit
+|tags                             = attack
+|stat1_id                         = chance_to_fortify_on_melee_hit_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = [[Melee]] Hits have 10% chance to Fortify
+}}

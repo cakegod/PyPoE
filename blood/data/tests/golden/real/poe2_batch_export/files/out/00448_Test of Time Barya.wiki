@@ -1,0 +1,13 @@
+{{Item
+|name = Test of Time Barya
+|class_id = ItemisedSanctum
+|rarity_id = normal
+|metadata_id = Metadata/Items/Sanctum/SanctumFloor4
+|size_x = 1
+|size_y = 1
+|tags = not_for_sale, default
+|drop_level = 65
+|help_text = Right click this item to view details of the Trials in progress. Take this item to the Relic Altar in the Trial of the Sekhemas to enter.
+|drop_rarities_ids = normal
+|flavour_text = Time is the ultimate power. A true Sekhema must hold in<br>her heart the truth: only the akhara can carry on forever.<br>The greatest victory lies in ensuring the next generation.
+}}

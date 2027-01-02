@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = fire43
+|name                                = Fire Damage and Flammability Magnitude
+|icon                                = ArchonFire
+|stat1_id                            = fire_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = ignite_chance_+%
+|stat2_value                         = 8
+|stat_text                           = 8% increased [[Fire]] Damage<br>8% increased [[Flammability]] [[Magnitude]]
+}}

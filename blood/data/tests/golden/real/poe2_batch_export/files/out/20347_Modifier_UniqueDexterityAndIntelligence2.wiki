@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDexterityAndIntelligence2
+|mod_groups                       = Dexterity, Intelligence
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DexterityAndIntelligence
+|tags                             = attribute
+|stat1_id                         = additional_dexterity_and_intelligence
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = +(10-20) to [[Dexterity]] and [[Intelligence]]
+}}

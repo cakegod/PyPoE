@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_beast_corruption2
+|name                                = Stun Threshold
+|icon                                = life1
+|stat1_id                            = stun_threshold_+%
+|stat1_value                         = 17
+|stat_text                           = 17% increased [[Stun Threshold]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_beast_corruption8,oracle_beast_corruption14
+|connections                         = oracle_beast_corruption8,oracle_beast_corruption14
+}}

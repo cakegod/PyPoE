@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDamagePerMinion1
+|mod_groups                       = AllDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamagePerMinion
+|tags                             = minion_damage, damage, minion
+|stat1_id                         = damage_+%_per_active_minion
+|stat1_min                        = 5
+|stat1_max                        = 8
+|stat_text                        = (5-8)% increased Damage per [[Minion]]
+}}

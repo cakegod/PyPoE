@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = accuracy19
+|name                                = Locked On
+|is_notable                          = True
+|icon                                = accuracydex
+|stat1_id                            = accuracy_rating_+%
+|stat1_value                         = 15
+|stat2_id                            = damage_+%_to_rare_and_unique_enemies
+|stat2_value                         = 25
+|stat_text                           = 15% increased [[Accuracy]] Rating<br>25% increased Damage with [[Hit]]s against [[Rarity|Rare and Unique]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = accuracy27
+|connections                         = accuracy27
+}}

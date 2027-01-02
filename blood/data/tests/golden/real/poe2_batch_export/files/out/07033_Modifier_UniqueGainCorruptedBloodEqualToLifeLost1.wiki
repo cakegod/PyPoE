@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueGainCorruptedBloodEqualToLifeLost1
+|mod_groups                       = GainCorruptedBloodOnCondition
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainCorruptedBloodEqualToLifeLost
+|tags                             = bleed, resource, life, physical, ailment
+|stat1_id                         = gain_corrupted_blood_equal_to_life_you_lose
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Life Loss|Losing Life]] causes you to gain that much [[Corrupted Blood]]
+}}

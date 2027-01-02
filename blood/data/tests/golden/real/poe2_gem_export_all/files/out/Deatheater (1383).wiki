@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Deatheater
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDeatheater
+|gem_effect_id                           = DeatheaterSupport
+|skill_id                                = SupportDeatheaterPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 4
+|support_item_level                      = 45
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Death Eater
+|gem_description                         = Supports Skills that grant [[Stealth]], causing them to consume nearby corpses when you enter [[Stealth]] to recover Life and Mana.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills consume 15 [[Corpse]]s within 5 metres when entering [[Stealth]]<br>Supported Skills recover 1% of maximum Life per [[Corpse]] consumed<br>Supported Skills recover 1% of maximum Mana per [[Corpse]] consumed
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_deatheater_consume_up_to_X_corpses_on_entering_stealth
+|static_stat1_value                      = 15
+|static_stat2_id                         = support_deatheater_corpse_search_radius
+|static_stat2_value                      = 50
+|static_stat3_id                         = support_deatheater_recover_%_maximum_life_per_corpse
+|static_stat3_value                      = 1
+|static_stat4_id                         = support_deatheater_recover_%_maximum_mana_per_corpse
+|static_stat4_value                      = 1
+|level1                                  = 1
+}}

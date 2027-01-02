@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = slowed_enemies23_
+|name                                = Temporal Mastery
+|is_notable                          = True
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = base_cooldown_speed_+%
+|stat1_value                         = 16
+|stat_text                           = 16% increased [[Cooldown Recovery Rate]]
+|tree1_id                            = Default
+|tree1_connections                   = slowed_enemies22
+|connections                         = slowed_enemies22
+}}

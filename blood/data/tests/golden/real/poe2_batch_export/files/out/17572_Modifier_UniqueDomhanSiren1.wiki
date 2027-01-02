@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueDomhanSiren1
+|mod_groups                       = ColdDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 46
+|mod_type                         = LocalColdDamage
+|tags                             = elemental_damage, soul_entrapment_soul, damage, elemental, cold, attack
+|stat1_id                         = local_minimum_added_cold_damage
+|stat1_min                        = 82
+|stat1_max                        = 82
+|stat2_id                         = local_maximum_added_cold_damage
+|stat2_min                        = 123
+|stat2_max                        = 123
+|stat_text                        = Adds 82 to 123 [[Cold]] Damage
+}}

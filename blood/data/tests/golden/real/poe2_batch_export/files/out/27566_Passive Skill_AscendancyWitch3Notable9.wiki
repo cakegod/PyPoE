@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyWitch3Notable9
+|name                                = Incessant Cacophony
+|ascendancy_class                    = Lich
+|is_notable                          = True
+|icon                                = LichApplyAdditionalCurses (Lich)
+|stat1_id                            = number_of_additional_curses_allowed
+|stat1_value                         = 1
+|stat2_id                            = curses_never_expire
+|stat2_value                         = 1
+|stat_text                           = You can apply an additional [[Curse]]<br>[[Curse]]s you inflict have infinite Duration
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch3Small1
+|connections                         = AscendancyWitch3Small1
+}}

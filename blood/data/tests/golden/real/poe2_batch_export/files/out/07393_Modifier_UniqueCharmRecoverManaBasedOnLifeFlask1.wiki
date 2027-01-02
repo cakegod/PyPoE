@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCharmRecoverManaBasedOnLifeFlask1
+|mod_groups                       = CharmUniqueBonuses
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmRecoverManaBasedOnLifeFlask
+|tags                             = charm, resource, mana
+|stat1_id                         = charm_recover_mana_equal_to_x%_of_life_flask_recovery_amount
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = Recover Mana equal to (15-20)% of Life [[Flask|Flask's]] Recovery Amount when used
+}}

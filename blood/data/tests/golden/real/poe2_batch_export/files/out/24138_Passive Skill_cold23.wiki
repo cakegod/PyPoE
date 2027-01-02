@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = cold23
+|name                                = Energy Shield as Freeze Threshold
+|icon                                = colddamage
+|stat1_id                            = add_%_maximum_energy_shield_to_freeze_threshold
+|stat1_value                         = 15
+|stat_text                           = Add 15% of maximum [[EnergyShield|Energy Shield]] to your [[FreezeThreshold|Freeze Threshold]]
+|tree1_id                            = Default
+|tree1_connections                   = cold24,intelligence59
+|connections                         = cold24,intelligence59
+}}

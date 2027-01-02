@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanZalmarath4
+|mod_groups                       = ArmourPenetration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 25
+|mod_type                         = ArmourPenetration
+|tags                             = physical_damage, soul_entrapment_soul, damage, physical
+|stat1_id                         = armour_break_physical_damage_%_dealt_as_armour_break
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = [[Break Armour]] equal to 2% of [[Physical Damage]] dealt
+}}

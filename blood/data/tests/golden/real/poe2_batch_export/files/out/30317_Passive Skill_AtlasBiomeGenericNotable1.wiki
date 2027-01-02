@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasBiomeGenericNotable1
+|name                                = Apex Predators
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = GemlingSkillsAdditionalSupport (Gemling)
+|stat1_id                            = map_forest_number_of_rare_packs_+%
+|stat1_value                         = 20
+|stat2_id                            = map_desert_number_of_rare_packs_+%
+|stat2_value                         = 20
+|stat_text                           = 20% increased [[Rare]] Monsters in [[Biome|Forest]] Areas<br>20% increased [[Rare]] Monsters in [[Biome|Desert]] Areas
+}}

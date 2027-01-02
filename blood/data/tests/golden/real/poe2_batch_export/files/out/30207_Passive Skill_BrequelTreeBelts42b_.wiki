@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts42b_
+|name                                = Extract the Elements: Energising
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_lightning_damage_+%_if_lightning_infusion_collected_last_8_seconds_crafted_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have 5% chance to be crafted with [[GenesisTreeBeltLightningDamageIfLightningInfusionCollectedLast8SecondsCrafted|''Energising'']]
+}}

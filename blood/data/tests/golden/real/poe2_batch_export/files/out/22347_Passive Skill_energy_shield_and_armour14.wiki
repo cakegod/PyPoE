@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = energy_shield_and_armour14
+|name                                = Spiral into Depression
+|is_notable                          = True
+|icon                                = ArmourAndEnergyShieldNode
+|stat1_id                            = physical_damage_reduction_rating_+%
+|stat1_value                         = 25
+|stat2_id                            = maximum_energy_shield_+%
+|stat2_value                         = 25
+|stat3_id                            = base_movement_velocity_+%
+|stat3_value                         = 3
+|stat_text                           = 25% increased [[Armour]]<br>25% increased maximum [[EnergyShield|Energy Shield]]<br>3% increased Movement Speed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_caster_6358,energy_shield_and_armour17
+|connections                         = mastery_caster_6358,energy_shield_and_armour17
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLightningDamageTakenAsCold1
+|mod_groups                       = ElementalDamageTakenAsAnotherElement
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningHitAndDoTDamageTakenAsCold
+|stat1_id                         = lightning_hit_and_dot_damage_%_taken_as_cold
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% of [[Lightning]] damage taken as [[Cold]] damage
+}}

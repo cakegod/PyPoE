@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCCounterThaumaturgyCost2_
+|mod_groups                       = HeistNPCJobSpecificCost
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Reduction
+|mod_type                         = HeistNPCCounterThaumaturgyCost
+|stat1_id                         = heist_contract_npc_counter_thaumaturgy_cost_+%
+|stat1_min                        = -9
+|stat1_max                        = -8
+|stat_text                        = (8-9)% reduced Hiring Fee for Counter-Thaumaturgy Jobs
+|spawn_weight1_tag                = heist_equipment_counterthaumaturge
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasConquerersCastle3
+|name                                = Motukoa Castle
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|stat_text                           = 
+|tree1_id                            = EndgameMap
+|tree1_connections                   = AtlasConquerersMission18,AtlasConquerorsKaruiHuntingGrounds3,AtlasConquerorsKaruiHuntingGrounds1,AtlasConquerersMission20,AtlasConquerersMission17
+|connections                         = AtlasConquerersMission18,AtlasConquerorsKaruiHuntingGrounds3,AtlasConquerorsKaruiHuntingGrounds1,AtlasConquerersMission20,AtlasConquerersMission17
+}}

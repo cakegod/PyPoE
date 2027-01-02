@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shapeshifting3
+|name                                = Shapeshifted Physical Damage
+|icon                                = DruidGenericShapeshiftNode
+|stat1_id                            = physical_damage_+%_while_shapeshifted
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Physical]] Damage while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = shapeshifting12,shapeshifting1
+|connections                         = shapeshifting12,shapeshifting1
+}}

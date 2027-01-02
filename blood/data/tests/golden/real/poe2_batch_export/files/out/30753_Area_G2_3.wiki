@@ -1,0 +1,12 @@
+{{Area
+|id                               = G2_3
+|name                             = The Halani Gates
+|act                              = 2
+|area_level                       = 20
+|loading_screen                   = CaravanLandscape
+|parent_area_id                   = G2_town
+|boss_monster_ids                 = Metadata/Monsters/PerennialKingHumanBoss
+|has_waypoint                     = True
+|connection_ids                   = G2_2, G2_town
+|flavour_text                     = Maws of stone threaten to snap shut on the unwary.
+}}

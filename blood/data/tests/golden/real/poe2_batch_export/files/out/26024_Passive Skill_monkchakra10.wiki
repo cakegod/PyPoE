@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = monkchakra10
+|name                                = Blind Effect
+|icon                                = MonkAccuracyChakra
+|stat1_id                            = blind_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Blind]] Effect
+|tree1_id                            = Default
+|tree1_connections                   = monkchakra11,monkchakra9
+|connections                         = monkchakra11,monkchakra9
+}}

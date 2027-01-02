@@ -1,0 +1,13 @@
+{{Item
+|name = Collapsing Horizon
+|class_id = Warstaff
+|rarity_id = unique
+|base_item = Aeonic Quarterstaff
+|drop_text = Dropped by Kosis, The Revelation
+|implicit1_text = You can apply an additional Curse
+|explicit1_text = +(3-6)% to Critical Hit Chance
+|explicit2_text = +(2-4) to Level of all Elemental Skills
+|explicit3_text = 100% increased Elemental Damage
+|explicit4_text = Trigger skills refund half of Energy spent
+|flavour_text = The edges bend, the world flexes, the infinite spills into view.
+}}

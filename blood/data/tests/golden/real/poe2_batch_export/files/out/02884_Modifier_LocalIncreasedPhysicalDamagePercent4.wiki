@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LocalIncreasedPhysicalDamagePercent4
+|mod_groups                       = LocalPhysicalDamagePercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 33
+|name                             = Vicious
+|mod_type                         = LocalPhysicalDamagePercent
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = local_physical_damage_+%
+|stat1_min                        = 85
+|stat1_max                        = 109
+|stat_text                        = (85-109)% increased [[Physical]] Damage
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

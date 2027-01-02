@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Notable8
+|name                                = Devotion to the King
+|ascendancy_class                    = Ritualist
+|granted_skill                       = QueensProcessionReservationPlayer
+|is_notable                          = True
+|icon                                = PrimalistStabCorpseHand (Primalist)
+|stat_text                           = Grants Skill: [[Queen's Procession]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Small7
+|connections                         = AscendancyHuntress3Small7
+}}

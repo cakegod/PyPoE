@@ -1,0 +1,15 @@
+{{Mod
+|id                               = StrMissionMonsterMultipleProjectiles
+|mod_groups                       = MapMonsterMultipleProjectiles
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 50
+|mod_type                         = MapMonsterMultipleProjectiles
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_monsters_additional_number_of_projecitles
+|stat2_min                        = 2
+|stat2_max                        = 2
+|stat_text                        = Monsters fire 2 additional Projectiles
+}}

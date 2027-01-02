@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanTheBeast6
+|mod_groups                       = GainCorruptedBloodOnCondition
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 64
+|mod_type                         = GainCorruptedBloodPercentOfMaxLifeOnHit
+|tags                             = bleed, soul_entrapment_soul, physical, ailment
+|stat1_id                         = gain_corrupted_blood_%_maximum_life_on_hit
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Gain [[Corrupted Blood]] equal to 5% of your maximum Life on [[Hit]]
+}}

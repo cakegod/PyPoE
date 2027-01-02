@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_AugmentedFlesh
+|name                                = Augmented Flesh
+|is_notable                          = True
+|icon                                = SkillGemSlotsNode
+|stat1_id                            = num_additional_skill_slots
+|stat1_value                         = 2
+|stat_text                           = Grants 2 additional Skill Slots
+}}

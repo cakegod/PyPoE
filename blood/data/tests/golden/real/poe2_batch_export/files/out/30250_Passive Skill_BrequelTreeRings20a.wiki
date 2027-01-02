@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeRings20a
+|name                                = Sever Inexperience: Strength
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_no_strength_modifiers
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot have [[Strength]] Modifiers
+}}

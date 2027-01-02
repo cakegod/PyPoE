@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist15
+|name                                = Readied Stance Damage
+|icon                                = ReadyStanceNode
+|stat1_id                            = damage_+%_if_you_have_used_a_skill_from_readied_stance_recently
+|stat1_value                         = 15
+|stat_text                           = 15% increased Damage if you have used a skill from [[ReadyStance|Ready Stance]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = duelist18,duelist20,strength84
+|connections                         = duelist18,duelist20,strength84
+}}

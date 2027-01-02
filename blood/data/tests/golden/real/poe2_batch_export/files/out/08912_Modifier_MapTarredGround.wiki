@@ -1,0 +1,21 @@
+{{Mod
+|id                               = MapTarredGround
+|mod_groups                       = MapGroundEffect
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapTarredGround
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_ground_tar_movement_speed_+%
+|stat2_min                        = -50
+|stat2_max                        = -50
+|stat3_id                         = map_ground_effect_patches_per_100_tiles
+|stat3_min                        = 20
+|stat3_max                        = 20
+|stat4_id                         = map_ground_effect_radius
+|stat4_min                        = 14
+|stat4_max                        = 14
+|stat_text                        = Area has patches of tar
+}}

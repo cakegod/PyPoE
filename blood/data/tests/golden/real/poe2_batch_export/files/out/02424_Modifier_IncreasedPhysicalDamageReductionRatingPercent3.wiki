@@ -1,0 +1,18 @@
+{{Mod
+|id                               = IncreasedPhysicalDamageReductionRatingPercent3
+|mod_groups                       = IncreasedPhysicalDamageReductionRatingPercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 33
+|name                             = Lobstered
+|mod_type                         = GlobalPhysicalDamageReductionRatingPercent
+|tags                             = defences, armour
+|stat1_id                         = physical_damage_reduction_rating_+%
+|stat1_min                        = 21
+|stat1_max                        = 26
+|stat_text                        = (21-26)% increased [[Armour]]
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

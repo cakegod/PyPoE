@@ -1,0 +1,20 @@
+{{Mod
+|id                               = LocalIncreasedSpiritAndMana1
+|mod_groups                       = LocalIncreasedSpiritAndMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 2
+|name                             = Advisor's
+|mod_type                         = LocalIncreasedSpiritAndMana
+|stat1_id                         = local_spirit_+%
+|stat1_min                        = 10
+|stat1_max                        = 14
+|stat2_id                         = base_maximum_mana
+|stat2_min                        = 17
+|stat2_max                        = 20
+|stat_text                        = (10-14)% increased [[Spirit]]<br>+(17-20) to maximum Mana
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

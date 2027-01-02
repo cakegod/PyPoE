@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MonsterBloodlinesNecrovigil1
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Necrovigil
+|mod_type                         = MonsterBloodlinesNecrovigil
+|tags                             = damage
+|stat1_id                         = cannot_die_and_damage_+%_near_pack_corpse
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

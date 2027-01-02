@@ -1,0 +1,15 @@
+{{Item
+|name = Rotted Hood
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetDex1Cruel
+|size_x = 2
+|size_y = 2
+|tags = dex_armour, helmet, armour, default
+|drop_level = 45
+|required_level = 45
+|required_dexterity = 64
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 210
+|evasion_min = 210
+}}

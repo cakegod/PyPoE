@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AvoidChillJewel
+|mod_groups                       = AvoidChill
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Heating FIX ME
+|mod_type                         = AvoidChillForJewel
+|tags                             = elemental, cold, ailment
+|stat1_id                         = base_avoid_chill_%
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = (6-8)% chance to Avoid being [[Chill]]ed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

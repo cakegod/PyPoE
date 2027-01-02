@@ -1,0 +1,19 @@
+{{Item
+|name = Idol of the Pharisee
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/IdolCorrupted3
+|size_x = 1
+|size_y = 1
+|tags = idol, corrupted_idol, default
+|drop_level = 65
+|required_level = 50
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = [[Martial Weapon]], Wand or Staff: [[Gain]] 2% of Damage as Extra [[Physical]] Damage per ten percent missing Mana<br>30% reduced maximum Mana<br>Sceptres: [[Minion]]s deal 60% increased Damage with [[Command]] Skills<br>30% reduced Mana Cost [[Efficiency]] of [[Command]] Skills
+|augment_stat_text_bonded = [[Martial Weapon]], Wand or Staff: 12% increased [[SkillSpeed|Skill Speed]] while on [[LowMana|Low Mana]]<br>30% reduced Mana Cost [[Efficiency]]<br>Sceptres: [[TemporaryMinion|Temporary Minion]] Skills have +2 to [[Limit]] of [[Minion]]s summoned<br>25% reduced [[Reservation]] [[Efficiency]] of [[Minion]] Skills
+|augment_type = Idol
+|augment_type_id = Idol
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

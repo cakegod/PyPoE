@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_impale16
+|name                                = Maximum Impales
+|icon                                = DexterityImpaleNode1
+|stat1_id                            = number_of_additional_maximum_impale_stacks
+|stat1_value                         = 2
+|stat_text                           = You can apply +2 Maximum [[Impale]]s on targets
+|tree1_id                            = Default
+|tree1_connections                   = shadow_impale17_,shadow_impale3,shadow_impale14
+|connections                         = shadow_impale17_,shadow_impale3,shadow_impale14
+}}

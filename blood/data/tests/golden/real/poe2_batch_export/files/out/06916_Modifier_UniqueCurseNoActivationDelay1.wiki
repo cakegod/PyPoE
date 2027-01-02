@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueCurseNoActivationDelay1
+|mod_groups                       = CurseActivationDelay
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CurseNoActivationDelay
+|stat1_id                         = unique_no_curse_delay
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Curse]]s have no Activation Delay
+}}

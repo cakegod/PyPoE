@@ -1,0 +1,21 @@
+{{Passive skill
+|id                                  = AscendancyDruid2Notable5
+|name                                = Avatar of Evolution
+|ascendancy_class                    = Shaman
+|is_notable                          = True
+|icon                                = ShamanEvenMoreAdaptation (Shaman)
+|stat1_id                            = adaptation_duration_ms
+|stat1_value                         = 5000
+|stat2_id                            = physical_hit_and_dot_damage_%_taken_as_lightning
+|stat2_value                         = 5
+|stat3_id                            = physical_hit_and_dot_damage_%_taken_as_cold
+|stat3_value                         = 5
+|stat4_id                            = physical_hit_and_dot_damage_%_taken_as_fire
+|stat4_value                         = 5
+|stat5_id                            = double_adaptation_effect
+|stat5_value                         = 1
+|stat_text                           = [[Adaptation]]s have a duration of 5 seconds<br>5% of [[Physical]] Damage taken as [[Lightning]] Damage<br>5% of [[Physical]] Damage taken as [[Cold]] Damage<br>5% of [[Physical]] Damage taken as [[Fire]] Damage<br>Double [[Adaptation]] Effect
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid2Small5
+|connections                         = AscendancyDruid2Small5
+}}

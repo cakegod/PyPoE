@@ -1,0 +1,12 @@
+{{Area
+|id                               = G1_7
+|name                             = Cemetery of the Eternals
+|act                              = 1
+|area_level                       = 7
+|loading_screen                   = Graveyard
+|parent_area_id                   = G1_town
+|boss_monster_ids                 = Metadata/Monsters/BitterGuy/BitterGuyBoss
+|has_waypoint                     = True
+|connection_ids                   = G1_6, G1_8, G1_11, G1_9
+|flavour_text                     = The bootprint of the Eternals upon the face of Ogham.
+}}

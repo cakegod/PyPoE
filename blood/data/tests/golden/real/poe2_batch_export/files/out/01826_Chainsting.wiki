@@ -1,0 +1,14 @@
+{{Item
+|name = Chainsting
+|class_id = Spear
+|rarity_id = unique
+|base_item = Hunting Spear
+|implicit1_text = Grants Skill: Spear Throw
+|implicit2_text = (15-25)% chance to Maim on Hit
+|explicit1_text = Adds (13-17) to (22-28) Physical Damage
+|explicit2_text = +(100-150) to Accuracy Rating
+|explicit3_text = 10% increased Attack Speed
+|explicit4_text = (20-30)% increased Projectile Speed with this Weapon
+|explicit5_text = All Damage from Hits with this Weapon Contributes to Pin Buildup
+|flavour_text = The Sacred Hunt ends with mercy.
+}}

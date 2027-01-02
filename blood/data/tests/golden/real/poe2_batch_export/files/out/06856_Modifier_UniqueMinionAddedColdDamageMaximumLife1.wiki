@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMinionAddedColdDamageMaximumLife1
+|mod_groups                       = MinionAddedColdDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionAddedColdDamageMaximumLife
+|stat1_id                         = minion_attack_added_cold_damage_as_%_parent_maximum_life
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Minions deal 5% of your Life as additional [[Cold]] Damage with [[Attack]]s
+}}

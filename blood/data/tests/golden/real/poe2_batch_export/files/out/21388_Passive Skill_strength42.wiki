@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength42
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = strength22,endurance_charges13,armour_break11,area_attacks20,strength41
+|connections                         = strength22,endurance_charges13,armour_break11,area_attacks20,strength41
+}}

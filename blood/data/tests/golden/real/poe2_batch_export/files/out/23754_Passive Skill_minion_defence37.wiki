@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_defence37
+|name                                = Minion Lightning Resistance
+|icon                                = LightningResistNode
+|stat1_id                            = minion_lightning_damage_resistance_%
+|stat1_value                         = 20
+|stat_text                           = [[Minion]]s have +20% to Lightning [[Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = minion_defence39,minion_defence24
+|connections                         = minion_defence39,minion_defence24
+}}

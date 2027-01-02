@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AllDamageTakenCanIgniteUnique__1
+|mod_groups                       = AllDamageCanIgnite
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 20
+|mod_type                         = AllDamageTakenCanIgnite
+|stat1_id                         = all_damage_taken_can_ignite
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = All Damage Taken from Hits can Ignite you
+}}

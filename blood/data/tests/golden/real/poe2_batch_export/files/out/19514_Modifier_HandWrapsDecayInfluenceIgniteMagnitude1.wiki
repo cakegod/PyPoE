@@ -1,0 +1,19 @@
+{{Mod
+|id                               = HandWrapsDecayInfluenceIgniteMagnitude1
+|mod_groups                       = EnemiesDestroyedOnKillAndExplodeOnKillChance
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Katla's
+|mod_type                         = EnemiesDestroyedOnKillAndBurningEnemiesExplodeOnKillChance
+|tags                             = elemental, fire
+|stat1_id                         = enemies_explode_on_kill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = explode_burning_enemies_for_10%_life_as_fire_on_kill_chance_%
+|stat2_min                        = 10
+|stat2_max                        = 15
+|stat_text                        = Enemies killed by your [[Hit Damage|Hits]] are destroyed<br>[[Burning]] Enemies you kill have a (10-15)% chance to Explode, dealing a<br>tenth of their maximum Life as [[Fire]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

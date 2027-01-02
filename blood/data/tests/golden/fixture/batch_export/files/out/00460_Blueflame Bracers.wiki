@@ -1,0 +1,12 @@
+{{Item
+|name = Blueflame Bracers
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Goldcast Cuffs
+|implicit1_text = Grants Skill: Level 9 Frostflame
+|explicit1_text = (120-160)% increased Armour and Energy Shield
+|explicit2_text = 100% of Fire Damage Converted to Cold Damage
+|explicit3_text = +(20-30)% to Fire Resistance
+|explicit4_text = +(20-30)% to Cold Resistance
+|explicit5_text = Cold Damage from Hits also Contributes to Flammability and Ignite Magnitudes
+}}

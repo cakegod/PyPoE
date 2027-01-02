@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = chaos27
+|name                                = Chaos Damage
+|icon                                = ChaosDamagenode
+|stat1_id                            = chaos_damage_+%
+|stat1_value                         = 13
+|stat_text                           = 13% increased [[Chaos]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = chaos30,jewel_slot1999,chaos26
+|connections                         = chaos30,jewel_slot1999,chaos26
+}}

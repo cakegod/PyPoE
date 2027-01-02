@@ -1,0 +1,1 @@
+return {["fields"]={"QuestFlag","CompletionString","Boss","Flag0"},["types"]={"ref|out","ref|out","ref|string","bool"},["key"]="",["count"]=1,["links"]={["QuestFlag"]={"QuestFlags",0,""},["CompletionString"]={"ClientStrings",0,""}},["rows"]={{5698,9550,"AllChallengesComplete",false}},["ids"]={}}

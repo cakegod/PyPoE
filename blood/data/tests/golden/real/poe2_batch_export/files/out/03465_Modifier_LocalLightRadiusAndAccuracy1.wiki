@@ -1,0 +1,21 @@
+{{Mod
+|id                               = LocalLightRadiusAndAccuracy1
+|mod_groups                       = LightRadiusAndAccuracy
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 8
+|name                             = of Shining
+|mod_type                         = LocalLightRadiusAndAccuracy
+|tags                             = attack
+|stat1_id                         = light_radius_+%
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat2_id                         = local_accuracy_rating
+|stat2_min                        = 10
+|stat2_max                        = 20
+|stat_text                        = 5% increased [[Light Radius]]<br>+(10-20) to [[Accuracy]] Rating
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

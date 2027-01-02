@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeSwampNotable4c
+|name                                = Swamp Mastery: Pack Size
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = SwampBiome (AtlasTrees)
+|stat1_id                            = map_swamp_pack_size_+%
+|stat1_value                         = 6
+|stat_text                           = 6% increased Pack Size in [[Biome|Swamp]] Areas
+}}

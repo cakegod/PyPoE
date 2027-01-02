@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGlobalSwordGemLevel1
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalSwordGemLevel
+|tags                             = gem
+|stat1_id                         = sword_skill_gem_level_+
+|stat1_min                        = 1
+|stat1_max                        = 10
+|stat_text                        = +(1-10) to Level of all [[Sword]] Skill Gems
+}}

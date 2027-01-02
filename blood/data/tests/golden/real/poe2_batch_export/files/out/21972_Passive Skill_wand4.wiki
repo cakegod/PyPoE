@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = wand4
+|name                                = Twisted Implement
+|is_notable                          = True
+|icon                                = masterywand
+|stat1_id                            = damage_+%_while_wielding_wand
+|stat1_value                         = 30
+|stat_text                           = 30% increased Damage while wielding a Wand
+}}

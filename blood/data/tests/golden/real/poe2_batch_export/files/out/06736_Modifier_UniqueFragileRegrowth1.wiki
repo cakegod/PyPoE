@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueFragileRegrowth1
+|mod_groups                       = ItemGrantsBuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FragileRegrowth
+|tags                             = resource, life
+|stat1_id                         = base_maximum_fragile_regrowth
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = gain_x_fragile_regrowth_per_second
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Maximum 10 Fragile Regrowth<br>Gain 1 [[Fragile Regrowth]] each second
+}}

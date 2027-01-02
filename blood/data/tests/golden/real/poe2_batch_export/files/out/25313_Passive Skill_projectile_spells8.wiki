@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = projectile_spells8
+|name                                = Turn the Clock Back
+|is_notable                          = True
+|icon                                = spellcritical
+|stat1_id                            = spell_damage_+%
+|stat1_value                         = 15
+|stat2_id                            = spell_skill_projectile_speed_+%
+|stat2_value                         = -10
+|stat_text                           = 15% increased [[Spell]] Damage<br>10% reduced [[Projectile]] Speed for [[Spell]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = mastery_caster_6354__,spells13_,projectile_spells2
+|connections                         = mastery_caster_6354__,spells13_,projectile_spells2
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMapsAccessedWithoutConnection
+|mod_groups                       = IrridiatedMaps
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapsAccessedWithoutConnection
+|domain_name                      = Tablet
+|stat1_id                         = local_tablet_make_maps_in_radius_available
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Can only be applied to [[Precursor Towers|Precursor Tower Maps]]<br>Completing the Tower makes all nearby Maps accessible
+}}

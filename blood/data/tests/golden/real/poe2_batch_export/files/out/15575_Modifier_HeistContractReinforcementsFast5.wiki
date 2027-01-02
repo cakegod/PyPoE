@@ -1,0 +1,37 @@
+{{Mod
+|id                               = HeistContractReinforcementsFast5
+|mod_groups                       = HeistContractReinforcementsFast
+|domain                           = 23
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Supplemented
+|mod_type                         = HeistContractReinforcementsFast
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = heist_reinforcements_movements_speed_+%
+|stat1_min                        = 25
+|stat1_max                        = 30
+|stat2_id                         = heist_reinforcements_attack_speed_+%
+|stat2_min                        = 35
+|stat2_max                        = 45
+|stat3_id                         = heist_reinforcements_cast_speed_+%
+|stat3_min                        = 35
+|stat3_max                        = 45
+|stat4_id                         = heist_contract_alert_level_+%_final
+|stat4_min                        = -6
+|stat4_max                        = -6
+|stat5_id                         = heist_contract_lockdown_timer_+%
+|stat5_min                        = 6
+|stat5_max                        = 6
+|stat6_id                         = heist_monster_spawner_alive_limit_+%
+|stat6_min                        = 6
+|stat6_max                        = 6
+|stat7_id                         = map_item_drop_quantity_+%
+|stat7_min                        = 16
+|stat7_max                        = 16
+|stat8_id                         = map_item_drop_rarity_+%
+|stat8_min                        = 9
+|stat8_max                        = 9
+|stat_text                        = Reinforcements have (25-30)% increased Movement Speed<br>Reinforcements have (35-45)% increased [[Attack]] Speed<br>Reinforcements have (35-45)% increased Cast Speed<br>16% increased Quantity of Items found in this Area<br>9% increased [[Rarity]] of Items found in this Area<br>6% less raising of Alert Level<br>6% increased time before Lockdown
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

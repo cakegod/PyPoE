@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChanceToGainFrenzyChargeOnStunUnique__1
+|mod_groups                       = ChanceToGainFrenzyChargeOnStun
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 38
+|mod_type                         = ChanceToGainFrenzyChargeOnStun
+|tags                             = frenzy_charge
+|stat1_id                         = chance_to_gain_frenzy_charge_on_stun_%
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% chance to gain a Frenzy Charge when you Stun an Enemy
+}}

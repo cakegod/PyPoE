@@ -1,0 +1,18 @@
+{{Mod
+|id                               = NearbyAlliesIncreasedCastSpeed4
+|mod_groups                       = IncreasedCastSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 56
+|name                             = of Sortilege
+|mod_type                         = AlliesInPresenceIncreasedCastSpeed
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = allies_in_presence_cast_speed_+%
+|stat1_min                        = 17
+|stat1_max                        = 20
+|stat_text                        = [[Allies]] in your [[Presence]] have (17-20)% increased Cast Speed
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

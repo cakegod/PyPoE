@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IntMasterItemGenerationCannotRollAttackAffixes
+|mod_groups                       = ItemGenerationCannotRollAttackAffixes
+|domain                           = 10
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Spellcraft
+|mod_type                         = ItemGenerationCannotRollAttackAffixes
+|stat1_id                         = item_generation_cannot_roll_attack_affixes
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Cannot roll [[Attack]] Modifiers
+}}

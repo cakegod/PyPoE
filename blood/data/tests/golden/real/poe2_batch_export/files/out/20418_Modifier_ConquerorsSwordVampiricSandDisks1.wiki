@@ -1,0 +1,25 @@
+{{Mod
+|id                               = ConquerorsSwordVampiricSandDisks1
+|mod_groups                       = VampiricSandDisks
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = VampiricSandDisks
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|granted_skill                    = TriggeredSandDiskBloodGroundPlayer
+|stat1_id                         = sand_disks_are_vampiric
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = sand_disk_trigger_blood_ground_on_end
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Your Sand Disks are [[Vampiric Sand Disks|Vampiric]]<br>[[Trigger]] Blood Pool when your Sand Disks expire
+|spawn_weight1_tag                = one_hand_weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = sword
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

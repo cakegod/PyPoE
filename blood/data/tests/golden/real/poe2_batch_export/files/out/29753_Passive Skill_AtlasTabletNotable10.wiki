@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasTabletNotable10
+|name                                = Eons of Domination
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = Watchstonenotable1 (AtlasTrees)
+|stat1_id                            = map_can_drop_boss_tablets
+|stat1_value                         = 1
+|stat_text                           = [[MapBossAugment|Overseer Precursor Tablets]] can drop from [[PowerfulMapBoss|Powerful Map Bosses]]
+}}

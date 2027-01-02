@@ -1,0 +1,10 @@
+{{Item
+|name = Lazarin Vault Key
+|class_id = InstanceLocalItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Conquerors/MarakethCastleTreasuryKey
+|size_x = 1
+|size_y = 1
+|tags = quest_item, default
+|flavour_text = A boon calls out from behind sealed doors.
+}}

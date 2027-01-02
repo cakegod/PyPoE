@@ -1,0 +1,22 @@
+{{Mod
+|id                               = ShockChanceIncrease4
+|mod_groups                       = ShockChanceIncrease
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 60
+|name                             = of Voltages
+|mod_type                         = ShockChanceIncrease
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = shock_chance_+%
+|stat1_min                        = 81
+|stat1_max                        = 90
+|stat_text                        = (81-90)% increased chance to [[Shock]]
+|spawn_weight1_tag                = no_lightning_spell_mods
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = wand
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = staff
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

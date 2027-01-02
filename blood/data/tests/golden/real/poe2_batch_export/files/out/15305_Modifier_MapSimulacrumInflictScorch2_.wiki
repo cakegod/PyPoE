@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapSimulacrumInflictScorch2_
+|mod_groups                       = MapSimulacrumMonsterAilmentsPlus
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumInflictScorch
+|tags                             = elemental, fire, ailment
+|stat1_id                         = map_monsters_chance_to_scorch_%
+|stat1_min                        = 80
+|stat1_max                        = 80
+|stat_text                        = Monsters have 80% chance to inflict Scorch
+}}

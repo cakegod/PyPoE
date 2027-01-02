@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SpellsCastByTotemsHaveReducedCastSpeedPerTotemUnique_1
+|mod_groups                       = SpellsCastByTotemsHaveReducedCastSpeedPerTotem
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellsCastByTotemsHaveReducedCastSpeedPerTotem
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = totems_spells_cast_speed_+%_per_active_totem
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = [[Spell]]s Cast by [[Totem]]s have 5% increased Cast Speed per Summoned [[Totem]]
+}}

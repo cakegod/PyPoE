@@ -1,0 +1,24 @@
+{{Item
+|name = Sectarian Crest Shield
+|class_id = CrestShield
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Shields/FourShieldStrInt5
+|size_x = 2
+|size_y = 3
+|tags = str_int_armour, str_int_shield, vaal_basetype, crest, shield, armour, default
+|drop_level = 33
+|required_level = 33
+|required_strength = 27
+|required_intelligence = 27
+|armour_max = 61
+|armour_min = 61
+|block = 25
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 19
+|energy_shield_min = 19
+|implicit1 = ShieldImplicitDisplayRaiseShield1
+|inherent_skill1_id = ShieldBlockPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|movement_speed = -1.5
+}}

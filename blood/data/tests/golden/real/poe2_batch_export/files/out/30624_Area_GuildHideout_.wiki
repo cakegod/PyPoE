@@ -1,0 +1,6 @@
+{{Area
+|id                               = GuildHideout__
+|name                             = Your Guild Hideout
+|act                              = 1
+|area_level                       = 1
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = flasks9
+|name                                = Efficient Alchemy
+|is_notable                          = True
+|icon                                = flaskdex
+|stat1_id                            = flask_life_and_mana_recovery_+%_while_using_charm
+|stat1_value                         = 60
+|stat2_id                            = charges_gained_+%
+|stat2_value                         = 20
+|stat_text                           = 60% increased Life and Mana Recovery from [[Flask]]s while you have an active [[Charm]]<br>20% increased [[Flask]] and [[Charm]] Charges gained
+|tree1_id                            = Default
+|tree1_connections                   = mastery_flask123,flasks12
+|connections                         = mastery_flask123,flasks12
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Flax Sandals
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsInt6
+|size_x = 2
+|size_y = 2
+|tags = int_armour, karui_basetype, boots, armour, default
+|drop_level = 45
+|required_level = 45
+|required_intelligence = 60
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 51
+|energy_shield_min = 51
+}}

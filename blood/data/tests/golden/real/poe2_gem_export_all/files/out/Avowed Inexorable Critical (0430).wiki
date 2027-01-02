@@ -1,0 +1,33 @@
+{{Item
+|name                                    = Avowed Inexorable Critical
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemInevitableCriticalTwo
+|gem_effect_id                           = InevitableCriticalsSupportTwo
+|skill_id                                = SupportInevitableCriticalsPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Inexorable Critical
+|gem_description                         = Supports any Skill you use yourself that [[Hit Damage|Hits]], causing it to accumulate [[Critical Hit]] chance but lose [[Critical Damage Bonus]] over time.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills gain 40% increased [[Critical Hit]] Chance each second, up to 200%. This [[Critical Hit]] Chance is lost whenever a skill supported by Inexorable Critical [[Critically Hit]]s<br>Supported Skills gain 10% less [[Critical Damage Bonus]] each second, up to 50%. This [[Critical Damage Bonus]] is lost whenever a skill supported by Inexorable Critical [[Critically Hit]]s
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = supported_by_inevitable_criticals
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_inevitable_criticals_critical_strike_chance_+%_per_second
+|static_stat2_value                      = 40
+|static_stat3_id                         = support_inevitable_criticals_critical_strike_chance_+%_cap
+|static_stat3_value                      = 200
+|static_stat4_id                         = support_inevitable_criticals_critical_strike_multiplier_+%_final_per_second
+|static_stat4_value                      = -10
+|static_stat5_id                         = support_inevitable_criticals_critical_strike_multiplier_+%_final_cap
+|static_stat5_value                      = -50
+|level1                                  = 1
+}}

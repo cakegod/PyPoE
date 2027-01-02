@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = fire64_
+|name                                = Ignite Magnitude
+|icon                                = firedamagestr
+|stat1_id                            = base_ignite_effect_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Ignite]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = fire66,fire65
+|connections                         = fire66,fire65
+}}

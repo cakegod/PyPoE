@@ -1,0 +1,18 @@
+{{Mod
+|id                               = SpellDamageGainedAsLightning3
+|mod_groups                       = LightningDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 33
+|name                             = Fatal
+|mod_type                         = DamageGainedAsLightning
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_lightning
+|stat1_min                        = 19
+|stat1_max                        = 21
+|stat_text                        = [[Gain]] (19-21)% of Damage as Extra [[Lightning]] Damage
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

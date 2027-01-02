@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes63
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = archon5__,passive_keystone_necromantic_talisman,stun_threshold_from_energy_shield17,attributes62
+|connections                         = archon5__,passive_keystone_necromantic_talisman,stun_threshold_from_energy_shield17,attributes62
+}}

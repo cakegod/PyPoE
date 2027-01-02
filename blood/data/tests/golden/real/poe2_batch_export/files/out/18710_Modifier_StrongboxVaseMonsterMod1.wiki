@@ -1,0 +1,17 @@
+{{Mod
+|id                               = StrongboxVaseMonsterMod1
+|mod_groups                       = StrongboxVaseMod
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = StrongboxVaseMonsterMod1
+|tags                             = strongbox_can_roll_vase_mods
+|stat1_id                         = vase_monster_add_mod_armour
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = strongbox_robot_rare_guard
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = strongbox_can_roll_vase_mods
+|spawn_weight2_value              = 1
+}}

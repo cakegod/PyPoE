@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RabbitAddUnique
+|mod_groups                       = RabbitWisp
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Alpha of the Pack
+|mod_type                         = RabbitAddUnique
+|stat1_id                         = monster_drop_additional_unique_items
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

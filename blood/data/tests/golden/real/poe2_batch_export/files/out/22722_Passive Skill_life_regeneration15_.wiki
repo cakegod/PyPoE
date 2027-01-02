@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = life_regeneration15_
+|name                                = Resilient Soul
+|is_notable                          = True
+|icon                                = lifepercentage
+|stat1_id                            = life_regeneration_rate_+%
+|stat1_value                         = 20
+|stat2_id                            = damage_taken_goes_to_life_over_4_seconds_%
+|stat2_value                         = 6
+|stat_text                           = 20% increased Life Regeneration rate<br>6% of Damage taken [[Recoup]]ed as Life
+|tree1_id                            = Default
+|tree1_connections                   = mastery_recovery_6674,life_regeneration10
+|connections                         = mastery_recovery_6674,life_regeneration10
+}}

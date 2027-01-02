@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GrantsLevel20IcicleNovaTriggerUnique__1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsLevel20IcicleNovaTrigger
+|tags                             = skill, attack
+|stat1_id                         = local_display_trigger_level_x_icicle_nova_on_hit_vs_frozen_enemy
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Trigger Level 20 Icicle Burst when you Hit a Frozen Enemy
+}}

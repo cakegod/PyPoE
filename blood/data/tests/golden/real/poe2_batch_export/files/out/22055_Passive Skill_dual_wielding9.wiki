@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = dual_wielding9
+|name                                = Dual Wielding Speed
+|icon                                = NodeDualWieldingDamage
+|stat1_id                            = attack_speed_while_dual_wielding_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed while [[Dual Wielding]]
+|tree1_id                            = Default
+|tree1_connections                   = dual_wielding8,dual_wielding5
+|connections                         = dual_wielding8,dual_wielding5
+}}

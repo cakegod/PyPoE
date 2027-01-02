@@ -1,0 +1,1 @@
+return {["fields"]={"Passive","Tree","Unknown0","BackgroundArt"},["types"]={"ref|out","ref|out","int","ref|string"},["key"]="",["count"]=0,["links"]={["Passive"]={"PassiveSkills",0,""},["Tree"]={"AtlasPassiveSkillSubTrees",0,""}},["rows"]={},["ids"]={}}

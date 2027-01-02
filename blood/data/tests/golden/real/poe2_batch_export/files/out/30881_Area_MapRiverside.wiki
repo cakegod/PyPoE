@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapRiverside
+|name                             = Riverside
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/Quadrilla/QuadrillaBossMAP
+|is_map_area                      = True
+|flavour_text                     = Rushing waters threaten to move the earth.
+}}

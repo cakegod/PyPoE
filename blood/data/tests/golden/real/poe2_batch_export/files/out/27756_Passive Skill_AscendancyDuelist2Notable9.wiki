@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable9
+|name                                = Lead the Crusade
+|ascendancy_class                    = Knight
+|is_notable                          = True
+|icon                                = KnightChariotChargeMultichoice (Knight)
+|stat1_id                            = skill_glory_gain_per_2_seconds
+|stat1_value                         = 3
+|stat_text                           = Skills which require [[Glory]] generate 3 [[Glory]] every 2 seconds
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist2Small4,AscendancyDuelist2Small1_
+|connections                         = AscendancyDuelist2Small4,AscendancyDuelist2Small1_
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = armour33
+|name                                = Heavy Armour
+|is_notable                          = True
+|icon                                = dmgreduction
+|stat1_id                            = armour_+_from_%_strength_requirements_from_boots_gloves_helmets
+|stat1_value                         = 150
+|stat_text                           = Gain [[Armour]] equal to 150% of total [[Strength]] Requirements of Equipped Boots, Gloves and Helmet
+|tree1_id                            = Default
+|tree1_connections                   = life_regeneration2,armour25
+|connections                         = life_regeneration2,armour25
+}}

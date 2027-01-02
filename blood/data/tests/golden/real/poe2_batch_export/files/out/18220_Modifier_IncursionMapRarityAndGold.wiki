@@ -1,0 +1,15 @@
+{{Mod
+|id                               = IncursionMapRarityAndGold
+|mod_groups                       = Incursion
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionMapRarityAndGold
+|stat1_id                         = map_monster_item_rarity_+%_final
+|stat1_min                        = 60
+|stat1_max                        = 60
+|stat2_id                         = map_gold_+%
+|stat2_min                        = 50
+|stat2_max                        = 50
+|stat_text                        = 60% increased [[Rarity]] of Items Dropped by Monsters<br>50% increased Gold found in this Area
+}}

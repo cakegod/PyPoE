@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapSimulacrumRemoveChargesOnHit
+|mod_groups                       = MapSimulacrumMonsterOther
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumRemoveChargesOnHit
+|stat1_id                         = map_monsters_remove_charges_on_hit_%
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = Monsters remove Charges on Hit (Hidden)
+}}

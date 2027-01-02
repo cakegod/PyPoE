@@ -1,0 +1,3 @@
+cache incomplete: {WORK}/cache/1.2.0
+Repair this build:
+  pypoe build download --patch 1.2.0 --cache-dir {WORK}/cache

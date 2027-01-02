@@ -1,0 +1,15 @@
+{{Item
+|name = Reaping Staff
+|class_id = Staff
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff8
+|size_x = 1
+|size_y = 4
+|tags = no_fire_spell_mods, no_cold_spell_mods, no_lightning_spell_mods, no_chaos_spell_mods, physical_implicit_skill, staff, twohand, default
+|drop_level = 38
+|required_level = 38
+|required_intelligence = 68
+|drop_rarities_ids = normal, magic, rare, unique
+|inherent_skill1_id = ReapPlayer
+|inherent_skill1_max_level = 20
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MonsterHexproof1
+|mod_groups                       = MonsterImmuneToCurses
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 23
+|name                             = Hexproof
+|mod_type                         = MonsterHexproof
+|tags                             = caster, curse
+|stat1_id                         = hexproof
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Hexproof]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

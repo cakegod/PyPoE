@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LightningGemCastSpeedJewel_
+|mod_groups                       = LightningCastSpeed
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Electromantic
+|mod_type                         = LightningGemCastSpeedForJewel
+|tags                             = caster_speed, elemental, lightning, caster, speed
+|stat1_id                         = cast_speed_for_lightning_skills_+%
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = (3-5)% increased Cast Speed with Lightning Skills
+|spawn_weight1_tag                = not_int
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

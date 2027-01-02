@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_forbidden_path2
+|name                                = Minion Life
+|icon                                = minionlife
+|stat1_id                            = minion_maximum_life_+%
+|stat1_value                         = 12
+|stat_text                           = [[Minion]]s have 12% increased maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = oracle_forbidden_path1_,oracle_forbidden_path5
+|connections                         = oracle_forbidden_path1_,oracle_forbidden_path5
+}}

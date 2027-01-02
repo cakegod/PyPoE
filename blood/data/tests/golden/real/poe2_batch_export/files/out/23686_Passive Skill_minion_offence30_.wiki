@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_offence30_
+|name                                = Minion Critical Damage
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_critical_strike_multiplier_+
+|stat1_value                         = 15
+|stat_text                           = [[Minion]]s have 15% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = minion_offence33_,minion_offence31,minion_reservation4
+|connections                         = minion_offence33_,minion_offence31,minion_reservation4
+}}

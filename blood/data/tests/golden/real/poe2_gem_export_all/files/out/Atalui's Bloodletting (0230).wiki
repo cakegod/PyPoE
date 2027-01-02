@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Atalui's Bloodletting
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemAtaluiBloodletting
+|gem_effect_id                           = AtaluiBloodlettingSupport
+|skill_id                                = SupportAtaluiBloodlettingPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Physical
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Lifetap
+|gem_description                         = Supports any Skill, turning a portion of its Mana cost into a Life cost. Supported Skills also [[Gain]] a portion of their Life cost as extra [[Physical]] damage. Cannot Support Skills which reserve [[Spirit]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Atazek and Atalui rose, battered and dark, bleeding from a hundred<br>different wounds. She gave her brother a sinister grin. "Shall we<br>show them what happens to those who challenge the Vaal?"
+|stat_text                               = Supported Skills have Mana Costs [[Stat conversion|Converted]] to Life Costs<br>Supported Skills [[Gain]] 2% of Damage as extra [[Physical]] Damage per 20 Life cost, up to 40%
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_skill_cost_life_instead_of_mana_%
+|static_stat1_value                      = 100
+|static_stat2_id                         = gain_%_of_damage_as_physical_per_20_life_cost_up_to_40_%
+|static_stat2_value                      = 2
+|level1                                  = 1
+}}

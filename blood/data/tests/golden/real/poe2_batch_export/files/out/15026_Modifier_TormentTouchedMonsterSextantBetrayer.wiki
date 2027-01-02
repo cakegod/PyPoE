@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TormentTouchedMonsterSextantBetrayer
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Betrayer's Touch
+|mod_type                         = TormentTouchedMonsterSextantBetrayer
+|stat1_id                         = tormented_betrayer_spawn_monster_on_death_variation
+|stat1_min                        = 13
+|stat1_max                        = 13
+|stat_text                        = 
+}}

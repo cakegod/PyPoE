@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeRings42
+|name                                = Natural Weaving
+|is_notable                          = True
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_guarantee_x_caster_modifier
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have a Caster Modifier
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings40,BrequelTreeRings53
+|connections                         = BrequelTreeRings40,BrequelTreeRings53
+}}

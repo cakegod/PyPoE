@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCriticalMultiplierPerPowerCharge1
+|mod_groups                       = CriticalMultiplierPerPowerCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalMultiplierPerPowerCharge
+|tags                             = damage, critical
+|stat1_id                         = critical_strike_multiplier_+_per_power_charge
+|stat1_min                        = 12
+|stat1_max                        = 12
+|stat_text                        = 12% increased [[Critical Damage Bonus]] per [[Power Charge]]
+}}

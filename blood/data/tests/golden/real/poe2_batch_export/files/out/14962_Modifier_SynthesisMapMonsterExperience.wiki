@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SynthesisMapMonsterExperience
+|mod_groups                       = SynthesisMapCellMod
+|domain                           = 21
+|generation_type                  = 17
+|required_level                   = 1
+|mod_type                         = SynthesisMapMonsterExperience
+|stat1_id                         = synthesis_map_monster_slain_experience_+%_on_this_node
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased Experience from Monsters Slain in Memories placed on this Location
+}}

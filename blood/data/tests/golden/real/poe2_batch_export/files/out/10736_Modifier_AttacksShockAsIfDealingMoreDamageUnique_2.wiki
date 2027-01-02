@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AttacksShockAsIfDealingMoreDamageUnique__2
+|mod_groups                       = LocalShockAsThoughDealingMoreDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalShockAsThoughDealingMoreDamage
+|tags                             = elemental, lightning, attack, ailment
+|stat1_id                         = local_hits_with_this_weapon_shock_as_though_damage_+%_final
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat_text                        = Hits with this Weapon Shock Enemies as though dealing 300% more Damage
+}}

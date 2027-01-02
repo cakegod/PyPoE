@@ -1,0 +1,29 @@
+{{Mod
+|id                               = LocalIncreasedEnergyShieldAndMana1
+|mod_groups                       = BaseLocalDefencesAndMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 8
+|name                             = Imbued
+|mod_type                         = LocalIncreasedEnergyShieldAndMana
+|tags                             = defences, resource, mana, energy_shield
+|stat1_id                         = local_energy_shield_+%
+|stat1_min                        = 6
+|stat1_max                        = 13
+|stat2_id                         = base_maximum_mana
+|stat2_min                        = 6
+|stat2_max                        = 8
+|stat_text                        = (6-13)% increased [[Energy Shield]]<br>+(6-8) to maximum Mana
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = shield
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = gloves
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = boots
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = int_armour
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

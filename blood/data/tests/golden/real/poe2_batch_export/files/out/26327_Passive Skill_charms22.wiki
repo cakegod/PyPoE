@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = charms22
+|name                                = Charm Charges
+|icon                                = CharmNode1
+|stat1_id                            = charm_charges_gained_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Charm]] Charges gained
+|tree1_id                            = Default
+|tree1_connections                   = charms24,charms23
+|connections                         = charms24,charms23
+}}

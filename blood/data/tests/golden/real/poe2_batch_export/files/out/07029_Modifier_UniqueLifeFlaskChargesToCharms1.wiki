@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLifeFlaskChargesToCharms1
+|mod_groups                       = CharmChargesGained
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 70
+|mod_type                         = LifeFlaskChargesToCharms
+|tags                             = charm
+|stat1_id                         = life_flask_charges_used_%_granted_to_charms
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% of Charges consumed by used [[Flask|Life Flasks]] are granted to your [[Charm]]s
+}}

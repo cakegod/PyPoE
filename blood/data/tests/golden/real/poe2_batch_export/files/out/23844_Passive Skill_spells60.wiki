@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = spells60
+|name                                = Empowering Remains
+|is_notable                          = True
+|icon                                = damagespells
+|stat1_id                            = spell_damage_+%_if_minion_died_recently
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[Spell]] Damage if a [[Minion]] has been killed [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = spells57,mastery_minion_offence_6619_
+|connections                         = spells57,mastery_minion_offence_6619_
+}}

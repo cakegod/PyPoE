@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MinionLife3
+|mod_groups                       = MinionLife
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 32
+|name                             = of the Director
+|mod_type                         = MinionLife
+|tags                             = resource, life, minion
+|stat1_id                         = minion_maximum_life_+%
+|stat1_min                        = 31
+|stat1_max                        = 35
+|stat_text                        = [[Minion]]s have (31-35)% increased maximum Life
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

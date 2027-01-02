@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = azmerianimals12
+|name                                = The Spring Hare
+|is_notable                          = True
+|icon                                = AzmeriSacredRabbitNotable
+|stat1_id                            = chance_for_extra_damage_roll_%
+|stat1_value                         = 20
+|stat2_id                            = enemy_extra_damage_rolls_chance_%
+|stat2_value                         = 20
+|stat_text                           = 20% chance for Damage with [[Hit]]s to be [[Lucky]]<br>20% chance for Damage of Enemies [[Hit]]ting you to be [[Unlucky]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals7,mastery_block_6340
+|connections                         = azmerianimals7,mastery_block_6340
+}}

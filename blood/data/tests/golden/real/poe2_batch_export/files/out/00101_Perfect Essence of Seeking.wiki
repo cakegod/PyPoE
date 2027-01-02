@@ -1,0 +1,15 @@
+{{Item
+|name = Perfect Essence of Seeking
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyPerfectEssenceCritical
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 72
+|description = Removes a random modifier and augments a [[Rare]] item with a new guaranteed modifier<br>Body Armour: [[Hit]]s against you have (40-50)% reduced [[CriticalDamageBonus|Critical Damage Bonus]]
+|help_text = Right click this item then left click a Rare item to apply it.
+|essence_monster_modifier_ids = MonsterPerfectEssenceCritical1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

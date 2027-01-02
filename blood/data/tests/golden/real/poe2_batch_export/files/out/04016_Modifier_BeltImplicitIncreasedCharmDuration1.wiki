@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BeltImplicitIncreasedCharmDuration1
+|mod_groups                       = BeltCharmDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 25
+|mod_type                         = BeltIncreasedCharmDuration
+|tags                             = charm
+|stat1_id                         = charm_duration_+%
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% increased [[Charm]] Effect Duration
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = quivers4
+|name                                = Master Fletching
+|is_notable                          = True
+|icon                                = attackspeedbow
+|stat1_id                            = quiver_mod_effect_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased bonuses gained from Equipped [[Quiver]]
+|tree1_id                            = Default
+|tree1_connections                   = quivers1_,quivers5,quivers3
+|connections                         = quivers1_,quivers5,quivers3
+}}

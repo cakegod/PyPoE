@@ -1,0 +1,18 @@
+{{Mod
+|id                               = AlloySpiritPresenceAreaOfEffectHybrid1
+|mod_groups                       = PresenceRadius
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of the Stars
+|mod_type                         = SpiritPresenceAreaOfEffectHybrid
+|stat1_id                         = local_spirit_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat2_id                         = presence_area_+%
+|stat2_min                        = 50
+|stat2_max                        = 60
+|stat_text                        = (8-12)% increased [[Spirit]]<br>(50-60)% increased [[Presence]] Area of Effect
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

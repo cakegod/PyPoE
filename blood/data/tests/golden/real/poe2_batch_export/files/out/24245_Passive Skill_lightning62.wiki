@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = lightning62
+|name                                = Cold and Lightning Damage
+|icon                                = ColdLightningNode
+|stat1_id                            = cold_damage_+%
+|stat1_value                         = 10
+|stat2_id                            = lightning_damage_+%
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Cold]] Damage<br>10% increased [[Lightning]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = cold60__,lightning63,intelligence46
+|connections                         = cold60__,lightning63,intelligence46
+}}

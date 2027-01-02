@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets60b
+|name                                = Evolved Hide: Evasion
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_guarantee_evasion_modifier
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have an [[Evasion]] Modifier
+}}

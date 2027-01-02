@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanAberration4
+|mod_groups                       = IncreasedAttackSpeedWhenNotLowMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = IncreasedAttackSpeedWhenNotLowMana
+|tags                             = soul_entrapment_soul, attack, speed
+|stat1_id                         = attack_speed_+%_while_not_on_low_mana
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = (16-24)% increased [[Attack]] Speed while not on Low Mana
+}}

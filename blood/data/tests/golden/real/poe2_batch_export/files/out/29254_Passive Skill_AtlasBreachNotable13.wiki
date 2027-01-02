@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable13
+|name                                = Sole Purpose
+|atlas_sub_tree                      = Breach
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = BreachNotable3 (AtlasTrees)
+|stat1_id                            = dummy_display_breach_skill_mastery
+|stat1_value                         = 1
+|stat_text                           = Specialise in skills created by Ailith within [[ContainsBreach|Breach]] Hives
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall5
+|connections                         = AtlasBreachSmall5
+}}

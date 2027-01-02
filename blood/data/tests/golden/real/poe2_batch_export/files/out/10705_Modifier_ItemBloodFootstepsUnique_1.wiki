@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ItemBloodFootstepsUnique__1
+|mod_groups                       = ItemFootprints
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ItemBloodFootprints
+|tags                             = green_herring
+|stat1_id                         = blood_footprints_from_item
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = frenzy_charge_blood_dance_art_variation
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = Gore Footprints
+}}

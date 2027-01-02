@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = knockback3
+|name                                = Knockback and Stun Buildup
+|icon                                = DexterityDazeNode
+|stat1_id                            = knockback_distance_+%
+|stat1_value                         = 10
+|stat2_id                            = hit_damage_stun_multiplier_+%
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Knockback]] Distance<br>10% increased [[Stun]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = knockback18,knockback1
+|connections                         = knockback18,knockback1
+}}

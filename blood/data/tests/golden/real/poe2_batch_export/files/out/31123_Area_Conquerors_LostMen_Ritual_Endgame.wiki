@@ -1,0 +1,12 @@
+{{Area
+|id                               = Conquerors_LostMen_Ritual_Endgame
+|name                             = Necromancer's Gathering
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = CastleLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/Conquerors/Bosses/BoneCultist_NecromancerConquerorsBossEndGame
+|is_map_area                      = True
+|flavour_text                     = Sands blackened with ash and bone.
+}}

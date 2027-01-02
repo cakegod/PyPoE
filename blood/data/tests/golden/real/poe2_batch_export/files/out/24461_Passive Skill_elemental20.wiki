@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = elemental20
+|name                                = Elemental
+|icon                                = elementaldamage
+|stat1_id                            = shock_effect_+%
+|stat1_value                         = 10
+|stat2_id                            = chill_effect_+%
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Magnitude]] of [[Shock]] you inflict<br>10% increased [[Magnitude]] of [[Chill]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = cold_penetration22,lightning_penetration24,elemental30,elemental17
+|connections                         = cold_penetration22,lightning_penetration24,elemental30,elemental17
+}}

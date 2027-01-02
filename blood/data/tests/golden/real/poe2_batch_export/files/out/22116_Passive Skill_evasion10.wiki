@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = evasion10
+|name                                = Evasion
+|icon                                = evade
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Evasion Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = evasion7_,evasion8
+|connections                         = evasion7_,evasion8
+}}

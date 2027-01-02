@@ -1,0 +1,15 @@
+{{Item
+|name = Essence of Hysteria
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyCorruptedEssenceHysteria
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 1
+|description = Removes a random modifier and augments a [[Rare]] item with a new guaranteed modifier<br>Helmet: +1 to Level of all [[Minion]] Skills<br>Body Armour: (64-97) to (98-145) [[Physical]] [[Thorns]] damage<br>Gloves: (25-29)% increased [[CriticalDamageBonus|Critical Damage Bonus]]<br>Boots: 30% increased Movement Speed<br>Ring: (50-59)% increased Mana Regeneration Rate<br>Amulet: (19-21)% of Damage taken [[Recoup]]ed as Life<br>Belt: +(254-304) to [[Stun Threshold]]<br>[[Shield]]: (20-24)% increased [[Block]] chance<br>[[Quiver]]: (36-40)% increased Damage with Bow Skills<br>[[Focus]]: (20-23)% increased [[Energy Shield Recharge Rate]]
+|help_text = Right click this item then left click a Rare item to apply it.
+|essence_monster_modifier_ids = MonsterCorruptedEssenceHysteria
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

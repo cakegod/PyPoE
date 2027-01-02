@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueConquerorJewelModerateAffinity1
+|mod_groups                       = JewelAffinityModerate
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueConquerorJewelModerateAffinity
+|stat1_id                         = unique_jewel_conquerors_demand_medium_affinity_selection
+|stat1_min                        = 1
+|stat1_max                        = 59
+|stat_text                        = Grants a Moderate Affinity
+}}

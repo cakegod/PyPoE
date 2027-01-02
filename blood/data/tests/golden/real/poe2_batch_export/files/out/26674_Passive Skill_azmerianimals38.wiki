@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals38
+|name                                = Evasion
+|icon                                = AzmeriVividCat
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Evasion Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals40,dexterity82_,azmerianimals39
+|connections                         = azmerianimals40,dexterity82_,azmerianimals39
+}}

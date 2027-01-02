@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFreezeDamageIncreaseAgainstIgnited1
+|mod_groups                       = FreezeDamageIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FreezeDamageIncreaseAgainstIgnited
+|tags                             = elemental, cold, ailment
+|stat1_id                         = hit_damage_freeze_multiplier_+%_against_ignited_enemies
+|stat1_min                        = 60
+|stat1_max                        = 80
+|stat_text                        = (60-80)% increased [[Freeze]] Buildup inflicted on [[Ignite]]d targets
+}}

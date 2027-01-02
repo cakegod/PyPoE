@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Withering Touch
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemWitheringTouch
+|gem_effect_id                           = WitheringTouchSupport
+|skill_id                                = SupportWitheringTouchPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Chaos, Duration
+|gem_tier                                = 1
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Withering Touch
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], giving it a chance to [[Wither]] targets on [[Hit]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Withered]] lasts 4 seconds<br>Chance to inflict [[Withered]] on [[Hit]] with Supported<br>Skills can [[Surpassing Chance|Surpass 100%]]<br>Supported Skills have 1% chance to inflict<br>[[Withered]] on [[Hit]] for every 0.57% of enemy<br>[[Ailment Threshold]] dealt as [[Chaos]] damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_withered_base_duration_ms
+|static_stat1_value                      = 4000
+|static_stat2_id                         = wither_on_hit_chance_rollovercapped
+|static_stat2_value                      = 1
+|static_stat3_id                         = withered_on_hit_chance_%_for_every_100%_target_ailment_threshold_dealt_as_chaos_damage
+|static_stat3_value                      = 175
+|level1                                  = 1
+}}

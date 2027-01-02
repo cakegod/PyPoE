@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeSwampNotable3
+|name                                = Mysterious Charms and Trinkets
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = SwampBiome (AtlasTrees)
+|stat1_id                            = map_swamp_unique_monster_dropped_item_rarity_+%_per_monster_modifier
+|stat1_value                         = 5
+|stat_text                           = 5% increased Rarity of Items Dropped by [[Unique]] Monsters in [[Biome|Swamp]] Areas per [[Monster Modifier]]
+}}

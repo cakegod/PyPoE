@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskExtraCharges2__
+|mod_groups                       = FlaskNumCharges
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 12
+|name                             = of the Copious
+|mod_type                         = FlaskIncreasedMaxCharges
+|tags                             = flask
+|stat1_id                         = local_max_charges_+%
+|stat1_min                        = 31
+|stat1_max                        = 38
+|stat_text                        = (31-38)% increased maximum Charges
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

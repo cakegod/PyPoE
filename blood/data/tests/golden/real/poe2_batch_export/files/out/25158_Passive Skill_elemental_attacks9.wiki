@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = elemental_attacks9
+|name                                = Crystal Elixir
+|is_notable                          = True
+|icon                                = ElementalDamagewithAttacks2
+|stat1_id                            = elemental_damage_with_attack_skills_+%_if_used_flask_in_past_8_seconds
+|stat1_value                         = 50
+|stat_text                           = 50% increased Elemental Damage with [[Attack]] Skills if you've used a [[Flask]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = elemental_attacks2,mastery_elemental96
+|connections                         = elemental_attacks2,mastery_elemental96
+}}

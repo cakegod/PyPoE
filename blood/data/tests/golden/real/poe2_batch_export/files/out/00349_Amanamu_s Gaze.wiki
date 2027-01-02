@@ -1,0 +1,17 @@
+{{Item
+|name = Amanamu's Gaze
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/AmanamusGaze
+|size_x = 1
+|size_y = 1
+|tags = abyssal_eye, default
+|drop_level = 65
+|required_level = 60
+|help_text = Place into an empty [[Augment]] Socket in an Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[Ancient|Ancient Augment]]
+|augment_stat_text = Helmets: Remove a [[Damaging Ailment]] when you use a [[Command]] Skill<br>Body Armours: +2 to [[Armour]] per 1 [[Spirit]]<br>Boots: 1% increased Movement Speed per 15 [[Spirit]], up to a maximum of 40%<br>Other Modifiers to Movement Speed except for [[Sprint]]ing do not apply
+|augment_type = Abyssal Eye
+|augment_type_id = AbyssalEye
+|flavour_text = The Liege of the Lightless seeks dominion for the authority it brings.
+}}

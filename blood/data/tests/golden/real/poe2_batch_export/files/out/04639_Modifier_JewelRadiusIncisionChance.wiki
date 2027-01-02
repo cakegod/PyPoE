@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusIncisionChance
+|mod_groups                       = IncisionChance
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Incise
+|mod_type                         = IncisionChance
+|tags                             = bleed, physical, ailment
+|stat1_id                         = chance_to_inflict_incision_on_attack_hit_%
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = (3-5)% chance for [[Attack]] [[Hit Damage|Hits]] to apply [[Incision]]
+|spawn_weight1_tag                = str_radius_jewel
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ExpeditionRelicDownsideArmourBreak
+|mod_groups                       = ExpeditionRelicModifierIgnoreArmour
+|domain                           = 31
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierIgnoreArmour
+|domain_name                      = Expedition Relic
+|stat1_id                         = armour_break_physical_damage_%_dealt_as_armour_break
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat_text                        = Monsters' [[Hit Damage|Hits]] [[Break Armour]] equal to 200% of [[Physical Damage]] dealt
+|spawn_weight1_tag                = expedition_atoll_remnant_logbook
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = expedition_tundra_remnant_logbook
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

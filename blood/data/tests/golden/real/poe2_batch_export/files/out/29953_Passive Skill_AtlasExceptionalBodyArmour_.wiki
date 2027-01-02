@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasExceptionalBodyArmour__
+|name                                = Exceptional Vestments
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExceptionalItemsBodyArmour (AtlasTrees)
+|stat1_id                            = map_body_armours_can_be_exceptional
+|stat1_value                         = 1
+|stat_text                           = Body Armour may be found as [[ExceptionalItem|Exceptional Items]]
+}}

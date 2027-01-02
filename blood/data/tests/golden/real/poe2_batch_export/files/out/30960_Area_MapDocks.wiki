@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapDocks
+|name                             = Docks
+|act                              = 10
+|area_level                       = 65
+|tags                             = map, area_with_water, has_grass_biome_monsters, has_water_biome_monsters
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/TwilightOrder/TwilightOrderTenderizer/TwilightOrderTenderizerMAP_
+|is_map_area                      = True
+|flavour_text                     = A harbour with no sails to catch its breeze.
+}}

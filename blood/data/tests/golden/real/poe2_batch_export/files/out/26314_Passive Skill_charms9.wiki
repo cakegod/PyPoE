@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = charms9
+|name                                = Charm Duration
+|icon                                = CharmNode1
+|stat1_id                            = charm_duration_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Charm]] Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = charms5,charms10
+|connections                         = charms5,charms10
+}}

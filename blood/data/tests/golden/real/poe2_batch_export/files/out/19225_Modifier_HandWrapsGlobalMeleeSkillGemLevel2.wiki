@@ -1,0 +1,19 @@
+{{Mod
+|id                               = HandWrapsGlobalMeleeSkillGemLevel2
+|mod_groups                       = GlobalSkillGemQualityMeleeLevel
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Dueling
+|mod_type                         = GlobalSkillGemQualityMeleeLevel
+|tags                             = attack, gem
+|stat1_id                         = all_skill_gem_quality_+
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat2_id                         = melee_skill_gem_level_+
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = +(10-12)% to [[Quality]] of all Skills<br>+1 to Level of all [[Melee]] Skills
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

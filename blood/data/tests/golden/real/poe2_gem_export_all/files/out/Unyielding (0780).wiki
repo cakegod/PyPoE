@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Unyielding
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemUnyielding
+|gem_effect_id                           = UnyieldingSupport
+|skill_id                                = SupportUnyieldingPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Unyielding
+|gem_description                         = Supports [[Melee]] [[Attack]]s you use yourself. While using Supported Skills, a percentage of damage taken is [[Recoup]]ed as Life, with the percentage scaling higher the longer the [[Attack]] time of the Supported Skill. Cannot Support [[Channelling]] Skills.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = 8% of Damage taken while using Supported Skills is [[Recoup]]ed as Life per quarter second of [[Attack]] time of Supported Skill
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = damage_taken_%_recouped_as_life_while_performing_attack_per_250_ms_attack_time
+|static_stat1_value                      = 8
+|level1                                  = 1
+}}

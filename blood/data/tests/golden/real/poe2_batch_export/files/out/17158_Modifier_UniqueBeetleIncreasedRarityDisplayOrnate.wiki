@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueBeetleIncreasedRarityDisplayOrnate
+|mod_groups                       = Nothing
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueBeetleIncreasedRarityDisplay
+|stat1_id                         = unique_beetle_from_league_item_rarity_+%_permyriad_display
+|stat1_min                        = 10000
+|stat1_max                        = 15000
+|stat_text                        = 
+}}

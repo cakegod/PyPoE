@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncursionMapChestRarity
+|mod_groups                       = Incursion
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionMapChestRarity
+|stat1_id                         = map_chest_item_rarity_+%_final
+|stat1_min                        = 8
+|stat1_max                        = 8
+|stat_text                        = Chests have 8% more [[Rarity|Item Rarity]]
+}}

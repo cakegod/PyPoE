@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Overabundance III
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemOverabundanceThree
+|gem_effect_id                           = IncreaseLimitSupportThree
+|skill_id                                = SupportIncreaseLimitPlayerThree
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Curse
+|gem_tier                                = 0
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Overabundance
+|gem_description                         = Supports Skills which have a [[Limit]], doubling that [[Limit]] but [[Curse|Cursing]] yourself on use. Cannot Support [[Persistent]] Skills.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = A random [[Curse]] is inflicted on you when you use Supported Skills, ignoring [[Curse]] limit<br>[[Limit]]s of Supported Skills are doubled
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = randomly_curse_self_on_skill_use
+|static_stat1_value                      = 1
+|static_stat2_id                         = skill_has_double_limit
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

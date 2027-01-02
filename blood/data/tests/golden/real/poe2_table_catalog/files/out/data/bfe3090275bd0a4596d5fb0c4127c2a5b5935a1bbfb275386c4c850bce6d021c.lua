@@ -1,0 +1,4 @@
+return {["fields"]={"Id","Unknown0","Voidstone","Unknown1","Objective","GrantAtlasUpgrade","SoundEffect"},["types"]={"ref|string","int","ref|out","int","ref|string","ref|out","ref|out"},["key"]="Id",["count"]=4,["links"]={["Voidstone"]={"BaseItemTypes",0,""},["GrantAtlasUpgrade"]={"QuestFlags",0,""},["SoundEffect"]={"SoundEffects",0,""}},["rows"]={{"1",0,1184,219,"Defeat The Maven",2151,351},
+{"2",1,1185,220,"Defeat The Elder in\013\010The Shaper's Realm",2156,352},
+{"3",2,1186,221,"Defeat\013\010The Eater of Worlds",2157,354},
+{"4",3,1187,222,"Defeat\013\010The Searing Exarch",2158,353}},["ids"]={["1"]=1,["2"]=2,["3"]=3,["4"]=4}}

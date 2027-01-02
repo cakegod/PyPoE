@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueManaLeechAlsoBasedOnLightningDamage1
+|mod_groups                       = ManaLeechAlsoBasedOnLightningDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaLeechAlsoBasedOnLightningDamage
+|tags                             = resource, mana, elemental, lightning
+|stat1_id                         = mana_leech_also_recovers_based_on_lightning_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Mana [[Leech]] recovers based on [[Lightning]] Damage as well as [[Physical]] Damage
+}}

@@ -1,0 +1,18 @@
+{{Item
+|name = Kalguuran Forgehammer
+|class_id = One Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace14
+|size_x = 2
+|size_y = 3
+|tags = mace, one_hand_weapon, onehand, weapon, default
+|drop_level = 47
+|required_level = 47
+|attack_speed = 1.45
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitHasXSockets
+|physical_damage_max = 55
+|physical_damage_min = 33
+|weapon_range = 1.3
+}}

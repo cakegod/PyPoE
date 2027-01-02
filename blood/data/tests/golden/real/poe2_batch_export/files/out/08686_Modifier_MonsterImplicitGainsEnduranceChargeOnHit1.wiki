@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterImplicitGainsEnduranceChargeOnHit1
+|mod_groups                       = MonsterGrantsCharges
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterGainsEnduranceChargeOnHit
+|tags                             = endurance_charge
+|stat1_id                         = add_endurance_charge_on_skill_hit_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% chance to gain an Endurance Charge on Hit (Hidden)
+}}

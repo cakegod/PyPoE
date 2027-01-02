@@ -1,0 +1,8 @@
+{{Mod
+|id                               = AzmeriDustWarden
+|domain                           = 3
+|generation_type                  = 34
+|required_level                   = 1
+|mod_type                         = AzmeriDust
+|stat_text                        = 
+}}

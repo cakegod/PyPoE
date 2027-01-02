@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Ambrosia II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemAmbrosiaTwo
+|gem_effect_id                           = AmbrosiaSupportTwo
+|skill_id                                = SupportAmbrosiaPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Ambrosia
+|gem_description                         = Supports Skills you use yourself which [[Hit]]. Supported Skills consume a percentage of your maximum Mana [[Flask]] charges, [[Damage Gained as extra X|Gaining]] a percentage of damage as extra [[Lightning]] damage per Mana [[Flask]] charge consumed.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills consume 35% of your maximum Mana [[Flask]] charges on use<br>Supported Skills [[Gain]] 1% of Damage as extra [[Lightning]] Damage per Mana [[Flask]] charge consumed
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = gain_%_damage_as_lighting_per_mana_flask_charge_consumed
+|static_stat1_value                      = 1
+|static_stat2_id                         = consume_%_of_maximum_mana_flask_charges_on_skill_use
+|static_stat2_value                      = 35
+|level1                                  = 1
+}}

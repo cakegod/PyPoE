@@ -1,0 +1,13 @@
+{{Mod
+|id                               = OshabiCombatVineGreen
+|mod_groups                       = OshabiCombatVine
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OshabiCombatVineGreen
+|tags                             = poison, chaos, ailment
+|stat1_id                         = base_chance_to_poison_on_hit_%
+|stat1_min                        = 33
+|stat1_max                        = 33
+|stat_text                        = 33% chance to [[Poison]] on [[Hit]] (Hidden)
+}}

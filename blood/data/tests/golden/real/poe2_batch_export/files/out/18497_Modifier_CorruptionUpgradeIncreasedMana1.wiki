@@ -1,0 +1,21 @@
+{{Mod
+|id                               = CorruptionUpgradeIncreasedMana1
+|mod_groups                       = IncreasedMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedMana
+|tags                             = resource, upgraded_corruption_mod, mana
+|stat1_id                         = base_maximum_mana
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = +(80-100) to maximum Mana
+|spawn_weight1_tag                = focus
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = quiver
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = ring
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

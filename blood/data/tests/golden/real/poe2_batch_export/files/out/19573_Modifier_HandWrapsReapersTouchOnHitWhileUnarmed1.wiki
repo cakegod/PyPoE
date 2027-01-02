@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsReapersTouchOnHitWhileUnarmed1
+|mod_groups                       = ReapersTouch
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReapersTouchOnHitWhileUnarmed
+|stat1_id                         = gain_x_stacks_of_reapers_touch_when_you_hit_a_rare_or_unique_enemy_with_unarmed_attacks
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain 1 [[Reaper's Touch]] when you [[Hit]] a [[Monster Rarity|Rare]] or [[Monster Rarity|Unique]] Enemy with [[Unarmed]] [[Attack]]s
+}}

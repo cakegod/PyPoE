@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = deflect10
+|name                                = Flashy Parrying
+|is_notable                          = True
+|icon                                = BucklersNotable1
+|stat1_id                            = block_chance_+%
+|stat1_value                         = 12
+|stat2_id                            = parry_skill_effect_duration_+%
+|stat2_value                         = 20
+|stat_text                           = 12% increased [[Block]] chance<br>20% increased [[Parried Debuff]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = mastery_block87,deflect13,deflect1_
+|connections                         = mastery_block87,deflect13,deflect1_
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartSuffixCritChanceForJewel
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CritChanceForJewel
+|tags                             = unveiled_mod, heart_unique_jewel_suffix, critical
+|stat1_id                         = critical_strike_chance_+%
+|stat1_min                        = 4
+|stat1_max                        = 8
+|stat_text                        = (4-8)% increased [[Critical Hit]] Chance
+|spawn_weight1_tag                = heart_unique_jewel_suffix
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

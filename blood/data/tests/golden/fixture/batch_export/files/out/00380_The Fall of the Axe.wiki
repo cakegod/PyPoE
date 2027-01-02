@@ -1,0 +1,9 @@
+{{Item
+|name = The Fall of the Axe
+|class_id = UtilityFlask
+|rarity_id = unique
+|base_item = Silver Charm
+|implicit1_text = Used when you are affected by a Slow
+|explicit1_text = Grants Onslaught during effect
+|flavour_text = "When the headsman's blade swings,<br>your last moments stretch to eternity."<br>- Vorm, the Twice-Pardoned
+}}

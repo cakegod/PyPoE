@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HeraldBonusIceEffect_
+|mod_groups                       = HeraldBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeraldBonusIceEffect
+|stat1_id                         = herald_of_ice_buff_effect_+%
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = Herald of Ice has (40-60)% increased Buff Effect
+}}

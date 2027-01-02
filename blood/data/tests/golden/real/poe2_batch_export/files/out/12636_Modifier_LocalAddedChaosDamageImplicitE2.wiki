@@ -1,0 +1,16 @@
+{{Mod
+|id                               = LocalAddedChaosDamageImplicitE2
+|mod_groups                       = LocalChaosDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 50
+|mod_type                         = LocalChaosDamage
+|tags                             = chaos_damage, damage, chaos, attack
+|stat1_id                         = local_minimum_added_chaos_damage
+|stat1_min                        = 38
+|stat1_max                        = 48
+|stat2_id                         = local_maximum_added_chaos_damage
+|stat2_min                        = 70
+|stat2_max                        = 90
+|stat_text                        = Adds (38-48) to (70-90) [[Chaos]] damage
+}}

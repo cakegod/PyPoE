@@ -1,0 +1,11 @@
+return {["fields"]={"Icon","Image"},["types"]={"ref|string","ref|string"},["key"]="",["count"]=11,["links"]={},["rows"]={{"None",""},
+{"ChiyouIcon","Art/2DArt/UIImages/InGame/AchievementChiyou"},
+{"GoddessIcon","Art/2DArt/UIImages/InGame/AchievementChiyou_Goddess"},
+{"AffinityIcon","Art/2DArt/UIImages/InGame/StashAffinitySymbol"},
+{"JingweiIcon","Art/2DArt/UIImages/InGame/AchievementChiyou_Goddess"},
+{"GodOfThunderIcon","Art/2DArt/UIImages/InGame/AchievementChiyou_GodOfThunder"},
+{"LunarIcon","Art/2DArt/UIImages/InGame/AchievementChiyou_Lunar"},
+{"GoldenChiyouIcon","Art/2DArt/UIImages/InGame/AchievementGoldenChiyou"},
+{"BlueGodOfThunderIcon","Art/2DArt/UIImages/InGame/AchievementChiyou_GodOfThunderAlt"},
+{"WuzhiqiIcon","Art/2DArt/UIImages/InGame/AchievementChiyou_WaterGoblinMonkey"},
+{"ZodiacDragonIcon","Art/2DArt/UIImages/InGame/Achievement_Zodiac"}},["ids"]={}}

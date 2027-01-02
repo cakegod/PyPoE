@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalChanceToAggravateBleed1
+|mod_groups                       = AggravateBleed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalChanceToAggravateBleed
+|tags                             = bleed, physical, attack, ailment
+|stat1_id                         = local_aggravate_bleeding_on_hit_chance_%
+|stat1_min                        = 25
+|stat1_max                        = 40
+|stat_text                        = (25-40)% chance to [[Aggravate]] [[Bleeding]] on [[Hit]]
+}}

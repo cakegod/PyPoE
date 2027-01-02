@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueItemFoundRarityIncrease5
+|mod_groups                       = ItemFoundRarityIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ItemFoundRarityIncrease
+|tags                             = drop
+|stat1_id                         = base_item_found_rarity_+%
+|stat1_min                        = 50
+|stat1_max                        = 70
+|stat_text                        = (50-70)% increased [[Rarity|Rarity of Items]] found
+}}

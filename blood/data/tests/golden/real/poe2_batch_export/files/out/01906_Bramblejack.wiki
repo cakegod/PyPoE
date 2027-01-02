@@ -1,0 +1,12 @@
+{{Item
+|name = Bramblejack
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Rusted Cuirass
+|explicit1_text = +(60-100) to maximum Life
+|explicit2_text = +(60-100) to Stun Threshold
+|explicit3_text = Cannot Evade Enemy Attacks
+|explicit4_text = 250% of Melee Physical Damage taken reflected to Attacker
+|explicit5_text = Regenerate 5% of maximum Life per second while Surrounded
+|flavour_text = It is safer to be feared than to be loved.
+}}

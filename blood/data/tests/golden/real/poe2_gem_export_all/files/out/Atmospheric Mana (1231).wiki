@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Atmospheric Mana
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemAtmosphericMana
+|gem_effect_id                           = AtmosphericManaSupport
+|skill_id                                = SupportAtmosphericManaPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Buff, Persistent
+|gem_tier                                = 5
+|support_item_level                      = 55
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Atmospheric Mana
+|gem_description                         = Supports [[Persistent]] [[Buff]] Skills, causing reaching [[Low Mana]] to cause insufficient Mana to not prevent your [[Spell]] casts or [[Trigger]]s for a short duration.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Insufficient Mana doesn't prevent casting or [[Trigger]]ing [[Spell]]s if you reached [[Low Mana]] [[Recently]] while a Supported Skill is active
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 30
+|static_stat1_id                         = support_atmospheric_mana_spells_usable_without_mana_cost_for_X_ms_on_reaching_low_mana
+|static_stat1_value                      = 4000
+|level1                                  = 1
+}}

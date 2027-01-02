@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = accuracy45_
+|name                                = Nimble Strength
+|is_notable                          = True
+|icon                                = accuracystr
+|stat1_id                            = gain_accuracy_rating_equal_to_strength
+|stat1_value                         = 1
+|stat2_id                            = attack_damage_+%
+|stat2_value                         = 10
+|stat_text                           = Gain [[Accuracy]] Rating equal to your [[Strength]]<br>10% increased [[Attack]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = accuracy43_,accuracy44
+|connections                         = accuracy43_,accuracy44
+}}

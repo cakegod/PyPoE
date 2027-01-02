@@ -1,0 +1,33 @@
+{{Item
+|name                                    = Tul's Avalanche
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemTulsAvalanche
+|gem_effect_id                           = TulsAvalancheSupport
+|skill_id                                = SupportTulsAvalanche
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Spell, AoE
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Spell Echo, Seal
+|gem_description                         = Supports [[Cascadable]] [[Spell]]s you cast yourself, [[Seals and Sealed Skills|Sealing]] them when you [[Block]], The [[Seals and Sealed Skills|Seals]] are broken when used, each making the [[Spell]] [[Cascadable Skills|Echo]]. Cannot Support Skills with a Cooldown or which already gain Seals.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Then, there was movement. What once preserved them<br>now pulled them free from their silence. In the<br>absence of stillness, their screams echoed.
+|stat_text                               = Supported Skills gain a [[Seal]] every 2 times you [[Block]]<br>Supported Skills have a maximum of 4 [[Seals and Sealed Skills|Seals]]<br>Supported Spells [[Cascadable Skills|Echo]] 1 time per [[Seal]] broken
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_skill_is_sealed_skill
+|static_stat1_value                      = 1
+|static_stat2_id                         = skill_gain_seal_every_x_hits_blocked
+|static_stat2_value                      = 2
+|static_stat3_id                         = base_maximum_seals_for_skill
+|static_stat3_value                      = 4
+|static_stat4_id                         = skill_echoes_per_seal_broken
+|static_stat4_value                      = 1
+|level1                                  = 1
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedAuraEffectUniqueBodyDexInt4
+|mod_groups                       = AuraEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AuraEffectGlobal
+|tags                             = aura
+|stat1_id                         = non_curse_aura_effect_+%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% increased [[Magnitude]]s of Non-Curse Auras from your Skills
+}}

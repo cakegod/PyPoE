@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = oracle_forbidden_path_mastery1
+|name                                = Minion Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupMinions
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = oracle_forbidden_path5
+|connections                         = oracle_forbidden_path5
+}}

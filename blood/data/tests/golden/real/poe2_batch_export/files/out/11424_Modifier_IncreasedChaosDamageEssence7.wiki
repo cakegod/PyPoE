@@ -1,0 +1,16 @@
+{{Mod
+|id                               = IncreasedChaosDamageEssence7
+|mod_groups                       = IncreasedChaosDamage
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 82
+|name                             = of the Essence
+|mod_type                         = IncreasedChaosDamage
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = chaos_damage_+%
+|stat1_min                        = 31
+|stat1_max                        = 34
+|stat_text                        = (31-34)% increased [[Chaos]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

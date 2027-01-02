@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable4
+|name                                = Power Relays
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable2 (AtlasTrees)
+|stat1_id                            = map_incursion_room_temple_bonuses_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased effect of Room Temple Modifiers
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall18
+|connections                         = AtlasIncursionSmall18
+}}

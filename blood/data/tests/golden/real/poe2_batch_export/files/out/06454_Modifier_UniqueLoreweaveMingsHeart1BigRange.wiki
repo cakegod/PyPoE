@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLoreweaveMingsHeart1BigRange
+|mod_groups                       = PhysicalDamageAddedAsChaos
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageAddedAsChaos
+|tags                             = chaos
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_chaos
+|stat1_min                        = 0
+|stat1_max                        = 25
+|stat_text                        = [[Gain]] (0-25)% of Damage as Extra [[Chaos]] Damage
+}}

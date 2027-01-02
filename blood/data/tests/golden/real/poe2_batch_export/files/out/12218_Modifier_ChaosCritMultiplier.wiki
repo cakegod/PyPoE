@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ChaosCritMultiplier
+|mod_groups                       = ChaosCritMultiplier
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosCritMultiplierForJewel
+|tags                             = chaos_damage, damage, chaos, critical
+|stat1_id                         = chaos_critical_strike_multiplier_+
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = +(8-10)% to [[Critical Damage Bonus]] with Chaos Skills
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

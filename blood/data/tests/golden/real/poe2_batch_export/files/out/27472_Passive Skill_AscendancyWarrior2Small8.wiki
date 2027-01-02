@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWarrior2Small8
+|name                                = Block Chance
+|ascendancy_class                    = Warbringer
+|icon                                = WarbringerNode (Warbringer)
+|stat1_id                            = block_chance_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Block]] chance
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior2Notable8,AscendancyWarrior2Start
+|connections                         = AscendancyWarrior2Notable8,AscendancyWarrior2Start
+}}

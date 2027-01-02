@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress1Small5
+|name                                = Shock Chance
+|ascendancy_class                    = Stormweaver
+|icon                                = StormweaverNode (Stormweaver)
+|stat1_id                            = shock_chance_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased chance to [[Shock]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress1Notable5,AscendancySorceress1Start_
+|connections                         = AscendancySorceress1Notable5,AscendancySorceress1Start_
+}}

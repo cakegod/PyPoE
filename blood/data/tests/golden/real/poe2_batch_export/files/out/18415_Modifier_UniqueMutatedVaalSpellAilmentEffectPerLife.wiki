@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalSpellAilmentEffectPerLife
+|mod_groups                       = SpellAilmentEffectPerLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellAilmentEffectPerLifeNonChannelling
+|tags                             = mutatedunique_vaal
+|stat1_id                         = spell_ailment_magnitude_+%_per_100_max_life_with_non_channelling_skills
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = [[Channelling|Non-Channelling]] [[Spell]]s have 3% increased [[Magnitude]] of [[Ailments]] per 100 maximum Life
+}}

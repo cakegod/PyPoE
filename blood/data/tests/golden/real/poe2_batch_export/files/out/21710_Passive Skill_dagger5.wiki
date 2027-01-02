@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = dagger5
+|name                                = Dagger Speed
+|icon                                = criticaldaggerint
+|stat1_id                            = dagger_attack_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed with [[Dagger]]s
+|tree1_id                            = Default
+|tree1_connections                   = dagger13,dagger6
+|connections                         = dagger13,dagger6
+}}

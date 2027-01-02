@@ -1,0 +1,15 @@
+{{Mod
+|id                               = IncreasedStunThresholdEssence5
+|mod_groups                       = IncreasedStunThreshold
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 58
+|name                             = of the Essence
+|mod_type                         = IncreasedStunThreshold
+|stat1_id                         = stun_threshold_+%
+|stat1_min                        = 31
+|stat1_max                        = 39
+|stat_text                        = (31-39)% increased [[Stun Threshold]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

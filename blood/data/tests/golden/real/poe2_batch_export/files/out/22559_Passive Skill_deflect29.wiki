@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = deflect29
+|name                                = Glancing Deflection
+|is_notable                          = True
+|icon                                = EvasionNode
+|stat1_id                            = deflection_rating_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Deflect|Deflection Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = deflect25,deflect26
+|connections                         = deflect25,deflect26
+}}

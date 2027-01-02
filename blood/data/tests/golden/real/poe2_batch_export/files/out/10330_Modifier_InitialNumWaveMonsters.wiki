@@ -1,0 +1,12 @@
+{{Mod
+|id                               = InitialNumWaveMonsters
+|mod_groups                       = UndeadSiegeNumWaveMonstersInitial
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UndeadSiegeNumWaveMonsterInitial
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 35
+|stat1_max                        = 35
+|stat_text                        = 
+}}

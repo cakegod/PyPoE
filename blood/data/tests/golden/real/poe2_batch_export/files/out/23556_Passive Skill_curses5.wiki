@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = curses5
+|name                                = Impending Doom
+|is_notable                          = True
+|icon                                = CurseEffectNotable
+|stat1_id                            = while_curse_is_50%_expired_curse_effect_+%
+|stat1_value                         = 20
+|stat2_id                            = curse_delay_+%
+|stat2_value                         = -40
+|stat_text                           = Your [[Curse]]s have 20% increased [[Buff|Effect]] if 50% of [[Curse]] Duration expired<br>40% faster [[Curse]] Activation
+|tree1_id                            = Default
+|tree1_connections                   = curses1,mastery_curse70
+|connections                         = curses1,mastery_curse70
+}}

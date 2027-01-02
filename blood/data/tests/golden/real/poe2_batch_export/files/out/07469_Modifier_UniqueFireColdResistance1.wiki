@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFireColdResistance1
+|mod_groups                       = FireAndColdResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FireColdResistance
+|tags                             = cold_resistance, elemental_resistance, fire_resistance, elemental, fire, cold, resistance
+|stat1_id                         = fire_and_cold_damage_resistance_%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = +(10-20)% to Fire and Cold Resistances
+}}

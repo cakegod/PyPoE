@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = daze_6
+|name                                = Stun Buildup
+|icon                                = DexterityDazeNode
+|stat1_id                            = hit_damage_stun_multiplier_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Stun]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = daze_1,chaos4,chaos8
+|connections                         = daze_1,chaos4,chaos8
+}}

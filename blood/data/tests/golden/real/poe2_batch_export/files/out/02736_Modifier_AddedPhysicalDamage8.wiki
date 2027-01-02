@@ -1,0 +1,25 @@
+{{Mod
+|id                               = AddedPhysicalDamage8
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Tempered
+|mod_type                         = PhysicalDamage
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = attack_minimum_added_physical_damage
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat2_id                         = attack_maximum_added_physical_damage
+|stat2_min                        = 18
+|stat2_max                        = 26
+|stat_text                        = Adds (10-15) to (18-26) [[Physical]] Damage to [[Attack]]s
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = gloves
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = quiver
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable7
+|name                                = Infected Pustules
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat_text                           = 
+}}

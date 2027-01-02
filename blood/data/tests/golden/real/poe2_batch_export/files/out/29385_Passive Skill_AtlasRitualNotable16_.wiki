@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable16_
+|name                                = Magnanimous Offerings
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RitualReduceRerollCost (AtlasTrees)
+|stat1_id                            = map_ritual_bonus_rerolls_chance_when_rerolling_%
+|stat1_value                         = 20
+|stat_text                           = Rerolling Favours at [[ContainsRitual|Ritual Altars]] has 20% chance to be a [[RitualFreeReroll|Free Reroll]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall17
+|connections                         = AtlasRitualSmall17
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCriticalWeaknessOnParry1
+|mod_groups                       = CriticalWeakness
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalWeaknessOnParry
+|tags                             = block, curse
+|stat1_id                         = apply_X_stacks_of_critical_weakness_on_parry
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = [[Parry]]ing applies 10 Stacks of [[Critical Weakness]]
+}}

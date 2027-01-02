@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Uruk's Smelting
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemUruksSmelting
+|gem_effect_id                           = UruksSmeltingSupport
+|skill_id                                = SupportUruksSmeltingPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Physical
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Armour Demolisher
+|gem_description                         = Supports any Skill, causing [[Armour Break]] it inflicts to be stronger. [[Fully Breaking Armour]] with Supported Skills permanently increases the [[Physical]] damage taken by the target, up to a cap.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = The volcano roared, but there was no thunder, only the boom<br>of Uruk's hammer. Wraeclast had forgotten the old alliance,<br>but by the Molten One's will, the fires would rage again.
+|stat_text                               = [[Fully Breaking Armour]] with Supported Skills causes affected targets to permanently take 5% increased [[Physical]] Damage, up to 20%<br>Supported Skills [[Break]] 70% more [[Armour]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_demolisher_physical_damage_taken_+%_on_fully_armour_breaking_up_to_20%
+|static_stat1_value                      = 5
+|static_stat2_id                         = support_increased_armour_break_armour_break_amount_+%_final
+|static_stat2_value                      = 70
+|level1                                  = 1
+}}

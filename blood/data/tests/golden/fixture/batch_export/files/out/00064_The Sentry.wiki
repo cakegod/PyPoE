@@ -1,0 +1,13 @@
+{{Item
+|name = The Sentry
+|class_id = Warstaff
+|rarity_id = unique
+|base_item = Gothic Quarterstaff
+|explicit1_text = No Physical Damage
+|explicit2_text = Adds (25-32) to (40-50) Fire Damage
+|explicit3_text = 100% increased Flammability Magnitude
+|explicit4_text = +(20-30)% to Fire Resistance
+|explicit5_text = 30% increased Light Radius
+|explicit6_text = Ignites you inflict deal Damage 10% faster per Ignite you have inflicted Recently, up to a maximum of 200%
+|flavour_text = The night Draven attacked,<br>Erian was asleep at his post.
+}}

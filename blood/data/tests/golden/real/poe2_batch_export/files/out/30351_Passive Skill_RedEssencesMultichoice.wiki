@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = RedEssencesMultichoice
+|name                                = Corrupted Lattices
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = dummy_display_essence_corruption_selector
+|stat1_value                         = 1
+|stat_text                           = Select a bonus when Corrupting [[Essence (encounter)|Essence]] Monsters
+|tree1_id                            = Atlas
+|tree1_connections                   = RedEssencesNotable
+|connections                         = RedEssencesNotable
+}}

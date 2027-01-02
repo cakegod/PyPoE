@@ -1,0 +1,13 @@
+{{Mod
+|id                               = VaalSkillDurationUniqueCorruptedJewel5
+|mod_groups                       = VaalSkillDuration
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = VaalSkillDuration
+|tags                             = vaal
+|stat1_id                         = vaal_skill_effect_duration_+%
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% increased Vaal Skill Effect Duration
+}}

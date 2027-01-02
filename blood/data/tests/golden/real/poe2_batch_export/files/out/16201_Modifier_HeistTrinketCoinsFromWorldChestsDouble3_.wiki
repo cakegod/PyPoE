@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketCoinsFromWorldChestsDouble3_
+|mod_groups                       = HeistTrinketCoinsFromWorldChestsDouble
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 70
+|name                             = Lucky
+|mod_type                         = HeistTrinketCoinsFromWorldChestsDouble
+|stat1_id                         = heist_coins_from_world_chests_double_%
+|stat1_min                        = 9
+|stat1_max                        = 10
+|stat_text                        = Smuggler's Caches have (9-10)% chance to Duplicate contained Rogue's Markers
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

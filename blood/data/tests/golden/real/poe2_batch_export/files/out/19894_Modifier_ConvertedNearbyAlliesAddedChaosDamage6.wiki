@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConvertedNearbyAlliesAddedChaosDamage6
+|mod_groups                       = ChaosDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 54
+|name                             = Vile
+|mod_type                         = AlliesInPresenceAddedChaosDamage
+|tags                             = chaos_damage, damage, chaos, attack
+|stat1_id                         = allies_in_presence_attack_minimum_added_chaos_damage
+|stat1_min                        = 14
+|stat1_max                        = 17
+|stat2_id                         = allies_in_presence_attack_maximum_added_chaos_damage
+|stat2_min                        = 21
+|stat2_max                        = 29
+|stat_text                        = [[Allies]] in your [[Presence]] deal (14-17) to (21-29) added [[Attack]] [[Chaos]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

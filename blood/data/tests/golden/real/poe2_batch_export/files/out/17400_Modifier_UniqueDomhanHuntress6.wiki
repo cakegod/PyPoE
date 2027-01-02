@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanHuntress6
+|mod_groups                       = StunThresholdDuringParry
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = StunThresholdDuringParry
+|tags                             = block, soul_entrapment_soul
+|stat1_id                         = parry_stun_threshold_+%_during_parry
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% increased [[Stun Threshold]] while [[Parry]]ing
+}}

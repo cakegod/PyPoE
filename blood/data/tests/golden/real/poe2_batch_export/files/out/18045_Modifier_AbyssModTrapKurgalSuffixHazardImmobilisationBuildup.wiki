@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModTrapKurgalSuffixHazardImmobilisationBuildup
+|mod_groups                       = HazardImmobilisationBuildup
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = HazardImmobilisationBuildup
+|tags                             = unveiled_mod, kurgal_mod, ailment
+|stat1_id                         = hazard_hit_damage_immobilisation_multiplier_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Hazard]] [[Immobilised|Immobilisation]] buildup
+|spawn_weight1_tag                = trap
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

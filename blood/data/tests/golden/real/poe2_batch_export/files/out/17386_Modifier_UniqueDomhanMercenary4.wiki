@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanMercenary4
+|mod_groups                       = AreaOfEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = GrenadeSkillAreaOfEffect
+|tags                             = soul_entrapment_soul
+|stat1_id                         = grenade_skill_area_of_effect_+%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% increased [[Grenade]] Area of Effect
+}}

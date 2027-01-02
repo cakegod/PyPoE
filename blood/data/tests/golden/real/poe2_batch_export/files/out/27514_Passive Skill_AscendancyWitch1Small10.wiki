@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Small10
+|name                                = Minion Life
+|ascendancy_class                    = Infernalist
+|icon                                = InfernalistNode (Infernalist)
+|stat1_id                            = minion_maximum_life_+%
+|stat1_value                         = 12
+|stat_text                           = [[Minion]]s have 12% increased maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Notable10,AscendancyWitch1Start__
+|connections                         = AscendancyWitch1Notable10,AscendancyWitch1Start__
+}}

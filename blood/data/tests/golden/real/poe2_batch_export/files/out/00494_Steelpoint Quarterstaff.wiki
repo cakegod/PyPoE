@@ -1,0 +1,19 @@
+{{Item
+|name = Steelpoint Quarterstaff
+|class_id = Warstaff
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Staves/FourQuarterstaff6
+|size_x = 2
+|size_y = 4
+|tags = maraketh_basetype, warstaff, two_hand_weapon, twohand, weapon, default
+|drop_level = 28
+|required_level = 28
+|required_dexterity = 41
+|required_intelligence = 18
+|attack_speed = 1.35
+|critical_strike_chance = 10
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 49
+|physical_damage_min = 27
+|weapon_range = 1.4
+}}

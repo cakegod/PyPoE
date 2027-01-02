@@ -1,0 +1,13 @@
+{{Area
+|id                               = G3_17
+|name                             = The Black Chambers
+|act                              = 3
+|area_level                       = 45
+|tags                             = area_with_water
+|loading_screen                   = Act3Sacrifice
+|parent_area_id                   = G3_town
+|boss_monster_ids                 = Metadata/Monsters/Doryani/DoryaniInThePast/DoryaniPast, Metadata/Monsters/DoryaniMechSuit/DoryaniMech
+|has_waypoint                     = True
+|connection_ids                   = G3_16
+|flavour_text                     = They scream not in agony, but in ecstasy.
+}}

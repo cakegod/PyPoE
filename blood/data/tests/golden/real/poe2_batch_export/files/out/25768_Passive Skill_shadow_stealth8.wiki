@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_stealth8
+|name                                = Ambush Immobilisation Buildup
+|icon                                = DexterityStealthNode
+|stat1_id                            = ambushing_skill_immobilisation_buildup_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Immobilised|Immobilisation]] Buildup with [[Ambushing]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = shadow_stealth1,shadow_stealth7
+|connections                         = shadow_stealth1,shadow_stealth7
+}}

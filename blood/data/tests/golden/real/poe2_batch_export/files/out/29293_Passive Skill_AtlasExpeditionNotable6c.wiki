@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable6c
+|name                                = Calculated Investment: Quantity
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable4 (AtlasTrees)
+|stat1_id                            = map_monster_dropped_item_quantity_+%_per_runic_modifier
+|stat1_value                         = 1
+|stat_text                           = 1% increased Quantity of Items dropped by Monsters per Runic [[Monster modifier|Modifier]]
+}}

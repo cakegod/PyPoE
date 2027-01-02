@@ -1,0 +1,12 @@
+{{Item
+|name = Merit of Service
+|class_id = Targe
+|rarity_id = unique
+|base_item = Pelage Targe
+|drop_enabled = false
+|implicit1_text = Grants Skill: Parry
+|explicit1_text = (20-25)% increased Block chance
+|explicit2_text = (60-80)% increased Armour and Evasion
+|explicit3_text = +(60-80) to Stun Threshold
+|explicit4_text = Allies in your Presence have Block Chance equal to yours
+}}

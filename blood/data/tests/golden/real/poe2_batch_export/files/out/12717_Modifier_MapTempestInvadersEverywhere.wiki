@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapTempestInvadersEverywhere
+|mod_groups                       = MapEclipse
+|domain                           = 6
+|generation_type                  = 8
+|required_level                   = 1
+|name                             = of Incursion
+|mod_type                         = MapTempestInvadersEverywhere
+|stat1_id                         = map_hidden_num_extra_invasion_bosses
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 
+}}

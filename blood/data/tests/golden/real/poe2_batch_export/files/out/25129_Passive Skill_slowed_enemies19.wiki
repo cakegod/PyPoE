@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = slowed_enemies19
+|name                                = Waning Hindrances
+|is_notable                          = True
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = debuff_time_passed_+%
+|stat1_value                         = 25
+|stat_text                           = [[Debuff]]s on you expire 25% faster
+|tree1_id                            = Default
+|tree1_connections                   = slowed_enemies20,slowed_enemies24
+|connections                         = slowed_enemies20,slowed_enemies24
+}}

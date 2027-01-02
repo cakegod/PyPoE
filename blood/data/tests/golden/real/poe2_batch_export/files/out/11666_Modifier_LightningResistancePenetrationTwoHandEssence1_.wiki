@@ -1,0 +1,16 @@
+{{Mod
+|id                               = LightningResistancePenetrationTwoHandEssence1_
+|mod_groups                       = LightningResistancePenetration
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 42
+|name                             = Essences
+|mod_type                         = LightningResistancePenetration
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = base_reduce_enemy_lightning_resistance_%
+|stat1_min                        = 9
+|stat1_max                        = 10
+|stat_text                        = Damage [[Resistance Penetration|Penetrates]] (9-10)% [[Lightning Resistance]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

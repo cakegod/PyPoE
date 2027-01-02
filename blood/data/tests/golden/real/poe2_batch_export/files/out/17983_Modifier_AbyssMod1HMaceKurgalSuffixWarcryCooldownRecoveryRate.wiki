@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssMod1HMaceKurgalSuffixWarcryCooldownRecoveryRate
+|mod_groups                       = WarcryCooldownSpeed
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = WarcryCooldownSpeed
+|tags                             = unveiled_mod, kurgal_mod
+|stat1_id                         = warcry_cooldown_speed_+%
+|stat1_min                        = 17
+|stat1_max                        = 25
+|stat_text                        = (17-25)% increased [[Warcry]] Cooldown Recovery Rate
+|spawn_weight1_tag                = two_hand_weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = mace
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = ulaman_mod
+|spawn_weight4_value              = 1
+}}

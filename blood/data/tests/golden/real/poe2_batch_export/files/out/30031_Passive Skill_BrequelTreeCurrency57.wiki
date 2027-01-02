@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency57
+|name                                = Additional Item Chance
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_additional_item_chance_%
+|stat1_value                         = 20
+|stat_text                           = 20% [[Surpassing]] chance to Birth an additional Item
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency58,BrequelTreeCurrency56_
+|connections                         = BrequelTreeCurrency58,BrequelTreeCurrency56_
+}}

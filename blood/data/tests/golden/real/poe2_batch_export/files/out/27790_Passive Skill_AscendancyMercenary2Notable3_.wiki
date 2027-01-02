@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = AscendancyMercenary2Notable3_
+|name                                = Witchbane
+|ascendancy_class                    = Witchhunter
+|is_notable                          = True
+|icon                                = WitchunterDrainMonsterFocus (Witchhunter)
+|stat1_id                            = drain_focus_%_of_damage_dealt_on_hit
+|stat1_value                         = 100
+|stat2_id                            = %_maximum_life_as_focus
+|stat2_value                         = 30
+|stat3_id                            = focus_decay_%_per_minute
+|stat3_value                         = 600
+|stat4_id                            = focus_decay_delay_ms
+|stat4_value                         = 5000
+|stat_text                           = Break enemy [[Concentration]] on [[Hit]] equal to 100% of Damage Dealt<br>Enemies have Maximum [[Concentration]] equal to 30% of their Maximum Life<br>Enemies regain 10% of [[Concentration]] every second if they haven't lost [[Concentration]] in the past 5 seconds
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary2Small4,AscendancyMercenary2Small3
+|connections                         = AscendancyMercenary2Small4,AscendancyMercenary2Small3
+}}

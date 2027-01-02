@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeRings44
+|name                                = Morbid Magic
+|is_notable                          = True
+|icon                                = KeepersMiscellaneousNotable
+|stat1_id                            = brequel_display_crafted_modifier_chance_%
+|stat1_value                         = 5
+|stat_text                           = 5% chance for Birthed Items to have a Crafted Modifier
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings43
+|connections                         = BrequelTreeRings43
+}}

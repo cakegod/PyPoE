@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalAilmentChance
+|mod_groups                       = AilmentChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AilmentChance
+|tags                             = mutatedunique_vaal, ailment
+|stat1_id                         = ailment_chance_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased chance to inflict [[Ailments]]
+}}

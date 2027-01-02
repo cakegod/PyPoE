@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = shadow_stealth3
+|name                                = Commandments of Silence
+|is_notable                          = True
+|icon                                = DexterityStealthNotable
+|stat1_id                            = blind_effect_+%_per_darkness_spent_in_the_past_8_seconds_up_to_30%
+|stat1_value                         = 1
+|stat2_id                            = chaos_damage_+%_per_darkness_spent_in_the_past_8_seconds_up_to_30%
+|stat2_value                         = 1
+|stat_text                           = 1% Increased [[Blind]] Effect per [[Darkness]] spent in the last 8 seconds up to 30%<br>1% Increased [[Chaos]] Damage per [[Darkness]] spent in the last 8 seconds up to 30%
+|tree1_id                            = Default
+|tree1_connections                   = shadow_stealth13,shadow_stealth18
+|connections                         = shadow_stealth13,shadow_stealth18
+}}

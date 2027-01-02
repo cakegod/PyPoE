@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueNoManaRegenIfNotCritRecently1
+|mod_groups                       = NoManaRegeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = NoManaRegenIfNotCritRecently
+|tags                             = resource, mana
+|stat1_id                         = no_mana_regeneration_if_not_crit_recently
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Cannot Regenerate Mana if you haven't dealt a [[Critical Hit]] [[Recently]]
+}}

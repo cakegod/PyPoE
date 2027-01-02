@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = fire63_
+|name                                = Arsonist
+|is_notable                          = True
+|icon                                = firedamagestr
+|stat1_id                            = faster_burn_%
+|stat1_value                         = 18
+|stat_text                           = [[Ignite]]s you inflict deal Damage 18% faster
+|tree1_id                            = Default
+|tree1_connections                   = fire60_,mastery_fire120,fire59
+|connections                         = fire60_,mastery_fire120,fire59
+}}

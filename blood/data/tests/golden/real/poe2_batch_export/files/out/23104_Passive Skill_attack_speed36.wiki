@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = attack_speed36
+|name                                = Deep Trance
+|is_notable                          = True
+|icon                                = attackspeed
+|stat1_id                            = attack_speed_+%
+|stat1_value                         = 8
+|stat2_id                            = base_skill_cost_efficiency_+%
+|stat2_value                         = 15
+|stat_text                           = 8% increased [[Attack]] Speed<br>15% increased Cost [[Efficiency]]
+|tree1_id                            = Default
+|tree1_connections                   = attack_speed11,attack_speed10,mastery_attack278
+|connections                         = attack_speed11,attack_speed10,mastery_attack278
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueEvasionRatingPercentOnLowLife1
+|mod_groups                       = EvasionRatingPercentOnLowLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EvasionRatingPercentOnLowLife
+|tags                             = defences, evasion
+|stat1_id                         = evasion_rating_+%_when_on_low_life
+|stat1_min                        = 150
+|stat1_max                        = 150
+|stat_text                        = 150% increased Global [[Evasion]] Rating when on [[Low Life]]
+}}

@@ -1,0 +1,11 @@
+{{Item
+|name = The Celestial Brace
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Destroyer Mitts
+|explicit1_text = (140-200)% increased Armour
+|explicit2_text = Adds (12-16) to (24-30) Physical Damage to Attacks
+|explicit3_text = (10-15)% increased Block chance
+|explicit4_text = Gain Fortified when you Block a Hit while your Shield is Raised
+|explicit5_text = Your Armour cannot be Broken
+}}

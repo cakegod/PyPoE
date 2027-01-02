@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Sacrificial Lamb II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemSacrificialLambTwo
+|gem_effect_id                           = SacrificialLambSupportTwo
+|skill_id                                = SupportSacrificialLambPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Minion
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Sacrificial Lamb
+|gem_description                         = Supports Skills which create [[Minion]]s, causing your Skills which can target [[Minion]]s to prioritise targeting [[Minion]]s from the Supported Skill before your other [[Minion]]s where possible, as well as causing them to always be considered Detonatable.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Minion]]s created by Supported Skills are always considered to be Detonatable<br>Your Skills target [[Minion]]s from Supported Skills within<br>6 metres if possible
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_sacrificial_lamb
+|static_stat1_value                      = 1
+|static_stat2_id                         = sacrificial_lamb_minion_always_detonatable
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_sacrificial_lamb_base_radius
+|static_stat3_value                      = 60
+|level1                                  = 1
+}}

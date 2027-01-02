@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeSwampNotable4
+|name                                = Swamp Mastery
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = SwampBiome (AtlasTrees)
+|stat1_id                            = dummy_display_swamp_mastery_choice
+|stat1_value                         = 1
+|stat_text                           = Select a bonus within [[Biome|Swamp]] Areas
+}}

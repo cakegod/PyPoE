@@ -1,0 +1,21 @@
+{{Mod
+|id                               = MapBloodlinesLeagueCrafted
+|mod_groups                       = MapBloodlines
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = MapBloodlinesLeagueCrafted
+|stat1_id                         = map_magic_pack_mod_rules
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = dummy_stat_display_nothing
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_contains_x_additional_magic_packs
+|stat3_min                        = 3
+|stat3_max                        = 3
+|stat4_id                         = map_extra_content_weighting
+|stat4_min                        = 1
+|stat4_max                        = 1
+|stat_text                        = Area contains 3 additional Magic Monster packs
+}}

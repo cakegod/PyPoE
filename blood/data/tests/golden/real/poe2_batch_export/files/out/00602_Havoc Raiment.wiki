@@ -1,0 +1,17 @@
+{{Item
+|name = Havoc Raiment
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyInt13
+|size_x = 2
+|size_y = 3
+|tags = int_armour, thebeast_basetype, body_armour, armour, default
+|drop_level = 61
+|required_level = 61
+|required_intelligence = 105
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 131
+|energy_shield_min = 131
+|implicit1 = BodyArmourImplicitOfferingEffect1
+|movement_speed = -3
+}}

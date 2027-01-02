@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueGlobalCharmIncreasedDuration1
+|mod_groups                       = CharmDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmDuration
+|tags                             = charm
+|stat1_id                         = charm_duration_+%
+|stat1_min                        = -50
+|stat1_max                        = -10
+|stat_text                        = (10-50)% reduced [[Charm]] Effect Duration
+}}

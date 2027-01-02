@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ChestDropFireWarbandUnique
+|mod_groups                       = ChestDropWarbandUnique
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestDropFireWarbandUnique
+|stat1_id                         = chest_drop_additional_fire_warband_uniques
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contains an additional Redblade Unique Item
+}}

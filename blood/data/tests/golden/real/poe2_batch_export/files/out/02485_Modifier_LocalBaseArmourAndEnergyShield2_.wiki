@@ -1,0 +1,23 @@
+{{Mod
+|id                               = LocalBaseArmourAndEnergyShield2_
+|mod_groups                       = BaseLocalDefences
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 16
+|name                             = Anointed
+|mod_type                         = LocalBaseArmourAndEnergyShield
+|tags                             = defences, armour, energy_shield
+|stat1_id                         = local_base_physical_damage_reduction_rating
+|stat1_min                        = 17
+|stat1_max                        = 46
+|stat2_id                         = local_energy_shield
+|stat2_min                        = 9
+|stat2_max                        = 15
+|stat_text                        = +(17-46) to [[Armour]]<br>+(9-15) to maximum [[Energy Shield]]
+|spawn_weight1_tag                = str_int_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = str_dex_int_armour
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

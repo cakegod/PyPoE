@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IgniteSpeedAppliesToProliferationDelay1
+|mod_groups                       = IgniteProliferation
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IgniteFasterBurnsApplyToProliferationDelay
+|stat1_id                         = ignite_faster_burn_%_applies_to_ignite_proliferation_delay_ms
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Modifiers which make [[Ignite]] deal damage faster also affect how quickly it [[Spread]]s
+}}

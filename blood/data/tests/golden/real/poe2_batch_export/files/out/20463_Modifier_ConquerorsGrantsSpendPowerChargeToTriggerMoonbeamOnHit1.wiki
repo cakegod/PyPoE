@@ -1,0 +1,24 @@
+{{Mod
+|id                               = ConquerorsGrantsSpendPowerChargeToTriggerMoonbeamOnHit1
+|mod_groups                       = GrantedSkill
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = GrantsSpendPowerChargeToTriggerMoonbeamOnHit
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|granted_skill                    = TriggeredMoonbeamFromPowerChargePlayer
+|stat1_id                         = spend_power_charge_to_trigger_moonbeam_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Spend a [[Power Charge]] if able when you [[Hit]] an enemy to [[Trigger]] Moonbeams
+|spawn_weight1_tag                = warstaff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = spear
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = talisman
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Upwelling II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemUpwellingTwo
+|gem_effect_id                           = UpwellingSupportTwo
+|skill_id                                = SupportUpwellingPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Buff, Persistent
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Upwellling
+|gem_description                         = Supports [[Persistent]] [[Buff]] Skills, causing your [[Minion]]s to deal increased damage while you are not on full Mana while the Supported Skill is active.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Your [[Minion]]s deal 50% increased Damage while you are not on full Mana while a Supported Skill is active
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 30
+|static_stat1_id                         = support_minion_damage_spirit_cost_minion_damage_+%_while_missing_mana
+|static_stat1_value                      = 50
+|level1                                  = 1
+}}

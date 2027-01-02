@@ -1,0 +1,12 @@
+{{Mod
+|id                               = OffHandVisualIdentityOverrideUniqueTwoHandAxe6
+|mod_groups                       = OffHandVisualIdentityOverride
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OffHandVisualIdentityOverride
+|stat1_id                         = local_off_hand_visual_identity_override_hash
+|stat1_min                        = 14664
+|stat1_max                        = 14664
+|stat_text                        = 
+}}

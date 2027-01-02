@@ -1,0 +1,20 @@
+{{Item
+|name = Robust Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow3Cruel
+|size_x = 2
+|size_y = 4
+|tags = crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 48
+|required_level = 48
+|required_strength = 48
+|required_dexterity = 48
+|attack_speed = 1.45
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 86
+|physical_damage_min = 22
+|reload_time = 0.75
+|weapon_range = 12
+}}

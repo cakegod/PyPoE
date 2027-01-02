@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRogueExilesNotable4_
+|name                                = Uncommon Alliances
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exiles_are_doubled_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance for Rogue Exiles to appear in Pairs
+}}

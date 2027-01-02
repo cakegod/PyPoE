@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DisplaySupportedByTrapUniqueBootsDex6
+|mod_groups                       = DisplaySupportedByTrap
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySupportedByTrap
+|tags                             = support, gem
+|stat1_id                         = local_display_socketed_gems_get_trap_level
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = Socketed Gems are Supported by Level 15 Trap
+}}

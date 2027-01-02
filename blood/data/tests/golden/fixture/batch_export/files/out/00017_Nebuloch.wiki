@@ -1,0 +1,14 @@
+{{Item
+|name = Nebuloch
+|class_id = One Hand Mace
+|rarity_id = unique
+|base_item = Execratus Hammer
+|implicit1_text = Gain 1 Reckoning when Hit by an Enemy
+|explicit1_text = Adds (39-48) to (69-79) Physical Damage
+|explicit2_text = +(20-30)% to Critical Damage Bonus
+|explicit3_text = Adds (25-36) to (44-55) Chaos damage
+|explicit4_text = (40-75)% increased Critical Hit Chance
+|explicit5_text = Damaging Attacks which do not already consume Endurance Charges consume an Endurance Charges if able to Gain 150% of damage as Chaos damage
+|explicit6_text = Take 100 Chaos damage per second per Endurance Charge
+|flavour_text = They hoped that, trapped in its prison,<br>the creature would age and perish.<br>But time would not touch the fiend.
+}}

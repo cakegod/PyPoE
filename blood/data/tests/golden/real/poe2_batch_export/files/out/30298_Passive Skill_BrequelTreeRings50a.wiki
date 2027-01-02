@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeRings50a
+|name                                = Unrestrained: Amplification
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_max_infusions_crafted_modifier_chance_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have an 5% chance to be crafted with [[GenesisTreeRingMaximumElementalInfusionCrafted|''of Amplification'']]
+}}

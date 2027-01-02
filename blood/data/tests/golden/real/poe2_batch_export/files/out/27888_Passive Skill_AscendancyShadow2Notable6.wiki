@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Notable6
+|name                                = Expert Planning
+|flavour_text                        = A good thief improvises. A great thief never has to.
+|ascendancy_class                    = Infiltrator
+|is_notable                          = True
+|icon                                = InflitratorExpertPlanning (Infiltrator)
+|stat1_id                            = added_cooldown_count_if_not_instant
+|stat1_value                         = 1
+|stat2_id                            = base_cooldown_speed_+%
+|stat2_value                         = 30
+|stat_text                           = Non-Instant Skills with Cooldowns have +1 Cooldown use<br>30% increased [[Cooldown Recovery Rate]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow2Small5_
+|connections                         = AscendancyShadow2Small5_
+}}

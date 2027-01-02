@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency35d
+|name                                = Ignorant to Power: Necrotic Catalysts
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_minion_catalysts
+|stat1_value                         = 1
+|stat_text                           = [[JewelleryQualityMinion|Necrotic Catalysts]]
+}}

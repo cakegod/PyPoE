@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = chill_and_freeze24
+|name                                = Freeze Threshold
+|icon                                = avoidchilling
+|stat1_id                            = freeze_threshold_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[FreezeThreshold|Freeze Threshold]]
+}}

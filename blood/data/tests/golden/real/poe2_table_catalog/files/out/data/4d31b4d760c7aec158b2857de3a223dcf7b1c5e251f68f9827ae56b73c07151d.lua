@@ -1,0 +1,1 @@
+return {["fields"]={"SkillGem","AudioEvent"},["types"]={"ref|out","ref|out"},["key"]="",["count"]=1,["links"]={["SkillGem"]={"SkillGems",0,""},["AudioEvent"]={"CharacterAudioEvents",0,""}},["rows"]={{206,212}},["ids"]={}}

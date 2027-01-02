@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PassageUniqueAmanamuMaxEnduranceCharges
+|mod_groups                       = MaximumEnduranceCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumEnduranceCharges
+|tags                             = endurance_charge
+|stat1_id                         = max_endurance_charges
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to Maximum [[Endurance Charge]]s
+}}

@@ -1,0 +1,1 @@
+return {["fields"]={"Id","CounterStat","Flag0"},["types"]={"ref|string","ref|out","bool"},["key"]="Id",["count"]=1,["links"]={["CounterStat"]={"Stats",0,""}},["rows"]={{"Unknown",nil,false}},["ids"]={["Unknown"]=1}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedMovementVelictyWhileCursedUniqueOneHandSword4
+|mod_groups                       = MovementVelocityWhileCursed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MovementVelocityWhileCursed
+|tags                             = speed
+|stat1_id                         = movement_velocity_+%_while_cursed
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% increased Movement Speed while [[Curse]]d
+}}

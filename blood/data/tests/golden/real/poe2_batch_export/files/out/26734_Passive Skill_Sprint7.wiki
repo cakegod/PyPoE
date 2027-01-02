@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = Sprint7
+|name                                = Evasion and Movement Speed while Sprinting
+|icon                                = MovementSpeedandEvasion
+|stat1_id                            = evasion_rating_+%_if_sprinting
+|stat1_value                         = 15
+|stat2_id                            = sprint_movement_speed_+%
+|stat2_value                         = 2
+|stat_text                           = 15% increased [[Evasion Rating]] while [[Sprint]]ing<br>2% increased Movement Speed while [[Sprint]]ing
+|tree1_id                            = Default
+|tree1_connections                   = Sprint3,Sprint5,dexterity41
+|connections                         = Sprint3,Sprint5,dexterity41
+}}

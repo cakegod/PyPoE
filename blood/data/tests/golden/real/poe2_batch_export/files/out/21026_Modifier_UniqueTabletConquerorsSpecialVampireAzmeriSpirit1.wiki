@@ -1,0 +1,15 @@
+{{Mod
+|id                               = UniqueTabletConquerorsSpecialVampireAzmeriSpirit1
+|mod_groups                       = HuntingGroundsMod
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ConquerorsSpecialVampireAzmeriSpirit
+|stat1_id                         = map_azmeri_spirit_spawn_x_vampiric_spirits
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_torment_1_spirit_at_start_of_map_instead
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Map contains a [[Bloodbound Feeder]]
+}}

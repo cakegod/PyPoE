@@ -1,0 +1,15 @@
+{{Mod
+|id                               = PlayerMonsterAlwaysPoison1
+|mod_groups                       = PoisonChanceIncrease
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Venom
+|mod_type                         = AlwaysPoison
+|stat1_id                         = global_poison_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Poison]] on [[Hit]] (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

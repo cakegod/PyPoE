@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ChaosDamagePercent4
+|mod_groups                       = IncreasedChaosDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 46
+|name                             = Darkened
+|mod_type                         = IncreasedChaosDamage
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = chaos_damage_+%
+|stat1_min                        = 24
+|stat1_max                        = 28
+|stat_text                        = (24-28)% increased [[Chaos]] Damage
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

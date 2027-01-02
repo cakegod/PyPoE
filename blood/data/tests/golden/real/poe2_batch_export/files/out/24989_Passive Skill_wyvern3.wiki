@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = wyvern3
+|name                                = Shock Magnitude on You while Shapeshifted
+|icon                                = DruidShapeshiftWyvernNode
+|stat1_id                            = shocked_effect_on_self_+%_while_shapeshifted
+|stat1_value                         = -25
+|stat_text                           = 25% reduced [[Magnitude]] of [[Shock]] on you while [[Shapeshift]]ed
+}}

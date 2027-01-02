@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = armour_and_evasion40
+|name                                = Tolerant Equipment
+|is_notable                          = True
+|icon                                = ArmourAndEvasionNode
+|stat1_id                            = evasion_and_physical_damage_reduction_rating_+%
+|stat1_value                         = 15
+|stat2_id                            = immune_to_bleeding_if_helmet_grants_higher_armour_than_evasion
+|stat2_value                         = 1
+|stat3_id                            = immune_to_poison_if_helmet_grants_higher_evasion_than_armour
+|stat3_value                         = 1
+|stat_text                           = 15% increased [[Armour]] and [[Evasion]] Rating<br>Immune to [[Bleeding]] if Equipped Helmet has higher [[Armour]] than [[Evasion]] Rating<br>Immune to [[Poison]] if Equipped Helmet has higher [[Evasion]] Rating than [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = armour_and_evasion16,armour_and_evasion17,mastery_evasion109,jewel_slot1982
+|connections                         = armour_and_evasion16,armour_and_evasion17,mastery_evasion109,jewel_slot1982
+}}

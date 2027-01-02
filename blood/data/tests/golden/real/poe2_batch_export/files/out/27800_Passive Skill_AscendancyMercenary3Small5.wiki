@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMercenary3Small5
+|name                                = Attributes
+|ascendancy_class                    = Gemling Legionnaire
+|icon                                = GemlingNode (Gemling)
+|stat1_id                            = all_attributes_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attributes]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary3Notable5__,AscendancyMercenary3Notable6
+|connections                         = AscendancyMercenary3Notable5__,AscendancyMercenary3Notable6
+}}

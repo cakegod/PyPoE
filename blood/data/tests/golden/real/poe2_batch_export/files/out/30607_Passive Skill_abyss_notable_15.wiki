@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = abyss_notable_15
+|name                                = Unrestrained Intellect
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = AbyssIntNotable
+|stat1_id                            = base_cooldown_speed_+%_per_10_tribute
+|stat1_min                           = 1
+|stat1_max                           = 1
+|stat2_id                            = base_intelligence_per_25_tribute
+|stat2_min                           = 2
+|stat2_max                           = 2
+|stat_text                           = 1% increased [[Cooldown Recovery Rate]] per 10 Tribute<br>+2 to [[Intelligence]] per 25 Tribute
+}}

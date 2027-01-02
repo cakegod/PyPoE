@@ -1,0 +1,15 @@
+{{Item
+|name = Paralysing Staff
+|class_id = Staff
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff11
+|size_x = 1
+|size_y = 4
+|tags = no_fire_spell_mods, no_cold_spell_mods, no_chaos_spell_mods, no_physical_spell_mods, lightning_implicit_skill, staff, twohand, default
+|drop_level = 54
+|required_level = 54
+|required_intelligence = 96
+|drop_rarities_ids = normal, magic, rare, unique
+|inherent_skill1_id = EnervatingNovaPlayer
+|inherent_skill1_max_level = 20
+}}

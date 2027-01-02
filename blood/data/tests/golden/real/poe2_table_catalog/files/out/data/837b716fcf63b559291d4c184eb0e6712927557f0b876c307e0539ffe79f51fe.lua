@@ -1,0 +1,12 @@
+return {["fields"]={"Character","IntroAudio","Key0","EscapeAudio"},["types"]={"ref|out","ref|out","ref|out","ref|out"},["key"]="Character",["count"]=12,["links"]={["Character"]={"Characters",0,""},["IntroAudio"]={"NPCTextAudio",0,""},["EscapeAudio"]={"NPCTextAudio",0,""}},["rows"]={{0,7528,nil,7514},
+{1,7525,nil,7512},
+{2,7526,nil,7516},
+{3,7532,nil,7518},
+{4,7530,nil,7522},
+{5,7534,nil,7520},
+{6,7529,nil,7515},
+{7,7524,nil,7513},
+{8,7527,nil,7517},
+{9,7533,nil,7519},
+{10,7531,nil,7523},
+{11,7535,nil,7521}},["ids"]={["0"]=1,["1"]=2,["2"]=3,["3"]=4,["4"]=5,["5"]=6,["6"]=7,["7"]=8,["8"]=9,["9"]=10,["10"]=11,["11"]=12}}

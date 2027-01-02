@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LabyrinthDarkshrinePlayersTakeReducedDamageFromLabyrinthTraps__
+|mod_groups                       = MapDarkShrine
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LabyrinthDarkshrinePlayersTakeReducedDamageFromLabyrinthTraps
+|stat1_id                         = labyrinth_darkshrine_players_damage_taken_from_labyrinth_traps_+%
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = 50% reduced Damage Taken from Hits from Labyrinth Traps<br>50% reduced effectiveness of Damage over Time Debuffs from Labyrinth Traps on Players
+}}

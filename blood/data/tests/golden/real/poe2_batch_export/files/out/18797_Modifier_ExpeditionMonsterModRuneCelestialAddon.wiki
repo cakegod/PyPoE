@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ExpeditionMonsterModRuneCelestialAddon
+|mod_groups                       = ExpeditionMonsterModRuneCelestial
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ExpeditionMonsterModRuneCelestial
+|tags                             = expedition_monster_mod_rune
+|stat1_id                         = dummy_expedition_rune_celestial
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = ailments39_
+|name                                = Wasting
+|is_notable                          = True
+|icon                                = PhysicalDamageChaosNode
+|stat1_id                            = damaging_ailment_duration_+%
+|stat1_value                         = 15
+|stat2_id                            = hit_damage_+%_vs_enemies_affected_by_ailments
+|stat2_value                         = 30
+|stat_text                           = 15% increased Duration of [[Damaging Ailment]]s on Enemies<br>30% increased Damage with [[Hit]]s against Enemies affected by [[Ailments]]
+|tree1_id                            = Default
+|tree1_connections                   = ailments45,ailments36
+|connections                         = ailments45,ailments36
+}}

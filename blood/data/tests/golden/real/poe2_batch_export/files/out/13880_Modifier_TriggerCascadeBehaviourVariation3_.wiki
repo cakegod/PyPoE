@@ -1,0 +1,12 @@
+{{Mod
+|id                               = TriggerCascadeBehaviourVariation3_
+|mod_groups                       = TriggerCascadeTargetVariation
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TriggerCascadeBehaviourVariation
+|stat1_id                         = trigger_cascade_behaviour_variation
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 
+}}

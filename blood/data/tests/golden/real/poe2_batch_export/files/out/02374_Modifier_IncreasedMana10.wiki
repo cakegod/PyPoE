@@ -1,0 +1,28 @@
+{{Mod
+|id                               = IncreasedMana10
+|mod_groups                       = IncreasedMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Mazarine
+|mod_type                         = IncreasedMana
+|tags                             = resource, mana
+|stat1_id                         = base_maximum_mana
+|stat1_min                        = 125
+|stat1_max                        = 149
+|stat_text                        = +(125-149) to maximum Mana
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = helmet
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = focus
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = sceptre
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = wand
+|spawn_weight6_value              = 1
+|spawn_weight7_tag                = default
+|spawn_weight7_value              = 0
+}}

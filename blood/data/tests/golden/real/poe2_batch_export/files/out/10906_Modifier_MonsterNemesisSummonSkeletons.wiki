@@ -1,0 +1,17 @@
+{{Mod
+|id                               = MonsterNemesisSummonSkeletons
+|mod_groups                       = MonsterNemesis
+|domain                           = 3
+|generation_type                  = 4
+|required_level                   = 15
+|name                             = Bringer of Bones
+|mod_type                         = MonsterNemesisSummonSkeletons
+|stat1_id                         = level
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+|spawn_weight1_tag                = rare
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

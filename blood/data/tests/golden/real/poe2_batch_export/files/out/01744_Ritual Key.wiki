@@ -1,0 +1,10 @@
+{{Item
+|name = Ritual Key
+|class_id = InstanceLocalItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Conquerors/Act3PictRitualTreasuryKey
+|size_x = 1
+|size_y = 1
+|tags = quest_item, default
+|flavour_text = Offerings left for their lost King...
+}}

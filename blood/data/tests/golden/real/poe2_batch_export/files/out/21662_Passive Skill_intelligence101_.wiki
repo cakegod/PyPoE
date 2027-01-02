@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence101_
+|name                                = Ingenuity
+|is_notable                          = True
+|icon                                = plusintelligence
+|stat1_id                            = base_intelligence
+|stat1_value                         = 25
+|stat_text                           = +25 to [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_mana158,intelligence102,intelligence103
+|connections                         = mastery_mana158,intelligence102,intelligence103
+}}

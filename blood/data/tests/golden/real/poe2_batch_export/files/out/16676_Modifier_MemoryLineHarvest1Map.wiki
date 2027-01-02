@@ -1,0 +1,27 @@
+{{Mod
+|id                               = MemoryLineHarvest1Map
+|mod_groups                       = MemoryLineMap
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MemoryLineHarvest1Map
+|stat1_id                         = memory_line_big_harvest
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_harvest_mixed_seed_colours
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_harvest_seeds_are_at_least_t2
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = memory_line_num_harvest_plots
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat5_id                         = map_harvest_seed_t2_upgrade_%_chance
+|stat5_min                        = 0
+|stat5_max                        = 0
+|stat6_id                         = map_harvest_seed_t3_upgrade_%_chance
+|stat6_min                        = 0
+|stat6_max                        = 0
+|stat_text                        = 
+}}

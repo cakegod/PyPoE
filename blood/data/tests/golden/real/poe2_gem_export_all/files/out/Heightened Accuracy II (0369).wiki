@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Heightened Accuracy II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemBullseyeTwo
+|gem_effect_id                           = HeightenedAccuracySupportTwo
+|skill_id                                = SupportHeightenedAccuracyPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Heightened Accuracy
+|gem_description                         = Supports [[Attack]]s that [[Hit]], causing them to gain [[Accuracy]], and never miss against targets on full Life.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Accuracy|Always Hit]] Enemies on full Life<br>Supported Skills have 50% more [[Accuracy|Accuracy Rating]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = cannot_miss_against_full_life_enemies
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_additional_accurary_rating_+%_final
+|static_stat2_value                      = 50
+|level1                                  = 1
+}}

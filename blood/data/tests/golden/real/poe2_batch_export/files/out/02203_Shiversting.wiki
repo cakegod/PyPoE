@@ -1,0 +1,12 @@
+{{Item
+|name = Shiversting
+|class_id = Two Hand Sword
+|rarity_id = unique
+|base_item = Bastard Sword
+|implicit1_text = Grants Skill: Level 2 Arctic Cyclone
+|explicit1_text = (60-90)% increased Physical Damage
+|explicit2_text = Adds (15-20) to (30-40) Cold Damage
+|explicit3_text = Leeches (8-10)% of Physical Damage as Mana
+|explicit4_text = 50% increased Freeze Buildup
+|explicit5_text = Cannot be Frozen
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionGainLifeOnBlock1
+|mod_groups                       = GainLifeOnBlock
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = GainLifeOnBlock
+|tags                             = block, resource, life
+|stat1_id                         = life_gained_on_block
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat_text                        = (20-25) Life gained when you [[Block]]
+|spawn_weight1_tag                = shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

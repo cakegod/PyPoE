@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = spirit16
+|name                                = Domineering Presence
+|is_notable                          = True
+|icon                                = WordsOfGlory
+|stat1_id                            = spirit_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Spirit]]
+}}

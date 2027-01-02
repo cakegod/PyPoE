@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LocalAttacksAlwaysCritUnique__1
+|mod_groups                       = AlwaysCrit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalAttacksAlwaysCrit
+|tags                             = attack, critical
+|stat1_id                         = local_weapon_base_crit_chance_permyriad_override
+|stat1_min                        = 10000
+|stat1_max                        = 10000
+|stat_text                        = This Weapon's [[Critical Hit]] Chance is 100%
+}}

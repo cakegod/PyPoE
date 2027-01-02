@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AmuletImplicitBaseSpirit1
+|mod_groups                       = BaseSpirit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 38
+|mod_type                         = BaseSpirit
+|stat1_id                         = base_spirit_from_equipment
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = +(10-15) to [[Spirit]]
+}}

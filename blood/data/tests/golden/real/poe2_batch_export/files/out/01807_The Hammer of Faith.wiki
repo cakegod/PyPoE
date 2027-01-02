@@ -1,0 +1,12 @@
+{{Item
+|name = The Hammer of Faith
+|class_id = Two Hand Mace
+|rarity_id = unique
+|base_item = Giant Maul
+|explicit1_text = (300-350)% increased Physical Damage
+|explicit2_text = 10% reduced Attack Speed
+|explicit3_text = +10% to all Elemental Resistances
+|explicit4_text = 50% increased Mana Regeneration Rate
+|explicit5_text = Every 10 seconds, gain a random non-damaging Shrine buff for 20 seconds
+|flavour_text = The secret Order endured by publicly<br>praying however the Templars demanded.<br>One day, justice would fall upon them...
+}}

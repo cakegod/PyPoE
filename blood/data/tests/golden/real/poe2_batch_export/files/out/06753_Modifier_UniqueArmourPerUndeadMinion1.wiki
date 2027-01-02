@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueArmourPerUndeadMinion1
+|mod_groups                       = BonusesPerSpecificMinion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 57
+|mod_type                         = ArmourPerUndeadMinion
+|tags                             = defences, armour
+|stat1_id                         = physical_damage_reduction_rating_per_active_undead_minion
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = +50 to [[Armour]] per [[Undead]] [[Minion]]
+}}

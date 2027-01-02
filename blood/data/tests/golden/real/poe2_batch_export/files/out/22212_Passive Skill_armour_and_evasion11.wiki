@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = armour_and_evasion11
+|name                                = Strong Chin
+|is_notable                          = True
+|icon                                = ArmourAndEvasionNode
+|stat1_id                            = evasion_and_physical_damage_reduction_rating_+%
+|stat1_value                         = 25
+|stat2_id                            = stun_threshold_+_from_lowest_of_base_helmet_evasion_rating_and_armour
+|stat2_value                         = 2
+|stat_text                           = 25% increased [[Armour]] and [[Evasion]] Rating<br>Gain [[Stun Threshold]] equal to the lowest of [[Evasion]] and [[Armour]] on your Helmet
+|tree1_id                            = Default
+|tree1_connections                   = armour_and_evasion7,mastery_evasion109,armour_and_evasion16
+|connections                         = armour_and_evasion7,mastery_evasion109,armour_and_evasion16
+}}

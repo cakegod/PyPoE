@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Small6
+|name                                = Physical Damage
+|ascendancy_class                    = Ritualist
+|icon                                = PrimalistNode (Primalist)
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Notable6,AscendancyHuntress3Start
+|connections                         = AscendancyHuntress3Notable6,AscendancyHuntress3Start
+}}

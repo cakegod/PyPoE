@@ -1,0 +1,20 @@
+{{Mod
+|id                               = MinionMovementSpeed2
+|mod_groups                       = MinionMovementSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 48
+|name                             = of Pressure
+|mod_type                         = MinionMovementSpeed
+|tags                             = minion_speed, speed, minion
+|stat1_id                         = minion_movement_speed_+%
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = [[Minion]]s have (8-10)% increased Movement Speed
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_minion
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

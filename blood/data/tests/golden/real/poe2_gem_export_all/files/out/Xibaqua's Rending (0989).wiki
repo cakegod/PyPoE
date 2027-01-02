@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Xibaqua's Rending
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemXibaquasRending
+|gem_effect_id                           = XibaquasRendingSupport
+|skill_id                                = SupportXibaquasRendingPlayer
+|additional_skill_ids                    = TriggeredXibaquasRendingPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Trigger, AoE, Fire
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Xibaqua's Rending
+|gem_description                         = Supports Skills you use yourself that leap into the air, causing them to [[Trigger]] Fiery Reclamation when landing.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Born of the gods, his treachery was met with divine fury.<br>One by one, the gods reclaimed their flesh, until all that<br>remained was a droplet of pure light: the first Vaal.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills [[Trigger]] Fiery Reclamation on landing<br><br><big>{{c|gem|Fiery Reclamation}}</big><br>Destroys corpses around you, dealing [[Fire]] damage in an area around each exploding [[Corpse]] based on its maximum Life.<br>Explosion deals base [[Fire]] Damage equal to 10% of the [[Corpse|Corpse's]] Maximum Life<br>Explosion radius is 2 metres<br>Detonates [[Corpse]]s in a radius of 3.5 metres
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 115
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_vaal_lineage_trigger_detonate_on_landing
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

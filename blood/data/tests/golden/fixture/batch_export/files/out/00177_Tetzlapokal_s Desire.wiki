@@ -1,0 +1,12 @@
+{{Item
+|name = Tetzlapokal's Desire
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Votive Raiment
+|explicit1_text = (100-150)% increased Energy Shield
+|explicit2_text = +(20-30) to Strength
+|explicit3_text = +(20-30) to Intelligence
+|explicit4_text = +(17-23)% to Chaos Resistance
+|explicit5_text = Life Recharges
+|flavour_text = A faith born of flesh.
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = channelling18
+|name                                = Draiocht Cleansing
+|is_notable                          = True
+|icon                                = ChannellingDamage
+|stat1_id                            = remove_x_curses_after_channelling_for_2_seconds
+|stat1_value                         = 1
+|stat2_id                            = channelled_skill_damage_+%
+|stat2_value                         = 20
+|stat_text                           = Remove a [[Curse]] after Channelling for 2 seconds<br>[[Channelling]] Skills deal 20% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = channelling16_,channelling7
+|connections                         = channelling16_,channelling7
+}}

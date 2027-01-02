@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MinionsCannotDieWhileAffectedByYourLifeFlasks1
+|mod_groups                       = MinionsCannotDie
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 30
+|mod_type                         = MinionsCannotDieWhileFlasked
+|tags                             = flask
+|stat1_id                         = minions_cannot_die_while_affected_by_life_flask
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Minion]]s cannot Die while affected by a Life [[Flask]]
+}}

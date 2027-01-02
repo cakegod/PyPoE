@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsAlloyRemnantPickupRange1
+|mod_groups                       = RemnantGrantEffectTwiceChance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Stars
+|mod_type                         = RemnantGrantEffectTwiceChance
+|stat1_id                         = created_remnants_have_%_chance_to_duplicate_pick_up_results
+|stat1_min                        = 17
+|stat1_max                        = 23
+|stat_text                        = (17-23)% chance for [[Remnant]]s you pick up to count as picking up an additional [[Remnant]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AttackAndCastSpeedUniqueRing39
+|mod_groups                       = AttackCastSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackAndCastSpeedForJewel
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = attack_and_cast_speed_+%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = (5-10)% increased [[Attack]] and Cast Speed
+}}

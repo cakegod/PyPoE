@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = stun27
+|name                                = Mauling Stuns
+|is_notable                          = True
+|icon                                = stunstr
+|stat1_id                            = hit_damage_stun_multiplier_+%_vs_enemies_at_close_range
+|stat1_value                         = 40
+|stat2_id                            = melee_damage_+%_vs_heavy_stunned_enemies
+|stat2_value                         = 20
+|stat_text                           = 40% increased [[Stun]] Buildup against enemies within 2 metres<br>20% increased [[Melee]] Damage against [[HeavyStun|Heavy Stunned]] enemies
+|tree1_id                            = Default
+|tree1_connections                   = stun26_
+|connections                         = stun26_
+}}

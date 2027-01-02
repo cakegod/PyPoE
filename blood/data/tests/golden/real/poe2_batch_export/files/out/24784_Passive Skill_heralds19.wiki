@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = heralds19
+|name                                = Doomsayer
+|is_notable                          = True
+|icon                                = HeraldBuffEffectNode2
+|stat1_id                            = area_of_effect_+%_with_herald_skills
+|stat1_value                         = 25
+|stat2_id                            = damage_+%_with_herald_skills
+|stat2_value                         = 30
+|stat_text                           = [[Herald]] Skills have 25% increased Area of Effect<br>[[Herald]] Skills deal 30% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = heralds3
+|connections                         = heralds3
+}}

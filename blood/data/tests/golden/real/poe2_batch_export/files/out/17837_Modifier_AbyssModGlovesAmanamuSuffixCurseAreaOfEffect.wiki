@@ -1,0 +1,26 @@
+{{Mod
+|id                               = AbyssModGlovesAmanamuSuffixCurseAreaOfEffect
+|mod_groups                       = CurseAreaOfEffect
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = CurseAreaOfEffect
+|tags                             = unveiled_mod, amanamu_mod, caster, curse
+|stat1_id                         = curse_area_of_effect_+%
+|stat1_min                        = 12
+|stat1_max                        = 20
+|stat_text                        = (12-20)% increased Area of Effect of [[Curse]]s
+|spawn_weight1_tag                = str_armour
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = int_armour
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = str_int_armour
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = gloves
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = amanamu_mod
+|spawn_weight6_value              = 1
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRareNotable5c
+|name                                = Nemesis Rising: Additional Rare Monster
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = map_additional_rare_in_rare_pack_chance_+%
+|stat1_value                         = 50
+|stat_text                           = [[Rare]] Monster [[Pack]]s in your Maps have a 50% increased chance to have an [[AdditionalRareMonster|Additional Rare Monster]]
+}}

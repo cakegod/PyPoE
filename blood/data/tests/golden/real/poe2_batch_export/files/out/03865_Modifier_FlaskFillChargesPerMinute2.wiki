@@ -1,0 +1,15 @@
+{{Mod
+|id                               = FlaskFillChargesPerMinute2
+|mod_groups                       = FlaskGainCharge
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 26
+|name                             = of the Verdant
+|mod_type                         = FlaskGainChargePerMinute
+|stat1_id                         = local_flask_gain_X_charges_every_minute
+|stat1_min                        = 12
+|stat1_max                        = 12
+|stat_text                        = Gains 0.20 Charges per Second
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

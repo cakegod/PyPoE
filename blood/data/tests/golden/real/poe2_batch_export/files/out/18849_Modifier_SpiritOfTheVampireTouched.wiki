@@ -1,0 +1,16 @@
+{{Mod
+|id                               = SpiritOfTheVampireTouched
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Sanguar's Touch
+|mod_type                         = SpiritOfTheVampireTouched
+|stat1_id                         = monster_rare_azmeri_drops_bat_idol_chance_%
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat2_id                         = monster_unique_azmeri_drops_bat_idol_chance_%
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat_text                        = 
+}}

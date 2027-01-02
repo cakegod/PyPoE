@@ -1,0 +1,12 @@
+{{Item
+|name = The Head of Vruun
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/BreachVruunHead
+|size_x = 2
+|size_y = 1
+|tags = quest_item, default
+|drop_level = 1
+|help_text = Take this Body Part to Ailith at the Monastery of the Keepers.
+|flavour_text = "Where Its dread gaze fell,<br>ruination followed..."
+}}

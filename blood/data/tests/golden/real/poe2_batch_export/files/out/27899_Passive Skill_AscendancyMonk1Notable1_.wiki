@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyMonk1Notable1_
+|name                                = Martial Adept
+|ascendancy_class                    = Martial Artist
+|is_notable                          = True
+|icon                                = MartialArtistAdditionalComboHit (MartialArtist)
+|stat1_id                            = additional_combo_gain_on_hit
+|stat1_value                         = 1
+|stat2_id                            = add_X_ms_to_energy_shield_recharge_delay_per_combo_spent
+|stat2_value                         = -200
+|stat_text                           = When you gain [[Combo]], gain an additional [[Combo]]<br>-0.2 seconds to current [[Energy Shield Recharge]] delay per [[Combo]] expended when using Skills
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk1Small2,AscendancyMonk1Small1
+|connections                         = AscendancyMonk1Small2,AscendancyMonk1Small1
+}}

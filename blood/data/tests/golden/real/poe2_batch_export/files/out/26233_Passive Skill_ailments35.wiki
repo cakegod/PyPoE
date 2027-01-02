@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = ailments35
+|name                                = Ailment Effect and Duration
+|icon                                = PhysicalDamageChaosNode
+|stat1_id                            = ailment_effect_+%
+|stat1_value                         = 5
+|stat2_id                            = damaging_ailment_duration_+%
+|stat2_value                         = 5
+|stat_text                           = 5% increased [[Magnitude]] of [[Ailments]] you inflict<br>5% increased Duration of [[Damaging Ailment]]s on Enemies
+|tree1_id                            = Default
+|tree1_connections                   = ailments36,ailments23
+|connections                         = ailments36,ailments23
+}}

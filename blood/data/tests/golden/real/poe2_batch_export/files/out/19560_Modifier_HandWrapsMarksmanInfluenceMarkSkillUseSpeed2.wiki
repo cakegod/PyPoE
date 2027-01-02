@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsMarksmanInfluenceMarkSkillUseSpeed2
+|mod_groups                       = AllDamage
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Hunt
+|mod_type                         = DamageAgainstMarkedEnemies
+|tags                             = damage
+|stat1_id                         = damage_+%_against_enemies_marked_by_you
+|stat1_min                        = 20
+|stat1_max                        = 29
+|stat_text                        = (20-29)% increased Damage with [[Hit Damage|Hits]] against [[Mark]]ed Enemy
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Start
+|name                                = Master at Arms
+|ascendancy_class                    = Master at Arms
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1Style1Choice1Small1,AscendancyDuelist1Style1Choice1Small2,AscendancyDuelist1Style1Choice1Small3,duelist597
+|connections                         = AscendancyDuelist1Style1Choice1Small1,AscendancyDuelist1Style1Choice1Small2,AscendancyDuelist1Style1Choice1Small3,duelist597
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Small2
+|name                                = Evasion
+|ascendancy_class                    = Invoker
+|icon                                = InvokerNode (Invoker)
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Evasion Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Notable2_,AscendancyMonk2Notable1_
+|connections                         = AscendancyMonk2Notable2_,AscendancyMonk2Notable1_
+}}

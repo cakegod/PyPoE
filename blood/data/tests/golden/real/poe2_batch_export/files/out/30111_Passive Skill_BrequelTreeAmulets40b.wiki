@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets40b
+|name                                = Burn the Harvest: Azure Amulet
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_no_azure_amulets
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot be Azure Amulets
+}}

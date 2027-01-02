@@ -1,0 +1,13 @@
+{{Area
+|id                               = MapUberBoss_IronCitadel_Quest
+|name                             = Western Enigma Chamber
+|act                              = 10
+|area_level                       = 75
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapIsQuestArea
+|boss_monster_ids                 = Metadata/Monsters/Baron/BaronBossHumanFormMap, Metadata/Monsters/Baron/BaronBossCorruptedWolfFormMap
+|is_map_area                      = True
+|flavour_text                     = Where reality begins and ends is uncertain.
+}}

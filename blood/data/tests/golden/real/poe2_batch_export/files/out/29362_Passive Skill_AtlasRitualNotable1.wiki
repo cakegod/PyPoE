@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable1
+|name                                = From the Mists
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = Ritual (AtlasTrees)
+|stat1_id                            = map_ritual_additional_wildwood_packs
+|stat1_value                         = 1
+|stat_text                           = [[ContainsRitual|Rituals]] contain an additional pack of Wildwood Monsters
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall10,AtlasRitualSmall4
+|connections                         = AtlasRitualSmall10,AtlasRitualSmall4
+}}

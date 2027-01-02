@@ -1,0 +1,16 @@
+{{Mod
+|id                               = SpellAddedColdDamageUnique__5
+|mod_groups                       = SpellAddedElementalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellAddedColdDamage
+|tags                             = caster_damage, elemental_damage, damage, elemental, cold, caster
+|stat1_id                         = spell_minimum_added_cold_damage
+|stat1_min                        = 35
+|stat1_max                        = 39
+|stat2_id                         = spell_maximum_added_cold_damage
+|stat2_min                        = 54
+|stat2_max                        = 60
+|stat_text                        = Adds (35-39) to (54-60) Cold Damage to Spells
+}}

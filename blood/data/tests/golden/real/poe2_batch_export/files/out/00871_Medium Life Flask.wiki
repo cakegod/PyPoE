@@ -1,0 +1,17 @@
+{{Item
+|name = Medium Life Flask
+|class_id = LifeFlask
+|rarity_id = normal
+|metadata_id = Metadata/Items/Flasks/FourFlaskLife2
+|size_x = 1
+|size_y = 2
+|tags = life_flask, flask, default
+|drop_level = 4
+|required_level = 4
+|help_text = Right click to drink. Can only hold charges while in belt. Refill at [[Wells]] or by killing monsters.
+|charges_max = 65
+|charges_per_use = 10
+|drop_rarities_ids = normal, magic, unique
+|flask_duration = 5
+|flask_life = 90
+}}

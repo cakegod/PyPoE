@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeRings48
+|name                                = Caster Speed Modifier Level
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_minimum_caster_speed_modifier_levela
+|stat1_value                         = 60
+|stat_text                           = Caster speed Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 60
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings46
+|connections                         = BrequelTreeRings46
+}}

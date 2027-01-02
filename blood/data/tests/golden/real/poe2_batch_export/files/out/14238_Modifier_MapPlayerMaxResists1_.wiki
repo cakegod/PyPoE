@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapPlayerMaxResists1_
+|mod_groups                       = IncursionPlayerMaxResists
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionPlayerMaxResists
+|tags                             = chaos_resistance, elemental_resistance, elemental, chaos, resistance
+|stat1_id                         = map_additional_player_maximum_resistances_%
+|stat1_min                        = -6
+|stat1_max                        = -6
+|stat_text                        = -6% maximum Player Resistances
+}}

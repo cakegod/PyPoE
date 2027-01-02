@@ -1,0 +1,11 @@
+{{Item
+|name = Mask of the Stitched Demon
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Feathered Tiara
+|explicit1_text = (120-160)% increased Energy Shield
+|explicit2_text = +(17-23)% to Chaos Resistance
+|explicit3_text = Cannot have Energy Shield
+|explicit4_text = Regenerate 0.05 Life per second per Maximum Energy Shield
+|flavour_text = From the flesh of the gods, Xibaqua was born.<br>From the carnage of Xibaqua, we were born.<br>It is our duty to return to the gods what was once theirs.
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLessEnemiesToBeSurrounded1
+|mod_groups                       = Surrounded
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LessEnemiesToBeSurrounded1
+|stat1_id                         = required_enemies_to_be_considered_surrounded_offset
+|stat1_min                        = -4
+|stat1_max                        = -2
+|stat_text                        = Require (2-4) fewer enemies to be [[Surrounded]]
+}}

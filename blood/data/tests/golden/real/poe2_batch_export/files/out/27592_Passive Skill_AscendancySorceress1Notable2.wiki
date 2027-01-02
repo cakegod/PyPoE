@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancySorceress1Notable2
+|name                                = Force of Will
+|ascendancy_class                    = Stormweaver
+|is_notable                          = True
+|icon                                = ImprovedArcaneSurge (Stormweaver)
+|stat1_id                            = arcane_surge_effect_on_self_+%_per_10%_missing_mana
+|stat1_value                         = 20
+|stat2_id                            = base_damage_removed_from_mana_before_life_%
+|stat2_value                         = 20
+|stat_text                           = 20% increased [[Buff|Effect]] of [[ArcaneSurge|Arcane Surge]] on you per ten percent missing Mana<br>20% of Damage is taken from Mana before Life
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress1Small2
+|connections                         = AscendancySorceress1Small2
+}}

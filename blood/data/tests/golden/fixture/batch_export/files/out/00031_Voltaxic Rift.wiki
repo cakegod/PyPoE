@@ -1,0 +1,12 @@
+{{Item
+|name = Voltaxic Rift
+|class_id = Bow
+|rarity_id = unique
+|base_item = Fanatic Bow
+|implicit1_text = local weapon implicit hidden added maximum chaos damage [64] local weapon implicit hidden added minimum chaos damage [28]
+|explicit1_text = Adds 1 to (300-500) Lightning Damage
+|explicit2_text = 100% of Lightning Damage Converted to Chaos Damage
+|explicit3_text = (10-15)% increased Attack Speed
+|explicit4_text = Chaos Damage from Hits also Contributes to Shock Chance
+|flavour_text = The eldritch storm descended upon us, and bruised lightning<br>rained down. Metal withered and flesh melted before its<br>arcane power. There was no escape, no shelter. Only despair.
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall21
+|name                                = Waystone Quantity
+|is_atlas_passive                    = True
+|icon                                = Mapnode (AtlasTrees)
+|stat1_id                            = map_map_item_drop_chance_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased Quantity of [[Waystone]]s found
+}}

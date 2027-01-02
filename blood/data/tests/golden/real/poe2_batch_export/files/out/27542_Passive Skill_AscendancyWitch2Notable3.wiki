@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Notable3
+|name                                = Sanguimancy
+|ascendancy_class                    = Blood Mage
+|granted_skill                       = LifeRemnantsPlayer
+|is_notable                          = True
+|is_free                             = True
+|icon                                = BloodMageLeaveBloodOrbs (Bloodmage)
+|stat1_id                            = skill_cost_base_life_equal_to_base_mana
+|stat1_value                         = 1
+|stat2_id                            = life_remnants_gain_per_globe
+|stat2_value                         = 1
+|stat_text                           = Grants Skill: [[Life Remnants]]<br>Skills gain a Base Life Cost equal to Base Mana Cost
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch2Small4_,AscendancyWitch2Small7,AscendancyWitch2Small5,AscendancyWitch2Small1,AscendancyWitch2Small9,AscendancyWitch2Small6,AscendancyWitch2Start
+|connections                         = AscendancyWitch2Small4_,AscendancyWitch2Small7,AscendancyWitch2Small5,AscendancyWitch2Small1,AscendancyWitch2Small9,AscendancyWitch2Small6,AscendancyWitch2Start
+}}

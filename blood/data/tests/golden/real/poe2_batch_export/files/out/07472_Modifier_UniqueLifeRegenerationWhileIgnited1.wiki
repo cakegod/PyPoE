@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLifeRegenerationWhileIgnited1
+|mod_groups                       = LifeRegenerationWhileIgnited
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRegenerationWhileIgnited
+|tags                             = resource, life
+|stat1_id                         = life_regeneration_per_minute_%_while_ignited
+|stat1_min                        = 60
+|stat1_max                        = 120
+|stat_text                        = Regenerate (1-2)% of maximum Life per second while [[Ignite]]d
+}}

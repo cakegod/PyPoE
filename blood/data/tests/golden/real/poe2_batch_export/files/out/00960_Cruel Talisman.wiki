@@ -1,0 +1,19 @@
+{{Item
+|name = Cruel Talisman
+|class_id = Talisman
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Talismans/Talisman8Cruel
+|size_x = 2
+|size_y = 2
+|tags = vaal_basetype, talisman, two_hand_weapon, twohand, weapon, default
+|drop_level = 63
+|required_level = 63
+|required_strength = 72
+|required_intelligence = 51
+|attack_speed = 1.15
+|critical_strike_chance = 8
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 117
+|physical_damage_min = 70
+|weapon_range = 1.2
+}}

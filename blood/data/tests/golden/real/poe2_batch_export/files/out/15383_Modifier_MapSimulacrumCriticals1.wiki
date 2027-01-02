@@ -1,0 +1,19 @@
+{{Mod
+|id                               = MapSimulacrumCriticals1
+|mod_groups                       = MapSimulacrumMonsterCriticals
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumCriticals
+|tags                             = damage, critical
+|stat1_id                         = map_monsters_critical_strike_chance_+%
+|stat1_min                        = 151
+|stat1_max                        = 200
+|stat2_id                         = map_monsters_critical_strike_multiplier_+
+|stat2_min                        = 20
+|stat2_max                        = 30
+|stat3_id                         = map_monsters_base_self_critical_strike_multiplier_-%
+|stat3_min                        = 20
+|stat3_max                        = 24
+|stat_text                        = Monsters have (151-200)% increased [[Critical Hit]] Chance<br>Monsters have +(20-30)% [[Critical Damage Bonus]]<br>Monsters take (20-24)% reduced Extra Damage from [[Critical Hit]]s
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1RequiredNode_
+|name                                = Master at Arms
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = plusdexterity
+|stat_text                           = 
+}}

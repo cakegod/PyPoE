@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DisplayCowardsTrialWavesOfMonsters
+|mod_groups                       = CowardsTrial
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplayCowardsTrialWavesOfMonsters
+|stat1_id                         = display_cowards_trial_waves_of_monsters
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contains waves of Monsters
+}}

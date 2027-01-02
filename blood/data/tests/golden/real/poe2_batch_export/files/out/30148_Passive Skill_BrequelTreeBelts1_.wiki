@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts1_
+|name                                = Modifier Level
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_minimum_modifier_level
+|stat1_value                         = 20
+|stat_text                           = Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 20
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeBelts2,BrequelTreeBelts10,BrequelTreeBelts24,BrequelTreeBelts47,BrequelTreeBeltsSlot
+|connections                         = BrequelTreeBelts2,BrequelTreeBelts10,BrequelTreeBelts24,BrequelTreeBelts47,BrequelTreeBeltsSlot
+}}

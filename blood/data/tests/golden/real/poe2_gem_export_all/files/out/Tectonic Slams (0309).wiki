@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Tectonic Slams
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemSlamAftershocks
+|gem_effect_id                           = SlamAftershocksSupport
+|skill_id                                = SupportSlamAftershocksPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Slam
+|gem_tier                                = 2
+|support_item_level                      = 16
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Aftershock
+|gem_description                         = Supports [[Slam]]s you use yourself, causing them to create simultaneous [[Aftershock]]s behind the [[Slam]], but lowering [[Aftershock]] damage and area of effect with Supported Skills. Cannot Support Skills which create Fissures.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 30% less [[Aftershock]] area of effect<br>Supported Skills deal 35% less damage with [[Aftershock]]s<br>Supported Skills cause 1 additional [[Aftershock]] ahead and to each side of the initial area<br>Supported Skills have 15% less [[Attack]] Speed
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 130
+|static_damage_multiplier                = 100
+|static_stat1_id                         = aftershock_area_of_effect_+%_final_from_support_dual_cascade_aftershocks
+|static_stat1_value                      = -30
+|static_stat2_id                         = aftershock_damage_+%_final_from_support_dual_cascade_aftershocks
+|static_stat2_value                      = -35
+|static_stat3_id                         = number_of_dual_cascade_aftershocks
+|static_stat3_value                      = 1
+|static_stat4_id                         = support_dual_cascade_aftershocks_attack_speed_+%_final
+|static_stat4_value                      = -15
+|level1                                  = 1
+}}

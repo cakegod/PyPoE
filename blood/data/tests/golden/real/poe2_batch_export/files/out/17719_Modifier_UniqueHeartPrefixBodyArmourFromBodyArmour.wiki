@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartPrefixBodyArmourFromBodyArmour
+|mod_groups                       = BodyArmourFromBodyArmour
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BodyArmourFromBodyArmour
+|tags                             = defences, unveiled_mod, heart_unique_jewel_prefix, armour
+|stat1_id                         = body_armour_+%
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = (40-60)% increased [[Armour]] from Equipped Body Armour
+|spawn_weight1_tag                = heart_unique_jewel_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

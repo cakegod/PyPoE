@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AscendancyAltWitch1Notable3
+|name                                = Unwilling Offering
+|ascendancy_class                    = Abyssal Lich
+|is_notable                          = True
+|icon                                = AbyssalLichBoneOffering (Lich)
+|stat1_id                            = offering_skill_target_cullable_enemies_instead
+|stat1_value                         = 1
+|stat2_id                            = offerings_only_buff_you
+|stat2_value                         = 1
+|stat3_id                            = offering_skills_show_cull_range
+|stat3_value                         = 1
+|stat4_id                            = lich_offering_effect_+%_per_enemy_power
+|stat4_value                         = 1
+|stat_text                           = Your [[Offering]]s can target Enemies in [[Cull]]ing range<br>Your [[Offering]]s affect you instead of your [[Minion]]s<br>[[Offering]]s created by [[Cull]]ing Enemies have 1% increased [[Buff|Effect]] per [[Power]] of [[Cull]]ed Enemy
+}}

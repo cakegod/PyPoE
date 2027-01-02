@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shapeshifting28
+|name                                = Wyvern's Breath
+|is_notable                          = True
+|icon                                = DruidGenericShapeshiftNotable
+|stat1_id                            = elemental_ailment_chance_+%_if_youve_shapeshifted_to_animal_recently
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[Elemental ailment|Elemental]] [[AilmentApplication|Ailment Application]] if you have [[Shapeshift]]ed to an Animal form [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_shapeshifting_path2_,mastery_shapeshifting_6688,shapeshifting30
+|connections                         = oracle_shapeshifting_path2_,mastery_shapeshifting_6688,shapeshifting30
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = UniqueTasaliosChargeSkill1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TasaliosChargeSkill
+|tags                             = skill
+|granted_skill                    = TasaliosChargePlayer
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

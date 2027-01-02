@@ -1,0 +1,17 @@
+{{Mod
+|id                               = TrapCooldownRecoveryWeapon2
+|mod_groups                       = TrapCooldownRecoveryWeapon
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 66
+|name                             = of Recycling
+|mod_type                         = TrapCooldownRecoveryWeapon
+|stat1_id                         = placing_traps_cooldown_recovery_+%
+|stat1_min                        = 24
+|stat1_max                        = 31
+|stat_text                        = (24-31)% increased [[Cooldown Recovery Rate]] for throwing [[Trap]]s
+|spawn_weight1_tag                = trap
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

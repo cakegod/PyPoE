@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Notable5
+|name                                = Fateful Vision
+|ascendancy_class                    = Oracle
+|granted_skill                       = AlignFatePlayer
+|is_notable                          = True
+|icon                                = OracleSpellFlux (Oracle)
+|stat_text                           = Grants Skill: [[Align Fate]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Small5
+|connections                         = AscendancyDruid1Small5
+}}

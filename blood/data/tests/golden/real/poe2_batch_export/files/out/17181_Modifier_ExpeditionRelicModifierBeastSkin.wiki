@@ -1,0 +1,25 @@
+{{Mod
+|id                               = ExpeditionRelicModifierBeastSkin
+|mod_groups                       = ExpeditionRelicModifierVaalOilsElite
+|domain                           = 31
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierBeastSkin
+|domain_name                      = Expedition Relic
+|stat1_id                         = monster_base_beyond_portal_chance_+
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Monsters have +30% chance to Coalesce Corruption
+|spawn_weight1_tag                = expedition_atoll_remnant_logbook
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = expedition_tundra_remnant_logbook
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = expedition_tropical_remnant_logbook
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = expedition_peninsula_remnant_logbook
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = expedition_vaal_remnant
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

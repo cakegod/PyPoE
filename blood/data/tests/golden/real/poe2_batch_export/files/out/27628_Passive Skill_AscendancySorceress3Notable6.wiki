@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Notable6
+|name                                = Baryanic Leylines
+|ascendancy_class                    = Disciple of Varashta
+|is_notable                          = True
+|icon                                = TimelostJewelsLargerRadius (DiscipleoftheDjinn)
+|stat1_id                            = ascendancy_non_unique_jewel_radius_+%
+|stat1_value                         = 40
+|stat_text                           = Non-[[Unique]] Time-Lost [[Jewel]]s have 40% increased radius
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Small6_
+|connections                         = AscendancySorceress3Small6_
+}}

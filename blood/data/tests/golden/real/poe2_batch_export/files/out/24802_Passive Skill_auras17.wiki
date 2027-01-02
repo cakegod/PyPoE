@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = auras17
+|name                                = Enveloping Presence
+|is_notable                          = True
+|icon                                = auraeffect
+|stat1_id                            = presence_area_+%
+|stat1_value                         = 30
+|stat2_id                            = aura_effect_+%
+|stat2_value                         = 6
+|stat_text                           = 30% increased [[Presence]] Area of Effect<br>[[Aura]] Skills have 6% increased [[Magnitude]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_aura_6309,auras12,auras14
+|connections                         = mastery_aura_6309,auras12,auras14
+}}

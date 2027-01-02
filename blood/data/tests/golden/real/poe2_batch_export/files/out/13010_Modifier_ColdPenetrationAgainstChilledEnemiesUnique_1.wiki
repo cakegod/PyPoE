@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ColdPenetrationAgainstChilledEnemiesUnique__1
+|mod_groups                       = ColdPenetrationAgainstChilledEnemies
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 81
+|mod_type                         = ColdPenetrationAgainstChilledEnemies
+|tags                             = elemental_damage, damage, elemental, cold
+|stat1_id                         = cold_penetration_%_vs_chilled_enemies
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Damage Penetrates 20% Cold Resistance against Chilled Enemies
+}}

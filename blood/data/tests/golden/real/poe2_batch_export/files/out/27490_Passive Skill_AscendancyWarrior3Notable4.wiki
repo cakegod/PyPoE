@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWarrior3Notable4
+|name                                = Coal Stoker
+|ascendancy_class                    = Smith of Kitava
+|is_notable                          = True
+|icon                                = SmithOfKitavaFireResistAppliesToColdLightning (SmithofKitava)
+|stat1_id                            = modifiers_to_fire_resistance_also_apply_to_cold_lightning_resistance_at_%_value
+|stat1_value                         = 50
+|stat_text                           = Modifiers to [[Fire Resistance]] also grant [[Resistance|Cold and Lightning Resistance]] at 50% of their value
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior3Small5,AscendancyWarrior3Small4
+|connections                         = AscendancyWarrior3Small5,AscendancyWarrior3Small4
+}}

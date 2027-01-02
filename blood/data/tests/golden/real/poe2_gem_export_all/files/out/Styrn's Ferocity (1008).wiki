@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Styrn's Ferocity
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemStyrnsFerocity
+|gem_effect_id                           = StyrnsFerocitySupport
+|skill_id                                = SupportStyrnsFerocity
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Physical
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Armour Break
+|gem_description                         = Supports Shield Skills that [[Hit]], causing those Hits to [[Crushed|Crush]] their targets, and [[Physical]] [[Hit Damage|Hits]] against those targets while [[Crushed]] to [[Armour Break|Break their Armour]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Each knight who encountered Styrn challenged<br>him to the traditional duel. One by one, he fought<br>his way across all of Middengard... and beyond.
+|stat_text                               = Supported Skills [[Crushed|Crush]] targets they [[Hit]] for 8 seconds<br>[[Hit Damage|Hits]] against targets [[Crushed]] by Supported Skills [[Break Armour]] equal to 10% of [[Physical]] damage dealt
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_knights_ferocity_crush_on_hit_ms
+|static_stat1_value                      = 8000
+|static_stat2_id                         = crushed_target_%_physical_damage_taken_as_armour_break
+|static_stat2_value                      = 10
+|level1                                  = 1
+}}

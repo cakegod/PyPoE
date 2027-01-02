@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = sword15
+|name                                = Sword Stances
+|icon                                = damagesword
+|stat_text                           = 
+}}

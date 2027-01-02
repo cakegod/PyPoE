@@ -1,0 +1,18 @@
+{{Mod
+|id                               = IncreasedManaTwoHandWeapon5
+|mod_groups                       = IncreasedMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 33
+|name                             = Cerulean
+|mod_type                         = IncreasedMana
+|tags                             = resource, mana
+|stat1_id                         = base_maximum_mana
+|stat1_min                        = 109
+|stat1_max                        = 128
+|stat_text                        = +(109-128) to maximum Mana
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSetMovementVelocityPerEvasion1
+|mod_groups                       = MovementVelocity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SetMovementVelocityPerEvasion
+|stat1_id                         = movement_speed_is_only_base_+1%_per_x_evasion_rating
+|stat1_min                        = 600
+|stat1_max                        = 600
+|stat_text                        = Increases Movement Speed by 25%, plus 1% per 600 [[Evasion]] Rating, up to [[Maximum|a maximum of 75]]%<br>Other Modifiers to Movement Speed except for [[Sprint]]ing do not apply
+}}

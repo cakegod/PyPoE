@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueDivineFragments1
+|mod_groups                       = MakesFragments
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DivineFragments
+|stat1_id                         = manifest_a_fragment_of_divinity_in_your_presence_every_4_seconds
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Create a [[Fragment of Divinity]] in your [[Presence]] every 4 seconds
+}}

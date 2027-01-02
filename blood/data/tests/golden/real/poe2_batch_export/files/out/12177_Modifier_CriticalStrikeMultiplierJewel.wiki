@@ -1,0 +1,16 @@
+{{Mod
+|id                               = CriticalStrikeMultiplierJewel
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Potency
+|mod_type                         = CritMultiplierForJewel
+|tags                             = damage, critical
+|stat1_id                         = base_critical_strike_multiplier_+
+|stat1_min                        = 9
+|stat1_max                        = 12
+|stat_text                        = (9-12)% increased [[Critical Damage Bonus]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

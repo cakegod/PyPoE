@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UltimatumUniqueMapPhysicalTotem
+|mod_groups                       = UltimatumUniqueMapPhysicalTotem
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UltimatumUniqueMapPhysicalTotem
+|stat1_id                         = map_ultimatum_unique_map_boss_physical_totem
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

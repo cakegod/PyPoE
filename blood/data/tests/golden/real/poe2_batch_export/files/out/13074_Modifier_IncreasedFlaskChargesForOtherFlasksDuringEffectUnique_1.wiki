@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedFlaskChargesForOtherFlasksDuringEffectUnique_1
+|mod_groups                       = IncreasedFlaskChargesForOtherFlasksDuringEffect
+|domain                           = 2
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedFlaskChargesForOtherFlasksDuringEffect
+|tags                             = flask
+|stat1_id                         = local_unique_flask_charges_gained_+%_during_flask_effect
+|stat1_min                        = 50
+|stat1_max                        = 100
+|stat_text                        = (50-100)% increased Charges gained by Other [[Flask]]s during Effect
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = wolf7
+|name                                = Shapeshifted Life Regeneration
+|icon                                = DruidShapeshiftWolfNode
+|stat1_id                            = life_regeneration_rate_+%_while_shapeshifted
+|stat1_value                         = 15
+|stat_text                           = 15% increased Life Regeneration rate while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = wolf3,wolf8,oracle_wolf_addon1,wolf4
+|connections                         = wolf3,wolf8,oracle_wolf_addon1,wolf4
+}}

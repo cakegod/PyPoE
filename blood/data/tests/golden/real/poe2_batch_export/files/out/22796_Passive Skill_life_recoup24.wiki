@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = life_recoup24
+|name                                = Life Regeneration Rate and Presence
+|icon                                = lifepercentage
+|stat1_id                            = life_regeneration_rate_+%
+|stat1_value                         = 5
+|stat2_id                            = presence_area_+%
+|stat2_value                         = 10
+|stat_text                           = 5% increased Life Regeneration rate<br>10% increased [[Presence]] Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = life_recoup27,life_recoup10
+|connections                         = life_recoup27,life_recoup10
+}}

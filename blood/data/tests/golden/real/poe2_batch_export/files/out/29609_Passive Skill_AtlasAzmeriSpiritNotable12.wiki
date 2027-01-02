@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable12
+|name                                = The Chosen Children
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_azmeri_spirit_special_unique_drop_chance_+%
+|stat1_value                         = 50
+|stat_text                           = [[SpiritPossessed|Possessed]] Monsters have 50% increased chance to drop a [[RiteOfPassage|Rite of Passage]]
+}}

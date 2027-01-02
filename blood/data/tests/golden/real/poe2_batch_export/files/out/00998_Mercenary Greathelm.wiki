@@ -1,0 +1,15 @@
+{{Item
+|name = Mercenary Greathelm
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStr2Cruel
+|size_x = 2
+|size_y = 2
+|tags = str_armour, helmet, armour, default
+|drop_level = 48
+|required_level = 48
+|required_strength = 69
+|armour_max = 246
+|armour_min = 246
+|drop_rarities_ids = normal, magic, rare, unique
+}}

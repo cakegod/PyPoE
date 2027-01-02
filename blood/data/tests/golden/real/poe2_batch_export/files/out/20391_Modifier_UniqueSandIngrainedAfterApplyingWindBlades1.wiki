@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSandIngrainedAfterApplyingWindBlades1
+|mod_groups                       = SandCoating
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueSandIngrainedAfterApplyingWindBlades
+|stat1_id                         = gain_sand_ingrained_after_applying_x_wind_blades
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = Gain [[Sand-Ingrained]] after inflicting a total of 50 [[Wind Blades]]
+}}

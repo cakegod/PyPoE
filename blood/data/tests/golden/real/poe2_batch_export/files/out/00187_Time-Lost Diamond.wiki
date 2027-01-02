@@ -1,0 +1,13 @@
+{{Item
+|name = Time-Lost Diamond
+|class_id = Jewel
+|rarity_id = normal
+|metadata_id = Metadata/Items/Jewels/JewelRadiusDiamond
+|size_x = 1
+|size_y = 1
+|tags = jewel, not_for_sale, str_radius_jewel, dex_radius_jewel, int_radius_jewel, radius_jewel, default
+|drop_level = 20
+|help_text = Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.
+|drop_rarities_ids = magic, rare, unique
+|implicit1 = JewelRadiusImplicit
+}}

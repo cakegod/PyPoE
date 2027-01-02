@@ -1,0 +1,23 @@
+{{Mod
+|id                               = MapMonsterPower
+|mod_groups                       = MapMonsterPower
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Power
+|mod_type                         = MapMonsterPower
+|tags                             = power_charge
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat2_id                         = map_monsters_gain_x_power_charges_every_20_seconds
+|stat2_min                        = 1
+|stat2_max                        = 3
+|stat_text                        = 15% increased Quantity of Items found in this Area<br>Monsters gain (1-3) Power Charges every 20 seconds
+|spawn_weight1_tag                = secret_area
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = old_map
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalAttackDamageWhileSurrounded
+|mod_groups                       = AttackDamageWhileSurrounded
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackDamageWhileSurrounded
+|tags                             = mutatedunique_vaal, damage, attack
+|stat1_id                         = attack_damage_+%_while_surrounded
+|stat1_min                        = -40
+|stat1_max                        = 40
+|stat_text                        = (-40-40)% increased [[Attack]] Damage while [[Surrounded]]
+}}

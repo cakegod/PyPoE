@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = buckler3
+|name                                = Parried Duration
+|icon                                = BucklerNode1
+|stat1_id                            = parry_skill_effect_duration_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Parried Debuff]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = buckler5,buckler11
+|connections                         = buckler5,buckler11
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ArrowPierceAppliesToProjectileDamageUniqueQuiver3
+|mod_groups                       = ArrowPierceAppliesToProjectileDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 45
+|mod_type                         = ArrowPierceAppliesToProjectileDamage
+|tags                             = damage, attack
+|stat1_id                         = arrow_damage_+50%_vs_pierced_targets
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Arrows deal 50% increased Damage with Hits to Targets they Pierce
+}}

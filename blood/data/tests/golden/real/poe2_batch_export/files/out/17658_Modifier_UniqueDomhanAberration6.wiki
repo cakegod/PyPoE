@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueDomhanAberration6
+|mod_groups                       = ColdDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = WeaponAddedColdDamagePerMana
+|tags                             = soul_entrapment_soul
+|stat1_id                         = local_attacks_have_added_min_cold_damage_equal_to_%_of_maximum_mana
+|stat1_min                        = 3
+|stat1_max                        = 4
+|stat2_id                         = local_attacks_have_added_max_cold_damage_equal_to_%_of_maximum_mana
+|stat2_min                        = 6
+|stat2_max                        = 8
+|stat_text                        = [[Attack]]s with this Weapon have Added [[Cold]] Damage equal to (3-4)% to (6-8)% of maximum Mana
+}}

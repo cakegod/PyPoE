@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinAlteredFleshColdToFire1
+|mod_groups                       = ElementalDamageTakenAsAnotherElement
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Altered Flesh
+|mod_type                         = ColdDamageTakenAsFire
+|tags                             = elemental, fire, cold
+|domain_name                      = Assassin Coin
+|stat1_id                         = cold_damage_taken_%_as_fire
+|stat1_min                        = 18
+|stat1_max                        = 30
+|stat_text                        = (18-30)% of Cold Damage from Hits taken as Fire Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

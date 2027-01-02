@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Perpetual Charge
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemPerpetualCharge
+|gem_effect_id                           = PerpetualCharge
+|skill_id                                = SupportPerpetualChargePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 1
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Perpetual Charge
+|gem_description                         = Supports Skills that consume [[Charge|Power, Frenzy or Endurance Charges]] on use, giving them a chance not to remove each [[Charge]] while still gaining the benefits of consuming them.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 25% chance to not remove [[Charges]] but still count as consuming them
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 130
+|static_damage_multiplier                = 100
+|static_stat1_id                         = charge_skip_consume_chance_%
+|static_stat1_value                      = 25
+|level1                                  = 1
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = life_flasks43
+|name                                = Tukohama's Brew
+|is_notable                          = True
+|icon                                = flaskstr
+|stat1_id                            = skill_mana_costs_converted_to_life_costs_%_if_used_life_flask_in_past_8_seconds
+|stat1_value                         = 50
+|stat_text                           = 50% of Skill Mana costs [[Stat conversion|Converted]] to Life Costs if you've used a Life [[Flask]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = life_flasks39,mastery_life145
+|connections                         = life_flasks39,mastery_life145
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = NormalMonsterItemQuantityUnique__1
+|mod_groups                       = NormalMonsterItemQuantity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 38
+|mod_type                         = NormalMonsterItemQuantity
+|stat1_id                         = normal_monster_dropped_item_quantity_+%
+|stat1_min                        = 35
+|stat1_max                        = 50
+|stat_text                        = (35-50)% increased Quantity of Items Dropped by Slain Normal Enemies
+}}

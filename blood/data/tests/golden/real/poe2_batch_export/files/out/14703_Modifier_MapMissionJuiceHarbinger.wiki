@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapMissionJuiceHarbinger
+|mod_groups                       = MapMissionJuice
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapMissionJuiceHarbinger
+|stat1_id                         = map_harbinger_additional_currency_shard_stack_chance_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Harbingers have 100% chance to drop an additional Stack of Currency Shards
+}}

@@ -1,0 +1,1 @@
+return {["fields"]={"BaseType","MapTierEquivalent","HASH32","UpgradesTo","UpgradeCurrency"},["types"]={"ref|out","int","uint","ref|out","ref|out"},["key"]="BaseType",["count"]=0,["links"]={["BaseType"]={"BaseItemTypes",0,""},["UpgradesTo"]={"BaseItemTypes",0,""},["UpgradeCurrency"]={"BaseItemTypes",0,""}},["rows"]={},["ids"]={}}

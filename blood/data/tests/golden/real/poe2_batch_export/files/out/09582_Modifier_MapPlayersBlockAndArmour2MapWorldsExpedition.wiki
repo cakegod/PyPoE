@@ -1,0 +1,33 @@
+{{Mod
+|id                               = MapPlayersBlockAndArmour2MapWorldsExpedition
+|mod_groups                       = MapPlayersBlockAndArmour
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 73
+|max_level                        = 77
+|name                             = of Rust
+|mod_type                         = MapPlayersBlockAndArmourMapWorlds
+|tags                             = block, defences, armour
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 13
+|stat1_max                        = 13
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 8
+|stat2_max                        = 8
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 5
+|stat3_max                        = 5
+|stat4_id                         = map_players_block_chance_+%
+|stat4_min                        = -30
+|stat4_max                        = -30
+|stat5_id                         = map_players_armour_+%_final
+|stat5_min                        = -25
+|stat5_max                        = -25
+|stat_text                        = 13% increased Quantity of Items found in this Area<br>8% increased [[Rarity]] of Items found in this Area<br>5% increased Pack size<br>Players have 30% reduced Chance to Block<br>Players have 25% less [[Armour]]
+|spawn_weight1_tag                = top_tier_map
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = expedition_logbook
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

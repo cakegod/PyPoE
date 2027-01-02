@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GainArmourIfBlockedRecentlyUnique__1
+|mod_groups                       = GainArmourIfBlockedRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainArmourIfBlockedRecently
+|tags                             = defences, armour
+|stat1_id                         = X_armour_if_you_have_blocked_recently
+|stat1_min                        = 1500
+|stat1_max                        = 3000
+|stat_text                        = +(1500-3000) [[Armour]] if you've Blocked [[Recently]]
+}}

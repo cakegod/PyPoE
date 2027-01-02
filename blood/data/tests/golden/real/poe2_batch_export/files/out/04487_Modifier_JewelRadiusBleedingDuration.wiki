@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusBleedingDuration
+|mod_groups                       = BleedDuration
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Haemophilia
+|mod_type                         = BleedDuration
+|tags                             = bleed, physical, attack, ailment
+|stat1_id                         = base_bleed_duration_+%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% increased [[Bleeding]] Duration
+|spawn_weight1_tag                = str_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

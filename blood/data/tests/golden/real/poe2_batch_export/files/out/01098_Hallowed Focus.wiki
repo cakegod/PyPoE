@@ -1,0 +1,15 @@
+{{Item
+|name = Hallowed Focus
+|class_id = Focus
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Focii/FourFocus8Cruel
+|size_x = 2
+|size_y = 3
+|tags = int_armour, focus, armour, default
+|drop_level = 61
+|required_level = 61
+|required_intelligence = 86
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 57
+|energy_shield_min = 57
+}}

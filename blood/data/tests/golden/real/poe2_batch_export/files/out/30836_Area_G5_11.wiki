@@ -1,0 +1,12 @@
+{{Area
+|id                               = G5_11
+|name                             = Estate of the High Templar
+|act                              = 5
+|area_level                       = 58
+|loading_screen                   = Plaza
+|parent_area_id                   = G5_town
+|boss_monster_ids                 = Metadata/Monsters/GemlingPetMiniboss/GemlingBoss
+|has_waypoint                     = True
+|connection_ids                   = G5_10, G5_12
+|flavour_text                     = Sanctioned extravagance, untouched, pristine.
+}}

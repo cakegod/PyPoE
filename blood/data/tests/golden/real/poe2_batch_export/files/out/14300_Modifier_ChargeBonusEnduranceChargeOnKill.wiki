@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChargeBonusEnduranceChargeOnKill
+|mod_groups                       = EnduranceChargeOnKillChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnduranceChargeOnKillChance
+|tags                             = endurance_charge
+|stat1_id                         = endurance_charge_on_kill_%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% chance to gain an [[Endurance Charge]] on kill
+}}

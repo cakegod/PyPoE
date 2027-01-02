@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable1
+|name                                = Cultivate the Sea
+|atlas_sub_tree                      = Expedition
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable3 (AtlasTrees)
+|stat1_id                            = dummy_display_expedition_ocean_biome_selector
+|stat1_value                         = 1
+|stat_text                           = [[Biome|Ocean]] and Island Areas are also considered to be another Biome
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasExpeditionSmall3
+|connections                         = AtlasExpeditionSmall3
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MarksmanInfluenceProjectileDamage2
+|mod_groups                       = ProjectileDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Kolr's
+|mod_type                         = ProjectileDamage
+|tags                             = damage
+|stat1_id                         = projectile_damage_+%
+|stat1_min                        = 21
+|stat1_max                        = 30
+|stat_text                        = (21-30)% increased [[Projectile]] Damage
+|spawn_weight1_tag                = marksman
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

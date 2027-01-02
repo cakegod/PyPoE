@@ -1,0 +1,12 @@
+{{Item
+|name = Simulacrum Splinter
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyAfflictionShard
+|size_x = 1
+|size_y = 1
+|tags = affliction_orb, currency, default
+|drop_level = 1
+|help_text = Combine 300 Splinters to create a Simulacrum.
+|stack_size = 300
+}}

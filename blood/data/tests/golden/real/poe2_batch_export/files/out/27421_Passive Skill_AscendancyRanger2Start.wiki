@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyRanger2Start
+|name                                = Arcane Archer
+|ascendancy_class                    = [DNT-UNUSED] Piscator
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger2Small1,AscendancyRanger2Small3,AscendancyRanger2Small4,AscendancyRanger2Small6,AscendancyRanger2Small7,ranger596
+|connections                         = AscendancyRanger2Small1,AscendancyRanger2Small3,AscendancyRanger2Small4,AscendancyRanger2Small6,AscendancyRanger2Small7,ranger596
+}}

@@ -1,0 +1,22 @@
+{{Mod
+|id                               = GenesisTreeRingCommandSkillSpeed
+|mod_groups                       = MinionCommandSkillSpeed
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Punctuality
+|mod_type                         = MinionCommandSkillSpeed
+|tags                             = minion_speed, speed, minion
+|stat1_id                         = minion_command_skill_skill_speed_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Minion]]s have (20-30)% increased [[Skill Speed]] with [[Command]] Skills
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = breach_desecration
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

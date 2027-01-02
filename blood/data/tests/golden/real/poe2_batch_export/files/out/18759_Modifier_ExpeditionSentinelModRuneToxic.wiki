@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ExpeditionSentinelModRuneToxic
+|mod_groups                       = ExpeditionMonsterModRuneToxic
+|domain                           = 33
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ExpeditionSentinelModRuneToxic
+|domain_name                      = Sentinel
+|stat1_id                         = dummy_expedition_sentinel_toxic_rune
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Toxic Rune]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

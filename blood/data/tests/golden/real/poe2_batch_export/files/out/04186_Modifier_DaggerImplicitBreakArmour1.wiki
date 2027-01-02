@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DaggerImplicitBreakArmour1
+|mod_groups                       = ArmourBreak
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BreakArmourFromStealthLocal
+|stat1_id                         = local_break_X_armour_with_ambushing_skills
+|stat1_min                        = 400
+|stat1_max                        = 500
+|stat_text                        = [[Ambushing]] [[Hit Damage|Hits]] with this weapon [[Break]] (400-500) [[Armour]]
+}}

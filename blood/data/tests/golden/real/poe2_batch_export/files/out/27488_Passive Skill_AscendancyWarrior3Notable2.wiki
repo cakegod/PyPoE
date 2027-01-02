@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWarrior3Notable2
+|name                                = Living Weapon
+|ascendancy_class                    = Smith of Kitava
+|granted_skill                       = ManifestWeaponPlayer
+|is_notable                          = True
+|icon                                = SmithOfKitavaCreateMinionMeleeWeapon (SmithofKitava)
+|stat_text                           = Grants Skill: [[Manifest Weapon]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior3Small2
+|connections                         = AscendancyWarrior3Small2
+}}

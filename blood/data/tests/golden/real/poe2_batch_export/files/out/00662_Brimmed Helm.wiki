@@ -1,0 +1,18 @@
+{{Item
+|name = Brimmed Helm
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStrDex1
+|size_x = 2
+|size_y = 2
+|tags = str_dex_armour, ezomyte_basetype, helmet, armour, default
+|drop_level = 5
+|required_level = 5
+|required_strength = 7
+|required_dexterity = 7
+|armour_max = 26
+|armour_min = 26
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 20
+|evasion_min = 20
+}}

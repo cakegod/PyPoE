@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = YellowPowerfulBossesLeagueMultichoice1C
+|name                                = Overlord's Influence: Azmeri Spirit
+|is_atlas_passive                    = True
+|icon                                = BossNotableAzmeriSpirit (AtlasTrees)
+|stat1_id                            = maps_with_powerful_bosses_additional_spirit_+
+|stat1_value                         = 1
+|stat_text                           = Areas with [[PowerfulMapBoss|Powerful Map Bosses]] contain an additional [[Azmeri Spirit]]
+}}

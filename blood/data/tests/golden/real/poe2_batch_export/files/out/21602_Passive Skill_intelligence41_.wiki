@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence41__
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence71,attributes83,minion_reservation6,oracle_beast_corruption10,chill_and_freeze26,fire78_,cast_speed2,focus1
+|connections                         = intelligence71,attributes83,minion_reservation6,oracle_beast_corruption10,chill_and_freeze26,fire78_,cast_speed2,focus1
+}}

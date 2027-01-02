@@ -1,0 +1,20 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable3
+|name                                = Close to the Surface
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable4 (AtlasTrees)
+|stat1_id                            = map_applies_explicit_waystone_mods_to_abyss_depths
+|stat1_value                         = 1
+|stat2_id                            = map_abyss_depths_abyss_monster_spawn_amount_+%_per_abyss_tablet
+|stat2_value                         = 4
+|stat3_id                            = map_abyss_depths_abyss_monster_abyssal_modifier_chance_+%_per_abyss_tablet
+|stat3_value                         = 25
+|stat4_id                            = map_abyss_depths_abyss_monster_lichborn_modifier_chance_+%_per_abyss_tablet
+|stat4_value                         = 25
+|stat_text                           = Explicit Modifiers on your [[Waystone]]s apply to [[ContainsAbyss|Abyssal]] Depths in the Map area<br>[[AbyssAugment|Abyss Tablets]] also grant Abyssal Depths 4% increased Pack Size<br>[[AbyssAugment|Abyss Tablets]] also grant Abyssal Depths 25% increased chance for Monsters to have [[AbyssalModifiers|Abyssal Modifiers]]<br>[[AbyssAugment|Abyss Tablets]] also grant Abyssal Depths 25% increased chance for Monsters to have Lichborn Modifiers
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall12
+|connections                         = AtlasAbyssSmall12
+}}

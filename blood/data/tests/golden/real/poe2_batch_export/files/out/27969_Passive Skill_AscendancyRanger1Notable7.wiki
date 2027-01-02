@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyRanger1Notable7
+|name                                = Called Shots
+|ascendancy_class                    = Deadeye
+|granted_skill                       = MetaDeadeyeMarksPlayer
+|is_notable                          = True
+|icon                                = DeadeyeMarkEnemiesSpread (DeadEye)
+|stat_text                           = Grants Skill: [[Called Shots]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger1Small4,AscendancyRanger1Small7
+|connections                         = AscendancyRanger1Small4,AscendancyRanger1Small7
+}}

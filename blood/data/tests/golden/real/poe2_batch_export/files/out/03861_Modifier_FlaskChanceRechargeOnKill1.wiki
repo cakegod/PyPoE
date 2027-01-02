@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskChanceRechargeOnKill1
+|mod_groups                       = FlaskRechargeRate
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 8
+|name                             = of the Medic
+|mod_type                         = FlaskChanceRechargeOnKill
+|tags                             = flask
+|stat1_id                         = local_%_chance_to_gain_flask_charge_on_kill
+|stat1_min                        = 21
+|stat1_max                        = 25
+|stat_text                        = (21-25)% Chance to gain a charge when you kill an enemy
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength87
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity64,block10,pin5,dexterity65_,deflect17
+|connections                         = dexterity64,block10,pin5,dexterity65_,deflect17
+}}

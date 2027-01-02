@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSmokeCloudWhenStationary1
+|mod_groups                       = SmokeCloud
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SmokeCloudWhenStationary
+|stat1_id                         = smoke_cloud_while_stationary_radius
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = You have a [[Smoke Clouds|Smoke Cloud]] around you while stationary
+}}

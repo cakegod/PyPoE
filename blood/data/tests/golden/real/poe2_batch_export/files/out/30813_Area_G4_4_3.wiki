@@ -1,0 +1,11 @@
+{{Area
+|id                               = G4_4_3
+|name                             = Trial of the Ancestors
+|act                              = 4
+|area_level                       = 51
+|loading_screen                   = Act4Sailing
+|parent_area_id                   = G4_town
+|has_waypoint                     = True
+|connection_ids                   = G4_4_2
+|flavour_text                     = Prove yourself before Hinekora.
+}}

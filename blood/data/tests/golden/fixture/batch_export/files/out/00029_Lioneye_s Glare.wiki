@@ -1,0 +1,16 @@
+{{Item
+|name = Lioneye's Glare
+|class_id = Bow
+|rarity_id = unique
+|base_item = Heavy Bow
+|implicit1_text = Mark Skills have +1 to Limit
+|explicit1_text = (150-240)% increased Physical Damage
+|explicit2_text = +(300-500) to Accuracy Rating
+|explicit3_text = 10% increased Attack Speed
+|explicit4_text = +(20-30) to Dexterity
+|explicit5_text = +2 metres to Dodge Roll distance if you haven't Dodge Rolled Recently
+|explicit6_text = -1 metre to Dodge Roll distance if you've Dodge Rolled Recently
+|explicit7_text = Repeatable Attacks with this Bow Repeat +2 times if no enemies are in your Presence
+|explicit8_text = enable lioneyes glow task [1]
+|flavour_text = "Kinslayer, you dishonour your own traditions to turn the tide of battle!<br>Let us see which is stronger... Karui savagery or the might of the Empire!"<br>- General Marceus Lioneye
+}}

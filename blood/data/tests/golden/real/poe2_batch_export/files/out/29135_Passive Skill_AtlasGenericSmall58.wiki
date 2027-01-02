@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall58
+|name                                = Researcher's Plunder
+|is_multiple_choice_option           = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNode1 (AtlasTrees)
+|stat1_id                            = map_strongboxes_+%_chance_to_be_researchers
+|stat1_value                         = 150
+|stat_text                           = [[Strongbox]]es in your Maps have 150% increased chance to be [[ResearchersStrongbox|Researcher's Strongboxes]]
+}}

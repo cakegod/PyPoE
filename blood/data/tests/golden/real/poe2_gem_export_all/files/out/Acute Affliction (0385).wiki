@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Acute Affliction
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemSwiftAfflictionThree
+|gem_effect_id                           = SwiftAfflictionSupportThree
+|skill_id                                = SupportSwiftAfflictionPlayerThree
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Duration
+|gem_tier                                = 5
+|support_item_level                      = 55
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Swift Affliction
+|gem_description                         = Supports any Skill that deals damage, causing effects with a duration of one second or less to deal more non-[[Damaging Ailments|Ailment]] damage over time.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills deal 50% more non-[[Damaging Ailments|Ailment]] damage over time if their duration is less than one second<br>30% less Duration of Supported Skills and Damaging [[Ailments]] they inflict
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_swift_affliction_non_ailment_damage_over_time_+%_final_if_duration_below_1_second
+|static_stat1_value                      = 50
+|static_stat2_id                         = support_swift_affliction_skill_effect_and_damaging_ailment_duration_+%_final
+|static_stat2_value                      = -30
+|level1                                  = 1
+}}

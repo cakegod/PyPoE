@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HeistNPCProjectileAttackDamageImplicit2
+|mod_groups                       = ProjectileAttackDamage
+|domain                           = 24
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ProjectileAttackDamage
+|tags                             = damage, attack
+|stat1_id                         = projectile_attack_damage_+%
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = (16-20)% increased Projectile [[Attack]] Damage
+}}

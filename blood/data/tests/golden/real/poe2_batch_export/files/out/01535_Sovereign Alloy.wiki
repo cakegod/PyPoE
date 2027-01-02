@@ -1,0 +1,14 @@
+{{Item
+|name = Sovereign Alloy
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyVerisiumAlloy9
+|size_x = 1
+|size_y = 1
+|tags = verisium_rare, currency, default
+|drop_level = 65
+|description = Removes a random modifier and augments a [[Rare]] item with a new guaranteed modifier<br>Weapons: (20-30)% increased effect of Socketed [[Augment]] Items<br>[[Armour (equipment)|Armour]]: (24-30)% increased [[Ward|Runic Ward]]<br>[[Jewellery]] or Belt: (20-30)% increased Explicit Resistance Modifier magnitudes
+|help_text = Right click this item then left click a Rare item to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

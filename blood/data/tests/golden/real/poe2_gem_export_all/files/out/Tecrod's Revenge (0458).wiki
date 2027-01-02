@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Tecrod's Revenge
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemTecrodsRevenge
+|gem_effect_id                           = TecrodsRevengeSupport
+|skill_id                                = SupportTecrodsRevengePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Minion, Persistent, Duration
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Last Gasp
+|gem_description                         = Supports Skills that create [[Reviving]] [[Minion]]s, causing those [[Minion]]s to fight on when they are fatally wounded, gaining [[Soul Eater]] and a burst of speed then dying after a short delay.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = The Lich Lords destroyed his body, but with his dying fury,<br>Tecrod found a way. He lurks deep, in the blood, in the flesh,<br>in the Well... perhaps walking among them even now, unseen.
+|stat_text                               = [[Minion]]s from Supported Skills die 20 seconds after their Life is reduced to 0<br>[[Minion]]s from Supported Skills gain [[Soul Eater]] when their Life is reduced to 0<br>[[Minion]]s from Supported Skills gain 40% increased [[Attack]] and Cast Speed when their Life is reduced to 0
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_last_gasp_duration_ms
+|static_stat1_value                      = 20000
+|static_stat2_id                         = support_last_gasp_minion_soul_eater_while_undying
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_last_gasp_attack_and_cast_speed_+%_while_undying
+|static_stat3_value                      = 40
+|level1                                  = 1
+}}

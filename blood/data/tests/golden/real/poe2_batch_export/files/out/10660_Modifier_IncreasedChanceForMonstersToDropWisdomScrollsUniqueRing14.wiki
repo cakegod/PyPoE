@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncreasedChanceForMonstersToDropWisdomScrollsUniqueRing14
+|mod_groups                       = IncreasedChanceForMonstersToDropWisdomScrolls
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedChanceForMonstersToDropWisdomScrolls
+|stat1_id                         = additional_scroll_of_wisdom_drop_chance_%
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 3% chance for Slain monsters to drop an additional Scroll of Wisdom
+}}

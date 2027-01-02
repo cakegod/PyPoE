@@ -1,0 +1,29 @@
+{{Mod
+|id                               = MapPlayerMaxResists2MapWorldsExpedition
+|mod_groups                       = MapPlayerMaxResists
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 73
+|name                             = of Exposure
+|mod_type                         = MapPlayerMaxResistsMapWorlds
+|tags                             = elemental_resistance, elemental, resistance
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 19
+|stat1_max                        = 19
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 11
+|stat2_max                        = 11
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 7
+|stat3_max                        = 7
+|stat4_id                         = map_additional_player_maximum_resistances_%
+|stat4_min                        = -12
+|stat4_max                        = -9
+|stat_text                        = 19% increased Quantity of Items found in this Area<br>11% increased [[Rarity]] of Items found in this Area<br>7% increased Pack size<br>-(12-9)% maximum Player Resistances
+|spawn_weight1_tag                = top_tier_map
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = expedition_logbook
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

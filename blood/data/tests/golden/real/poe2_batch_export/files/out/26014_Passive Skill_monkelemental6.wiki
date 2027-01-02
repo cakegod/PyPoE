@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = monkelemental6
+|name                                = Evocational Practitioner
+|is_notable                          = True
+|icon                                = ashfrostandstorm
+|stat1_id                            = energy_generated_+%_if_crit_recently
+|stat1_value                         = 25
+|stat2_id                            = base_spirit_reservation_efficiency_+%
+|stat2_value                         = 5
+|stat_text                           = [[Meta]] Skills gain 25% increased [[Energy]] if you've dealt a [[Critical]] [[Hit]] [[Recently]]<br>5% increased [[Spirit]] [[Reservation]] [[Efficiency]] of Skills
+|tree1_id                            = Default
+|tree1_connections                   = monkelemental1
+|connections                         = monkelemental1
+}}

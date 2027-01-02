@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueColdResistanceNoPenalty1
+|mod_groups                       = ColdResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ColdResistanceNoPenalty
+|stat1_id                         = cold_resist_unaffected_by_area_penalties
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Cold]] Resistance is unaffected by [[Resistance|Area Penalties]]
+}}

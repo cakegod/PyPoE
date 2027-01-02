@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ImmuneToElementalAilmentsWhileLifeAndManaCloseUnique__1
+|mod_groups                       = ImmuneToElementalAilmentsWhileLifeAndManaClose
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ImmuneToElementalAilmentsWhileLifeAndManaClose
+|tags                             = elemental, ailment
+|stat1_id                         = unaffected_by_ignite_and_shock_while_max_life_mana_within_500
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You are [[Unaffected]] by [[Ignite]] or [[Shock]] if Maximum Life and Maximum Mana are within 500
+}}

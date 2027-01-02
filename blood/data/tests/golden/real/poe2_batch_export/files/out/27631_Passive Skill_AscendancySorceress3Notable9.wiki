@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Notable9
+|name                                = Barya of Ruzhan
+|flavour_text                        = "You have forsaken your duty to my <i>{akhara}. Yes... we do not abide weakness. But we also do not abide madness in the fervour of battle! Your slain <i>{dekhara} will have their justice. You must pay." <br><br>Varashta condemned Ruzhan to the ritual of the <i>{barya}, sentenced to serve as a Djinn.
+|ascendancy_class                    = Disciple of Varashta
+|granted_skill                       = SummonFireDjinnPlayer
+|is_notable                          = True
+|icon                                = SummonFireDjinn (DiscipleoftheDjinn)
+|stat1_id                            = ascendancy_enable_fire_djinn_passive
+|stat1_value                         = 1
+|stat_text                           = Grants Skill: [[Ruzhan, the Blazing Sword]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Notable16,AscendancySorceress3Notable17,AscendancySorceress3Notable18,AscendancySorceress3Start
+|connections                         = AscendancySorceress3Notable16,AscendancySorceress3Notable17,AscendancySorceress3Notable18,AscendancySorceress3Start
+}}

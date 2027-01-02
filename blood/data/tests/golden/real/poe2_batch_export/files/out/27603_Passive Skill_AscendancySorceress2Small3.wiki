@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress2Small3
+|name                                = Area of Effect
+|ascendancy_class                    = Chronomancer
+|icon                                = TemporalistNode (Temporalist)
+|stat1_id                            = base_skill_area_of_effect_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress2Notable3,AscendancySorceress2Start
+|connections                         = AscendancySorceress2Notable3,AscendancySorceress2Start
+}}

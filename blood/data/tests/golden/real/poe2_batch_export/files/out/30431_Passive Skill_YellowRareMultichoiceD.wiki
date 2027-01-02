@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = YellowRareMultichoiceD
+|name                                = Nemesis Rising: Rarity
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = map_rare_monster_dropped_item_rarity_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Rarity of Items Dropped by [[Rare]] Monsters
+}}

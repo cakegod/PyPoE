@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UltimatumMonsterBuffAlwaysPoison5
+|mod_groups                       = PoisonOnHit
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PoisonOnHit
+|tags                             = poison, chaos, ailment
+|stat1_id                         = base_chance_to_poison_on_hit_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% chance to [[Poison]] on [[Hit]] (Hidden)
+}}

@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Kulemak's Dominion
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemKulemaksDominion
+|gem_effect_id                           = KulemaksDominionSupport
+|skill_id                                = SupportKulemaksDominionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 25
+|required_level                          = 25
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Kulemak's Dominion
+|gem_description                         = Supports [[Offering]] Skills, causing your [[Cascadable]] [[Spell]]s to [[Cascadable Skills|Cascade]] to the locations of Supported [[Offering]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Still a shadow of his former self, Kulemak turned to deception.<br>He promised Ahn untold power and mastery, in exchange for<br>a single golem. "After all, what harm could one servant do?"
+|stat_text                               = [[Spell]]s you cast which affect an area around you or a targeted location also affect an area around Supported [[Offering]]s<br>[[Spell]]s deal 50% less damage when affecting areas around [[Offering]]s this way
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 130
+|static_damage_multiplier                = 100
+|static_stat1_id                         = cascadeable_spells_occur_from_offering
+|static_stat1_value                      = 1
+|static_stat2_id                         = cascadeable_offering_support_offering_casted_spell_damage_+%_final
+|static_stat2_value                      = -50
+|level1                                  = 1
+}}

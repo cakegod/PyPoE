@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueWatcherVeiledPresenceAreaOfEffect
+|mod_groups                       = PresenceRadius
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = UniquePresenceAreaOfEffect
+|tags                             = unveiled_mod, watcher_abyss_suffix, aura
+|stat1_id                         = presence_area_+%
+|stat1_min                        = 46
+|stat1_max                        = 55
+|stat_text                        = (46-55)% increased [[Presence]] Area of Effect
+|spawn_weight1_tag                = watcher_abyss_suffix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

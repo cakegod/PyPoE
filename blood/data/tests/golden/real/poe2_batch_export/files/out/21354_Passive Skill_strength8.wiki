@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength8
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = stun_threshold6,stun_threshold1,strength9,criticals2_,intelligence34,strength7
+|connections                         = stun_threshold6,stun_threshold1,strength9,criticals2_,intelligence34,strength7
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_leech159
+|name                                = Mana Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupMana
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = mana_regeneration44_,wyvern17
+|connections                         = mana_regeneration44_,wyvern17
+}}

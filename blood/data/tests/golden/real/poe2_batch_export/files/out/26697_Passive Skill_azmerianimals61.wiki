@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = azmerianimals61
+|name                                = Solaris' Wrath
+|is_notable                          = True
+|icon                                = firedamagestr
+|stat1_id                            = non_skill_base_all_damage_%_to_gain_as_fire_with_skills_that_have_consumed_frenzy_charges
+|stat1_value                         = 15
+|stat_text                           = Skills that have consumed a [[Frenzy Charge]] [[Gain]] 15% of Damage as Extra [[Fire]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals68,azmerianimals55
+|connections                         = azmerianimals68,azmerianimals55
+}}

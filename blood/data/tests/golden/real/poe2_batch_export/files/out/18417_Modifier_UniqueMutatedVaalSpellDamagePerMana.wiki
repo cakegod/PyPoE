@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalSpellDamagePerMana
+|mod_groups                       = SpellDamagePerMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamagePerManaNonChannelling
+|tags                             = mutatedunique_vaal
+|stat1_id                         = spell_damage_+%_per_100_max_mana_with_non_channelling_skills
+|stat1_min                        = 6
+|stat1_max                        = 6
+|stat_text                        = Non-[[Channelling]] Skills deal 6% increased [[Spell]] Damage per 100 maximum Mana
+}}

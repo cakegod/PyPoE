@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ailments25
+|name                                = Faster Ailments
+|icon                                = PhysicalDamageChaosNode
+|stat1_id                            = damaging_ailments_deal_damage_+%_faster
+|stat1_value                         = 5
+|stat_text                           = [[Damaging Ailment]]s deal damage 5% faster
+|tree1_id                            = Default
+|tree1_connections                   = ailments22,ailments23
+|connections                         = ailments22,ailments23
+}}

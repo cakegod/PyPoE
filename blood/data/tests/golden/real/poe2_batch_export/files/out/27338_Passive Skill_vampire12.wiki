@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = vampire12
+|name                                = Vampiric Embrace
+|is_notable                          = True
+|icon                                = FasterBleeding2
+|stat1_id                            = gain_onslaught_while_at_maximum_stacks_of_satiated
+|stat1_value                         = 1
+|stat_text                           = You have [[Onslaught]] while at maximum [[Satiated]]
+|tree1_id                            = Default
+|tree1_connections                   = vampire23_,vampire8,mastery_life151
+|connections                         = vampire23_,vampire8,mastery_life151
+}}

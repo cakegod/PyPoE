@@ -1,0 +1,16 @@
+{{Item
+|name = Liquid Despair
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/DistilledEmotion7
+|size_x = 1
+|size_y = 1
+|tags = mushrune, currency, default
+|drop_level = 1
+|description = Removes a random modifer and Augments a [[Rare]] [[Basic Jewel]] with a<br>new guaranteed [[Crafted]] modifier<br><br>Ruby Suffix: Gain 1 Rage on Melee Hit<br>Sapphire Suffix: (6-9)% increased Skill Effect Duration<br>Emerald Prefix: (8-12)% increased Magnitude of Ailments you inflict
+|help_text = Can be used at The Withered Willow to Instil Amulets with a Notable Passive Skill.<br>Right click this item then left click a Rare Jewel to apply it.
+|liquid_emotion_mod = InstilledMapDelirium7
+|liquid_emotion_tier = 7
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

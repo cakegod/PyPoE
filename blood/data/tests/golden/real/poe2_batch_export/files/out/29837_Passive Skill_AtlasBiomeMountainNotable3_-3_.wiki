@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeMountainNotable3___
+|name                                = Favoured Treasures
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = MountainBiome (AtlasTrees)
+|stat1_id                            = map_mountain_strongboxes_grant_random_shrine_buff
+|stat1_value                         = 1
+|stat_text                           = [[Strongbox]]es in [[Biome|Mountain]] Areas grant a random [[Shrine]] [[Buff]]
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpirit5
+|name                                = Forest Biome: Azmeri Spirit Chance
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_forest_tormented_spirit_chance_+%
+|stat1_value                         = 60
+|stat_text                           = [[Biome|Forest]] Areas have 60% increased chance to contain [[Azmeri Spirit]]s
+}}

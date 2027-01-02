@@ -1,0 +1,12 @@
+{{Item
+|name = Polcirkeln
+|class_id = Ring
+|rarity_id = unique
+|base_item = Sapphire Ring
+|implicit1_text = +(20-30)% to Cold Resistance
+|explicit1_text = (20-30)% increased Cold Damage
+|explicit2_text = +(40-60) to maximum Mana
+|explicit3_text = +(10-15) to Strength
+|explicit4_text = Enemies Chilled by your Hits can be Shattered as though Frozen
+|flavour_text = I rule the north<br>A legacy earned<br>Time and time again<br>Sing Meginord's song!
+}}

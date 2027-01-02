@@ -1,0 +1,14 @@
+{{Mod
+|id                               = LevelDesignTestingMissionRoomStoneCircle10
+|mod_groups                       = MapAdditionalStoneCircle
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapAdditionalStoneCircle
+|stat1_id                         = map_num_extra_stone_circles
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Area contains a [[Summoning Circle]]<br>Area contains 9 Reactivation Runes
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

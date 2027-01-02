@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueDomhanQueenOfFilth1
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 41
+|mod_type                         = LocalPhysicalDamage
+|tags                             = physical_damage, soul_entrapment_soul, damage, physical, attack
+|stat1_id                         = local_minimum_added_physical_damage
+|stat1_min                        = 42
+|stat1_max                        = 42
+|stat2_id                         = local_maximum_added_physical_damage
+|stat2_min                        = 71
+|stat2_max                        = 71
+|stat_text                        = Adds 42 to 71 [[Physical]] Damage
+}}

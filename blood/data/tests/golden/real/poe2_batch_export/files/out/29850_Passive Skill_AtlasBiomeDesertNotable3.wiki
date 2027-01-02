@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeDesertNotable3
+|name                                = Harsh Adaptations
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DesertBiome (AtlasTrees)
+|stat1_id                            = map_desert_rare_monster_modifiers_chance_%
+|stat1_value                         = 50
+|stat_text                           = [[Rare]] Monsters in [[Biome|Desert]] Areas have a 50% increased chance of [[Monster Modifier]]s
+}}

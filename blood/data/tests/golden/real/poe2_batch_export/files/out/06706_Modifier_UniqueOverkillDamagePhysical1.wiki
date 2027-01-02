@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueOverkillDamagePhysical1
+|mod_groups                       = OverkillDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OverkillDamagePhysical
+|stat1_id                         = overkill_damage_%_to_nearby_enemies
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Deal 30% of [[Overkill]] damage to enemies within 2 metres of the enemy killed
+}}

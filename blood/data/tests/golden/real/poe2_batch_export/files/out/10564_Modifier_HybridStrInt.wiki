@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HybridStrInt
+|mod_groups                       = HybridStat
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 20
+|mod_type                         = HybridStrInt
+|tags                             = attribute
+|stat1_id                         = additional_strength_and_intelligence
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = +(16-24) to [[Strength]] and [[Intelligence]]
+}}

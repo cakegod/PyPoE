@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = grenades5
+|name                                = Grenade Area
+|icon                                = GrenadeNode
+|stat1_id                            = grenade_skill_area_of_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Grenade]] Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = grenades11,grenades7
+|connections                         = grenades11,grenades7
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = daze_12
+|name                                = Lightning and Cold Damage
+|icon                                = DexterityDazeNode
+|stat1_id                            = lightning_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = cold_damage_+%
+|stat2_value                         = 8
+|stat_text                           = 8% increased [[Lightning]] Damage<br>8% increased [[Cold]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = daze_17,daze_18
+|connections                         = daze_17,daze_18
+}}

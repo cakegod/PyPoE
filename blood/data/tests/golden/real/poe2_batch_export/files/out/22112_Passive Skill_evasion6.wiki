@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = evasion6
+|name                                = Escape Strategy
+|is_notable                          = True
+|icon                                = evade
+|stat1_id                            = evasion_+%_if_hit_recently
+|stat1_value                         = 100
+|stat2_id                            = evasion_rating_+%_if_have_not_been_hit_recently
+|stat2_value                         = -30
+|stat_text                           = 100% increased [[Evasion Rating]] if you have been [[Hit]] [[Recently]]<br>30% reduced [[Evasion]] Rating if you haven't been [[Hit]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_evasion_6509,evasion15
+|connections                         = mastery_evasion_6509,evasion15
+}}

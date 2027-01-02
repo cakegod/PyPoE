@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SanctumUniqueRelicConvertAureusToTaintedCurrency
+|mod_groups                       = SanctumUniqueRelic
+|domain                           = 8
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SanctumUniqueRelicConvertAureusToTaintedCurrency
+|stat1_id                         = map_lycia2_aureus_converted_to_tainted_currency
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Aureus Coins are converted to Tainted Currency upon defeating the Herald of the Scourge
+}}

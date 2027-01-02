@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixImpaleSurpassingChanceExtraction1
+|mod_groups                       = ImpaleSurpassingChanceExtraction
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ImpaleSurpassingChanceExtraction
+|tags                             = physical_damage, damage, physical
+|domain_name                      = Assassin Coin
+|stat1_id                         = surpassing_chance_%_to_extract_up_to_an_additional_impale_stack
+|stat1_min                        = 12
+|stat1_max                        = 15
+|stat_text                        = (12-15)% [[Surpassing]] chance to extract an additional [[Impale]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

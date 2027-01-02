@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueElementalDamageFromBlockedHits1
+|mod_groups                       = AdditionalBlock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalDamageFromBlockedHits
+|tags                             = block, elemental
+|stat1_id                         = block_%_damage_taken_from_elemental
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = You take 100% of [[Elemental]] damage from [[Block]]ed [[Hit Damage|Hits]]
+}}

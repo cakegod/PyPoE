@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = trap_and_spells2
+|name                                = Trap and Spell Damage
+|icon                                = TrapAndMineDmgNode
+|stat1_id                            = trap_damage_+%
+|stat1_value                         = 10
+|stat2_id                            = spell_damage_+%
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Trap]] Damage<br>10% increased [[Spell]] Damage
+}}

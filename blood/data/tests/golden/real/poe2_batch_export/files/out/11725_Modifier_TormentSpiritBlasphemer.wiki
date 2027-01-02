@@ -1,0 +1,11 @@
+{{Mod
+|id                               = TormentSpiritBlasphemer
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TormentSpiritBlasphemerDaemon
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

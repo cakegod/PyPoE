@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeDesert4
+|name                                = Desert Biome: Drop Quantity
+|is_atlas_passive                    = True
+|icon                                = DesertBiomeNode (AtlasTrees)
+|stat1_id                            = map_desert_item_drop_quantity_+%
+|stat1_value                         = 2
+|stat_text                           = 2% increased Quantity of Items found in [[Biome|Desert]] Areas
+}}

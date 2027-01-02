@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Uhtred's Augury
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemUhtredsAugury
+|gem_effect_id                           = UhtredAugurySupport
+|skill_id                                = SupportUhtredAuguryPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Uhtred of Kalguur
+|gem_description                         = Supports Skills which have levels, granting them many additional levels as long as exactly two other Support Gems are Supporting the Skill.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Studying the ill omens of the stars, Uhtred came to suspect<br>something was very wrong among the first Kalguurans.<br>Olroth, Vorana, Medved... three there were. Three dangers.
+|stat_text                               = +2 to level of Supported Skills if exactly two other Supports are modifying them
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = supported_active_skill_gem_level_+_if_two_other_supports
+|static_stat1_value                      = 2
+|level1                                  = 1
+}}

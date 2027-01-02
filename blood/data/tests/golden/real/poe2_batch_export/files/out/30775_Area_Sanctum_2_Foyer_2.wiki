@@ -1,0 +1,8 @@
+{{Area
+|id                               = Sanctum_2_Foyer_2
+|name                             = Trial of the Sekhemas
+|act                              = 2
+|area_level                       = 22
+|loading_screen                   = TrialofSekhemas
+|parent_area_id                   = G2_town
+}}

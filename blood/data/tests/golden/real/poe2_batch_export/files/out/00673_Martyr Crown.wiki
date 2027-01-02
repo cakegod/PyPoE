@@ -1,0 +1,18 @@
+{{Item
+|name = Martyr Crown
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStrInt4
+|size_x = 2
+|size_y = 2
+|tags = str_int_armour, maraketh_basetype, helmet, armour, default
+|drop_level = 28
+|required_level = 28
+|required_strength = 23
+|required_intelligence = 23
+|armour_max = 85
+|armour_min = 85
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 27
+|energy_shield_min = 27
+}}

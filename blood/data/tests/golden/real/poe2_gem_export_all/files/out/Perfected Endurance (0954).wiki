@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Perfected Endurance
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemPerfectedEndurance
+|gem_effect_id                           = PerfectEnduranceSupport
+|skill_id                                = SupportPerfectEndurancePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Channelling
+|gem_tier                                = 4
+|support_item_level                      = 45
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Perfected Endurance
+|gem_description                         = Supports Skills which have a benefit for [[Perfect Timing]]. Supported Skills grant at least one [[Endurance Charge]] when [[Hit Damage|Hitting]] a target with [[Perfect Timing]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Gain an [[Endurance Charge]] when hitting an Enemy with Supported Skill when [[Perfect Timing|Perfectly Timed]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = chance_to_gain_endurance_charge_on_perfect_timing_hit_%
+|static_stat1_value                      = 100
+|level1                                  = 1
+}}

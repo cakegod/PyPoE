@@ -1,0 +1,11 @@
+{{Mod
+|id                               = MapCorruptedByNuke
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapCorruptedByNuke
+|stat1_id                         = map_monster_potency_+%_from_nuke
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Monsters have 100% more [[Monster Effectiveness|Effectiveness]]
+}}

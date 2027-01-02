@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = quarterstaff10
+|name                                = Whirling Assault
+|is_notable                          = True
+|icon                                = DexterityDamagestaffNotable2
+|stat1_id                            = quarterstaff_attack_speed_+%
+|stat1_value                         = 8
+|stat2_id                            = knockback_on_crit_with_quarterstaff
+|stat2_value                         = 1
+|stat_text                           = 8% increased [[Attack]] Speed with [[Quarterstaves]]<br>[[Knockback|Knocks Back]] Enemies if you get a [[Critical Hit]] with a [[Quarterstaff]]
+|tree1_id                            = Default
+|tree1_connections                   = quarterstaff3,quarterstaff15,mastery_daze2,quarterstaff7
+|connections                         = quarterstaff3,quarterstaff15,mastery_daze2,quarterstaff7
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = caster_staff8
+|name                                = Directed Forces
+|is_notable                          = True
+|icon                                = damagestaff
+|stat1_id                            = spell_critical_strike_multiplier_+_while_wielding_staff
+|stat1_value                         = 35
+|stat_text                           = +35% to [[CriticalDamageBonus|Critical Damage Bonus]] for Spells while wielding a Staff
+}}

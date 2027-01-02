@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana_flasks13
+|name                                = Warding Potions
+|is_notable                          = True
+|icon                                = flaskint
+|stat1_id                            = flask_mana_charges_used_+%
+|stat1_value                         = -10
+|stat2_id                            = remove_curse_on_mana_flask_use
+|stat2_value                         = 1
+|stat_text                           = 10% reduced [[Flask]] Charges used from Mana [[Flask]]s<br>Remove a [[Curse]] on you when you use a Mana [[Flask]]
+|tree1_id                            = Default
+|tree1_connections                   = mana_flasks7,mastery_mana6177,mana_flasks10
+|connections                         = mana_flasks7,mastery_mana6177,mana_flasks10
+}}

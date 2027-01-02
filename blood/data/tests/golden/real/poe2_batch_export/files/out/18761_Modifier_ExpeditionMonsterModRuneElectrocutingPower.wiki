@@ -1,0 +1,25 @@
+{{Mod
+|id                               = ExpeditionMonsterModRuneElectrocutingPower
+|mod_groups                       = ExpeditionMonsterModRuneElectrocuting
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Electrocuting Rune
+|mod_type                         = ExpeditionMonsterModRuneElectrocuting
+|tags                             = expedition_monster_mod_rune
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_lightning
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat2_id                         = base_lightning_damage_can_electrocute
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = active_skill_electrocutes_as_though_dealt_damage_+%_final
+|stat3_min                        = -15
+|stat3_max                        = -15
+|stat4_id                         = dummy_expedition_rune_electrocuting
+|stat4_min                        = 1
+|stat4_max                        = 1
+|stat_text                        = [[Gain]] 20% of Damage as Extra [[Lightning]] Damage (Hidden)<br>[[Lightning]] damage from [[Hit Damage|Hits]] [[Contributes]] to [[Electrocution]] Buildup (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

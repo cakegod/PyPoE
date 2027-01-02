@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength15
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = totems1,block25_,attributes32,armour18,strength21
+|connections                         = totems1,block25_,attributes32,armour18,strength21
+}}

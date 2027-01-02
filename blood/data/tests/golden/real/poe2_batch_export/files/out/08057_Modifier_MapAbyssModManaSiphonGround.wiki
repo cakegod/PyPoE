@@ -1,0 +1,36 @@
+{{Mod
+|id                               = MapAbyssModManaSiphonGround
+|mod_groups                       = MapSpreadGroundEffect
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Siphoning
+|mod_type                         = MapSpreadManaSiphonGround
+|tags                             = unveiled_mod
+|stat1_id                         = map_ground_mana_siphoning_mana_degeneration_per_minute
+|stat1_min                        = 1200
+|stat1_max                        = 1200
+|stat2_id                         = map_ground_mana_siphoning_base_lightning_damage_to_deal_per_minute
+|stat2_min                        = 7200
+|stat2_max                        = 7200
+|stat3_id                         = map_ground_effect_radius
+|stat3_min                        = 16
+|stat3_max                        = 16
+|stat4_id                         = map_ground_effect_patches_per_100_tiles
+|stat4_min                        = 10
+|stat4_max                        = 10
+|stat5_id                         = map_ground_mana_siphoning
+|stat5_min                        = 1
+|stat5_max                        = 1
+|stat6_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat6_min                        = 35
+|stat6_max                        = 35
+|stat7_id                         = map_pack_size_+%_final_from_map
+|stat7_min                        = 18
+|stat7_max                        = 18
+|stat_text                        = Area has patches of Mana Siphoning Ground<br>35% more [[Waystone]]s found in Area<br>18% more Pack size
+|spawn_weight1_tag                = map
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

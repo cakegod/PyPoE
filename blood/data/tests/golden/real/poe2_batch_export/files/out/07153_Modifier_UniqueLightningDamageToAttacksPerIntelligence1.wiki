@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueLightningDamageToAttacksPerIntelligence1
+|mod_groups                       = GlobalAddedDamagePerAttribute
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningDamageToAttacksPerIntelligence
+|tags                             = elemental, lightning, attack
+|stat1_id                         = minimum_added_lightning_damage_to_attacks_per_20_intelligence
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = maximum_added_lightning_damage_to_attacks_per_20_intelligence
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat_text                        = Adds 1 to 10 Lightning Damage to [[Attack]]s per 20 [[Intelligence]]
+}}

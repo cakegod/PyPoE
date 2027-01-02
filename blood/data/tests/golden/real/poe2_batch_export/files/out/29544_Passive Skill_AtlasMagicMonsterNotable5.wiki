@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasMagicMonsterNotable5
+|name                                = Befit the Challenge
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ItemQuantityandRarity (AtlasTrees)
+|stat1_id                            = map_magic_monster_dropped_item_rarity_+%_per_monster_modifier
+|stat1_value                         = 5
+|stat_text                           = 5% increased [[Rarity]] of Items Dropped by Magic Monsters per [[Monster Modifier]]
+}}

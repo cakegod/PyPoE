@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBossSmall8
+|name                                = Map Boss Difficulty
+|is_atlas_passive                    = True
+|icon                                = BossingNode (AtlasTrees)
+|stat1_id                            = map_bossing_difficulty_+
+|stat1_value                         = 1
+|stat_text                           = +1 to [[MapBoss|Map Boss]] [[AtlasDifficulty|Difficulty]]
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_life_corruption3
+|name                                = Life Costs
+|icon                                = manastr
+|stat1_id                            = base_skill_cost_life_instead_of_mana_%
+|stat1_value                         = 8
+|stat_text                           = 8% of Skill Mana Costs [[Stat conversion|Converted]] to Life Costs
+|tree1_id                            = Default
+|tree1_connections                   = oracle_life_corruption4,oracle_life_corruption2
+|connections                         = oracle_life_corruption4,oracle_life_corruption2
+}}

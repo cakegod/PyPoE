@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Small6
+|name                                = Totem Cast and Attack Speed
+|ascendancy_class                    = Oracle
+|icon                                = OracleNode (Oracle)
+|stat1_id                            = totem_skill_cast_speed_+%
+|stat1_value                         = 5
+|stat2_id                            = totem_skill_attack_speed_+%
+|stat2_value                         = 5
+|stat_text                           = [[Spell]]s Cast by [[Totem]]s have 5% increased Cast Speed<br>[[Attack]]s used by Totems have 5% increased [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Notable6,AscendancyDruid1Start
+|connections                         = AscendancyDruid1Notable6,AscendancyDruid1Start
+}}

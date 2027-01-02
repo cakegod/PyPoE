@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveCracklecreep1
+|mod_groups                       = GlobalIgniteProlif
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RingIgniteProliferation
+|stat1_id                         = ignite_proliferation_radius_15
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Ignite]]s you inflict [[Spread|spread]] to other Enemies that<br>stay within 1.5 metres for 0.5 seconds
+}}

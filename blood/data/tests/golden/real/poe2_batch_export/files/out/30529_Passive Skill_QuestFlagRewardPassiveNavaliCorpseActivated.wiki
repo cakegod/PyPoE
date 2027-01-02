@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveNavaliCorpseActivated
+|name                                = Eye of Hinekora
+|is_free                             = True
+|stat1_id                            = maximum_mana_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased maximum Mana
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanArbiterOfDivinity3
+|mod_groups                       = IncreasedElementalResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = IncreasedLightningResistance
+|tags                             = elemental_resistance, lightning_resistance, soul_entrapment_soul, elemental, lightning, resistance
+|stat1_id                         = lightning_damage_resistance_+%
+|stat1_min                        = -33
+|stat1_max                        = -33
+|stat_text                        = 33% reduced Lightning Resistance
+}}

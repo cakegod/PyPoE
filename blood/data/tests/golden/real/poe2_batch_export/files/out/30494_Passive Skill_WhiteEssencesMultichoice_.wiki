@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = WhiteEssencesMultichoice_
+|name                                = Essence Dowsing
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = dummy_display_essence_selector
+|stat1_value                         = 150
+|stat_text                           = 150% increased chance to find certain [[Essence]] types
+|tree1_id                            = Atlas
+|tree1_connections                   = WhiteEssencesNotable
+|connections                         = WhiteEssencesNotable
+}}

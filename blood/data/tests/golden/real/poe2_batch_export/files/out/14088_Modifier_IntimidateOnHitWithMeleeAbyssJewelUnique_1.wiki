@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IntimidateOnHitWithMeleeAbyssJewelUnique__1
+|mod_groups                       = IntimidateOnHitWithMeleeAbyssJewel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IntimidateOnHitWithMeleeAbyssJewel
+|tags                             = attack
+|stat1_id                         = local_attacks_intimidate_on_hit_for_4_seconds_with_melee_abyss_jewel_socketed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = With a Murderous Eye Jewel Socketed, Intimidate Enemies for 4 seconds on Hit with [[Attack]]s
+}}

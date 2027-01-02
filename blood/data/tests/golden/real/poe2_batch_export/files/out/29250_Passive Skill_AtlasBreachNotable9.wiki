@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable9
+|name                                = Study the Chains
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RareBreachMonsterBlessing (AtlasTrees)
+|stat1_id                            = map_breach_vruun_lineage_chance_+%
+|stat1_value                         = 50
+|stat_text                           = Vruun, Marshal of Xesht has 50% increased chance to drop [[LineageSupports|Lineage Supports]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall10
+|connections                         = AtlasBreachSmall10
+}}

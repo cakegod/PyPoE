@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = enemies_on_low_life12
+|name                                = Damage against Enemies on Low Life
+|is_notable                          = True
+|icon                                = damage
+|stat1_id                            = damage_vs_enemies_on_low_life_+%
+|stat1_value                         = 75
+|stat_text                           = 75% increased Damage with [[Hit]]s against Enemies that are on [[LowLife|Low Life]]
+}}

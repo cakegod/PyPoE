@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals28
+|name                                = Damage
+|icon                                = AzmeriWildBear
+|stat1_id                            = damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals29,attributes43
+|connections                         = azmerianimals29,attributes43
+}}

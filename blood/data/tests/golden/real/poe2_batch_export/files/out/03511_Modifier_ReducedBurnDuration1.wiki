@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ReducedBurnDuration1
+|mod_groups                       = ReducedAilmentDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 21
+|name                             = of Damping
+|mod_type                         = ReducedBurnDuration
+|tags                             = elemental, fire, ailment
+|stat1_id                         = base_self_ignite_duration_-%
+|stat1_min                        = 36
+|stat1_max                        = 40
+|stat_text                        = (36-40)% reduced [[Ignite]] Duration on you
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

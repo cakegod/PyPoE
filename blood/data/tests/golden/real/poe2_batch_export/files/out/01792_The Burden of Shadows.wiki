@@ -1,0 +1,12 @@
+{{Item
+|name = The Burden of Shadows
+|class_id = Staff
+|rarity_id = unique
+|base_item = Chiming Staff
+|drop_text = Dropped by The King in the Mists
+|implicit1_text = Grants Skill: Sigil of Power
+|explicit1_text = Skills Gain 1% of Damage as Chaos Damage per 3 Life Cost
+|explicit2_text = (20-30)% increased Cast Speed
+|explicit3_text = Skill Mana Costs Converted to Life Costs
+|flavour_text = Nothingness is loathe to relinquish its grip.<br>Every moment is a struggle to exist.
+}}

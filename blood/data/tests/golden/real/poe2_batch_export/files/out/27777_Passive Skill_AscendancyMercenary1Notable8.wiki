@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Notable8
+|name                                = Cannons, Ready!
+|ascendancy_class                    = Tactician
+|is_notable                          = True
+|icon                                = TacticianTotems (Tactician)
+|stat1_id                            = ascendency_tactician_totem_skill_speed_+%_final
+|stat1_value                         = 30
+|stat2_id                            = totem_only_uses_skill_when_owner_attacks
+|stat2_value                         = 1
+|stat3_id                            = is_focused_totem
+|stat3_value                         = 1
+|stat4_id                            = number_of_additional_totems_allowed
+|stat4_value                         = 1
+|stat_text                           = Skills used by [[Totem]]s have 30% more [[SkillSpeed|Skill Speed]]<br>[[Totem]]s only use Skills when you fire an [[Attack]] [[Projectile]]<br>+1 to maximum number of Summoned [[Totem]]s
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Small10,AscendancyMercenary1Small8
+|connections                         = AscendancyMercenary1Small10,AscendancyMercenary1Small8
+}}

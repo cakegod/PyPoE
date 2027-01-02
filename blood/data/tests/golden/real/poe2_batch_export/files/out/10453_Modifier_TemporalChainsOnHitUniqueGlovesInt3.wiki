@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TemporalChainsOnHitUniqueGlovesInt3
+|mod_groups                       = TemporalChainsOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TemporalChainsOnHit
+|tags                             = caster, curse
+|stat1_id                         = curse_on_hit_%_temporal_chains
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Curse]] Enemies with Temporal Chains on Hit
+}}

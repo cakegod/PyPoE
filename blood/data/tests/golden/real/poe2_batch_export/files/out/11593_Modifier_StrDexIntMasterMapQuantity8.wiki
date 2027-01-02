@@ -1,0 +1,12 @@
+{{Mod
+|id                               = StrDexIntMasterMapQuantity8
+|mod_groups                       = MapItemDropQuantity
+|domain                           = 10
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = MapItemDropQuantity
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 8
+|stat1_max                        = 8
+|stat_text                        = 8% increased Quantity of Items found in this Area
+}}

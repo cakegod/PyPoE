@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ExpeditionRelicUpsideMissingLife
+|mod_groups                       = ExpeditionMonsterMissingLife
+|domain                           = 31
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = ExpeditionMonsterMissingLife
+|domain_name                      = Expedition Relic
+|stat1_id                         = map_expedition_monster_spawn_additional_missing_life_%
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = Monsters spawn with an additional 15% of Life missing
+|spawn_weight1_tag                = expedition_atoll_remnant_logbook
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = expedition_tundra_remnant_logbook
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = rage17
+|name                                = Rage when Hit
+|icon                                = Rage
+|stat1_id                            = gain_x_rage_when_hit
+|stat1_value                         = 2
+|stat_text                           = Gain 2 [[Rage]] when [[Hit]] by an Enemy
+|tree1_id                            = Default
+|tree1_connections                   = attributes70,rage15
+|connections                         = attributes70,rage15
+}}

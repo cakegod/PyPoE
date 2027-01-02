@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyMercenary3Notable2_3_
+|name                                = Neurological Implants
+|ascendancy_class                    = Gemling Legionnaire
+|is_notable                          = True
+|icon                                = GemlingLevelIntSkillGems (Gemling)
+|stat1_id                            = intelligence_skill_gem_level_+
+|stat1_value                         = 2
+|stat_text                           = +2 to Level of all Skills with an [[Intelligence]] requirement
+}}

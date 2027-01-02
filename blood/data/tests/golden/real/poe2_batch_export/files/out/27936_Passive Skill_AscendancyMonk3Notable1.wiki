@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Notable1
+|name                                = Order of the Keepers
+|ascendancy_class                    = Acolyte of Chayula
+|granted_skill                       = ChayulaClonePlayer
+|is_notable                          = True
+|icon                                = AcolyteOfChayulaManaLeechInstant (AcolyteofChayula)
+|stat_text                           = Grants Skill: [[Keeper of the Flame]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk3Small7_,AscendancyMonk3Small1
+|connections                         = AscendancyMonk3Small7_,AscendancyMonk3Small1
+}}

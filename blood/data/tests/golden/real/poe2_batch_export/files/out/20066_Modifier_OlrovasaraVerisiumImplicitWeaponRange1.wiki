@@ -1,0 +1,13 @@
+{{Mod
+|id                               = OlrovasaraVerisiumImplicitWeaponRange1
+|mod_groups                       = MeleeWeaponAndUnarmedRange
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MeleeWeaponAndUnarmedRange
+|tags                             = attack
+|stat1_id                         = melee_range_+
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = +(1.5-2) metres to [[Melee]] [[Strike]] Range
+}}

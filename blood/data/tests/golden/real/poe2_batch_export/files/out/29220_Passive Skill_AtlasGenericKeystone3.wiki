@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AtlasGenericKeystone3
+|name                                = Ecological Shift
+|flavour_text                        = Everything changes in the wake of Corruption.
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AtlasHarvestLifeforceDuplicated (AtlasTrees)
+|stat1_id                            = atlas_keystone_extra_content_chance_+%_final
+|stat1_value                         = 40
+|stat2_id                            = atlas_keystone_map_monster_tre_+%_final
+|stat2_value                         = -20
+|stat_text                           = 40% more chance of [[ExtraContent|Random Extra Content]]<br>20% less number of Monster Packs in your Maps
+}}

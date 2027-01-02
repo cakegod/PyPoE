@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCCriticalStrikeChance2_
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Stinging
+|mod_type                         = CriticalStrikeChance
+|tags                             = critical
+|stat1_id                         = critical_strike_chance_+%
+|stat1_min                        = 71
+|stat1_max                        = 80
+|stat_text                        = (71-80)% increased [[Critical Hit]] Chance
+|spawn_weight1_tag                = heist_equipment_weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

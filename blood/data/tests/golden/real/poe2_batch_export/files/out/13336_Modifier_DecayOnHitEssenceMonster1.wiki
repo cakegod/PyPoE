@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DecayOnHitEssenceMonster1
+|mod_groups                       = DecayOnHit
+|domain                           = 3
+|generation_type                  = 11
+|required_level                   = 1
+|mod_type                         = DecayOnHitVariable
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = deal_chaos_damage_per_second_for_10_seconds_on_hit
+|stat1_min                        = 250
+|stat1_max                        = 250
+|stat_text                        = Your Hits inflict Decay, dealing 250 Chaos Damage per second for 8 seconds (Hidden)
+}}

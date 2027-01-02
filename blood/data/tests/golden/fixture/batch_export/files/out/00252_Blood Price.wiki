@@ -1,0 +1,13 @@
+{{Item
+|name = Blood Price
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Fierce Greathelm
+|explicit1_text = (80-100)% increased Armour
+|explicit2_text = +(180-220) to maximum Life
+|explicit3_text = Attacks gain added Physical damage equal to (15-20)% of their Life Cost
+|explicit4_text = Enemies in your Presence have at least 10% of Life Reserved
+|explicit5_text = Blood Magic
+|explicit6_text = blood price surge [1]
+|flavour_text = An eye for an eye makes the whole world dead.
+}}

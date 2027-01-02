@@ -1,0 +1,19 @@
+{{Mod
+|id                               = CorruptionShockChanceIncrease1
+|mod_groups                       = ShockChanceIncrease
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = ShockChanceIncrease
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = shock_chance_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased chance to [[Shock]]
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = staff
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

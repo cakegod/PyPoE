@@ -1,0 +1,19 @@
+{{Mod
+|id                               = DexMissionCausticCloudOnDeath
+|mod_groups                       = MonsterEffectOnDeath
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterCausticCloudOnDeath
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = monster_caustic_cloud_on_death_%_max_damage_to_deal_per_minute
+|stat1_min                        = 1100
+|stat1_max                        = 1100
+|stat2_id                         = monster_caustic_cloud_on_death_base_area_of_effect_radius
+|stat2_min                        = 12
+|stat2_max                        = 12
+|stat3_id                         = monster_ground_effect_on_death_base_duration_ms
+|stat3_min                        = 3000
+|stat3_max                        = 3000
+|stat_text                        = Spreads Caustic Ground on Death
+}}

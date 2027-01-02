@@ -1,0 +1,20 @@
+{{Mod
+|id                               = IncreasedEvasionRating8
+|mod_groups                       = IncreasedEvasionRating
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Elusory
+|mod_type                         = EvasionRating
+|tags                             = defences, evasion
+|stat1_id                         = base_evasion_rating
+|stat1_min                        = 175
+|stat1_max                        = 202
+|stat_text                        = +(175-202) to [[Evasion]] Rating
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

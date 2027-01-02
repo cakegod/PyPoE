@@ -1,0 +1,11 @@
+{{Item
+|name = Enfolding Dawn
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Pilgrim Vestments
+|explicit1_text = (50-100)% increased Armour and Energy Shield
+|explicit2_text = +100 to Spirit
+|explicit3_text = +(10-20)% to all Elemental Resistances
+|explicit4_text = Gain no inherent bonus from Intelligence
+|flavour_text = The gleam of the night and howling teeth alike could not abate the rising of the sun.
+}}

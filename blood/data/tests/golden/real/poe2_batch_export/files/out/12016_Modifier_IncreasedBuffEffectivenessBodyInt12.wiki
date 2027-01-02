@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncreasedBuffEffectivenessBodyInt12
+|mod_groups                       = BuffEffectiveness
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedBuffEffectiveness
+|stat1_id                         = buff_effect_on_self_+%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% increased [[Buff|effect]] of Buffs on you
+}}

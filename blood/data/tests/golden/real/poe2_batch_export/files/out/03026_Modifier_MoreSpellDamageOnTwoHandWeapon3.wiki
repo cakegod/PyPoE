@@ -1,0 +1,17 @@
+{{Mod
+|id                               = MoreSpellDamageOnTwoHandWeapon3
+|mod_groups                       = WeaponCasterDamagePrefix
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 16
+|name                             = Scholar's
+|mod_type                         = StaffMoreSpellDamage
+|stat1_id                         = staff_mod_all_spell_damage_+%_final
+|stat1_min                        = 44
+|stat1_max                        = 50
+|stat_text                        = (44-50)% more [[Spell]] Damage
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

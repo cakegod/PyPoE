@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = buckler15
+|name                                = Resolute Reprisal
+|is_notable                          = True
+|icon                                = BucklersNotable1
+|stat1_id                            = parry_heavy_stun_poise_decay_rate_+%_if_youve_successfully_parried_recently
+|stat1_value                         = 50
+|stat2_id                            = active_block_maximum_distance_+%
+|stat2_value                         = 30
+|stat_text                           = Your [[Heavy Stun]] buildup empties 50% faster if you've successfully [[Parry|Parried]] [[Recently]]<br>30% increased [[Parry]] Range
+|tree1_id                            = Default
+|tree1_connections                   = buckler17,buckler20
+|connections                         = buckler17,buckler20
+}}

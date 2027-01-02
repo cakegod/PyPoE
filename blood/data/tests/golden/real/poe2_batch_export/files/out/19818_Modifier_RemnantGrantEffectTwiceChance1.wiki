@@ -1,0 +1,19 @@
+{{Mod
+|id                               = RemnantGrantEffectTwiceChance1
+|mod_groups                       = RemnantGrantEffectTwiceChance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 24
+|name                             = of Accumulation
+|mod_type                         = RemnantGrantEffectTwiceChance
+|stat1_id                         = created_remnants_have_%_chance_to_duplicate_pick_up_results
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% chance for [[Remnant]]s you pick up to count as picking up an additional [[Remnant]]
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_caster
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

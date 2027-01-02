@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModTrapAmanamuPrefixImpaleEffect
+|mod_groups                       = ImpaleEffect
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = ImpaleEffect
+|tags                             = unveiled_mod, amanamu_mod, physical
+|stat1_id                         = impale_magnitude_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Impale]] [[Magnitude]]
+|spawn_weight1_tag                = trap
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

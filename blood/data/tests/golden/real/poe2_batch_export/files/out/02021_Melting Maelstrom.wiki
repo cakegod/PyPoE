@@ -1,0 +1,12 @@
+{{Item
+|name = Melting Maelstrom
+|class_id = ManaFlask
+|rarity_id = unique
+|base_item = Ultimate Mana Flask
+|drop_text = Dropped by Kosis, The Revelation
+|explicit1_text = Effect is not removed when Unreserved Mana is Filled
+|explicit2_text = (200-250)% increased Duration
+|explicit3_text = Every 3 seconds during Effect, deal 100% of Mana spent in those seconds as Chaos Damage to Enemies within 3 metres
+|explicit4_text = Deals 25% of current Mana as Chaos Damage to you when Effect ends
+|flavour_text = What is life, but a dreamlike spiral of panic?
+}}

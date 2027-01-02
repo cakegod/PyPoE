@@ -1,0 +1,12 @@
+{{Item
+|name = Winter's Bite
+|class_id = Dagger
+|rarity_id = unique
+|base_item = Glass Shank
+|explicit1_text = No Physical Damage
+|explicit2_text = Adds (8-10) to (15-18) Cold Damage
+|explicit3_text = Hits with this Weapon Impale Frozen Enemies 5 times
+|explicit4_text = Treat Cold Damage as though it was Physical for determining Impale Magnitude
+|explicit5_text = Freezes targets with Opening Blows
+|explicit6_text = (40-50)% less Freeze Duration on Enemies
+}}

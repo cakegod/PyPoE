@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanPrisoner5
+|mod_groups                       = LifeRegenerationOnLowLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 46
+|mod_type                         = LifeRegenerationOnLowLife
+|tags                             = resource, soul_entrapment_soul, life
+|stat1_id                         = life_regeneration_rate_per_minute_%_when_on_low_life
+|stat1_min                        = 120
+|stat1_max                        = 120
+|stat_text                        = Regenerate 2% of maximum Life per second while on [[Low Life]]
+}}

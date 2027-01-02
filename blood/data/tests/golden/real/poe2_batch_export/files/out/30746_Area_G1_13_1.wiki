@@ -1,0 +1,11 @@
+{{Area
+|id                               = G1_13_1
+|name                             = Ogham Farmlands
+|act                              = 1
+|area_level                       = 12
+|loading_screen                   = Village
+|parent_area_id                   = G1_town
+|has_waypoint                     = True
+|connection_ids                   = G1_11, G1_13_2
+|flavour_text                     = Those on the fringes were the first to draw the ire of the Count.
+}}

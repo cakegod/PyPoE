@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoseEntropicWastingOnPerfectTiming1
+|mod_groups                       = EntropicWasting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueLoseEntropicWastingOnPerfectTiming
+|stat1_id                         = remove_all_entropic_wasting_on_perfectly_timing_a_skill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Lose all Entropic Wasting when you [[Perfect Timing|Perfectly Time]] a Skill
+}}

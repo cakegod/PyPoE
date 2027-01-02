@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DelveMonsterTemporalChainsOnHit
+|mod_groups                       = TemporalChainsOnHit
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterTemporalChainsOnHit
+|tags                             = caster, curse
+|stat1_id                         = curse_on_hit_level_temporal_chains
+|stat1_min                        = 12
+|stat1_max                        = 12
+|stat_text                        = [[Curse]] Enemies with Temporal Chains on Hit (Hidden)
+}}

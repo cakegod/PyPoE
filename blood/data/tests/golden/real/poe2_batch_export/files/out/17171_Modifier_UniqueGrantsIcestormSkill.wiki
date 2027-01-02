@@ -1,0 +1,11 @@
+{{Mod
+|id                               = UniqueGrantsIcestormSkill
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsIcestormSkill
+|tags                             = skill
+|granted_skill                    = IcestormPlayer
+|stat_text                        = 
+}}

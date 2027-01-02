@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = banners20
+|name                                = Banner Area
+|icon                                = BannerResourceAreaNode
+|stat1_id                            = banner_area_of_effect_+%
+|stat1_value                         = 12
+|stat_text                           = [[Banner]] Skills have 12% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = banners19,banners21
+|connections                         = banners19,banners21
+}}

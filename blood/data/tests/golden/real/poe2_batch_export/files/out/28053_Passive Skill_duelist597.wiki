@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = duelist597
+|name                                = DUELIST
+|icon                                = damagedualwield
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist2Start,AscendancyDuelist3Start,AscendancyMercenary1Start,AscendancyMercenary2Start,AscendancyMercenary3Start,projectiles18,AscendancyDuelist1Start,armour_and_evasion2
+|connections                         = AscendancyDuelist2Start,AscendancyDuelist3Start,AscendancyMercenary1Start,AscendancyMercenary2Start,AscendancyMercenary3Start,projectiles18,AscendancyDuelist1Start,armour_and_evasion2
+}}

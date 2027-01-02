@@ -1,0 +1,12 @@
+return {["fields"]={"Id","Unknown0","MapItem","Name","Unknown1","DDSFile","DDSFileNew","IsShaperGuardian","IsElderGuardian"},["types"]={"ref|string","int","ref|out","ref|string","int","ref|string","ref|string","bool","bool"},["key"]="Id",["count"]=12,["links"]={["MapItem"]={"BaseItemTypes",0,""}},["rows"]={{"Conqueror1",0,nil,"Baran, The Crusader",1,"Art/2DItems/Maps/AtlasMapCrusader.dds","Art/2DItems/Maps/Atlas2Maps/New/Base13Crusader.dds",false,false},
+{"Conqueror2",0,nil,"Veritania, The Redeemer",2,"Art/2DItems/Maps/AtlasMapRedeemer.dds","Art/2DItems/Maps/Atlas2Maps/New/Base13Redeemer.dds",false,false},
+{"Conqueror3",0,nil,"Al-Hezmin, The Hunter",3,"Art/2DItems/Maps/AtlasMapHunter.dds","Art/2DItems/Maps/Atlas2Maps/New/Base13Hunter.dds",false,false},
+{"Conqueror4",0,nil,"Drox, The Warlord",4,"Art/2DItems/Maps/AtlasMapWarlord.dds","Art/2DItems/Maps/Atlas2Maps/New/Base13Warlord.dds",false,false},
+{"ElderGuardian1",1,nil,"The Enslaver",1,"Art/2DItems/Maps/AtlasMapGuardianFireItem.dds","",false,true},
+{"ElderGuardian2",1,nil,"The Eradicator",2,"Art/2DItems/Maps/AtlasMapGuardianLightningItem.dds","",false,true},
+{"ElderGuardian3",1,nil,"The Constrictor",3,"Art/2DItems/Maps/AtlasMapGuardianChaosItem.dds","",false,true},
+{"ElderGuardian4",1,nil,"The Purifier",4,"Art/2DItems/Maps/AtlasMapGuardianHolyItem.dds","",false,true},
+{"ShaperGuardian1",2,nil,"Pit of the Chimera",1,"","",true,false},
+{"ShaperGuardian2",2,nil,"Lair of the Hydra",2,"","",true,false},
+{"ShaperGuardian3",2,nil,"Forge of the Phoenix",3,"","",true,false},
+{"ShaperGuardian4",2,nil,"Maze of the Minotaur",4,"","",true,false}},["ids"]={["Conqueror1"]=1,["Conqueror2"]=2,["Conqueror3"]=3,["Conqueror4"]=4,["ElderGuardian1"]=5,["ElderGuardian2"]=6,["ElderGuardian3"]=7,["ElderGuardian4"]=8,["ShaperGuardian1"]=9,["ShaperGuardian2"]=10,["ShaperGuardian3"]=11,["ShaperGuardian4"]=12}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_stealth16
+|name                                = Movement Speed while Stealthed
+|icon                                = DexterityStealthNode
+|stat1_id                            = movement_speed_+%_while_in_stealth
+|stat1_value                         = 3
+|stat_text                           = 3% increased Movement Speed while in [[Stealth]]
+|tree1_id                            = Default
+|tree1_connections                   = shadow_stealth2,shadow_stealth15
+|connections                         = shadow_stealth2,shadow_stealth15
+}}

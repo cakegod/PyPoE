@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ranged27
+|name                                = Projectile Pierce
+|icon                                = projectilespeed
+|stat1_id                            = projectile_chance_to_piece_vs_enemies_within_3m_distance_of_player
+|stat1_value                         = 25
+|stat_text                           = 25% chance for [[Projectile]]s to [[Pierce]] Enemies within 3m distance of you
+|tree1_id                            = Default
+|tree1_connections                   = ranged38_,ranged41
+|connections                         = ranged38_,ranged41
+}}

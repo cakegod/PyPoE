@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapUniqueMerchant03_Beach
+|name                             = Moment of Zen
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|is_map_area                      = True
+|is_unique_map_area               = True
+|flavour_text                     = A travelling merchant offers wares in perilous times.
+}}

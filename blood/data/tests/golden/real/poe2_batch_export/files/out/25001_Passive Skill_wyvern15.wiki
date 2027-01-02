@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = wyvern15
+|name                                = Arcane Surge Effect
+|icon                                = DruidShapeshiftWyvernNode
+|stat1_id                            = arcane_surge_effect_on_self_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Buff|effect]] of [[ArcaneSurge|Arcane Surge]] on you
+|tree1_id                            = Default
+|tree1_connections                   = wyvern16,mana_regeneration41
+|connections                         = wyvern16,mana_regeneration41
+}}

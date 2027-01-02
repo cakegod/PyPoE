@@ -1,0 +1,13 @@
+{{Item
+|name = The Sands of Time
+|class_id = Sceptre
+|rarity_id = unique
+|base_item = Chronal Sceptre
+|implicit1_text = Grants Skill: Transience
+|implicit2_text = Grants Skill: Level 14 Suspend in Time
+|explicit1_text = 70% reduced Spirit
+|explicit2_text = (4-6)% increased Cast Speed for each different Non-Instant Spell you've Cast Recently
+|explicit3_text = (3-4)% increased Mana Regeneration Rate per 10 Reserved Spirit
+|explicit4_text = 10% increased Spell Damage per 10 Unreserved Spirit
+|explicit5_text = Trigger Suspend in Time on casting a Spell
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalCullingStrikeLocalVsBleeding
+|mod_groups                       = CullingStrike
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CullingStrikeLocalVsBleeding
+|tags                             = mutatedunique_vaal
+|stat1_id                         = local_culling_strike_vs_bleeding_enemies
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Hits with this Weapon have [[Culling Strike]] against [[Bleeding]] Enemies
+}}

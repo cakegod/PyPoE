@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = marks27
+|name                                = Unsight
+|is_notable                          = True
+|icon                                = MarkNode
+|stat1_id                            = marked_enemies_cannot_deal_critical_strikes
+|stat1_value                         = 1
+|stat2_id                            = enemies_near_marked_enemy_are_blinded
+|stat2_value                         = 1
+|stat_text                           = Enemies you [[Mark]] cannot deal [[Critical Hit]]s<br>Enemies near Enemies you [[Mark]] are [[Blind]]ed
+|tree1_id                            = Default
+|tree1_connections                   = marks28
+|connections                         = marks28
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duelist49
+|name                                = Blade Transistor
+|is_notable                          = True
+|icon                                = lightningint
+|stat1_id                            = shock_effect_+%_per_blade_pillar_in_presence
+|stat1_value                         = 2
+|stat_text                           = 2% increased [[Magnitude]] of [[Shock]] you inflict per [[BuriedBlade|Buried Blade]] in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = duelist89
+|connections                         = duelist89
+}}

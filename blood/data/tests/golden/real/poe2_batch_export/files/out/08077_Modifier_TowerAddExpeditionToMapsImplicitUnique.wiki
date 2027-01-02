@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TowerAddExpeditionToMapsImplicitUnique
+|mod_groups                       = TowerAddContent
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TowerAddExpeditionToMaps
+|domain_name                      = Tablet
+|stat1_id                         = tower_add_expedition_to_X_maps
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Adds a [[Expedition|Kalguuran Expedition]] to a Map <br>5 uses remaining
+}}

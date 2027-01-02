@@ -1,0 +1,25 @@
+{{Item
+|name = Akoyan Spear
+|class_id = Spear
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear10Endgame
+|size_x = 1
+|size_y = 4
+|tags = karui_basetype, spear, one_hand_weapon, onehand, weapon, default
+|drop_level = 78
+|required_level = 78
+|required_strength = 50
+|required_dexterity = 127
+|required_intelligence = 90
+|attack_speed = 1.55
+|critical_strike_chance = 7.5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = SpearImplicitDisplaySpearThrow1
+|implicit2 = SpearImplicitAncestralBoost1
+|inherent_skill1_id = SpearThrowPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|physical_damage_max = 69
+|physical_damage_min = 37
+|weapon_range = 1.5
+}}

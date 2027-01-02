@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = bleed53__
+|name                                = Strike True
+|is_notable                          = True
+|icon                                = Blood2
+|stat1_id                            = bleeding_magnitude_+%_if_consumed_bleeding_recently
+|stat1_value                         = 25
+|stat2_id                            = attack_area_of_effect_+%
+|stat2_value                         = 10
+|stat_text                           = 25% increased [[Magnitude]] of [[Bleeding]] you inflict if you have consumed Bleeding [[Recently]]<br>10% increased Area of Effect for [[Attack]]s
+|tree1_id                            = Default
+|tree1_connections                   = bleed41,mastery_bleeding_6329
+|connections                         = bleed41,mastery_bleeding_6329
+}}

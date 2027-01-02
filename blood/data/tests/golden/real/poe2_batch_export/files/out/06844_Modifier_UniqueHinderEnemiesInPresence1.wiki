@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueHinderEnemiesInPresence1
+|mod_groups                       = HinderingPresence
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HinderEnemiesInPresence
+|stat1_id                         = base_enemies_in_your_presence_are_hindered
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Enemies in your [[Presence]] are [[Hinder]]ed
+}}

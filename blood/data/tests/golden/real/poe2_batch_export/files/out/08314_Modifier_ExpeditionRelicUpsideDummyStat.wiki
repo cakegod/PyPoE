@@ -1,0 +1,21 @@
+{{Mod
+|id                               = ExpeditionRelicUpsideDummyStat
+|mod_groups                       = DummyStatDisplayNothing
+|domain                           = 31
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = DummyStatDisplayNothing
+|domain_name                      = Expedition Relic
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = expedition_vaal_remnant
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = expedition_digsite_remnant
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = expedition_reef_clam_remnant
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

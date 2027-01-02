@@ -1,0 +1,18 @@
+{{Mod
+|id                               = SpellDamageOnTwoHandWeapon8
+|mod_groups                       = WeaponCasterDamagePrefix
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 80
+|name                             = Runic
+|mod_type                         = WeaponSpellDamage
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%
+|stat1_min                        = 209
+|stat1_max                        = 238
+|stat_text                        = (209-238)% increased [[Spell]] Damage
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

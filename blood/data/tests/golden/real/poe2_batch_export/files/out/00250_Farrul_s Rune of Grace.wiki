@@ -1,0 +1,19 @@
+{{Item
+|name = Farrul's Rune of Grace
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneSpecial8
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 65
+|required_level = 50
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = Boots: 8% increased [[Deflect|Deflection Rating]] while moving
+|augment_stat_text_bonded = Boots: Prevent +3% of Damage from [[Deflect]]ed [[Hit]]s
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

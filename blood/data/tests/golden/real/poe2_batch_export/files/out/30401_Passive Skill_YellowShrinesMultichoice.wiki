@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = YellowShrinesMultichoice
+|name                                = Fabled Showdown
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = dummy_display_shrine_boss_interaction
+|stat1_value                         = 1
+|stat_text                           = Gain a [[Shrine]] bonus for [[MapBoss|Map Bosses]]
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowShrinesNotable_
+|connections                         = YellowShrinesNotable_
+}}

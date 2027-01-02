@@ -1,0 +1,37 @@
+{{Mod
+|id                               = HeistContractDesecratedGround4
+|mod_groups                       = MapGroundEffect
+|domain                           = 23
+|generation_type                  = 2
+|required_level                   = 78
+|name                             = of Desecration
+|mod_type                         = HeistContractDesecratedGround
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = map_base_ground_desecration_damage_to_deal_per_minute
+|stat1_min                        = 14000
+|stat1_max                        = 14000
+|stat2_id                         = map_ground_effect_patches_per_100_tiles
+|stat2_min                        = 28
+|stat2_max                        = 28
+|stat3_id                         = map_ground_effect_radius
+|stat3_min                        = 18
+|stat3_max                        = 18
+|stat4_id                         = map_item_drop_quantity_+%
+|stat4_min                        = 10
+|stat4_max                        = 10
+|stat5_id                         = map_item_drop_rarity_+%
+|stat5_min                        = 6
+|stat5_max                        = 6
+|stat6_id                         = heist_monster_spawner_alive_limit_+%
+|stat6_min                        = 4
+|stat6_max                        = 4
+|stat7_id                         = heist_contract_alert_level_+%_final
+|stat7_min                        = -4
+|stat7_max                        = -4
+|stat8_id                         = heist_contract_lockdown_timer_+%
+|stat8_min                        = 4
+|stat8_max                        = 4
+|stat_text                        = Area has patches of desecrated ground<br>10% increased Quantity of Items found in this Area<br>6% increased [[Rarity]] of Items found in this Area<br>4% less raising of Alert Level<br>4% increased time before Lockdown
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBossNotable5_
+|name                                = Ancient Relics
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotablePlusOneLevel (AtlasTrees)
+|stat1_id                            = map_pinnacle_boss_item_dropped_rarity_+%_final
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[Rarity]] of Items dropped by the Arbiter
+}}

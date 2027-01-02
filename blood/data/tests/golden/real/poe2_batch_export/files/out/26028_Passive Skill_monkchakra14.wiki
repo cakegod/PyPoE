@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = monkchakra14
+|name                                = Life Recoup
+|icon                                = MonkHealthChakra
+|stat1_id                            = damage_taken_goes_to_life_over_4_seconds_%
+|stat1_value                         = 4
+|stat_text                           = 4% of Damage taken [[Recoup]]ed as Life
+|tree1_id                            = Default
+|tree1_connections                   = monkchakra18,monkchakra13
+|connections                         = monkchakra18,monkchakra13
+}}

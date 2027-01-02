@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = quarterstaff14
+|name                                = One with the Storm
+|is_notable                          = True
+|icon                                = DexterityDamagestaffNotable1
+|stat1_id                            = quarterstaff_skills_that_consume_power_charges_count_as_consuming_x_additional_power_charges
+|stat1_value                         = 1
+|stat_text                           = [[Quarterstaff]] Skills that consume [[Power Charge]]s count as consuming an additional Power Charge
+|tree1_id                            = Default
+|tree1_connections                   = mastery_quarterstaff_6654_,jewel_slot1998
+|connections                         = mastery_quarterstaff_6654_,jewel_slot1998
+}}

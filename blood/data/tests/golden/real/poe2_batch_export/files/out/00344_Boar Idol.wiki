@@ -1,0 +1,17 @@
+{{Item
+|name = Boar Idol
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/TalismanBoar
+|size_x = 1
+|size_y = 1
+|tags = idol, wild_idol, default
+|drop_level = 35
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_stat_text = Gloves: Gain 1 [[Rage]] on [[Melee]] [[Hit]]<br>Sceptres: [[Allies]] in your [[Presence]] Regenerate 0.5% of your Maximum Life per second
+|augment_stat_text_bonded = Gloves: 25% increased [[Warcry]] Cooldown Recovery Rate<br>Sceptres: 25% increased Life Regeneration rate while [[Shapeshift]]ed
+|augment_type = Idol
+|augment_type_id = Idol
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

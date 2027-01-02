@@ -1,0 +1,18 @@
+{{Item
+|name = Flared Mace
+|class_id = One Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace3Cruel
+|size_x = 2
+|size_y = 3
+|tags = mace, one_hand_weapon, onehand, weapon, default
+|drop_level = 48
+|required_level = 48
+|required_strength = 86
+|attack_speed = 1.45
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 54
+|physical_damage_min = 36
+|weapon_range = 1.3
+}}

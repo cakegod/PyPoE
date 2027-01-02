@@ -1,0 +1,12 @@
+{{Area
+|id                               = G1_4
+|name                             = The Grelwood
+|act                              = 1
+|area_level                       = 4
+|loading_screen                   = OldForest
+|parent_area_id                   = G1_town
+|boss_monster_ids                 = Metadata/Monsters/CarnivorousPlantEater/OldForest/CarnivorousPlantEaterOldForest_
+|has_waypoint                     = True
+|connection_ids                   = G1_2, G1_5, G1_6, ExpeditionSubArea_Kalguur_Act1
+|flavour_text                     = A shadow waits and watches with mysterious intent.
+}}

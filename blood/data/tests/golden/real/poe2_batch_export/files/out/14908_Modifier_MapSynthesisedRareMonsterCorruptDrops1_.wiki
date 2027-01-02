@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedRareMonsterCorruptDrops1_
+|mod_groups                       = MapSynthesisedMonsterCorruptDrops
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 1
+|mod_type                         = MapSynthesisedRareMonsterCorruptDrops
+|stat1_id                         = map_synthesised_rare_monster_items_drop_corrupted_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = Items dropped by Synthesised Rare Monsters have 50% chance to be Corrupted
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

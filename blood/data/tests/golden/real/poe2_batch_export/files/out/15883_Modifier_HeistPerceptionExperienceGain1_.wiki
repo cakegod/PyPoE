@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistPerceptionExperienceGain1_
+|mod_groups                       = HeistNPCSpecificJobExperience
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Simple
+|mod_type                         = HeistPerceptionExperienceGain
+|stat1_id                         = heist_contract_npc_perception_experience_gain_+%
+|stat1_min                        = 3
+|stat1_max                        = 4
+|stat_text                        = (3-4)% increased Perception Experience gained
+|spawn_weight1_tag                = heist_equipment_perception
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

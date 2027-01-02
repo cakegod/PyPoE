@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AfflictionMapDeliriumStacks
+|mod_groups                       = AfflictionMapDeliriumStacks
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AfflictionMapDeliriumStacks
+|stat1_id                         = map_endgame_fog_depth
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Players in Area are 20% [[Delirious]]
+}}

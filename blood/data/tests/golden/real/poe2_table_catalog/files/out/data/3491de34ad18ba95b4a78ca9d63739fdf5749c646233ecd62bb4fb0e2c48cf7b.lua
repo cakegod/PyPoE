@@ -1,0 +1,5 @@
+return {["fields"]={"Id","Name","Icon","PageArt","FirstPage"},["types"]={"ref|string","ref|string","ref|string","ref|string","bool"},["key"]="Id",["count"]=5,["links"]={},["rows"]={{"Runes","Runes","Art/2DArt/UIImages/InGame/MTX/SocketableStash/SocketableStashIconRune","Art/2DArt/UIImages/InGame/MTX/SocketableStash/PageRunes",true},
+{"KalguuranRunes","Kalguuran Runes","Art/2DArt/UIImages/InGame/MTX/SocketableStash/SocketableStashIconKalguuranRune","Art/2DArt/UIImages/InGame/MTX/SocketableStash/PageKalguuranRunes",false},
+{"SoulCores","Soul Cores","Art/2DArt/UIImages/InGame/MTX/SocketableStash/SocketableStashIconSoulcore","Art/2DArt/UIImages/InGame/MTX/SocketableStash/PageSoulcores",false},
+{"Idols","Idols","Art/2DArt/UIImages/InGame/MTX/SocketableStash/SocketableStashIconTalisman","Art/2DArt/UIImages/InGame/MTX/SocketableStash/PageIdols",false},
+{"AncientAugments","Ancient Augments","Art/2DArt/UIImages/InGame/MTX/SocketableStash/SocketableStashIconAncientAugment","Art/2DArt/UIImages/InGame/MTX/SocketableStash/PageAncient",false}},["ids"]={["Runes"]=1,["KalguuranRunes"]=2,["SoulCores"]=3,["Idols"]=4,["AncientAugments"]=5}}

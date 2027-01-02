@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueVivisectionPriceDamage1
+|mod_groups                       = VivisectionPriceDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueVivisectionPriceDamage
+|tags                             = damage
+|stat1_id                         = vivisection_damage_+%_final
+|stat1_min                        = -20
+|stat1_max                        = -10
+|stat_text                        = (10-20)% less Damage
+}}

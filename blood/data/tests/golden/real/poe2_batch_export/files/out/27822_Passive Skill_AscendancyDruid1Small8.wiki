@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Small8
+|name                                = Critical Hit Chance
+|ascendancy_class                    = Oracle
+|icon                                = OracleNode (Oracle)
+|stat1_id                            = critical_strike_chance_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Critical Hit Chance]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Notable8,AscendancyDruid1Notable7
+|connections                         = AscendancyDruid1Notable8,AscendancyDruid1Notable7
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedElementalDamageIfKilledCursedEnemyRecentlyUnique__1
+|mod_groups                       = ElementalDamagePercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 77
+|mod_type                         = IncreasedElementalDamageIfKilledCursedEnemyRecently
+|tags                             = elemental_damage, damage, elemental
+|stat1_id                         = elemental_damage_+%_if_cursed_enemy_killed_recently
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% increased Elemental Damage if you've Killed a [[Curse]]d Enemy [[Recently]]
+}}

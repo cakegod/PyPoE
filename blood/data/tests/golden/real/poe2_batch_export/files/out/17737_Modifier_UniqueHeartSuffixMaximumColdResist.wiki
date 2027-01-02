@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartSuffixMaximumColdResist
+|mod_groups                       = MaximumColdResist
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumColdResist
+|tags                             = cold_resistance, elemental_resistance, unveiled_mod, heart_unique_jewel_suffix, elemental, cold, resistance
+|stat1_id                         = base_maximum_cold_damage_resistance_%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1% to [[Maximum Cold Resistance]]
+|spawn_weight1_tag                = heart_unique_jewel_suffix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

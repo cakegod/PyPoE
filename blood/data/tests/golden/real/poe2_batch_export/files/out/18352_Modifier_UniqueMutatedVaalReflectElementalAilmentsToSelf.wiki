@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalReflectElementalAilmentsToSelf
+|mod_groups                       = ReflectElementalAilmentsToSelf
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReflectElementalAilmentsToSelf
+|tags                             = mutatedunique_vaal
+|stat1_id                         = elemental_ailments_reflected_to_self
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Elemental Ailment]]s other than [[Freeze]] you inflict are Reflected to you
+}}

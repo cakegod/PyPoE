@@ -1,0 +1,18 @@
+{{Item
+|name = Gladiatorial Helm
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStrDex6Endgame
+|size_x = 2
+|size_y = 2
+|tags = str_dex_armour, karui_basetype, helmet, armour, default
+|drop_level = 80
+|required_level = 80
+|required_strength = 63
+|required_dexterity = 63
+|armour_max = 206
+|armour_min = 206
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 187
+|evasion_min = 187
+}}

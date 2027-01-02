@@ -1,0 +1,1 @@
+return {["fields"]={"Mod","Type","Flag0"},["types"]={"ref|out","ref|out","bool"},["key"]="",["count"]=0,["links"]={["Mod"]={"Mods",0,""},["Type"]={"AtlasPrimordialAltarChoiceTypes",0,""}},["rows"]={},["ids"]={}}

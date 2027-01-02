@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Delayed Reaction
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDelayedReaction
+|gem_effect_id                           = DelayedReactionSupport
+|skill_id                                = SupportDelayedReactionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Trap, Hazard
+|gem_tier                                = 4
+|support_item_level                      = 45
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Delayed Reaction
+|gem_description                         = Supports Skills which create [[Hazard]]s, causing those [[Hazard]]s to only be able to trigger immediately after creation or at the end of their duration. Created [[Hazard]]s have significantly lowered duration, and deal more damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Hazard]]s created by Supported Skills cannot be triggered by enemies unless triggered immediately on creation<br>[[Hazard]]s created by Supported Skills trigger at<br>the end of their duration<br>[[Hazard]]s created by Supported Skills that have no duration gain a base duration of 2 seconds<br>[[Hazard]]s created by Supported Skills deal 15% more Damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = hazards_trigger_at_end_of_duration_instead
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_delayed_reaction_base_hazard_duration_override
+|static_stat2_value                      = 2000
+|static_stat3_id                         = support_sunblast_hazard_hazard_damage_+%_final
+|static_stat3_value                      = 15
+|level1                                  = 1
+}}

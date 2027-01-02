@@ -1,0 +1,15 @@
+{{Item
+|name = Sanguar Resin
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/ConquerorsReforgeWeaponLowQuest
+|size_x = 1
+|size_y = 1
+|tags = quest_item, default, currency
+|drop_level = 9
+|description = Apply an [[Upgrading Forgemarks|Upgrading Forgemark]] to a modifier of your choice on a Weapon or [[Quiver]], allowing you to upgrade the tier of the modifier at the Reforging Bench
+|help_text = Right click this item then left click a weapon or quiver to apply it.
+|crafting_item_level_max = 35
+|stack_size = 1
+|stack_size_currency_tab = 5000
+}}

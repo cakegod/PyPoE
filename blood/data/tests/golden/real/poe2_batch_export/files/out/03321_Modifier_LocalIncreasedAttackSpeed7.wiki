@@ -1,0 +1,20 @@
+{{Mod
+|id                               = LocalIncreasedAttackSpeed7
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 60
+|name                             = of Infamy
+|mod_type                         = LocalIncreasedAttackSpeed
+|tags                             = attack, speed
+|stat1_id                         = local_attack_speed_+%
+|stat1_min                        = 23
+|stat1_max                        = 25
+|stat_text                        = (23-25)% increased [[Attack]] Speed
+|spawn_weight1_tag                = ranged
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = weapon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

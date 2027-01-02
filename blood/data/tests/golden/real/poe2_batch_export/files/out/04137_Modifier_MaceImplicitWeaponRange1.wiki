@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MaceImplicitWeaponRange1
+|mod_groups                       = MeleeWeaponAndUnarmedRange
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalWeaponRangeIncrease
+|tags                             = attack
+|stat1_id                         = local_+%_weapon_range
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% increased [[Melee]] [[Strike]] Range with this weapon
+}}

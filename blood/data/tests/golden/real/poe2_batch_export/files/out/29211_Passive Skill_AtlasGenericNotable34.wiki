@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable34
+|name                                = Spirit Type Selector
+|is_notable                          = True
+|is_multiple_choice                  = True
+|is_atlas_passive                    = True
+|icon                                = VividPrimalWildWisps (AtlasTrees)
+|stat_text                           = 
+}}

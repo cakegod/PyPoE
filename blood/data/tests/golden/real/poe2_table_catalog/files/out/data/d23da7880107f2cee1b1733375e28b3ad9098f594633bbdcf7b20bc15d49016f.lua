@@ -1,0 +1,13 @@
+return {["fields"]={"Button","Unknown0","QuestFlag","Unknown1","QuestItem","ErrorDescription","Flag0","KeywordPopup"},["types"]={"ref|out","int","ref|out","int","ref|out","ref|out","bool","ref|out"},["key"]="",["count"]=13,["links"]={["Button"]={"EndgameQuickActionButtons",0,""},["QuestFlag"]={"QuestFlags",0,""},["QuestItem"]={"BaseItemTypes",0,""},["ErrorDescription"]={"ClientStrings2",0,""},["KeywordPopup"]={"KeywordPopups",0,""}},["rows"]={{0,0,nil,4301,nil,nil,true,nil},
+{0,1,nil,144,5101,nil,false,844},
+{1,0,nil,234,nil,nil,true,nil},
+{1,1,nil,261,5106,nil,false,845},
+{2,0,nil,188,nil,nil,true,nil},
+{2,1,nil,4425,5108,nil,false,846},
+{2,2,nil,245,nil,nil,true,nil},
+{2,3,nil,4426,5109,nil,false,847},
+{2,4,nil,4745,nil,nil,true,nil},
+{2,5,nil,4427,5110,nil,false,848},
+{2,6,nil,4748,nil,nil,true,nil},
+{2,7,nil,4428,5111,nil,false,849},
+{2,8,nil,166,nil,612,true,nil}},["ids"]={}}

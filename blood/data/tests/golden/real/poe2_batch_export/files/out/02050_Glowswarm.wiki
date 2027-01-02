@@ -1,0 +1,12 @@
+{{Item
+|name = Glowswarm
+|class_id = Ring
+|rarity_id = unique
+|base_item = Lazuli Ring
+|implicit1_text = +(20-30) to maximum Mana
+|explicit1_text = +(40-60) to maximum Mana
+|explicit2_text = (20-30)% increased Flask Mana Recovery rate
+|explicit3_text = Mana Flasks gain (0.3-0.5) charges per Second
+|explicit4_text = Using a Mana Flask grants Guard equal to 100% of Flask's recovery amount for 4 seconds
+|flavour_text = As their eyes adjusted, they became aware of a strange<br>blue light. Countless glowing worms crawled above,<br>blissfully unaware of their flight from the sirens.
+}}

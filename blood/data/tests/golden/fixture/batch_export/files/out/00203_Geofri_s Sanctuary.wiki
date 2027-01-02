@@ -1,0 +1,14 @@
+{{Item
+|name = Geofri's Sanctuary
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Revered Vestments
+|implicit1_text = Immune to Curses
+|explicit1_text = (150-200)% increased Armour
+|explicit2_text = +(10-20)% to all Elemental Resistances
+|explicit3_text = Your maximum Energy Shield is equal to (200-300)% of your Strength
+|explicit4_text = Maximum Energy Shield cannot be Converted
+|explicit5_text = Regenerate 2 Life per second for every 10 Intelligence
+|explicit6_text = Zealot's Oath
+|flavour_text = Faith does not make us invulnerable.<br>It makes us immortal.
+}}

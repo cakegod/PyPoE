@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Hoarfrost
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemHoarfrost
+|gem_effect_id                           = HoarfrostSupport
+|skill_id                                = SupportHoarfrostPlayer
+|additional_skill_ids                    = TriggeredHoarfrostPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Trigger, AoE, Cold, Duration
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Hoarfrost
+|gem_description                         = Supports Skills which create [[Ice Crystal]]s. Supported Skills create chilling areas which deal [[Cold]] damage over time instead of creating [[Ice Crystal]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cast Time: 1s
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = hoarfrost_cold_damage_to_deal_per_minute_per_1000_ice_crystal_life
+|static_stat1_value                      = 500
+|static_stat2_id                         = ice_crystals_are_hoarfrost
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

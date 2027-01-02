@@ -1,0 +1,16 @@
+{{Mod
+|id                               = StrIntMasterCraftedArmourRating
+|mod_groups                       = IncreasedPhysicalDamageReductionRatingPercent
+|domain                           = 10
+|generation_type                  = 2
+|required_level                   = 50
+|name                             = of Reinforcement
+|mod_type                         = GlobalPhysicalDamageReductionRatingPercentUnused
+|tags                             = defences, armour
+|stat1_id                         = physical_damage_reduction_rating_+%
+|stat1_min                        = 5
+|stat1_max                        = 20
+|stat_text                        = (5-20)% increased [[Armour]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

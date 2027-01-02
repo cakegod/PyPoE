@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Double Barrel III
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDoubleBarrelThree
+|gem_effect_id                           = DoubleBarrelSupportThree
+|skill_id                                = SupportDoubleBarrelPlayerThree
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Ammunition, Projectile
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Double Barrel
+|gem_description                         = Supports [[Crossbow]] [[Ammunition]] Skills, causing them to load an extra bolt.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills load an additional bolt
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_double_barrel_number_of_crossbow_bolts_+
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

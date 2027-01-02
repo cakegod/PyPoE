@@ -1,0 +1,31 @@
+{{Mod
+|id                               = UniqueJewelAlternateTreeInRadiusKalguur
+|mod_groups                       = PassiveJewelGrantsRadius
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueJewelAlternateTreeInRadius
+|tags                             = red_herring
+|stat1_id                         = local_unique_jewel_alternate_tree_version
+|stat1_min                        = 6
+|stat1_max                        = 6
+|stat2_id                         = local_unique_jewel_alternate_tree_seed
+|stat2_min                        = 100
+|stat2_max                        = 8000
+|stat3_id                         = local_unique_jewel_alternate_tree_keystone
+|stat3_min                        = 1
+|stat3_max                        = 3
+|stat4_id                         = local_jewel_effect_base_radius
+|stat4_min                        = 1500
+|stat4_max                        = 1500
+|stat5_id                         = local_is_alternate_tree_jewel
+|stat5_min                        = 1
+|stat5_max                        = 1
+|stat6_id                         = local_unique_jewel_alternate_tree_internal_revision
+|stat6_min                        = 1
+|stat6_max                        = 1
+|stat7_id                         = local_unique_jewel_break_timeless_jewel_calculators
+|stat7_min                        = 0
+|stat7_max                        = 0
+|stat_text                        = Remembrancing (100-8000) songworthy deeds by the line of Olroth<br>Passives in radius are Conquered by the Kalguur<br>[[Historic]]
+}}

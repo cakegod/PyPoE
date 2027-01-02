@@ -1,0 +1,1 @@
+return {["fields"]={"Id","Unknown0","Unknown1","TreeGraftbloodRequired","Unknown2","Unknown3"},["types"]={"int","int","int","int","int","int"},["key"]="Id",["count"]=0,["links"]={},["rows"]={},["ids"]={}}

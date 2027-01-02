@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HeraldBonusAgonyChaosDamage_
+|mod_groups                       = HeraldBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeraldBonusAgonyChaosDamage
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = chaos_damage_+%_while_affected_by_herald_of_agony
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = (40-60)% increased [[Chaos]] Damage while affected by [[Herald]] of Agony
+}}

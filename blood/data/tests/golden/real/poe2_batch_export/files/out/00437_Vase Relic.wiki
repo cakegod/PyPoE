@@ -1,0 +1,12 @@
+{{Item
+|name = Vase Relic
+|class_id = Relic
+|rarity_id = normal
+|metadata_id = Metadata/Items/Relics/SanctumRelic1x4
+|size_x = 1
+|size_y = 4
+|tags = large_sanctum_relic, default
+|drop_level = 65
+|help_text = Place this item on the Relic Altar at the start of the Trial of the Sekhemas
+|drop_rarities_ids = magic, unique
+}}

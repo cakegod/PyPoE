@@ -1,0 +1,17 @@
+{{Item
+|name = Wyrmscale Coat
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyDex8Endgame
+|size_x = 2
+|size_y = 3
+|tags = dex_armour, body_armour, armour, default
+|drop_level = 75
+|required_level = 75
+|required_dexterity = 121
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 451
+|evasion_min = 451
+|implicit1 = BodyArmourImplicitIncreasedAilmentThreshold1
+|movement_speed = -3
+}}

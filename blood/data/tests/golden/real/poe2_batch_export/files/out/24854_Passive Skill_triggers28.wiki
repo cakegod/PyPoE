@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = triggers28
+|name                                = Precise Invocations
+|is_notable                          = True
+|icon                                = auraeffect
+|stat_text                           = 
+}}

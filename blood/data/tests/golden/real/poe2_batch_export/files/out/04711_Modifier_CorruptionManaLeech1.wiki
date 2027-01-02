@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionManaLeech1
+|mod_groups                       = ManaLeech
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = ManaLeechPermyriad
+|tags                             = resource, mana, physical, attack
+|stat1_id                         = base_mana_leech_from_physical_attack_damage_permyriad
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat_text                        = [[Leech]] 2% of [[Physical]] [[Attack]] Damage as Mana
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

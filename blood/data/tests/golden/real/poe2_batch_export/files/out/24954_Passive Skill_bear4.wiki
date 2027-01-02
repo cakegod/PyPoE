@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = bear4
+|name                                = Shapeshifted Armour
+|icon                                = DruidShapeshiftBearNode
+|stat1_id                            = armour_+%_while_shapeshifted
+|stat1_value                         = 10
+|stat2_id                            = x%_of_armour_applies_to_elemental_damage_while_shapeshifted
+|stat2_value                         = 5
+|stat_text                           = 10% increased [[Armour]] while [[Shapeshift]]ed<br>+5% of [[Armour]] also applies to [[Elemental Damage]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = bear11,bear9,bear1
+|connections                         = bear11,bear9,bear1
+}}

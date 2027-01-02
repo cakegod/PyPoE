@@ -1,0 +1,14 @@
+{{Item
+|name = Quatl's Molt
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Serpentscale Coat
+|implicit1_text = Grants Skill: Level 10 Serpent Bearer
+|explicit1_text = (60-80)% increased Evasion Rating
+|explicit2_text = Gain Deflection Rating equal to (40-60)% of Evasion Rating
+|explicit3_text = +(60-80) to maximum Life
+|explicit4_text = +(17-31)% to Chaos Resistance
+|explicit5_text = (10-20) Life Regeneration per second
+|explicit6_text = Cannot be Poisoned
+|flavour_text = As the serpent wills.
+}}

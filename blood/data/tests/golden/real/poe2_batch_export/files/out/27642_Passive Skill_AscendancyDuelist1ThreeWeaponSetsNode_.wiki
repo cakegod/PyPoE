@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1ThreeWeaponSetsNode_
+|name                                = Manifold Master
+|flavour_text                        = Even mundane objects are lethal in your hands. <br>Master a weapon, and you're unstoppable.
+|ascendancy_class                    = Master at Arms
+|weapon_points_granted               = 6
+|is_notable                          = True
+|icon                                = WeaponMasterMandatory (MasterAtArms)
+|stat1_id                            = enable_third_weapon_set
+|stat1_value                         = 1
+|stat2_id                            = global_weapon_attribute_requirements_+%
+|stat2_value                         = -20
+|stat_text                           = 6 Passive Skill Points become [[Weapon Set Passive Skill Points|Weapon Set Skill Points]]<br>Gain an additional [[Weapon Set]]<br>Select 1 free Weapon Mastery for each [[Weapon Set]]<br>[[Martial Weapon]]s have 20% reduced [[Attribute]] Requirements
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1Style1Choice1Notable2,AscendancyDuelist1Style3Choice2Notable2,AscendancyDuelist1Style1Choice2Notable3,AscendancyDuelist1Style1Choice1Notable3,AscendancyDuelist1Style3Choice3Notable3,AscendancyDuelist1Style1Choice2Notable2,AscendancyDuelist1Style3Choice1Notable2_,AscendancyDuelist1Style1Choice1Small3
+|connections                         = AscendancyDuelist1Style1Choice1Notable2,AscendancyDuelist1Style3Choice2Notable2,AscendancyDuelist1Style1Choice2Notable3,AscendancyDuelist1Style1Choice1Notable3,AscendancyDuelist1Style3Choice3Notable3,AscendancyDuelist1Style1Choice2Notable2,AscendancyDuelist1Style3Choice1Notable2_,AscendancyDuelist1Style1Choice1Small3
+}}

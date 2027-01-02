@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinMartialMaster1
+|mod_groups                       = GainCombo
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Martial Master
+|mod_type                         = CanGainComboFromAnyAttackHit
+|tags                             = attack
+|domain_name                      = Assassin Coin
+|stat1_id                         = can_gain_combo_from_any_attack_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain [[Combo]] from all [[Attack]] [[Hit Damage|Hits]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

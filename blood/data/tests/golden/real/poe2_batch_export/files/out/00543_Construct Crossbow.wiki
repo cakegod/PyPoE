@@ -1,0 +1,21 @@
+{{Item
+|name = Construct Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow8
+|size_x = 2
+|size_y = 4
+|tags = vaal_basetype, crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 38
+|required_level = 38
+|required_strength = 39
+|required_dexterity = 39
+|attack_speed = 1.55
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = CrossbowImplicitCooldownRecovery1
+|physical_damage_max = 63
+|physical_damage_min = 16
+|reload_time = 1
+|weapon_range = 12
+}}

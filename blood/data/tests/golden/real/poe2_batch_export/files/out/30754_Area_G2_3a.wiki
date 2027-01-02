@@ -1,0 +1,10 @@
+{{Area
+|id                               = G2_3a
+|name                             = The Halani Gates
+|act                              = 2
+|area_level                       = 20
+|loading_screen                   = CaravanLandscape
+|parent_area_id                   = G2_town
+|connection_ids                   = G2_town
+|flavour_text                     = The flow of trade is gone, but the gates remain.
+}}

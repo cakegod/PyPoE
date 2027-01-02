@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeGrass3
+|name                                = Grass Biome: Summoning Circle Chance
+|is_atlas_passive                    = True
+|icon                                = GrassBiomeNode (AtlasTrees)
+|stat1_id                            = map_grass_stone_circle_chance_%
+|stat1_value                         = 50
+|stat_text                           = [[Biome|Grass]] Areas have 50% increased chance to contain [[StoneSummoningCircle|Summoning Circles]]
+}}

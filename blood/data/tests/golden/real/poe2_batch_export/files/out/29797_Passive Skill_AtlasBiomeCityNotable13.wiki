@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeCityNotable13
+|name                                = Hope in Despair
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_city_faridun_additional_shrine_+
+|stat1_value                         = 1
+|stat_text                           = Faridun [[Biome|Cities]] contain an additional [[Shrine]]
+}}

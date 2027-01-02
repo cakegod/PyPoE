@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = marauder_class_start10
+|name                                = Titan's Determination
+|is_notable                          = True
+|icon                                = Hearty
+|stat1_id                            = stun_threshold_+%
+|stat1_value                         = 25
+|stat2_id                            = life_regeneration_rate_+%_while_moving
+|stat2_value                         = 20
+|stat_text                           = 25% increased [[Stun Threshold]]<br>20% increased Life Regeneration Rate while moving
+}}

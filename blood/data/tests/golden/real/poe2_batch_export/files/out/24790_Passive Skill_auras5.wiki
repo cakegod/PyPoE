@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = auras5
+|name                                = Spirit
+|icon                                = auraeffect
+|stat1_id                            = spirit_+%
+|stat1_value                         = 2
+|stat_text                           = 2% increased [[Spirit]]
+}}

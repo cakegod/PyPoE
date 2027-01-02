@@ -1,0 +1,1 @@
+return {["fields"]={"Mtx","ShapeShiftForm","VisualIdentity"},["types"]={"ref|out","ref|out","ref|out"},["key"]="",["count"]=1,["links"]={["Mtx"]={"MtxTypeGameSpecific",0,""},["ShapeShiftForm"]={"ShapeShiftForms",0,""},["VisualIdentity"]={"ShapeShiftVisualIdentity",0,""}},["rows"]={{7263,1,6}},["ids"]={}}

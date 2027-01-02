@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable10b
+|name                                = Recurring Nightmares: Always the Same.
+|atlas_sub_tree                      = Delirium
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable5 (AtlasTrees)
+|stat1_id                            = map_delirium_fog_bank_length_+
+|stat1_value                         = 4
+|stat_text                           = [[ContainsDelirium|Delirium Fog]] spreads to +4 additional Maps
+}}

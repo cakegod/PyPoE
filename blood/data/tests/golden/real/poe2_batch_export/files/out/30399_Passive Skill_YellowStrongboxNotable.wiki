@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = YellowStrongboxNotable
+|name                                = Symbiotic Strongboxes
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_strongbox_unlock_higher_tier_modifiers
+|stat1_value                         = 1
+|stat2_id                            = map_strongbox_close_after_opening_chance_%
+|stat2_value                         = 15
+|stat3_id                            = map_azmeri_spirit_may_possess_strongboxes
+|stat3_value                         = 1
+|stat4_id                            = map_strongboxes_+%_chance_to_be_basic_final
+|stat4_value                         = -100
+|stat_text                           = [[Strongbox]]es may roll Greater versions of existing Suffix Modifiers<br>[[Strongbox]]es have 15% chance to be openable twice<br>[[Azmeri Spirit]]s may seek out and [[SpiritPossessed|Possess]] [[Strongbox]]es<br>[[Strongbox]]es cannot be [[BasicStrongbox|Basic Strongboxes]]
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowPowerfulBossesLeagueMultichoice1,YellowMagicMultichoice_
+|connections                         = YellowPowerfulBossesLeagueMultichoice1,YellowMagicMultichoice_
+}}

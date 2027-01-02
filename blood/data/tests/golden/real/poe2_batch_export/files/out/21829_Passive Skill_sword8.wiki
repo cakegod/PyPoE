@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = sword8
+|name                                = Sword Speed
+|icon                                = damagesword
+|stat1_id                            = sword_attack_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed with Swords
+|tree1_id                            = Default
+|tree1_connections                   = sword11_,sword7_
+|connections                         = sword11_,sword7_
+}}

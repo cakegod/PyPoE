@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable3
+|name                                = Xipocado's Machinations
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable4 (AtlasTrees)
+|stat1_id                            = map_incursion_room_temple_bonuses_+%_for_1_room_per_type
+|stat1_value                         = 100
+|stat_text                           = 1% increased effect of Room Temple Modifiers for each different Room in the Temple
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall3
+|connections                         = AtlasIncursionSmall3
+}}

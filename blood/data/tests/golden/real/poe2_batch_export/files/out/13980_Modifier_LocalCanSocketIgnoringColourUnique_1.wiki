@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LocalCanSocketIgnoringColourUnique__1
+|mod_groups                       = LocalCanSocketIgnoringColour
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalCanSocketIgnoringColour
+|stat1_id                         = local_can_socket_gems_ignoring_colour
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gems can be Socketed in this Item ignoring Socket Colour
+}}

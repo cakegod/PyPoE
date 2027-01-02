@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterNemesisCorruptedBlood
+|mod_groups                       = MonsterNemesis
+|domain                           = 3
+|generation_type                  = 4
+|required_level                   = 40
+|name                             = Corrupting Blood
+|mod_type                         = MonsterNemesisCorruptedBlood
+|tags                             = damage
+|stat1_id                         = base_corrupt_blood_when_hit_%_average_damage_to_deal_per_minute_per_stack
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 
+|spawn_weight1_tag                = rare
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

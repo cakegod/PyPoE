@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = companions8
+|name                                = Hunting Companion
+|is_notable                          = True
+|icon                                = CompanionsNotable1
+|stat1_id                            = culling_strike_vs_beasts_while_in_presence_of_beast_companion
+|stat1_value                         = 1
+|stat2_id                            = base_culling_strike_threshold_+%
+|stat2_value                         = 20
+|stat3_id                            = can_see_monster_categories
+|stat3_value                         = 1
+|stat_text                           = [[Culling Strike]] against Beasts while your [[Companion]] is in your [[Presence]]<br>20% increased [[Culling Strike]] Threshold
+|tree1_id                            = Default
+|tree1_connections                   = mastery_companion292,companions32,companions36
+|connections                         = mastery_companion292,companions32,companions36
+}}

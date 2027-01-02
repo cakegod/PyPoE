@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable2c
+|name                                = Double or Nothing: Default
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable1 (AtlasTrees)
+|stat1_id                            = dummy_display_expedition_remnant_modifier_single_pass
+|stat1_value                         = 1
+|stat_text                           = Adds a single Runic [[Monster modifier|Modifier]] (no change)
+}}

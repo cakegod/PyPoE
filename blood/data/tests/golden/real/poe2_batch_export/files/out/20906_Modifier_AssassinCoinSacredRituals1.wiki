@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinSacredRituals1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Sacred Rituals
+|mod_type                         = AssassinCoinSacredRituals
+|domain_name                      = Assassin Coin
+|stat1_id                         = current_energy_shield_%_as_physical_damage_reduction
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat_text                        = (20-25)% of your current [[Energy Shield]] is added to your [[Armour]] for<br>determining your Physical Damage Reduction from [[Armour]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

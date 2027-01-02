@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist104
+|name                                = Attack Critical Damage
+|icon                                = criticalstrikechance
+|stat1_id                            = attack_critical_strike_multiplier_+
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[CriticalDamageBonus|Critical Damage Bonus]] for [[Attack]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = duelist106_,duelist110
+|connections                         = duelist106_,duelist110
+}}

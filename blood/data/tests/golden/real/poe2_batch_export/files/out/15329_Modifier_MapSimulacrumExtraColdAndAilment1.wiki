@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MapSimulacrumExtraColdAndAilment1
+|mod_groups                       = MapSimulacrumMonsterAilments
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumExtraColdAndAilment
+|tags                             = bleed, elemental_damage, physical_damage, damage, physical, elemental, cold, ailment
+|stat1_id                         = map_monsters_%_physical_damage_to_gain_as_cold
+|stat1_min                        = 60
+|stat1_max                        = 69
+|stat2_id                         = map_monsters_chance_to_inflict_brittle_%
+|stat2_min                        = 33
+|stat2_max                        = 33
+|stat_text                        = Monsters deal (60-69)% of Physical Damage as Extra Cold<br>Monsters have 33% chance to inflict Brittle
+}}

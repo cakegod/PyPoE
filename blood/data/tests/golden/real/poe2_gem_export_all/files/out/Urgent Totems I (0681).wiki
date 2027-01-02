@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Urgent Totems I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemAncestralUrgency
+|gem_effect_id                           = UrgentTotemsSupport
+|skill_id                                = SupportUrgentTotemsPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Totem
+|gem_tier                                = 2
+|support_item_level                      = 16
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Urgent Totems
+|gem_description                         = Supports Skills which create [[Totem]]s, causing those Skills to place [[Totem]]s much more quickly.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 80% increased [[Totem]] Placement speed
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = summon_totem_cast_speed_+%
+|static_stat1_value                      = 80
+|level1                                  = 1
+}}

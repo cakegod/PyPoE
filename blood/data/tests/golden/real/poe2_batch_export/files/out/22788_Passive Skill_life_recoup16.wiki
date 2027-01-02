@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = life_recoup16
+|name                                = Infused Flesh
+|is_notable                          = True
+|icon                                = LifeRecoupNotable
+|stat1_id                            = damage_taken_goes_to_life_over_4_seconds_%
+|stat1_value                         = 10
+|stat2_id                            = base_maximum_life
+|stat2_value                         = 20
+|stat_text                           = 10% of Damage taken [[Recoup]]ed as Life<br>+20 to maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = life_recoup11,mastery_recovery_6676_
+|connections                         = life_recoup11,mastery_recovery_6676_
+}}

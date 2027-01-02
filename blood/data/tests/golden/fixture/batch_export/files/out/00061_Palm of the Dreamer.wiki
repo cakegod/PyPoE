@@ -1,0 +1,16 @@
+{{Item
+|name = Palm of the Dreamer
+|class_id = Sceptre
+|rarity_id = unique
+|base_item = Shrine Sceptre
+|is_corrupted = true
+|implicit1_text = Grants Skill: Impurity
+|explicit1_text = 100% reduced Spirit
+|explicit2_text = Allies in your Presence deal (13-17) to (25-37) added Attack Chaos Damage
+|explicit3_text = Gain 27% of Damage as Extra Chaos Damage
+|explicit4_text = +(7-13) to all Attributes
+|explicit5_text = 23% reduced Light Radius
+|explicit6_text = (-13-13)% reduced Skill Effect Duration
+|explicit7_text = Grants effect of Dreaming Gloom Shrine
+|flavour_text = "We sometimes fail. We sometimes succeed. Who determines one from the other?<br>I now know we can never be made One, if we are bore of differing desires.<br>And yet, I have hope for a new truth. And I will see it... made real."<br>- The Benevolent Dreamer
+}}

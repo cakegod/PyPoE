@@ -1,0 +1,16 @@
+{{Mod
+|id                               = IzaroPhysicalDamageAndBleedBuff2
+|mod_groups                       = MonsterDamage
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AddedPhysicalDamageAndBleed
+|tags                             = bleed, physical_damage, damage, physical, attack, ailment
+|stat1_id                         = physical_damage_+%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat2_id                         = attacks_inflict_bleeding_on_hit
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 20% increased Global [[Physical]] Damage (Hidden)<br>[[Attack]]s inflict [[Bleeding]] (Hidden)
+}}

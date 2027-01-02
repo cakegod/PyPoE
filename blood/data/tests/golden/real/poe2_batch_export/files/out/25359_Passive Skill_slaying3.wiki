@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = slaying3
+|name                                = Culling Strike Threshold
+|icon                                = executioner
+|stat1_id                            = base_culling_strike_threshold_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased [[Culling Strike]] Threshold
+|tree1_id                            = Default
+|tree1_connections                   = slaying11,slaying2_
+|connections                         = slaying11,slaying2_
+}}

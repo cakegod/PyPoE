@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainFinalityForXSecondsPerComboLostUsingSkills1
+|mod_groups                       = ItemGrantsBuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainFinalityForXSecondsPerComboLostBySkills
+|stat1_id                         = gain_finality_for_x_ms_per_combo_lost_using_skills
+|stat1_min                        = 500
+|stat1_max                        = 500
+|stat_text                        = Gain [[Finality]] for 0.5 seconds per [[Combo]] expended when using Skills
+}}

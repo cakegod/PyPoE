@@ -1,0 +1,15 @@
+{{Item
+|name = Swathed Cap
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetDex4
+|size_x = 2
+|size_y = 2
+|tags = dex_armour, maraketh_basetype, helmet, armour, default
+|drop_level = 26
+|required_level = 26
+|required_dexterity = 38
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 127
+|evasion_min = 127
+}}

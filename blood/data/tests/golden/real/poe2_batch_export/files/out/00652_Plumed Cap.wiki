@@ -1,0 +1,15 @@
+{{Item
+|name = Plumed Cap
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetDex11
+|size_x = 2
+|size_y = 2
+|tags = dex_armour, thebeast_basetype, helmet, armour, default
+|drop_level = 61
+|required_level = 61
+|required_dexterity = 86
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 279
+|evasion_min = 279
+}}

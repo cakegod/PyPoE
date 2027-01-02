@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency49_
+|name                                = Enhanced Creation
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_special_catalyst_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance for Birthed [[Catalyst]]s to be [[Catalyst|Jewel Catalysts]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency48
+|connections                         = BrequelTreeCurrency48
+}}

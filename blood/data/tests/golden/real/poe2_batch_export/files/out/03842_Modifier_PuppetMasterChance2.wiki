@@ -1,0 +1,18 @@
+{{Mod
+|id                               = PuppetMasterChance2
+|mod_groups                       = MinionGainPuppetMasterOnCommand
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of the Master
+|mod_type                         = MinionGainPuppetMasterOnCommand
+|tags                             = minion
+|stat1_id                         = surpassing_chance_%_to_gain_1_puppeteer_stack_on_using_command_skill
+|stat1_min                        = 36
+|stat1_max                        = 50
+|stat_text                        = (36-50)% [[Surpassing Chance]] to gain a [[Puppet Master]] stack whenever you use a [[Command]] Skill
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

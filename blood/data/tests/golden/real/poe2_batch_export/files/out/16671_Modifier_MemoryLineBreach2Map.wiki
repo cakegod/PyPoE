@@ -1,0 +1,30 @@
+{{Mod
+|id                               = MemoryLineBreach2Map
+|mod_groups                       = MemoryLineMap
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MemoryLineBreach2Map
+|stat1_id                         = map_breach_hands_are_small
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_breach_time_passed_+%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_breach_splinters_drop_as_stones_permyriad
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = memory_line_number_of_breaches
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat5_id                         = map_breach_monsters_life_+%
+|stat5_min                        = 0
+|stat5_max                        = 0
+|stat6_id                         = map_breach_monsters_damage_+%
+|stat6_min                        = 0
+|stat6_max                        = 0
+|stat7_id                         = map_breach_size_+%
+|stat7_min                        = 0
+|stat7_max                        = 0
+|stat_text                        = 
+}}

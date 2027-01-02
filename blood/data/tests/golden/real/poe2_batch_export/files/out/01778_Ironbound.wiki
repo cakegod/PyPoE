@@ -1,0 +1,14 @@
+{{Item
+|name = Ironbound
+|class_id = Bow
+|rarity_id = unique
+|base_item = Warden Bow
+|implicit1_text = Projectile Attacks have (25-35)% chance to Chain
+|explicit1_text = +(100-150) to Armour
+|explicit2_text = (5-10)% increased Attack Speed
+|explicit3_text = (3-5)% increased Block chance per 100 total Item Armour on Equipped Armour Items
+|explicit4_text = +12% to Block chance
+|explicit5_text = Hits with this weapon have (1-2) to (4-5) Added Physical Damage per 1% Block Chance
+|explicit6_text = Arrows Return if they have Pierced a target which had Fully Broken Armour
+|flavour_text = Each crest was a Thane's word, bolted to Ivor's bow.<br>They would join the Count's side, or die by his hands.
+}}

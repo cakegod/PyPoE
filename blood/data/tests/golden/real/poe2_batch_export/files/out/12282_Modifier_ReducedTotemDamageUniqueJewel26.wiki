@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ReducedTotemDamageUniqueJewel26
+|mod_groups                       = TotemDamage
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TotemDamageForJewel
+|tags                             = damage
+|stat1_id                         = totem_damage_+%
+|stat1_min                        = -50
+|stat1_max                        = -30
+|stat_text                        = (30-50)% reduced [[Totem]] Damage
+}}

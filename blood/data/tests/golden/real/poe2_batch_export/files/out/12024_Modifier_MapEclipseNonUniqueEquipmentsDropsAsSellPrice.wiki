@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapEclipseNonUniqueEquipmentsDropsAsSellPrice
+|mod_groups                       = MapEclipse
+|domain                           = 6
+|generation_type                  = 8
+|required_level                   = 1
+|name                             = of Transmogrification
+|mod_type                         = MapEclipseNonUniqueEquipmentsDropsAsSellPrice
+|stat1_id                         = map_non_unique_equipment_drops_as_sell_price
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Transmogrification
+}}

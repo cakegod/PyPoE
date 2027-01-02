@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TotemElementalResistPerActiveTotemUnique_1
+|mod_groups                       = TotemElementalResistPerActiveTotem
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TotemElementalResistPerActiveTotem
+|tags                             = elemental_resistance, elemental, resistance
+|stat1_id                         = totems_resist_all_elements_+%_per_active_totem
+|stat1_min                        = -10
+|stat1_max                        = -10
+|stat_text                        = Totems gain -10% to all Elemental Resistances per Summoned Totem
+}}

@@ -1,0 +1,1 @@
+return {["fields"]={"MonsterVarietiesKey","Unknown0","MinLevel","MaxLevel","Unknown1"},["types"]={"ref|out","int","int","int","int"},["key"]="",["count"]=0,["links"]={["MonsterVarietiesKey"]={"MonsterVarieties",0,""}},["rows"]={},["ids"]={}}

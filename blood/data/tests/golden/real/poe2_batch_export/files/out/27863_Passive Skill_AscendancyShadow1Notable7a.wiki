@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Notable7a
+|name                                = Veil of Night
+|flavour_text                        = I will remain unseen under the veil of night.
+|ascendancy_class                    = Assassin
+|granted_skill                       = IntoTheShadowsPlayer
+|icon                                = AssassinIntoTheShadowsSubNode2 (Assassin)
+|stat1_id                            = deflected_hits_do_not_break_stealth
+|stat1_value                         = 1
+|stat_text                           = Grants Skill: [[Into The Shadows]]<br>[[Deflect]]ed [[Hit]]s do not break [[Stealth]]
+}}

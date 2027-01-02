@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = attack_speed47
+|name                                = Skill Speed
+|icon                                = Harrier
+|stat1_id                            = skill_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[SkillSpeed|Skill Speed]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence10,attack_speed37
+|connections                         = intelligence10,attack_speed37
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveSpiritDraught2Used
+|name                                = Gemrot Skull
+|is_free                             = True
+|stat1_id                            = base_spirit
+|stat1_value                         = 30
+|stat_text                           = +30 to [[Spirit]]
+}}

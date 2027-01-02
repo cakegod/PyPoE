@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeAdditionalFissureChance
+|mod_groups                       = FissureChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalFissureChance
+|tags                             = upgraded_corruption_mod, attack
+|stat1_id                         = skill_additional_fissure_chance_%
+|stat1_min                        = 20
+|stat1_max                        = 40
+|stat_text                        = Skills which create Fissures have a (20-40)% chance to create an additional Fissure
+}}

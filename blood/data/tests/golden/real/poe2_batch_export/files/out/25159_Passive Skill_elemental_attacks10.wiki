@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = elemental_attacks10
+|name                                = Forces of Nature
+|is_notable                          = True
+|icon                                = ElementalDamagewithAttacks2
+|stat1_id                            = base_attack_damage_penetrates_elemental_resist_%
+|stat1_value                         = 15
+|stat_text                           = [[Attack]] Damage Penetrates 15% of Enemy [[Elemental]] [[Resistances]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_elemental96,elemental_attacks4
+|connections                         = mastery_elemental96,elemental_attacks4
+}}

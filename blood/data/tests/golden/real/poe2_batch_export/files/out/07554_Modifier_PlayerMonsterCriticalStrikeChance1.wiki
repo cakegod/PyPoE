@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PlayerMonsterCriticalStrikeChance1
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Incision
+|mod_type                         = CriticalStrikeChance
+|tags                             = critical
+|stat1_id                         = critical_strike_chance_+%
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat_text                        = 300% increased [[Critical Hit]] Chance (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

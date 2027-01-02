@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssMod2HSwordKurgalSuffixChannelingSkillManaCostEfficiency
+|mod_groups                       = ManaCostEfficiency
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = ChannelledSkillManaCostEfficiency
+|tags                             = resource, unveiled_mod, kurgal_mod, mana
+|stat1_id                         = base_mana_cost_efficiency_+%_of_channelling_skills
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased Mana Cost [[Efficiency]] of [[Channelling]] Skills
+|spawn_weight1_tag                = one_hand_weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = sword
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = kurgal_mod
+|spawn_weight4_value              = 1
+}}

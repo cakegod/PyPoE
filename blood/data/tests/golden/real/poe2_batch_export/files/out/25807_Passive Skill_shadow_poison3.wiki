@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = shadow_poison3
+|name                                = Festering Wounds
+|is_notable                          = True
+|icon                                = Poison
+|stat1_id                            = poison_effect_+%_per_impale_on_target
+|stat1_value                         = 1
+|stat2_id                            = base_poison_duration_+%
+|stat2_value                         = 20
+|stat_text                           = 1% increased [[Magnitude]] of [[Poison]] you inflict per [[Impale]] on target<br>20% increased [[Poison]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = shadow_poison4_,mastery_poison201,shadow_poison5
+|connections                         = shadow_poison4_,mastery_poison201,shadow_poison5
+}}

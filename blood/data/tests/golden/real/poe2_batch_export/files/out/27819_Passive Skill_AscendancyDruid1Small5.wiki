@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Small5
+|name                                = Spell Damage
+|ascendancy_class                    = Oracle
+|icon                                = OracleNode (Oracle)
+|stat1_id                            = spell_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Spell]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Notable5,AscendancyDruid1Start
+|connections                         = AscendancyDruid1Notable5,AscendancyDruid1Start
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = StanceMedicineWomanHealing
+|mod_groups                       = Stance
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StanceMedicineWomanHealing
+|stat1_id                         = life_regeneration_rate_per_minute_%
+|stat1_min                        = 320
+|stat1_max                        = 320
+|stat_text                        = Regenerate 5.33% of maximum Life per second (Hidden)
+}}

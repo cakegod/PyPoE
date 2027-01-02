@@ -1,0 +1,26 @@
+{{Mod
+|id                               = LocalIncreasedEvasionRating10
+|mod_groups                       = BaseLocalDefences
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Lissome
+|mod_type                         = LocalEvasionRating
+|tags                             = defences, evasion
+|stat1_id                         = local_base_evasion_rating
+|stat1_min                        = 235
+|stat1_max                        = 261
+|stat_text                        = +(235-261) to [[Evasion]] Rating
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = gloves
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = boots
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = dex_armour
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = str_dex_int_armour
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

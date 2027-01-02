@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMoreManaFlaskRecovery1
+|mod_groups                       = MoreManaFlaskRecovery
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueEternalSparkMoreManaFlaskRecovery
+|stat1_id                         = the_eternal_spark_flask_mana_to_recover_+%_final
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% more Mana Recovery from [[Flask]]s
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = InstilledMapDelirium8
+|mod_groups                       = AfflictionMapDeliriumStacks
+|domain                           = 6
+|generation_type                  = 33
+|required_level                   = 1
+|mod_type                         = InstilledMapDelirium8
+|stat1_id                         = map_endgame_fog_depth
+|stat1_min                        = 22
+|stat1_max                        = 22
+|stat2_id                         = map_rare_monster_additional_modifier_chance_%_with_rollover
+|stat2_min                        = 25
+|stat2_max                        = 25
+|stat_text                        = Players in Area are 22% [[Delirious]]<br>[[Rare]] Monsters have a 25% [[Surpassing]] chance to have an additional Modifier
+}}

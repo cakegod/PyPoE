@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyMercenary3Start
+|name                                = Gambler
+|ascendancy_class                    = Gemling Legionnaire
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary3Small1,AscendancyMercenary3Small6,AscendancyMercenary3Small7_,duelist597
+|connections                         = AscendancyMercenary3Small1,AscendancyMercenary3Small6,AscendancyMercenary3Small7_,duelist597
+}}

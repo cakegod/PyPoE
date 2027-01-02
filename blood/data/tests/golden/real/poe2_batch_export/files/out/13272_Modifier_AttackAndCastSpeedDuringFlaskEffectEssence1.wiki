@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AttackAndCastSpeedDuringFlaskEffectEssence1
+|mod_groups                       = AttackAndCastSpeedDuringFlaskEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|mod_type                         = AttackAndCastSpeedDuringFlaskEffect
+|tags                             = caster_speed, flask, attack, caster, speed
+|stat1_id                         = attack_and_cast_speed_+%_during_flask_effect
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased [[Attack]] and Cast Speed during any [[Flask]] Effect
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

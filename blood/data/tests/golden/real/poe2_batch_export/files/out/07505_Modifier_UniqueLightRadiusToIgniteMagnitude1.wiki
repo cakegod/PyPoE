@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLightRadiusToIgniteMagnitude1
+|mod_groups                       = IncreasesToLightRadiusApplyToIgniteMagnitude
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasesToLightRadiusApplyToIgniteMagnitude
+|stat1_id                         = additive_modifiers_to_light_radius_also_apply_to_ignite_magnitude
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Increases and Reductions to [[Light Radius]] also<br>apply to [[Ignite]] [[Magnitude]]
+}}

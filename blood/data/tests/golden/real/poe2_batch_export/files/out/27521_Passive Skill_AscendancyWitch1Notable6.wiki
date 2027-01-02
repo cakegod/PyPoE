@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Notable6
+|name                                = Mastered Darkness
+|ascendancy_class                    = Infernalist
+|is_notable                          = True
+|icon                                = InfernalistTransformIntoDemon2 (Infernalist)
+|stat1_id                            = demon_form_has_no_max_stacks
+|stat1_value                         = 1
+|stat_text                           = Demonflame has no maximum
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Small6
+|connections                         = AscendancyWitch1Small6
+}}

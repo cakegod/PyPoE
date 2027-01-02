@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = mastery_daze4
+|name                                = Daze Mastery
+|is_icon_only                        = True
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = physical30,physical32__
+|connections                         = physical30,physical32__
+}}

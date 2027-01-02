@@ -1,0 +1,9 @@
+{{Item
+|name = Season of the Hunt
+|class_id = TowerAugmentation
+|rarity_id = unique
+|base_item = Overseer Tablet
+|implicit1_text = Empowers the Map Boss of a Map 10 uses remaining
+|explicit1_text = Map Bosses are Hunted by Azmeri Spirits
+|flavour_text = Darkness and light, naught but forest between.<br>As the forest fades, the twilight hunt begins.
+}}

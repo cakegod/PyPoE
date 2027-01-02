@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SpellDamageElderItemUnique__1_
+|mod_groups                       = SpellDamageElderItem
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamageElderItem
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%_if_other_ring_is_elder_item
+|stat1_min                        = 60
+|stat1_max                        = 80
+|stat_text                        = (60-80)% increased Spell Damage if your other Ring is an Elder Item
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = physical14
+|name                                = Physical Damage
+|icon                                = WitchBoneStorm
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = intelligence51,physical18,physical19
+|connections                         = intelligence51,physical18,physical19
+}}

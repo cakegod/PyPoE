@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModWandUlamanSuffixHinderedEnemiesTakeIncreasedPhysical
+|mod_groups                       = HinderedEnemyTakeIncreasedDamage
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = HinderedEnemiesTakeIncreasedPhysicalDamage
+|tags                             = unveiled_mod, ulaman_mod
+|stat1_id                         = hinder_enemy_physical_damage_taken_+%
+|stat1_min                        = 4
+|stat1_max                        = 7
+|stat_text                        = Enemies Hindered by you take (4-7)% increased [[Physical]] Damage
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

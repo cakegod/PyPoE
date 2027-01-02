@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChanceToGainEnduranceChargeOnBlockUniqueDescentShield1
+|mod_groups                       = MonsterCastSpeedPerPowerCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToGainEnduranceChargeOnBlock
+|tags                             = block, endurance_charge
+|stat1_id                         = chance_to_gain_endurance_charge_on_block_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% chance to gain an Endurance Charge when you Block
+}}

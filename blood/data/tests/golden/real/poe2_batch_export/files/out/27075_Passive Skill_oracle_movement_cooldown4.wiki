@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_movement_cooldown4
+|name                                = Cooldown Recovery Rate
+|icon                                = MovementSpeedandEvasion
+|stat1_id                            = base_cooldown_speed_+%
+|stat1_value                         = 6
+|stat_text                           = 6% increased [[Cooldown Recovery Rate]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_movement_cooldown5_,oracle_movement_cooldown3_
+|connections                         = oracle_movement_cooldown5_,oracle_movement_cooldown3_
+}}

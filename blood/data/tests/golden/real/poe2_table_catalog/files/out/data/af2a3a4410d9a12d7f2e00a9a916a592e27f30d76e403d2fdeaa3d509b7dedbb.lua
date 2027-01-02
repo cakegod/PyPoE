@@ -1,0 +1,2 @@
+return {["fields"]={"Id","CountInterval","HASH32","FunctionCall"},["types"]={"ref|string","float","uint","ref|string"},["key"]="Id",["count"]=2,["links"]={},["rows"]={{"MtxEldritchHungerArmourHelmetKillstreak",5.0,3850780029,"this.eldritch_hunger_head.Call(update_killstreak, trigger_microtransaction_counter_value);"},
+{"SolarGuardianBackAttachmentKillstreak",10.0,3479704997,"this.sun_back_attachment.Call(update_killstreak, trigger_microtransaction_counter_value);"}},["ids"]={["MtxEldritchHungerArmourHelmetKillstreak"]=1,["SolarGuardianBackAttachmentKillstreak"]=2}}

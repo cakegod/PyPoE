@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = fire76
+|name                                = Rhythm of Fire
+|is_notable                          = True
+|icon                                = firedamageint
+|stat1_id                            = fire_damage_+%
+|stat1_value                         = 20
+|stat2_id                            = slam_aftershock_chance_%
+|stat2_value                         = 5
+|stat_text                           = 20% increased [[Fire]] Damage<br>5% [[Surpassing]] chance for [[Slam]] Skills to cause an [[Aftershock]]
+|tree1_id                            = Default
+|tree1_connections                   = elemental19,mastery_elemental_6472,fire72
+|connections                         = elemental19,mastery_elemental_6472,fire72
+}}

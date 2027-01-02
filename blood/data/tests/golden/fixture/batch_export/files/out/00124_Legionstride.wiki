@@ -1,0 +1,13 @@
+{{Item
+|name = Legionstride
+|class_id = Boots
+|rarity_id = unique
+|base_item = Rough Greaves
+|explicit1_text = +(50-70) to Armour
+|explicit2_text = +(50-70) to Stun Threshold
+|explicit3_text = +10% to Block chance
+|explicit4_text = -10 Physical damage taken from Projectile Attacks
+|explicit5_text = 100% increased Block chance while Sprinting
+|explicit6_text = 20% increased Movement Speed while Sprinting
+|flavour_text = A wall of steel and muscle.
+}}

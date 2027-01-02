@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueCaptainOranSoul
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueDisplayCaptainOranSoul
+|tags                             = soul_entrapment_soul
+|stat1_id                         = display_local_soul_captain_oran
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Currently [[Tempering in Soulflames|Tempered]] with the Soulflame of Captain Oran
+}}

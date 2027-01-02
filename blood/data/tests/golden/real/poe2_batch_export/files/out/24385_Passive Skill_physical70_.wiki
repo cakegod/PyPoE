@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = physical70_
+|name                                = Proliferating Weeds
+|is_notable                          = True
+|icon                                = PlantPassiveNotable1
+|stat1_id                            = fissure_skills_limit_+
+|stat1_value                         = 1
+|stat_text                           = Fissure Skills have +1 to [[Limit]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_plant_6802,physical69
+|connections                         = mastery_plant_6802,physical69
+}}

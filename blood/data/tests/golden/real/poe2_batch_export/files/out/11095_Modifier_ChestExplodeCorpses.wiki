@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ChestExplodeCorpses
+|mod_groups                       = ChestDelayedSkill
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 4
+|name                             = Putrifying
+|mod_type                         = ChestExplodeCorpses
+|stat1_id                         = chest_display_explodes_corpses
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = chest_play_warning_sound
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Detonates nearby corpses
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

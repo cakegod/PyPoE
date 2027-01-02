@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RitualRiteContainsQueenOfTheForest
+|mod_groups                       = RitualRiteContainsQueenOfTheForest
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualRiteContainsQueenOfTheForest
+|stat1_id                         = map_ritual_contains_queen_of_the_forest
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Foretold Bounty]]: Queen of the Forest
+}}

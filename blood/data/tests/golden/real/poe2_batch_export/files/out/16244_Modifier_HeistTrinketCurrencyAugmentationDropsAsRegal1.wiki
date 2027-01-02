@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketCurrencyAugmentationDropsAsRegal1
+|mod_groups                       = HeistTrinketCurrencyAugmentationDropsAsRegal
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 81
+|name                             = Lucky
+|mod_type                         = HeistTrinketCurrencyAugmentationDropsAsRegal
+|stat1_id                         = heist_currency_augmentation_drops_as_regal_%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% chance in Heists for Orbs of Augmentation to drop as Regal Orbs instead
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

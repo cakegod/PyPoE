@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MinionDamageAlsoAffectsYouUnique__1
+|mod_groups                       = MinionDamageAlsoAffectsYou
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionDamageAlsoAffectsYou
+|tags                             = minion_damage, damage, minion
+|stat1_id                         = additive_minion_damage_modifiers_apply_to_you_at_150%_value
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Increases and Reductions to Minion Damage also affect you at 150% of their value
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MalignantMadnessCritEaterDominantUnique__1
+|mod_groups                       = MalignantMadnessCritEaterDominant
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 77
+|mod_type                         = MalignantMadnessCritEaterDominant
+|stat1_id                         = local_inflict_malignant_madness_on_critical_strike_%_if_eater_of_worlds_dominant
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Critical Hit]]s inflict Malignant Madness if The Eater of Worlds is dominant
+}}

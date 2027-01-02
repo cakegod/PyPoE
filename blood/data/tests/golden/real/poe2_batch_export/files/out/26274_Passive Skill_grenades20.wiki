@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = grenades20
+|name                                = Grenade Damage
+|icon                                = GrenadeNode
+|stat1_id                            = grenade_skill_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Grenade]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = grenades21,grenades19
+|connections                         = grenades21,grenades19
+}}

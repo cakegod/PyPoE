@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_defence26
+|name                                = Minion Cold Resistance
+|icon                                = ColdResistNode
+|stat1_id                            = minion_cold_damage_resistance_%
+|stat1_value                         = 20
+|stat_text                           = [[Minion]]s have +20% to Cold [[Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = minion_defence34,minion_defence24
+|connections                         = minion_defence34,minion_defence24
+}}

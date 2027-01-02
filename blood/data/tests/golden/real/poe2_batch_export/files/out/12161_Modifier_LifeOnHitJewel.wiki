@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LifeOnHitJewel
+|mod_groups                       = LifeGainPerTarget
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Rejuvenation
+|mod_type                         = LifeGainPerTargetForJewel
+|tags                             = resource, life, attack
+|stat1_id                         = base_life_gain_per_target
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = Gain (2-3) Life per Enemy Hit with [[Attack]]s
+|spawn_weight1_tag                = not_str
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

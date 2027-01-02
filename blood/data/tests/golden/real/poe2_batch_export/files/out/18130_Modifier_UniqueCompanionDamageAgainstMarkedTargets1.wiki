@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueCompanionDamageAgainstMarkedTargets1
+|mod_groups                       = MarkDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 78
+|mod_type                         = CompanionDamageAgainstMarkedEnemies
+|stat1_id                         = companions_you_control_gain_damage_+%_against_enemies_marked_by_you
+|stat1_min                        = 50
+|stat1_max                        = 100
+|stat_text                        = [[Companion]]s deal (50-100)% increased damage to your [[Mark]]ed targets
+}}

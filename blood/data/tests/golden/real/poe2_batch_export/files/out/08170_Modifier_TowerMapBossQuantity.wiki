@@ -1,0 +1,21 @@
+{{Mod
+|id                               = TowerMapBossQuantity
+|mod_groups                       = MapBossQuantity
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Hoards
+|mod_type                         = MapBossQuantity
+|domain_name                      = Tablet
+|stat1_id                         = map_boss_dropped_item_quantity_+%
+|stat1_min                        = 13
+|stat1_max                        = 20
+|stat2_id                         = map_contains_powerful_map_boss
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = (13-20)% increased Quantity of Items dropped by [[Map Boss]]es
+|spawn_weight1_tag                = tower_augment_map_boss
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

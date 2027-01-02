@@ -1,0 +1,11 @@
+{{Item
+|name = Constricting Command
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Viper Cap
+|explicit1_text = +(80-120) to maximum Life
+|explicit2_text = +(10-15) to all Attributes
+|explicit3_text = (8-12) Life Regeneration per second
+|explicit4_text = Require (2-4) fewer enemies to be Surrounded
+|flavour_text = "Be vigilant, Nezahul! When the serpent is cornered, does it give up?<br>No... It waits. Then it bites the first hand it finds.<br>The danger of numbers is all in your mind!"<br>- Viper Napuatzi, instructing Royal Commander Nezahul
+}}

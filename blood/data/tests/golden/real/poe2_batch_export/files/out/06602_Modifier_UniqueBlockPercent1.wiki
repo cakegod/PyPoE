@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueBlockPercent1
+|mod_groups                       = BlockPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlockPercent
+|tags                             = block
+|stat1_id                         = additional_block_%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = +10% to [[Block]] chance
+}}

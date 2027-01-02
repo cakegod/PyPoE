@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelOfferingDuration
+|mod_groups                       = OfferingDuration
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Offering
+|mod_type                         = OfferingDuration
+|tags                             = minion
+|stat1_id                         = offering_duration_+%
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = [[Offering]] Skills have (16-24)% increased Duration
+|spawn_weight1_tag                = intjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

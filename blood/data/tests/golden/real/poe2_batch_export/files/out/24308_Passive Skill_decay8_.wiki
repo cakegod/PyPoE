@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = decay8_
+|name                                = Decay
+|icon                                = ChaosDamageOverTimeNotable
+|stat1_id                            = decay_inflicted_+%
+|stat1_value                         = 17
+|stat_text                           = 17% increased [[Decay]] inflicted
+|tree1_id                            = Default
+|tree1_connections                   = decay7,decay5
+|connections                         = decay7,decay5
+}}

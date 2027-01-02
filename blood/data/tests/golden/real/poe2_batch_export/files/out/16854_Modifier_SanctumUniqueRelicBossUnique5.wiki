@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SanctumUniqueRelicBossUnique5
+|mod_groups                       = SanctumUniqueRelic
+|domain                           = 8
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SanctumUniqueRelicBossUnique5
+|stat1_id                         = map_sanctum_boss_drop_unique_5
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Zarokh, the Temporal drops Against the Darkness
+}}

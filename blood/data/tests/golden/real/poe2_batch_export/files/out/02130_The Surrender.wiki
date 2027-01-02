@@ -1,0 +1,12 @@
+{{Item
+|name = The Surrender
+|class_id = TowerShield
+|rarity_id = unique
+|base_item = Vaal Tower Shield
+|implicit1_text = Grants Skill: Raise Shield
+|explicit1_text = (40-60)% increased Block chance
+|explicit2_text = (150-200)% increased Armour
+|explicit3_text = +(150-200) to Stun Threshold
+|explicit4_text = Recover 4% of maximum Life when you Block
+|flavour_text = Our hearts cry out<br>but are silenced by our flesh<br>and so we give up our flesh.
+}}

@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapBastille
+|name                             = Bastille
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/ForsakenSon/FrozenOneBossMAP_
+|is_map_area                      = True
+|flavour_text                     = The final court for aristocrats no longer deemed fit to rule.
+}}

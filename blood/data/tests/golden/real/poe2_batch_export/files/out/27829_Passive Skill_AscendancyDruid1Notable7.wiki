@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Notable7
+|name                                = The Lesser Harm
+|ascendancy_class                    = Oracle
+|is_notable                          = True
+|icon                                = OracleEnemiesActionsUnlucky (Oracle)
+|stat1_id                            = damage_taken_from_hits_is_unlucky
+|stat1_value                         = 1
+|stat2_id                            = critical_chance_vs_self_is_unlucky
+|stat2_value                         = 1
+|stat_text                           = Damage of Enemies [[Hit]]ting you is [[Unlucky]]<br>Enemy [[Critical Hit Chance]] against you is [[Unlucky]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Small8,AscendancyDruid1Small7
+|connections                         = AscendancyDruid1Small8,AscendancyDruid1Small7
+}}

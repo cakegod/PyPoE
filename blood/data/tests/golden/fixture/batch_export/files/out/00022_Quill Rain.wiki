@@ -1,0 +1,11 @@
+{{Item
+|name = Quill Rain
+|class_id = Bow
+|rarity_id = unique
+|base_item = Shortbow
+|explicit1_text = 100% increased Attack Speed
+|explicit2_text = +(10-20) to Dexterity
+|explicit3_text = (50-100)% increased Arrow Speed
+|explicit4_text = 40% less Attack Damage
+|flavour_text = "The rain of a thousand quills that whittle<br>present into past, life into death."<br>- Rigwald of the Ezomytes
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PassageUniqueUlamanYouAndAllyIncreasedAttackSpeed
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = YouAndAlliesInPresenceAttackSpeed
+|stat1_id                         = you_and_allies_in_presence_attack_speed_+%
+|stat1_min                        = 7
+|stat1_max                        = 12
+|stat_text                        = You and [[Allies]] in your [[Presence]] have (7-12)% increased [[Attack]] Speed
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable15c
+|name                                = Unseen Rivers: Vivid
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_vivid_spirit_chance_+%
+|stat1_value                         = 100
+|stat2_id                            = map_sacred_spirit_chance_+%_hidden
+|stat2_value                         = 33
+|stat_text                           = 100% increased chance for [[Azmeri Spirit]]s to be Vivid Spirits
+}}

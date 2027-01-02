@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSpearsInflictBloodstoneLanceOnHit1
+|mod_groups                       = BloodstoneLance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = InflictBloodstoneLanceOnHit
+|tags                             = unmutatable
+|stat1_id                         = spear_skills_inflict_bloodstone_lance_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Spear Skills inflict a Bloodstone Lance on [[Hit]], up to a maximum of 30 on each target
+}}

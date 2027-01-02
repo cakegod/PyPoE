@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CriticalStrikesLeechInstantlyUniqueGlovesStr3
+|mod_groups                       = CriticalStrikesLeechIsInstant
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 94
+|mod_type                         = CriticalStrikesLeechIsInstant
+|tags                             = critical
+|stat1_id                         = base_leech_is_instant_on_critical
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Leech]] from [[Critical Hit]]s is instant
+}}

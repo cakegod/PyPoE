@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = stun_threshold_from_energy_shield10
+|name                                = Asceticism
+|is_notable                          = True
+|icon                                = EnergyShieldNode
+|stat1_id                            = stun_threshold_based_on_%_energy_shield_instead_of_life
+|stat1_value                         = 30
+|stat_text                           = [[Stun Threshold]] is based on 30% of your [[EnergyShield|Energy Shield]] instead of Life
+|tree1_id                            = Default
+|tree1_connections                   = mastery_energy_shield_6495,stun_threshold_from_energy_shield3
+|connections                         = mastery_energy_shield_6495,stun_threshold_from_energy_shield3
+}}

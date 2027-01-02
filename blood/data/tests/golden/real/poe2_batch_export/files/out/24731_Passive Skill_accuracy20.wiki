@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = accuracy20
+|name                                = Thrill of the Hunt
+|is_notable                          = True
+|icon                                = Rage
+|stat1_id                            = gain_x_rage_on_kill_bleeding_enemy
+|stat1_value                         = 3
+|stat2_id                            = recover_permyriad_maximum_life_on_killing_bleeding_enemy
+|stat2_value                         = 300
+|stat_text                           = Gain 3 [[Rage]] when you kill a [[Bleeding]] Enemy<br>Recover 3% of maximum Life on Killing a [[Bleeding]] Enemy
+|tree1_id                            = Default
+|tree1_connections                   = accuracy22,accuracy11
+|connections                         = accuracy22,accuracy11
+}}

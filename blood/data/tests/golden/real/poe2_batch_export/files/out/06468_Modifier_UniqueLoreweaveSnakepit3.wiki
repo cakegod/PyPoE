@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveSnakepit3
+|mod_groups                       = SpellsCannotPierce
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellsCannotPierce
+|stat1_id                         = projectiles_from_spells_cannot_pierce
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Projectile]]s from [[Spell]]s cannot [[Pierce]]
+}}

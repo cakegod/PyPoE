@@ -1,0 +1,20 @@
+{{Item
+|name = Hefty Quarterstaff
+|class_id = Warstaff
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Staves/FourQuarterstaff9
+|size_x = 2
+|size_y = 4
+|tags = karui_basetype, warstaff, two_hand_weapon, twohand, weapon, default
+|drop_level = 45
+|required_level = 45
+|required_dexterity = 63
+|required_intelligence = 26
+|attack_speed = 1.25
+|critical_strike_chance = 10
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = QuarterstaffImplicitDazeChance1
+|physical_damage_max = 78
+|physical_damage_min = 37
+|weapon_range = 1.4
+}}

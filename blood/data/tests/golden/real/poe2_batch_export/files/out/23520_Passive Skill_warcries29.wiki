@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = warcries29
+|name                                = Warcry Cooldown and Speed
+|icon                                = WarCryEffect
+|stat1_id                            = warcry_cooldown_speed_+%
+|stat1_value                         = 6
+|stat2_id                            = warcry_speed_+%
+|stat2_value                         = 8
+|stat_text                           = 6% increased [[Warcry]] Cooldown Recovery Rate<br>8% increased [[Warcry]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = strength71,warcries35,warcries32
+|connections                         = strength71,warcries35,warcries32
+}}

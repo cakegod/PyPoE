@@ -1,0 +1,12 @@
+{{Area
+|id                               = G2_4_3
+|name                             = Buried Shrines
+|act                              = 2
+|area_level                       = 23
+|loading_screen                   = CaravanLandscape
+|parent_area_id                   = G2_town
+|boss_monster_ids                 = Metadata/Monsters/Act2/ForsakenSon
+|has_waypoint                     = True
+|connection_ids                   = G2_4_2
+|flavour_text                     = The Seven Rivers once met below these dry stones.
+}}

@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ExpeditionRelicDownsideDamageAsLightning
+|mod_groups                       = ExpeditionRelicModifierDamageAddedAsLightning
+|domain                           = 31
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierDamageAsLightning
+|domain_name                      = Expedition Relic
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_lightning
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Monsters [[Gain]] 20% of Damage as Extra [[Lightning]] Damage
+|spawn_weight1_tag                = expedition_atoll_remnant_logbook
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = expedition_tundra_remnant_logbook
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

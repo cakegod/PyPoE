@@ -1,0 +1,15 @@
+{{Mod
+|id                               = CorruptionJewelChaosResist1
+|mod_groups                       = ChaosResistance
+|domain                           = 11
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = ChaosResistance
+|tags                             = chaos_resistance, chaos, resistance
+|stat1_id                         = base_chaos_damage_resistance_%
+|stat1_min                        = 3
+|stat1_max                        = 7
+|stat_text                        = +(3-7)% to [[Chaos Resistance]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

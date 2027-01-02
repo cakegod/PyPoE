@@ -1,0 +1,7 @@
+return {["fields"]={"Id","BackgroundArt","Red","Green","Blue","Unknown0","Unknown1","Unknown2","ButtonLabel","Key0","Unknown3","Confirmation"},["types"]={"ref|string","ref|string","int","int","int","int","int","int","ref|out","ref|out","int","ref|out"},["key"]="Id",["count"]=7,["links"]={["ButtonLabel"]={"ClientStrings2",0,""},["Confirmation"]={"ClientStrings2",0,""}},["rows"]={{"BereksTaming","Art/2DArt/UIImages/InGame/TamingUI/BereksTamingBG",251,34,46,361,192,57,715,nil,58,nil},
+{"UniqueExchange2","Art/2DArt/UIImages/InGame/UniqueExchange/2/BG",251,34,144,414,192,58,715,nil,58,nil},
+{"UniqueExchange3","Art/2DArt/UIImages/InGame/UniqueExchange/3/BG",251,34,144,394,192,58,715,nil,0,nil},
+{"UniqueExchange4","Art/2DArt/UIImages/InGame/UniqueExchange/4/BG",251,34,162,700,194,58,715,nil,58,nil},
+{"UniqueExchange5","Art/2DArt/UIImages/InGame/UniqueExchange/5/BG",251,34,171,485,196,58,715,nil,58,nil},
+{"UniqueExchange6","Art/2DArt/UIImages/InGame/UniqueExchange/6/BG",251,34,210,583,196,58,715,nil,58,1449},
+{"UniqueExchange7","Art/2DArt/UIImages/InGame/UniqueExchange/5/BG",251,34,171,485,196,58,715,nil,58,nil}},["ids"]={["BereksTaming"]=1,["UniqueExchange2"]=2,["UniqueExchange3"]=3,["UniqueExchange4"]=4,["UniqueExchange5"]=5,["UniqueExchange6"]=6,["UniqueExchange7"]=7}}

@@ -1,0 +1,11 @@
+{{Item
+|name = The Changing Seasons
+|class_id = Relic
+|rarity_id = unique
+|base_item = Seal Relic
+|drop_text = Dropped by Zarokh, the Temporal
+|explicit1_text = Zarokh, the Temporal drops Sandstorm Visage
+|explicit2_text = Cannot restore Honour
+|explicit3_text = This item is destroyed when applied to a Trial
+|flavour_text = All rejoiced when Solerai and Lundara shattered the grey sky,<br>but with the cold banished, sandier climes began to creep in...
+}}

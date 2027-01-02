@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BodyArmourImplicitLocalMaximumWardUnique1
+|mod_groups                       = LocalRunicWard
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalRunicWard
+|tags                             = runic_ward
+|stat1_id                         = local_ward
+|stat1_min                        = 750
+|stat1_max                        = 1000
+|stat_text                        = +(750-1000) to maximum [[Runic Ward]]
+}}

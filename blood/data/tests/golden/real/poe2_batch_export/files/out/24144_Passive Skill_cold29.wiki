@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = cold29
+|name                                = Freeze Buildup
+|icon                                = colddamage
+|stat1_id                            = hit_damage_freeze_multiplier_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Freeze]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = dexterity5,cold39__
+|connections                         = dexterity5,cold39__
+}}

@@ -1,0 +1,13 @@
+return {["fields"]={"AscendancyToOverrideFor","SkillToOverride","Override"},["types"]={"ref|out","ref|out","ref|out"},["key"]="",["count"]=13,["links"]={["AscendancyToOverrideFor"]={"Ascendancy",0,""},["SkillToOverride"]={"PassiveSkills",0,""},["Override"]={"PassiveSkills",0,""}},["rows"]={{15,6890,6898},
+{15,6891,6899},
+{15,6892,6900},
+{15,6895,6901},
+{15,6880,6902},
+{15,6881,6903},
+{15,6882,6904},
+{15,6883,6905},
+{15,6884,6906},
+{15,6885,6907},
+{15,6886,6908},
+{15,6887,6909},
+{15,6888,6910}},["ids"]={}}

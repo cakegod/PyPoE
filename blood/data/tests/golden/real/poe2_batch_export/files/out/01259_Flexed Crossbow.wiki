@@ -1,0 +1,21 @@
+{{Item
+|name = Flexed Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow2Endgame
+|size_x = 2
+|size_y = 4
+|tags = crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 67
+|required_level = 67
+|required_strength = 74
+|required_dexterity = 74
+|attack_speed = 1.6
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = CrossbowImplicitBoltSpeed1
+|physical_damage_max = 111
+|physical_damage_min = 24
+|reload_time = 0.85
+|weapon_range = 12
+}}

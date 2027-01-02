@@ -1,0 +1,18 @@
+{{Mod
+|id                               = TowerAbyssEnhancedMonstersPerChasm
+|mod_groups                       = AbyssEnhancedMonstersPerChasm
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Escalation
+|mod_type                         = AbyssEnhancedMonstersPerChasm
+|domain_name                      = Tablet
+|stat1_id                         = map_abyss_monsters_enhanced_per_chasm_closed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Abyss]]al Monsters in Map have increased Difficulty and Reward for each closed Pit
+|spawn_weight1_tag                = tower_augment_abyss
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

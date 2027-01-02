@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MemoryLinesMapContainsRituals
+|mod_groups                       = MapRitualLeagueMemoryLine
+|domain                           = 34
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapRitualLeagueMemoryLine
+|domain_name                      = Memory Line
+|stat1_id                         = map_area_contains_rituals
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Area contains [[Ritual|Ritual Altars]]
+}}

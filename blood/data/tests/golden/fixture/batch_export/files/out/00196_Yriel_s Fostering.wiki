@@ -1,0 +1,14 @@
+{{Item
+|name = Yriel's Fostering
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Strider Vest
+|implicit1_text = (15-20)% increased Effect of your Mark Skills
+|explicit1_text = (100-150)% increased Evasion Rating
+|explicit2_text = +(80-120) to maximum Life
+|explicit3_text = +(10-30) to Spirit
+|explicit4_text = (40-60)% reduced Duration of Bleeding on You
+|explicit5_text = (40-60)% reduced Poison Duration on you
+|explicit6_text = You can have two Companions of different types
+|flavour_text = Feed a beast and it will not hunt.<br>Protect it and it will not fight.<br>Ferocity must be learned, not taught.<br>It is suffering that forges the greatest warriors.
+}}

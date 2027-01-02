@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeRings7_
+|name                                = Resistance Modifier Level
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_minimum_resistance_modifier_level
+|stat1_value                         = 40
+|stat_text                           = [[Resistance]] Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 40
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings3
+|connections                         = BrequelTreeRings3
+}}

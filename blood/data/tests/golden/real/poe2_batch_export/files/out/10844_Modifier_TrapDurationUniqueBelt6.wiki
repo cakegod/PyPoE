@@ -1,0 +1,12 @@
+{{Mod
+|id                               = TrapDurationUniqueBelt6
+|mod_groups                       = TrapDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 47
+|mod_type                         = TrapDuration
+|stat1_id                         = trap_duration_+%
+|stat1_min                        = -75
+|stat1_max                        = -50
+|stat_text                        = (50-75)% reduced Trap Duration
+}}

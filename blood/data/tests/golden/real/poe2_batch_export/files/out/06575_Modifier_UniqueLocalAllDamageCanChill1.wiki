@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLocalAllDamageCanChill1
+|mod_groups                       = AllDamageCanChill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalAllDamageCanChill
+|stat1_id                         = local_all_damage_can_chill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Damage type|All Damage]] from [[Hit Damage|Hits]] with this Weapon [[Contributes]] to [[Chill]] [[Magnitude]]
+}}

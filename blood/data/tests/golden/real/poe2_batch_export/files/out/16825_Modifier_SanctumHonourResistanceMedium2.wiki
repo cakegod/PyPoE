@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumHonourResistanceMedium2
+|mod_groups                       = SanctumHonourResistance
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 40
+|name                             = of Deserving
+|mod_type                         = SanctumHonourResistance
+|stat1_id                         = sanctum_honour_resistance_%
+|stat1_min                        = 21
+|stat1_max                        = 25
+|stat_text                        = +(21-25)% to [[Honour Resistance]]
+|spawn_weight1_tag                = medium_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

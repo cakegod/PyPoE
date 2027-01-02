@@ -1,0 +1,16 @@
+{{Mod
+|id                               = IncreasedLifeLeechRateEssence1
+|mod_groups                       = IncreasedLifeLeechRate
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = IncreasedLifeLeechRate
+|tags                             = resource, life
+|stat1_id                         = base_life_leech_rate_+%
+|stat1_min                        = 150
+|stat1_max                        = 150
+|stat_text                        = [[Leech]] Life 150% faster
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

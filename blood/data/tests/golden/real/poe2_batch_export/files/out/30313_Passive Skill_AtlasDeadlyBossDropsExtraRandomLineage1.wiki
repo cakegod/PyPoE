@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasDeadlyBossDropsExtraRandomLineage1
+|name                                = Memories of the Vaal
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = GemlingLevelAllSkillGems (4k)
+|stat1_id                            = map_vaal_anomaly_%_chance_extra_deadly_boss_lineage
+|stat1_value                         = 1500
+|stat_text                           = 15% chance for the Sealed Vault Boss to drop an extra [[HiddenMaps|Anomaly Map]] [[LineageSupports|Lineage Support]]
+}}

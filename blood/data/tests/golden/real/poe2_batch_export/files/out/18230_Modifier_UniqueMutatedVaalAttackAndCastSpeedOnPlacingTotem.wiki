@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalAttackAndCastSpeedOnPlacingTotem
+|mod_groups                       = AttackAndCastSpeedOnPlacingTotem
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackAndCastSpeedOnPlacingTotem
+|tags                             = mutatedunique_vaal
+|stat1_id                         = attack_and_cast_speed_+%_on_placing_totem
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% increased [[Attack]] and Cast Speed if you've summoned a [[Totem]] [[Recently]]
+}}

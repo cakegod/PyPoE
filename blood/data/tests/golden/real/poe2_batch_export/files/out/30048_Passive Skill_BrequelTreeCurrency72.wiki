@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency72
+|name                                = Increased Orb of Alchemy Chance
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_orb_of_alchemy_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance to Birth [[OrbOfAlchemy|Orbs of Alchemy]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency71,BrequelTreeCurrency73,BrequelTreeCurrency54_
+|connections                         = BrequelTreeCurrency71,BrequelTreeCurrency73,BrequelTreeCurrency54_
+}}

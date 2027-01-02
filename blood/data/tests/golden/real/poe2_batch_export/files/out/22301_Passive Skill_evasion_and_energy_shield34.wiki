@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = evasion_and_energy_shield34
+|name                                = Deflection and Energy Shield Delay
+|icon                                = EnergyShieldRechargeDeflectNode
+|stat1_id                            = base_deflection_rating_%_of_evasion_rating
+|stat1_value                         = 5
+|stat2_id                            = energy_shield_delay_-%
+|stat2_value                         = 4
+|stat_text                           = Gain [[Deflect|Deflection Rating]] equal to 5% of [[Evasion Rating]]<br>4% [[Energy Shield|faster start of Energy Shield Recharge]]
+|tree1_id                            = Default
+|tree1_connections                   = evasion_and_energy_shield29_,evasion_and_energy_shield28,evasion_and_energy_shield30
+|connections                         = evasion_and_energy_shield29_,evasion_and_energy_shield28,evasion_and_energy_shield30
+}}

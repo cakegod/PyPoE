@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueChanceToIntimidateOnHit1
+|mod_groups                       = ChanceToIntimidateOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToIntimidateOnHit
+|stat1_id                         = chance_to_intimidate_on_hit_%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% chance to [[Intimidate]] Enemies for 4 seconds on [[Hit]]
+}}

@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Corrupting Cry II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemCorruptingCryTwo
+|gem_effect_id                           = CorruptingCrySupportTwo
+|skill_id                                = SupportCorruptingCryPlayerTwo
+|additional_skill_ids                    = TriggeredCorruptingCryTwoPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Warcry, Trigger, Duration
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Corrupting Cry
+|gem_description                         = Supports [[Warcries]], [[Trigger]]ing Corrupted Cry to inflict [[Corrupted Blood]] on targets in their area of effect.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills [[Trigger]] Corrupted Cry for each enemy in range<br><br><big>{{c|gem|Corrupted Cry}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Inflicts more [[Corrupted Blood]] based on the targets [[Monster Power]]<br>Inflicts (13-1458) [[Corrupted Blood]]<br>Inflict 50% less [[Corrupted Blood]] on [[Unique]] enemies
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = warcry_triggers_corrupting_cry
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

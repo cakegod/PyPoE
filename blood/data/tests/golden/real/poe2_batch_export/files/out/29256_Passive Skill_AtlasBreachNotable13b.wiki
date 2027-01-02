@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable13b
+|name                                = Sole Purpose: Destruction
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachNotable3 (AtlasTrees)
+|stat1_id                            = map_breach_hive_number_of_skills_+%
+|stat1_value                         = 50
+|stat_text                           = 50% increased number of skills created by Ailith within [[ContainsBreach|Breach]] Hives
+}}

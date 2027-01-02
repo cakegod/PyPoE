@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = rage33
+|name                                = Maximum Rage
+|icon                                = Rage
+|stat1_id                            = maximum_rage
+|stat1_value                         = 2
+|stat_text                           = +2 to Maximum [[Rage]]
+}}

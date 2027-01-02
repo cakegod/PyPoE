@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinImpodingImpacts1
+|mod_groups                       = ArmourBreakEffect
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Imploding Impacts
+|mod_type                         = ArmourBreakEffect
+|tags                             = physical
+|domain_name                      = Assassin Coin
+|stat1_id                         = broken_armour_and_sundered_armour_debuff_effect_+%
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% increased effect of [[Fully Broken Armour]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

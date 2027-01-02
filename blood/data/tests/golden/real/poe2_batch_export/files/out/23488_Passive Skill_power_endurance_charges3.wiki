@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = power_endurance_charges3
+|name                                = Thirst for Power
+|is_notable                          = True
+|icon                                = chargeint
+|stat1_id                            = chance_to_gain_1_more_power_charge_%
+|stat1_value                         = 25
+|stat_text                           = 25% chance when you gain a [[Power Charge]] to gain an additional [[Power Charge]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_power_charge_6642_,power_endurance_charges2
+|connections                         = mastery_power_charge_6642_,power_endurance_charges2
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsAlloyAttackAreaOfEffect1
+|mod_groups                       = AreaOfEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Stars
+|mod_type                         = AttackAreaOfEffectPerIntelligence
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = attack_area_of_effect_+%_per_10_int
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% increased Area of Effect for [[Attack]]s per 10 [[Intelligence]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

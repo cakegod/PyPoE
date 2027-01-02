@@ -1,0 +1,18 @@
+{{Mod
+|id                               = DecayInfluenceCurseMagnitude1
+|mod_groups                       = CurseEffectiveness
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Decay
+|mod_type                         = CurseEffectiveness
+|tags                             = caster, curse
+|stat1_id                         = curse_effect_+%
+|stat1_min                        = 15
+|stat1_max                        = 21
+|stat_text                        = (15-21)% increased [[Curse]] [[Magnitude]]s
+|spawn_weight1_tag                = decay
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

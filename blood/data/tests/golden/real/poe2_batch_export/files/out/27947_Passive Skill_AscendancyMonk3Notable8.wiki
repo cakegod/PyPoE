@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Notable8
+|name                                = Grasp of the Void
+|ascendancy_class                    = Acolyte of Chayula
+|granted_skill                       = VoidIllusionPlayer
+|is_notable                          = True
+|icon                                = AcolyteOfChayulaExtraChaosDamagePerDarkness (AcolyteofChayula)
+|stat_text                           = Grants Skill: [[Void Illusion]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk3Small8
+|connections                         = AscendancyMonk3Small8
+}}

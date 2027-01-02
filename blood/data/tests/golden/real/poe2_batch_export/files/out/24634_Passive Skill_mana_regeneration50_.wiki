@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana_regeneration50_
+|name                                = Efficient Casting
+|is_notable                          = True
+|icon                                = mana
+|stat1_id                            = base_mana_cost_efficiency_+%
+|stat1_value                         = 20
+|stat2_id                            = mana_regeneration_rate_+%
+|stat2_value                         = 15
+|stat_text                           = 20% increased Mana Cost [[Efficiency]]<br>15% increased Mana Regeneration Rate
+|tree1_id                            = Default
+|tree1_connections                   = mastery_mana6174,mana_regeneration45
+|connections                         = mastery_mana6174,mana_regeneration45
+}}

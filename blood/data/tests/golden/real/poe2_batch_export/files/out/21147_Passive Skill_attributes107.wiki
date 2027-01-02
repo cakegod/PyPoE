@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = attributes107
+|name                                = All Attributes
+|icon                                = SkillPoint (Ascendants)
+|stat1_id                            = additional_all_attributes
+|stat1_value                         = 3
+|stat_text                           = +3 to all [[Attributes]]
+|tree1_id                            = Default
+|tree1_connections                   = strength81,attributes103,attributes104,attributes106
+|connections                         = strength81,attributes103,attributes104,attributes106
+}}

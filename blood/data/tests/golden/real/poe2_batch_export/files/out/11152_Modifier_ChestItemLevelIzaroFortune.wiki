@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ChestItemLevelIzaroFortune
+|mod_groups                       = ChestItemLevel
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestItemLevel
+|stat1_id                         = chest_dropped_item_level_+
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = +3 Chest level
+}}

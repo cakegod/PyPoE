@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = ranged32
+|name                                = Heavy Ammunition
+|is_notable                          = True
+|icon                                = projectilespeed
+|stat1_id                            = projectile_hit_damage_stun_multiplier_+%
+|stat1_value                         = 40
+|stat2_id                            = attack_speed_+%
+|stat2_value                         = -5
+|stat3_id                            = projectile_damage_+%
+|stat3_value                         = 40
+|stat_text                           = 40% increased [[Projectile]] [[Stun|Stun Buildup]]<br>5% reduced [[Attack]] Speed<br>40% increased [[Projectile]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = ranged3
+|connections                         = ranged3
+}}

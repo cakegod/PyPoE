@@ -1,0 +1,2 @@
+return {["fields"]={"StatsKey","MonsterPacksKeys","BossMonsters"},["types"]={"ref|out","ref|list|ref|out","ref|list|ref|out"},["key"]="",["count"]=2,["links"]={["StatsKey"]={"Stats",0,""},["MonsterPacksKeys"]={"MonsterPacks",0,""},["BossMonsters"]={"MonsterVarieties",0,""}},["rows"]={{1017,{967,968,969},{212,443,454,901,1368,2005,1807,2640,2634,2630,2644}},
+{1018,{1466,1467,1468,1469,1470,1471,1472,1473,1474},{}}},["ids"]={}}

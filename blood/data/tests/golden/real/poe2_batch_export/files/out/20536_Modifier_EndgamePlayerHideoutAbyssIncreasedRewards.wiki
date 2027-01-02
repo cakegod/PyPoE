@@ -1,0 +1,18 @@
+{{Mod
+|id                               = EndgamePlayerHideoutAbyssIncreasedRewards
+|mod_groups                       = AbyssIncreasedRewards
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Abyss
+|mod_type                         = AbyssIncreasedRewards
+|stat1_id                         = map_abyss_no_reward_chance_+%
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat2_id                         = abyss_additional_core_league_level
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Abyss]] Pits in Area are twice as likely to have Rewards
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

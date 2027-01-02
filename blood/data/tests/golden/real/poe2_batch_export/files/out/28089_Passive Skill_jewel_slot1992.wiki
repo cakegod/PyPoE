@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = jewel_slot1992
+|name                                = Jewel Socket
+|is_jewel_socket                     = True
+|icon                                = MasteryBlank
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = duration_spells4,totems47_
+|connections                         = duration_spells4,totems47_
+}}

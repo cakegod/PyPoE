@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_poison3
+|name                                = Poison Damage
+|icon                                = Poison
+|stat1_id                            = base_poison_effect_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Magnitude]] of [[Poison]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = oracle_poison4,physical62
+|connections                         = oracle_poison4,physical62
+}}

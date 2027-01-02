@@ -1,0 +1,11 @@
+{{Mod
+|id                               = UniqueGrantsWarmthSkill1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsWarmthSkill
+|tags                             = skill
+|granted_skill                    = WarmthPlayer
+|stat_text                        = 
+}}

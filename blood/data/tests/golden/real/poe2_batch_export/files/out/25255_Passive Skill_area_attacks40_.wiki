@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = area_attacks40_
+|name                                = Splitting Ground
+|is_notable                          = True
+|icon                                = UpheavalSupport
+|stat1_id                            = surpassing_chance_%_to_create_an_additional_fissure
+|stat1_value                         = 20
+|stat2_id                            = base_strength
+|stat2_value                         = 10
+|stat_text                           = 20% [[Surpassing|Surpassing Chance]] to create an additional Fissure<br>+10 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks39
+|connections                         = area_attacks39
+}}

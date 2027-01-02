@@ -1,0 +1,16 @@
+{{Item
+|name = Atziri's Splendour
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Sacrificial Regalia
+|drop_text = Dropped by Fate of the Vaal
+|implicit1_text = +1 to Level of all Corrupted Skill Gems
+|explicit1_text = Only Soul Cores can be Socketed in this item
+|explicit2_text = Has no Attribute Requirements
+|explicit3_text = (80-120)% increased Armour, Evasion and Energy Shield
+|explicit4_text = +(10-20)% to all Elemental Resistances
+|explicit5_text = Skills from Corrupted Gems have 50% of Mana Costs Converted to Life Costs
+|explicit6_text = This item gains bonuses from Socketed Soul Cores as though it was also a [Random socketable equipment type]
+|explicit7_text = Has 6 Augment Sockets (Hidden)
+|flavour_text = "When you have nothing to hide,<br>you have nothing to fear."<br>- Atziri, Queen of the Vaal
+}}

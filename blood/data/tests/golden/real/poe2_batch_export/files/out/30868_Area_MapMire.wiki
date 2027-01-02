@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapMire
+|name                             = Mire
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/Hags/UrchinHagBossMap
+|is_map_area                      = True
+|flavour_text                     = These waters devour the same souls they feed.
+}}

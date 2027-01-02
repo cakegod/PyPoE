@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowBiomeMultichoice4A
+|name                                = Mountain Mastery: Tablets
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = MountainBiome (AtlasTrees)
+|stat1_id                            = map_mountain_tower_augment_quantity_+%
+|stat1_value                         = 60
+|stat_text                           = 60% increased Quantity of [[Precursor tablet|Tablets]] found in [[Biome|Mountain]] Areas
+}}

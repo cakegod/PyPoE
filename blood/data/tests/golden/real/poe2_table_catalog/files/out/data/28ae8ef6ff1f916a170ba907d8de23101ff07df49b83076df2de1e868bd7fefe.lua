@@ -1,0 +1,1 @@
+return {["fields"]={"Key0","Key1"},["types"]={"ref|out","ref|out"},["key"]="",["count"]=1,["links"]={},["rows"]={{1,0}},["ids"]={}}

@@ -1,0 +1,13 @@
+{{Item
+|name = The Last Flame
+|class_id = Relic
+|rarity_id = unique
+|base_item = Incense Relic
+|drop_text = Dropped by Zarokh, the Temporal
+|explicit1_text = Zarokh, the Temporal drops Temporalis
+|explicit2_text = Damage taken cannot be Absorbed
+|explicit3_text = Maximum Honour is 1
+|explicit4_text = Cannot be used with Trials below level 80
+|explicit5_text = This item is destroyed when applied to a Trial
+|flavour_text = In the coldest depths of the Winter of the World, overrun by darkness and fighting to the last, life itself clung to existence by the barest remaining thread.
+}}

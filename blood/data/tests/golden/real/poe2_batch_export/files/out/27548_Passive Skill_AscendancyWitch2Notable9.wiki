@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Notable9
+|name                                = Dominion of Blood
+|ascendancy_class                    = Blood Mage
+|granted_skill                       = DominatePlayer
+|is_notable                          = True
+|icon                                = BloodMageCritDamagePerLife (Bloodmage)
+|stat_text                           = Grants Skill: [[Dominate]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch2Small10,AscendancyWitch2Small9
+|connections                         = AscendancyWitch2Small10,AscendancyWitch2Small9
+}}

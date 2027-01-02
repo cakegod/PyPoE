@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanBodach2
+|mod_groups                       = PhysicalDamageTakenAsElement
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = PhysicalDamageTakenAsCold
+|tags                             = soul_entrapment_soul, physical, elemental, cold
+|stat1_id                         = physical_damage_taken_%_as_cold
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% of Physical Damage from Hits taken as Cold Damage
+}}

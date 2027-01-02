@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueParryDamage1
+|mod_groups                       = AllDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ParryDamage
+|tags                             = block, damage
+|stat1_id                         = parry_damage_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased [[Parry]] Damage
+}}

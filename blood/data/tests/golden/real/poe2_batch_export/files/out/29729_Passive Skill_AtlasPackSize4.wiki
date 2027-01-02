@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasPackSize4
+|name                                = Pack Size
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = map_pack_size_+%
+|stat1_value                         = 2
+|stat_text                           = 2% increased [[Pack]] Size
+}}

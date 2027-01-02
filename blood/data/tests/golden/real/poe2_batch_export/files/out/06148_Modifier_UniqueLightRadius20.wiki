@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLightRadius20
+|mod_groups                       = LightRadius
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = LightRadius
+|stat1_id                         = light_radius_+%
+|stat1_min                        = -23
+|stat1_max                        = -23
+|stat_text                        = 23% reduced [[Light Radius]]
+}}

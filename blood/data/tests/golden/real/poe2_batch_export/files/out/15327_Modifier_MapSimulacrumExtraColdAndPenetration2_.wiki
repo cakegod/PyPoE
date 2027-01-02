@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MapSimulacrumExtraColdAndPenetration2_
+|mod_groups                       = MapSimulacrumMonsterElements
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumExtraColdAndPenetration
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, cold
+|stat1_id                         = map_monsters_%_physical_damage_to_gain_as_cold
+|stat1_min                        = 70
+|stat1_max                        = 79
+|stat2_id                         = map_monsters_reduce_enemy_cold_resistance_%
+|stat2_min                        = 7
+|stat2_max                        = 7
+|stat_text                        = Monsters deal (70-79)% of Physical Damage as Extra Cold<br>Monster Damage penetrates 7% of Cold Resistance
+}}

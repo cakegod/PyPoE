@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets13
+|name                                = Premonition Fulfilled
+|is_notable                          = True
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_suffix_modifier_values_always_max
+|stat1_value                         = 1
+|stat_text                           = Suffix Modifiers on Birthed Items have maximum values
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets10
+|connections                         = BrequelTreeAmulets10
+}}

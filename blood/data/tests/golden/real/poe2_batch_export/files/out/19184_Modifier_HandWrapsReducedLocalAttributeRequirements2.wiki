@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsReducedLocalAttributeRequirements2
+|mod_groups                       = AllAttributes
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Apt
+|mod_type                         = AllAttributes
+|tags                             = attribute
+|stat1_id                         = additional_all_attributes
+|stat1_min                        = 11
+|stat1_max                        = 15
+|stat_text                        = +(11-15) to all [[Attributes]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

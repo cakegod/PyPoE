@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Small1_
+|name                                = Banner Area
+|ascendancy_class                    = Knight
+|icon                                = KnightMasterNode (Knight)
+|stat1_id                            = banner_area_of_effect_+%
+|stat1_value                         = 15
+|stat_text                           = [[Banner]] Skills have 15% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist2Notable9,AscendancyDuelist2Notable6
+|connections                         = AscendancyDuelist2Notable9,AscendancyDuelist2Notable6
+}}

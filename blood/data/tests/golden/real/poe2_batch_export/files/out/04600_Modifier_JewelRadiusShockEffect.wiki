@@ -1,0 +1,20 @@
+{{Mod
+|id                               = JewelRadiusShockEffect
+|mod_groups                       = ShockEffect
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Jolting
+|mod_type                         = ShockEffect
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = shock_effect_+%
+|stat1_min                        = 5
+|stat1_max                        = 7
+|stat_text                        = (5-7)% increased [[Magnitude]] of [[Shock]] you inflict
+|spawn_weight1_tag                = dex_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = int_radius_jewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

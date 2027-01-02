@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModGenWeaponAmanamuPrefixFirePenetration
+|mod_groups                       = FireResistancePenetration
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = LocalFirePenetration
+|tags                             = elemental_damage, unveiled_mod, amanamu_mod, damage, elemental, fire, attack
+|stat1_id                         = local_fire_penetration_%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = [[Hit Damage|Hits]] with this Weapon Penetrate (15-25)% Fire Resistance
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

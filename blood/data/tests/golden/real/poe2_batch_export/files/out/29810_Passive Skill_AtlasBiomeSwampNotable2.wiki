@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeSwampNotable2
+|name                                = Boss of the Bog
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = SwampBiome (AtlasTrees)
+|stat1_id                            = map_swamp_1_rare_monster_replaced_by_random_map_boss_chance_%
+|stat1_value                         = 15
+|stat_text                           = 1 [[Rare]] Monster in [[Biome|Swamp]] Areas has 15% chance to be replaced by a random [[MapBoss|Map Boss]]
+}}

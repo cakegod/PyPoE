@@ -1,0 +1,19 @@
+{{Mod
+|id                               = HandWrapsLifeLeech3
+|mod_groups                       = IncreasedLifeLeechRate
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Remora
+|mod_type                         = LifeLeechAndRate
+|tags                             = resource, life
+|stat1_id                         = base_life_leech_from_physical_attack_damage_permyriad
+|stat1_min                        = 1100
+|stat1_max                        = 1190
+|stat2_id                         = base_life_leech_rate_+%
+|stat2_min                        = -25
+|stat2_max                        = -20
+|stat_text                        = [[Leech]] (11-11.9)% of [[Physical]] [[Attack]] Damage as Life<br>[[Leech]] Life (20-25)% slower
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

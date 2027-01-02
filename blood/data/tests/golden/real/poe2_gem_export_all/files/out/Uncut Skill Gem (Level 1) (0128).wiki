@@ -1,0 +1,12 @@
+{{Item
+|name                                    = Uncut Skill Gem (Level 1)
+|class_id                                = UncutSkillGemStackable
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SkillGemUncutQuest1
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = quest_item, default
+|drop_level                              = 1
+|description                             = Creates a Skill Gem
+|help_text                               = Right Click to engrave a Skill Gem.
+}}

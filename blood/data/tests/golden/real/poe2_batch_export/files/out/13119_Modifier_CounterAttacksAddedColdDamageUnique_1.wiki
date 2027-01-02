@@ -1,0 +1,16 @@
+{{Mod
+|id                               = CounterAttacksAddedColdDamageUnique__1
+|mod_groups                       = CounterAttacksAddedColdDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CounterAttacksAddedColdDamage
+|tags                             = elemental_damage, damage, elemental, cold, attack
+|stat1_id                         = counter_attacks_minimum_added_cold_damage
+|stat1_min                        = 250
+|stat1_max                        = 250
+|stat2_id                         = counter_attacks_maximum_added_cold_damage
+|stat2_min                        = 300
+|stat2_max                        = 300
+|stat_text                        = Adds 250 to 300 Cold Damage to Counterattacks
+}}

@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Titan
+|flavour_text = ''Incredible might has always laid buried within you. Now is the time to rise.''
+}}

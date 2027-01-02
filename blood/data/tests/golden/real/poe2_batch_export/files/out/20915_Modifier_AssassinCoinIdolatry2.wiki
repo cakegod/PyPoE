@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinIdolatry2
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Idolatry
+|mod_type                         = CompanionDamagePerIdol
+|domain_name                      = Assassin Coin
+|stat1_id                         = companion_damage_+%_per_socketed_idol
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = [[Companion]]s deal (6-8)% increased damage per [[Idol]] in your [[Equipment]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

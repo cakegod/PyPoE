@@ -1,0 +1,17 @@
+{{Mod
+|id                               = JewelRadiusKnockback
+|mod_groups                       = Knockback
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Fending
+|mod_type                         = KnockbackDistance
+|stat1_id                         = knockback_distance_+%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% increased [[Knockback]] Distance
+|spawn_weight1_tag                = str_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

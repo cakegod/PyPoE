@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PowerFrenzyOrEnduranceChargeOnKillEssence1
+|mod_groups                       = PowerFrenzyOrEnduranceChargeOnKill
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = PowerFrenzyOrEnduranceChargeOnKill
+|tags                             = endurance_charge, frenzy_charge, power_charge
+|stat1_id                         = power_frenzy_or_endurance_charge_on_kill_%
+|stat1_min                        = 16
+|stat1_max                        = 16
+|stat_text                        = 16% chance to gain a [[Charge|Power]], [[Charge|Frenzy]], or [[Endurance Charge]] on kill
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

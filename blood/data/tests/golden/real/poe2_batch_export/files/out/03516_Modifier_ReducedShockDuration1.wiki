@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ReducedShockDuration1
+|mod_groups                       = ReducedAilmentDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 20
+|name                             = of Earthing
+|mod_type                         = ReducedShockDuration
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = base_self_shock_duration_-%
+|stat1_min                        = 36
+|stat1_max                        = 40
+|stat_text                        = (36-40)% reduced [[Shock]] duration on you
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

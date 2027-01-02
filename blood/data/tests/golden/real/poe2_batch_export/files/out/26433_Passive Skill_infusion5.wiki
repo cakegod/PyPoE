@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = infusion5
+|name                                = Infusion Duration
+|icon                                = InstillationsNode1
+|stat1_id                            = chance_to_not_consume_infusion_%
+|stat1_value                         = 5
+|stat_text                           = Skills have 5% chance to not remove [[Elemental Infusion]]s but still count as consuming them
+|tree1_id                            = Default
+|tree1_connections                   = infusion16,mana_flasks27,mana_flasks29
+|connections                         = infusion16,mana_flasks27,mana_flasks29
+}}

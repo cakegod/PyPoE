@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = killing_sprees3
+|name                                = Killing Sprees
+|icon                                = ThrillKiller
+|stat_text                           = 
+}}

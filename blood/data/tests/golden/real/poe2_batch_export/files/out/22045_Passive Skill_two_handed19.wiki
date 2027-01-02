@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = two_handed19
+|name                                = Two Handed Exerts
+|icon                                = 2handeddamage
+|stat_text                           = 
+}}

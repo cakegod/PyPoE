@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelTriggeredSpellDamage
+|mod_groups                       = DamageWithTriggeredSpells
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Triggered
+|mod_type                         = DamageWithTriggeredSpells
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = triggered_spell_spell_damage_+%
+|stat1_min                        = 12
+|stat1_max                        = 16
+|stat_text                        = [[Trigger]]ed [[Spell]]s deal (12-16)% increased [[Spell]] Damage
+|spawn_weight1_tag                = intjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

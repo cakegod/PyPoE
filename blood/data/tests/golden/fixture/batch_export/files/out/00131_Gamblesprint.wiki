@@ -1,0 +1,12 @@
+{{Item
+|name = Gamblesprint
+|class_id = Boots
+|rarity_id = unique
+|base_item = Embossed Boots
+|explicit1_text = (100-140)% increased Evasion Rating
+|explicit2_text = (10-15)% increased Rarity of Items found
+|explicit3_text = +(10-15) to Dexterity
+|explicit4_text = +(15-25)% to Lightning Resistance
+|explicit5_text = Gain 0% to 40% increased Movement Speed at random when Hit, until Hit again
+|flavour_text = All your tomorrows lie ahead of you,<br>unknown and snarled to the very last.
+}}

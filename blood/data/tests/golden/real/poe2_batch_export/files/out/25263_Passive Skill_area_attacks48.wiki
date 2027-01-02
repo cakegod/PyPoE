@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = area_attacks48
+|name                                = Attack Area Damage
+|icon                                = DexterityAttackAreaofEffectNode
+|stat1_id                            = attack_area_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Attack]] Area Damage
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks58,area_attacks47
+|connections                         = area_attacks58,area_attacks47
+}}

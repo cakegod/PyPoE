@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueAggravateIgnites1
+|mod_groups                       = AggravateBleed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AggravateIgnites
+|tags                             = ailment
+|stat1_id                         = local_aggravating_bleeds_also_causes_you_to_aggravate_ignites
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Aggravating any Bleeding]] with this Weapon also [[Aggravated Ignite|Aggravates all Ignites]] on the target
+}}

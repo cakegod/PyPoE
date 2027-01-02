@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable6
+|name                                = Dark Bloodlines
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable5 (AtlasTrees)
+|stat1_id                            = map_abyss_%_chance_chasm_spawns_at_least_magic_monsters
+|stat1_value                         = 25
+|stat2_id                            = map_abyss_%_chance_path_spawns_at_least_magic_monsters
+|stat2_value                         = 25
+|stat_text                           = [[ContainsAbyss|Abyss]] Pits have 25% chance to spawn all Monsters as at least Magic<br>[[ContainsAbyss|Abyss]] Cracks have 25% chance to spawn all Monsters as at least Magic
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall10
+|connections                         = AtlasAbyssSmall10
+}}

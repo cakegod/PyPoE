@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = minion_reservation2___
+|name                                = Expendable Army
+|is_notable                          = True
+|icon                                = MinionsandManaNode
+|stat1_id                            = temporary_minion_limit_+
+|stat1_value                         = 2
+|stat2_id                            = base_minion_duration_+%
+|stat2_value                         = 20
+|stat_text                           = [[TemporaryMinion|Temporary Minion]] Skills have +2 to [[Limit]] of [[Minion]]s summoned<br>20% increased Minion Duration
+|tree1_id                            = Default
+|tree1_connections                   = minion_reservation10,minion_reservation9,minion_reservation7_,minion_reservation8
+|connections                         = minion_reservation10,minion_reservation9,minion_reservation7_,minion_reservation8
+}}

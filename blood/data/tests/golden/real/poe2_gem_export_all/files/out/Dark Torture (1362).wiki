@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Dark Torture
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemDarkTorture
+|gem_effect_id                           = DarkTortureSupport
+|skill_id                                = SupportDarkTorturePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee
+|gem_tier                                = 5
+|support_item_level                      = 55
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Dark Torture
+|gem_description                         = Supports [[Melee]] [[Attack]]s, causing them to spend [[Darkness]] to count as [[Attack]]ing from [[Stealth]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 30% less effect of [[Darkness]]<br>Supported Skills spend 30 [[Darkness]] if possible to<br> count as [[Attack]]ing from [[Stealth]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = skill_count_as_consuming_darkness_amount_+%_final
+|static_stat1_value                      = -30
+|static_stat2_id                         = support_dark_torture_darkness_cost
+|static_stat2_value                      = 30
+|level1                                  = 1
+}}

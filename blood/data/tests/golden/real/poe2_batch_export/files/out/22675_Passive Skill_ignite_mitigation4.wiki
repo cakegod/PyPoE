@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = ignite_mitigation4
+|name                                = Molten Carapace
+|is_notable                          = True
+|icon                                = firedamagestr
+|stat1_id                            = base_maximum_fire_damage_resistance_%_while_ignited
+|stat1_value                         = 2
+|stat2_id                            = fire_damage_+%_while_ignited
+|stat2_value                         = 50
+|stat3_id                            = armour_+%_while_ignited
+|stat3_value                         = 50
+|stat_text                           = +2% to [[Maximum Fire Resistance]] while [[Ignite]]d<br>50% increased [[Fire]] Damage while [[Ignite]]d<br>50% increased [[Armour]] while [[Ignite]]d
+|tree1_id                            = Default
+|tree1_connections                   = ignite_mitigation5,mastery_fire122,fire48
+|connections                         = ignite_mitigation5,mastery_fire122,fire48
+}}

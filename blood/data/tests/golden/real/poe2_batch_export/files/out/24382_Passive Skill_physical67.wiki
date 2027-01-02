@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = physical67
+|name                                = Return to Nature
+|is_notable                          = True
+|icon                                = PlantPassiveNotable1
+|stat1_id                            = plant_skill_effect_duration_+%
+|stat1_value                         = 20
+|stat2_id                            = damage_+%_if_enemy_killed_recently
+|stat2_value                         = 25
+|stat_text                           = 20% increased Skill Effect Duration for [[Plant]] Skills<br>25% increased Damage if you've Killed [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_plant_6802,physical65
+|connections                         = mastery_plant_6802,physical65
+}}

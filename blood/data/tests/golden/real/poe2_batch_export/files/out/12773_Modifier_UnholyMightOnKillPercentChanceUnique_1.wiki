@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UnholyMightOnKillPercentChanceUnique__1
+|mod_groups                       = UnholyMightOnKillPercentChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 20
+|mod_type                         = UnholyMightOnKill10SecondsPercentChance
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 
+}}

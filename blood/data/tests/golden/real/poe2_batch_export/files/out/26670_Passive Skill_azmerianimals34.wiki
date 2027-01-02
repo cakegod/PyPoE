@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = azmerianimals34
+|name                                = Strength and Critical Damage Bonus on You
+|icon                                = AzmeriWildOx
+|stat1_id                            = base_self_critical_strike_multiplier_-%
+|stat1_value                         = 5
+|stat2_id                            = base_strength
+|stat2_value                         = 5
+|stat_text                           = [[Hit]]s against you have 5% reduced [[CriticalDamageBonus|Critical Damage Bonus]]<br>+5 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals31,azmerianimals35
+|connections                         = azmerianimals31,azmerianimals35
+}}

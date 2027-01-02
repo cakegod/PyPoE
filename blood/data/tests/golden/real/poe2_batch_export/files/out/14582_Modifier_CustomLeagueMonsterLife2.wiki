@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CustomLeagueMonsterLife2
+|mod_groups                       = Other
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CustomLeagueMonsterLife
+|tags                             = resource, life
+|stat1_id                         = map_monsters_life_+%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% more Monster Life
+}}

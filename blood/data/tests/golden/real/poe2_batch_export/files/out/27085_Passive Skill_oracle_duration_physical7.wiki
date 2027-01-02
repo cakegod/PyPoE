@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_duration_physical7
+|name                                = Plant Skill Damage
+|icon                                = PhysicalDamageNode
+|stat1_id                            = plant_skill_damage_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased Damage with [[Plant]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = oracle_duration_physical4
+|connections                         = oracle_duration_physical4
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueEnemiesInPresenceFireExposure1
+|mod_groups                       = ExposureOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 66
+|mod_type                         = EnemiesInPresenceElementalExposure
+|stat1_id                         = enemies_in_presence_have_fire_resistance_%
+|stat1_min                        = -25
+|stat1_max                        = -25
+|stat_text                        = Enemies in your [[Presence]] have -25% to Fire Resistance
+}}

@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsAmuletBloodGroundBoost1
+|mod_groups                       = BloodGround
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = VorticesCanBeBoostedByBloodGround
+|tags                             = conquerors_vampire_mod
+|domain_name                      = Conquerors
+|stat1_id                         = skills_boosted_by_elemental_ground_effects_can_also_be_boosted_by_blood_ground
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Skills which can be boosted by [[Elemental Ground Surfaces]] can<br>also be [[Boosted by Blood Ground]]
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModTrapKurgalPrefixAdditionalTrapCooldown
+|mod_groups                       = TrapAdditionalCooldown
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Kurgal's
+|mod_type                         = TrapAdditionalCooldown
+|tags                             = unveiled_mod, kurgal_mod
+|stat1_id                         = trap_skill_added_cooldown_count
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Skills which Throw [[Trap]]s have +1 Cooldown use
+|spawn_weight1_tag                = trap
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

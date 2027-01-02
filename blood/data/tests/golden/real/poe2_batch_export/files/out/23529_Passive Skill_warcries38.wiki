@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = warcries38
+|name                                = Empowered Attack Damage and Power Counted
+|icon                                = WarCryEffect
+|stat1_id                            = empowered_attack_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = warcry_monster_power_+%
+|stat2_value                         = 5
+|stat_text                           = [[Empowered skill|Empowered Attacks]] deal 8% increased Damage<br>5% increased total Power counted by Warcries
+|tree1_id                            = Default
+|tree1_connections                   = strength64,warcries48,warcries36
+|connections                         = strength64,warcries48,warcries36
+}}

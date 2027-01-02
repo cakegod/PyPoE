@@ -1,0 +1,23 @@
+{{Mod
+|id                               = AbyssModTrapKurgalSuffixTrapCooldownRecoveryRate
+|mod_groups                       = TrapCooldownRecovery
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = TrapCooldownRecoveryAndDuration
+|tags                             = unveiled_mod, kurgal_mod
+|stat1_id                         = placing_traps_cooldown_recovery_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat2_id                         = trap_duration_+%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = (15-25)% increased [[Cooldown Recovery Rate]] for throwing [[Trap]]s
+|spawn_weight1_tag                = trap
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

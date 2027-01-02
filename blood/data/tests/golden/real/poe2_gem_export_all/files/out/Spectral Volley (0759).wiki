@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Spectral Volley
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemSpectralVolley
+|gem_effect_id                           = SpectralVolleySupport
+|skill_id                                = SupportSpectralVolleyPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Projectile
+|gem_tier                                = 4
+|support_item_level                      = 45
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Spectral Projectiles
+|gem_description                         = Supports [[Bow]] or [[Spear]] [[Projectile]] [[Attack]]s you use yourself. Supported Skills generate Spectral Projectiles, which will linger and fire a short duration after no new Spectral Projectiles have been created. Cannot Support [[Channelling]] Skills, Leaping Skills, or Skills which rain [[Projectile]]s from above.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Attack]]s with Supported Skills create a Spectral Projectile<br>Spectral Projectiles will fire if no Spectral Projectiles have been created in the last 3 seconds<br>Supported Skills deal 20% less Damage when fired from Spectral Projectiles<br>Maximum 5 Spectral Projectiles
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = skill_has_spectral_arrows
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_spectral_arrows_base_duration_ms
+|static_stat2_value                      = 3000
+|static_stat3_id                         = support_spectral_arrows_delay_between_projectiles_ms
+|static_stat3_value                      = 100
+|static_stat4_id                         = support_spectral_arrows_damage_+%_final_with_spectral_projectiles
+|static_stat4_value                      = -20
+|static_stat5_id                         = support_spectral_arrows_maximum_spectral_arrows
+|static_stat5_value                      = 5
+|level1                                  = 1
+}}

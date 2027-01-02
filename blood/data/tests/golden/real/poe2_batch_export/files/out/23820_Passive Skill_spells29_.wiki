@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = spells29_
+|name                                = Anticipation
+|is_notable                          = True
+|icon                                = damagespells
+|stat1_id                            = seal_gain_frequency_+%
+|stat1_value                         = 25
+|stat_text                           = [[Seal]]ed Skills have 25% increased [[Seal]] gain frequency
+|tree1_id                            = Default
+|tree1_connections                   = spells28
+|connections                         = spells28
+}}

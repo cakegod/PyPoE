@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Seismic Upheaval
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemUpheavalTwo
+|gem_effect_id                           = UpheavalSupportTwo
+|skill_id                                = SupportUpheavalPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Fissures
+|gem_description                         = Supports Skills which create fissures in the ground, causing them to create additional fissures at the cost of damage and speed.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills create 2 additional fissures<br>Supported Skills deal 40% less Damage<br>Supported Skills have 20% less [[Skill Speed]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_number_of_additional_fissures
+|static_stat1_value                      = 2
+|static_stat2_id                         = support_additional_fissures_damage_+%_final
+|static_stat2_value                      = -40
+|static_stat3_id                         = support_additional_fissures_skill_speed_+%_final
+|static_stat3_value                      = -20
+|level1                                  = 1
+}}

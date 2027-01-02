@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumDodgeRollDistance1
+|mod_groups                       = SanctumDodgeRollDistance
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Lunging
+|mod_type                         = SanctumDodgeRollDistance
+|stat1_id                         = map_player_dodge_roll_base_travel_distance
+|stat1_min                        = 3
+|stat1_max                        = 4
+|stat_text                        = +(0.3-0.4) metres to Dodge Roll distance
+|spawn_weight1_tag                = small_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

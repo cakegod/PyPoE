@@ -1,0 +1,21 @@
+{{Mod
+|id                               = TowerAbyssDepthsChance
+|mod_groups                       = AbyssDepthsChance
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Depths
+|mod_type                         = AbyssDepthsChance
+|domain_name                      = Tablet
+|stat1_id                         = map_abyss_depths_chance_+%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat2_id                         = abyss_additional_core_league_level
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = [[Abyss]]es in Map have (10-20)% increased chance to lead to an [[Abyssal Depths]]
+|spawn_weight1_tag                = tower_augment_abyss
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

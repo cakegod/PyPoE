@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = minion_defence20
+|name                                = Minion Life and Minion Revive Speed
+|icon                                = minionlife
+|stat1_id                            = minion_maximum_life_+%
+|stat1_value                         = 8
+|stat2_id                            = minion_resummon_speed_+%
+|stat2_value                         = 8
+|stat_text                           = [[Minion]]s have 8% increased maximum Life<br>[[Minion]]s [[Reviving|Revive]] 8% faster
+|tree1_id                            = Default
+|tree1_connections                   = minion_defence18,minion_defence12,intelligence86
+|connections                         = minion_defence18,minion_defence12,intelligence86
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanRanger4
+|mod_groups                       = AttackAdditionalProjectiles
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = AttackAdditionalProjectiles
+|tags                             = soul_entrapment_soul, attack
+|stat1_id                         = attacks_number_of_additional_projectiles
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = [[Attack]]s fire 3 additional Projectiles
+}}

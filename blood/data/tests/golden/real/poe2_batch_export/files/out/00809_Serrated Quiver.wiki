@@ -1,0 +1,14 @@
+{{Item
+|name = Serrated Quiver
+|class_id = Quiver
+|rarity_id = normal
+|metadata_id = Metadata/Items/Quivers/FourQuiver7
+|size_x = 2
+|size_y = 3
+|tags = quiver, default
+|drop_level = 44
+|required_level = 44
+|help_text = Can only be equipped if you are wielding a Bow.
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = QuiverImplicitChanceToMaim1
+}}

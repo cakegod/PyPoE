@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ImprovedLabyrinthTrialCrafted
+|mod_groups                       = ImprovedLabyrinthTrial
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = ImprovedLabyrinthTrial
+|stat1_id                         = map_force_labyrinth_trial
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = map_upgrade_labyrinth_trial_chance_%
+|stat2_min                        = 100
+|stat2_max                        = 100
+|stat3_id                         = display_area_contains_improved_labyrinth_trial
+|stat3_min                        = 1
+|stat3_max                        = 1
+|stat_text                        = Area contains a Labyrinth Trial that awards an Improved Offering to the Goddess
+}}

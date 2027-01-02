@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable10_
+|name                                = Righteous Bastion
+|ascendancy_class                    = Knight
+|is_notable                          = True
+|icon                                = KnightBlockGuardBuff (Knight)
+|stat1_id                            = gain_guard_equal_to_%_of_damage_blocked_on_block
+|stat1_value                         = 25
+|stat_text                           = Gain [[Guard]] for 4 seconds equal to 25% of Damage [[Block]]ed
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist2Small2
+|connections                         = AscendancyDuelist2Small2
+}}

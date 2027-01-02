@@ -1,0 +1,11 @@
+{{Mod
+|id                               = TormentHauntedMonsterShavronne2
+|mod_groups                       = Daemon
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|mod_type                         = ProphecyDaemon
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

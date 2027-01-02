@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MovementSpeedIfKilledRecentlyUnique___1
+|mod_groups                       = MovementSpeedIfKilledRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 40
+|mod_type                         = MovementSpeedIfKilledRecently
+|tags                             = speed
+|stat1_id                         = movement_speed_+%_if_enemy_killed_recently
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% increased Movement Speed if you've Killed [[Recently]]
+}}

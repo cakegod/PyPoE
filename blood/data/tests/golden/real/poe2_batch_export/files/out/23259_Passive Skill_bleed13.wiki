@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = bleed13
+|name                                = Aggravation
+|is_notable                          = True
+|icon                                = Blood2
+|stat1_id                            = aggravate_bleeding_older_than_ms_on_hit
+|stat1_value                         = 4000
+|stat_text                           = [[Attack]] [[Hit]]s [[Aggravate]] any [[Bleeding]] on targets which is older than 4 seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_bleed27,bleed1,bleed27
+|connections                         = mastery_bleed27,bleed1,bleed27
+}}

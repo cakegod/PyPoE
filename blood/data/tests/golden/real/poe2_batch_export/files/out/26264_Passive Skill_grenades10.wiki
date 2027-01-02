@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = grenades10
+|name                                = Grenadier
+|is_notable                          = True
+|icon                                = GrenadeNotable
+|stat1_id                            = grenade_skill_cooldown_count_+
+|stat1_value                         = 1
+|stat_text                           = [[Grenade]] Skills have +1 Cooldown Use
+|tree1_id                            = Default
+|tree1_connections                   = mastery_grenade_6807_,grenades7
+|connections                         = mastery_grenade_6807_,grenades7
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGenerateGloryIfLifeFlaskUsed1
+|mod_groups                       = UniqueGenerateGloryIfLifeFlaskUsed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 50
+|mod_type                         = UniqueGenerateGloryIfLifeFlaskUsed
+|stat1_id                         = glory_skills_generate_x_glory_per_second_if_you_have_used_a_life_flask_recently
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Skills which require [[Glory]] generate 10 [[Glory]] every<br>second if you have used a Life [[Flask]] [[Recently]]
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeRings20b
+|name                                = Sever Inexperience: Dexterity
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_no_dexterity_modifiers
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot have [[Dexterity]] Modifiers
+}}

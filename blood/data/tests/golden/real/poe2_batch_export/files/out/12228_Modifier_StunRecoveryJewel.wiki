@@ -1,0 +1,17 @@
+{{Mod
+|id                               = StunRecoveryJewel
+|mod_groups                       = StunRecovery
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Recovery
+|mod_type                         = StunRecoveryForJewel
+|stat1_id                         = base_stun_recovery_+%
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = (25-35)% increased [[Stun Recovery]]
+|spawn_weight1_tag                = not_str
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

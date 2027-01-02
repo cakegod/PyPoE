@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ExpeditionRelicUpsideExpeditionLogbookQuantityMonster
+|mod_groups                       = ExpeditionRelicModifierExpeditionLogbookQuantityMonster
+|domain                           = 31
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierExpeditionLogbookQuantityMonster
+|domain_name                      = Expedition Relic
+|stat1_id                         = expedition_monsters_logbook_chance_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased Quantity of [[Logbook|Expedition Logbooks]] dropped by [[Runic]] Monsters
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

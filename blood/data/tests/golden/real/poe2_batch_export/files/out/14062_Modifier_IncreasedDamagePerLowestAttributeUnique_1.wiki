@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedDamagePerLowestAttributeUnique__1
+|mod_groups                       = IncreasedDamagePerLowestAttribute
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 85
+|mod_type                         = IncreasedDamagePerLowestAttribute
+|tags                             = damage
+|stat1_id                         = damage_+%_per_5_of_your_lowest_attribute
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% increased Damage per 5 of your lowest [[Attribute]]
+}}

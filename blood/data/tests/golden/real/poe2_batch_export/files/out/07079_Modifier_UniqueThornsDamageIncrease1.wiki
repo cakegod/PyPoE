@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueThornsDamageIncrease1
+|mod_groups                       = Thorns
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ThornsDamageIncrease
+|tags                             = damage
+|stat1_id                         = thorns_damage_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased [[Thorns]] damage
+}}

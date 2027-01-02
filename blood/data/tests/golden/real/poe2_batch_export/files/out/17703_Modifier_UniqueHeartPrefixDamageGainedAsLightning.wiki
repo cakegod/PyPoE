@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartPrefixDamageGainedAsLightning
+|mod_groups                       = ColdDamage
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageGainedAsCold
+|tags                             = elemental_damage, unveiled_mod, heart_unique_jewel_prefix, damage, elemental, cold
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_cold
+|stat1_min                        = 9
+|stat1_max                        = 15
+|stat_text                        = [[Gain]] (9-15)% of Damage as Extra [[Cold]] Damage
+|spawn_weight1_tag                = heart_unique_jewel_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

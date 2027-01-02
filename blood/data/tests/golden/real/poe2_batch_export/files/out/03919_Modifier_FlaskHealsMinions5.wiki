@@ -1,0 +1,18 @@
+{{Mod
+|id                               = FlaskHealsMinions5
+|mod_groups                       = FlaskHealsOthers
+|domain                           = 2
+|generation_type                  = 1
+|required_level                   = 82
+|name                             = Necromancer's
+|mod_type                         = FlaskHealsMinions
+|tags                             = flask, resource, life, minion
+|stat1_id                         = local_flask_minion_heal_%
+|stat1_min                        = 75
+|stat1_max                        = 80
+|stat_text                        = Grants (75-80)% of Life Recovery to Minions
+|spawn_weight1_tag                = life_flask
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

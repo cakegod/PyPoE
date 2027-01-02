@@ -1,0 +1,16 @@
+{{Mod
+|id                               = TotemLifePerStrengthUniqueJewel15
+|mod_groups                       = TotemLifePerStrength
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TotemLifePerStrengthInRadius
+|tags                             = resource, life
+|stat1_id                         = local_unique_jewel_totem_life_+X%_per_10_str_in_radius
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat2_id                         = local_jewel_effect_base_radius
+|stat2_min                        = 1500
+|stat2_max                        = 1500
+|stat_text                        = 3% increased Totem Life per 10 [[Strength]] Allocated in Radius
+}}

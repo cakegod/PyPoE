@@ -1,0 +1,18 @@
+{{Mod
+|id                               = PlayerExpeditionMonsterModRuneStone
+|mod_groups                       = ExpeditionMonsterModRuneStone
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Stone Rune
+|mod_type                         = ExpeditionPlayerModRuneStone
+|stat1_id                         = global_armour_evasion_energy_shield_+%
+|stat1_min                        = 60
+|stat1_max                        = 60
+|stat2_id                         = cannot_be_light_stunned
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 60% increased Global [[Armour]], [[Evasion]] and [[Energy Shield]] (Hidden)<br>Cannot be [[Light Stun]]ned (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

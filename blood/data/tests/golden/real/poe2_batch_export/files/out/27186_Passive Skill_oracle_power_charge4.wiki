@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_power_charge4
+|name                                = Gift of the Plains
+|is_notable                          = True
+|icon                                = chargeint
+|stat1_id                            = gain_maximum_power_charges_on_power_charge_gained_%_chance
+|stat1_value                         = 10
+|stat_text                           = 10% chance that if you would gain [[Power Charge]]s, you instead gain up to<br>your maximum number of [[Power Charge]]s
+|tree1_id                            = Default
+|tree1_connections                   = oracle_power_charge2
+|connections                         = oracle_power_charge2
+}}

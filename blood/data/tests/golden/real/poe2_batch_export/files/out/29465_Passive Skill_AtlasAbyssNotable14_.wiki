@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable14__
+|name                                = Lord of the Pit
+|atlas_sub_tree                      = Abyss
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AbyssMonstersSpawn (AtlasTrees)
+|stat1_id                            = dummy_display_abyss_pit_adjustments
+|stat1_value                         = 1
+|stat_text                           = Manipulate [[ContainsAbyss|Abyss]] Pits throughout Areas
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall5,AtlasAbyssSmall4
+|connections                         = AtlasAbyssSmall5,AtlasAbyssSmall4
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = totems55
+|name                                = Rongokurai's Grace
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = armour_from_equipped_boots_+%_final_while_totem_active
+|stat1_value                         = 50
+|stat2_id                            = x%_of_armour_applies_to_elemental_damage_while_totem_active
+|stat2_value                         = 25
+|stat3_id                            = extra_damage_taken_from_crit_+%_while_totem_active
+|stat3_value                         = -50
+|stat_text                           = 50% more [[Armour]] from Equipped Boots while you have a [[Totem]]<br>25% of [[Armour]] also applies to [[Elemental Damage]] while you have a [[Totem]]<br>[[Hit]]s against you have 50% reduced [[CriticalDamageBonus|Critical Damage Bonus]] while you have a [[Totem]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_totem233,totems63,totems56
+|connections                         = mastery_totem233,totems63,totems56
+}}

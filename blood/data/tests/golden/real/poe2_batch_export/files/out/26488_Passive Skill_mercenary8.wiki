@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mercenary8
+|name                                = Life Regeneration Rate
+|icon                                = WitchunterNode (Witchhunter)
+|stat1_id                            = life_regeneration_rate_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Life Regeneration rate
+|tree1_id                            = Default
+|tree1_connections                   = mercenary10,mercenary9
+|connections                         = mercenary10,mercenary9
+}}

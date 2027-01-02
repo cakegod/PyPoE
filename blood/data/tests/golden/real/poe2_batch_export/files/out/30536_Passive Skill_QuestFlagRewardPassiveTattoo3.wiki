@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveTattoo3
+|name                                = Tattoo of Ngamahu
+|is_free                             = True
+|stat_text                           = 
+}}

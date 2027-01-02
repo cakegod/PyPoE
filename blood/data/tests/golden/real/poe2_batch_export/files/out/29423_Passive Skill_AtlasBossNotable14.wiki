@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBossNotable14
+|name                                = Central Terraformer
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableDropMoreTablets (AtlasTrees)
+|stat1_id                            = map_pinnacle_boss_drops_X_corrupted_rare_tablets
+|stat1_value                         = 1
+|stat_text                           = Arbiter drops an additional [[Corrupted]] [[Rare]] [[Tablet]]
+}}

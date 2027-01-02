@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = warcries4
+|name                                = Empowered Attack Damage
+|icon                                = WarCryEffect
+|stat1_id                            = empowered_attack_damage_+%
+|stat1_value                         = 15
+|stat_text                           = [[Empowered skill|Empowered Attacks]] deal 15% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = warcries14_,warcries2
+|connections                         = warcries14_,warcries2
+}}

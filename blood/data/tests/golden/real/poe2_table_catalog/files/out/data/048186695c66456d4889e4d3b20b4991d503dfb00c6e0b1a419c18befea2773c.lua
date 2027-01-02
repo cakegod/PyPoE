@@ -1,0 +1,7 @@
+return {["fields"]={"Id","DefendsAgainstPhysical","DefendsAgainstFire","DefendsAgainstCold","DefendsAgainstLightning","DefendsAgainstChaos","DefinitionBuff","DefinitionDepleted","DefinitionValue","AnimatedEffect","Flag0","Data0"},["types"]={"ref|string","bool","bool","bool","bool","bool","ref|out","ref|out","ref|out","ref|list|ref|out","bool","ref|list|ref|string"},["key"]="Id",["count"]=7,["links"]={["DefinitionBuff"]={"BuffDefinitions",0,""},["DefinitionDepleted"]={"BuffDefinitions",0,""},["DefinitionValue"]={"BuffDefinitions",0,""},["AnimatedEffect"]={"MiscAnimated",0,""}},["rows"]={{"Fire",false,true,false,false,false,868,873,878,{},false,{}},
+{"Cold",false,false,true,false,false,869,874,879,{},false,{}},
+{"Elemental",false,true,true,true,false,870,875,880,{6955},false,{}},
+{"Lightning",false,false,false,true,false,871,876,881,{},false,{}},
+{"Physical",true,false,false,false,false,872,877,882,{},false,{}},
+{"Primal",false,true,true,true,false,1563,1564,1565,{},false,{}},
+{"SorceryWard",false,true,true,true,false,2379,2380,2381,{},false,{"impact_physical","impact_cold","impact_fire","impact_lightning","impact_chaos"}}},["ids"]={["Fire"]=1,["Cold"]=2,["Elemental"]=3,["Lightning"]=4,["Physical"]=5,["Primal"]=6,["SorceryWard"]=7}}

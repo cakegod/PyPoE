@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = stun21
+|name                                = Easy Target
+|is_notable                          = True
+|icon                                = stunstr
+|stat1_id                            = hits_cannot_be_evaded_vs_heavy_stunned_enemies
+|stat1_value                         = 1
+|stat_text                           = Your [[Hit]]s cannot be [[Evasion|Evaded]] by [[HeavyStun|Heavy Stunned]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = mastery_armour_6293,stun6
+|connections                         = mastery_armour_6293,stun6
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AddedLightningDamagePerIntelligenceUnique__1
+|mod_groups                       = AddedLightningDamagePerIntelligence
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AddedLightningDamagePerIntelligence
+|tags                             = elemental_damage, damage, elemental, lightning, attack
+|stat1_id                         = attack_minimum_added_lightning_damage_per_10_int
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = attack_maximum_added_lightning_damage_per_10_int
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat_text                        = Adds 1 to 10 Lightning Damage to [[Attack]]s with this Weapon per 10 [[Intelligence]]
+}}

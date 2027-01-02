@@ -1,0 +1,17 @@
+{{Mod
+|id                               = MonsterExplodesOnDeathFireNoDelete_
+|mod_groups                       = MonsterNemesis
+|domain                           = 3
+|generation_type                  = 4
+|required_level                   = 2
+|name                             = Volatile Flameblood
+|mod_type                         = MonsterSummonsVolatileCoreOnDeathNoDelete
+|stat1_id                         = volatile_flameblood_spawn_monster_on_death_variation
+|stat1_min                        = 11
+|stat1_max                        = 11
+|stat_text                        = 
+|spawn_weight1_tag                = legion_monster
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = lightning16
+|name                                = Lightning Skill Speed
+|icon                                = LightningDamagenode
+|stat1_id                            = attack_and_cast_speed_+%_with_lightning_skills
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] and Cast Speed with [[Lightning]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = lightning10,lightning9
+|connections                         = lightning10,lightning9
+}}

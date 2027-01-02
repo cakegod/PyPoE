@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ManaGainedOnKillPercentageUniqueCorruptedJewel14
+|mod_groups                       = ManaGainedOnKillPercentage
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaGainedOnKillPercentage
+|tags                             = resource, mana
+|stat1_id                         = maximum_mana_%_gained_on_kill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Recover 1% of maximum Mana on Kill
+}}

@@ -1,0 +1,17 @@
+{{Item
+|name = Colossal Mana Flask
+|class_id = ManaFlask
+|rarity_id = normal
+|metadata_id = Metadata/Items/Flasks/FourFlaskMana6
+|size_x = 1
+|size_y = 2
+|tags = mana_flask, flask, default
+|drop_level = 30
+|required_level = 30
+|help_text = Right click to drink. Can only hold charges while in belt. Refill at [[Wells]] or by killing monsters.
+|charges_max = 75
+|charges_per_use = 10
+|drop_rarities_ids = normal, magic, unique
+|flask_duration = 2.5
+|flask_mana = 165
+}}

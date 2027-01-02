@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cold34
+|name                                = Elemental Force
+|is_notable                          = True
+|icon                                = elementaldamage
+|stat1_id                            = elemental_damage_+%
+|stat1_value                         = 20
+|stat2_id                            = base_resist_all_elements_%
+|stat2_value                         = 3
+|stat_text                           = 20% increased [[Elemental Damage]]<br>+3% to all [[Elemental]] [[Resistances]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_elemental94,cold2,sorcerer_start2
+|connections                         = mastery_elemental94,cold2,sorcerer_start2
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency79
+|name                                = Increased Exalted Orb Chance
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_exalted_orb_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance to Birth [[ExaltedOrb|Exalted Orbs]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency78
+|connections                         = BrequelTreeCurrency78
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = physical34
+|name                                = Shredding Force
+|is_notable                          = True
+|icon                                = WitchBoneStorm
+|stat1_id                            = critical_strike_multiplier_+_per_enemy_pinned_in_past_8_seconds
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[CriticalDamageBonus|Critical Damage Bonus]] for each Enemy you've [[Pinned]] in the past 8 seconds, up to 50%
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minionoffence189,physical17
+|connections                         = mastery_minionoffence189,physical17
+}}

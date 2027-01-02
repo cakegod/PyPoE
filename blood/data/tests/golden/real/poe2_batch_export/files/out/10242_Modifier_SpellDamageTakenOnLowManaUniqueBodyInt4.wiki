@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SpellDamageTakenOnLowManaUniqueBodyInt4
+|mod_groups                       = SpellDamageTakenOnLowMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamageTakenOnLowMana
+|tags                             = caster
+|stat1_id                         = spell_damage_taken_+%_when_on_low_mana
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased Spell Damage taken when on Low Mana
+}}

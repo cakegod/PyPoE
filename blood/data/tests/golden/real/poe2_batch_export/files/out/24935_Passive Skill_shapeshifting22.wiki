@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = shapeshifting22
+|name                                = Shapeshifting Attack Damage
+|icon                                = DruidGenericShapeshiftNode
+|stat1_id                            = attack_damage_+%_if_youve_shapeshifted_to_animal_recently
+|stat1_value                         = 14
+|stat_text                           = 14% increased [[Attack]] Damage if you have [[Shapeshift]]ed to an Animal form [[Recently]]
+}}

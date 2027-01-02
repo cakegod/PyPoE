@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_flasks24
+|name                                = Life Flask Charges
+|icon                                = flaskstr
+|stat1_id                            = life_flask_charges_gained_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased Life [[Flask]] Charges gained
+|tree1_id                            = Default
+|tree1_connections                   = life_flasks4,life_flasks3
+|connections                         = life_flasks4,life_flasks3
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = stun18
+|name                                = Flip the Script
+|is_notable                          = True
+|icon                                = stunstr
+|stat1_id                            = recover_%_life_on_heavy_stunning_rare_or_unique_enemy
+|stat1_value                         = 50
+|stat_text                           = Recover 50% of maximum Life when you [[HeavyStun|Heavy Stun]] a [[Rarity|Rare or Unique]] Enemy
+|tree1_id                            = Default
+|tree1_connections                   = mastery_armour_6293,stun6
+|connections                         = mastery_armour_6293,stun6
+}}

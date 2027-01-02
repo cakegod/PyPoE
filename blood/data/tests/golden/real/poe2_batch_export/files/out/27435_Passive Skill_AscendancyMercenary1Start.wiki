@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Start
+|name                                = Tactician
+|ascendancy_class                    = Tactician
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Small5_,AscendancyMercenary1Small9,AscendancyMercenary1Small8,AscendancyMercenary1Small1,AscendancyMercenary1Small7_,duelist597
+|connections                         = AscendancyMercenary1Small5_,AscendancyMercenary1Small9,AscendancyMercenary1Small8,AscendancyMercenary1Small1,AscendancyMercenary1Small7_,duelist597
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = reduced_attack_cost3
+|name                                = Life Cost
+|icon                                = manastr
+|stat1_id                            = base_skill_cost_life_instead_of_mana_%
+|stat1_value                         = 6
+|stat_text                           = 6% of Skill Mana Costs [[Stat conversion|Converted]] to Life Costs
+}}

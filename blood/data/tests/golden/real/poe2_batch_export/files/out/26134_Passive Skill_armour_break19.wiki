@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = armour_break19
+|name                                = Passthrough Rounds
+|is_notable                          = True
+|icon                                = ArmourBreak2BuffIcon
+|stat1_id                            = projectiles_pierce_enemies_with_fully_broken_armour
+|stat1_value                         = 100
+|stat2_id                            = physical_damage_+%
+|stat2_value                         = 20
+|stat_text                           = [[Projectile]]s [[Pierce]] enemies with [[Fully Broken Armour]]<br>20% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = armour_break20,armour_break21_,armour_break18
+|connections                         = armour_break20,armour_break21_,armour_break18
+}}

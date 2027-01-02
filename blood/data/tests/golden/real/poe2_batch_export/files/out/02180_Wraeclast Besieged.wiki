@@ -1,0 +1,13 @@
+{{Item
+|name = Wraeclast Besieged
+|class_id = TowerAugmentation
+|rarity_id = unique
+|base_item = Breach Tablet
+|drop_text = Dropped by Breach
+|implicit1_text = Adds an Otherworldy Breach to a Map 10 uses remaining
+|explicit1_text = Breach Hives in Map have (2-5) additional waves of Hiveborn Monsters
+|explicit2_text = Breaches in Map have (-10-20)% reduced Pack Size
+|explicit3_text = Unstable Breaches in Map take 120 additional seconds to collapse after timer is filled
+|explicit4_text = Unstable Breaches in Map spawn (2-5) additional Rare Monsters when Stabilised
+|flavour_text = In his broken madness, Xesht spills forth the hordes,<br>reaching out to wreak pain and ruination.
+}}

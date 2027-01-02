@@ -1,0 +1,14 @@
+{{Item
+|name = Orb of Extraction
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyIncursionExtractAllSocketablesCurrency
+|size_x = 1
+|size_y = 1
+|tags = incursion_currency, currency, default
+|drop_level = 1
+|description = Destroys an [[Equipment]] item, returning any non [[Socket-bound Augments|Socket-Bound]] [[Augment]]s socketed in it
+|help_text = Right click this item then left click on an item containing socketed [[Augment]]s to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

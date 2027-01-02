@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shapeshifting5
+|name                                = Swift Claw
+|is_notable                          = True
+|icon                                = DruidGenericShapeshiftNotable
+|stat1_id                            = skill_speed_+%_while_shapeshifted
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[SkillSpeed|Skill Speed]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_shapeshifting_6682,shapeshifting2,oracle_shapeshifting_path1
+|connections                         = mastery_shapeshifting_6682,shapeshifting2,oracle_shapeshifting_path1
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = CorruptionJewelDexterity1
+|mod_groups                       = Dexterity
+|domain                           = 11
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = Dexterity
+|tags                             = attribute
+|stat1_id                         = additional_dexterity
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = +(4-6) to [[Dexterity]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

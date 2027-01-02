@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = being_surrounded3
+|name                                = Armour while Surrounded
+|icon                                = PhysicalDamageOverTimeNode
+|stat1_id                            = armour_+%_while_surrounded
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Armour]] while [[Surrounded]]
+}}

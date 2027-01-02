@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IgniteArtVariationGhostflame_
+|mod_groups                       = StatusAilmentArtVariation
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IgniteArtVariation
+|stat1_id                         = ignite_art_variation
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = 
+}}

@@ -1,0 +1,70 @@
+{
+  "wiki": "https://www.poe2wiki.net/api.php",
+  "gem_format": 1,
+  "assets": [
+    {
+      "title": "Template:Item/gem-sections.css",
+      "path": "gem-sections.css",
+      "model": "sanitized-css",
+      "sha256": "87fd94f71ca4609e5ef2a2fdd3c1b88ce2b07299a8326621350ac39759e74342",
+      "status": "packaged",
+      "revision": null
+    },
+    {
+      "title": "Module:Skill",
+      "path": "Skill.lua",
+      "model": "Scribunto",
+      "sha256": "04b7c21eb9e8f6dc4d7010dee92c3029b663948db7eb9edf80b8a53234653fca",
+      "status": "packaged",
+      "revision": null
+    },
+    {
+      "title": "Module:Item",
+      "path": "Item.lua",
+      "model": "Scribunto",
+      "sha256": "249df037f9f0693e0387e09a2867a33c4890394e03b198bfa24edf503ef45e17",
+      "status": "packaged",
+      "revision": null
+    },
+    {
+      "title": "Template:Item",
+      "path": "Item.wiki",
+      "model": "wikitext",
+      "sha256": "c21d4dc5b587f8de9fc9d175af08e762134c5481081bf579a94ee6a45b928632",
+      "status": "packaged",
+      "revision": null
+    },
+    {
+      "title": "Template:Skill progression",
+      "path": "Skill-progression.wiki",
+      "model": "wikitext",
+      "sha256": "6a77c5b078b20d8ab0f5446e1c391b1e1a42acd8cbd7090e1ff9695c07f540f3",
+      "status": "packaged",
+      "revision": null
+    },
+    {
+      "title": "Template:Game data/styles.css",
+      "path": "Game-data.css",
+      "model": "sanitized-css",
+      "sha256": "af25f1a38b57f1d11631ea9b36d71db9e075532ca23f5c34647f52dc1ff826ef",
+      "status": "packaged",
+      "revision": null
+    },
+    {
+      "title": "Module:PyPoE",
+      "path": "PyPoE.lua",
+      "model": "Scribunto",
+      "sha256": "71581fd3eca4c49fd0bf3086fe3732d66926badd5bee834c73f085e4508db33e",
+      "status": "packaged",
+      "revision": null
+    },
+    {
+      "title": "Template:Game data",
+      "path": "Game-data.wiki",
+      "model": "wikitext",
+      "sha256": "d999c2fbb428ffd2bc73c28994b7acbb2937d42ddaf6422e06a9cbedf5660eb0",
+      "status": "packaged",
+      "revision": null
+    }
+  ]
+}

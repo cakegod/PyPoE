@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = slowed_enemies25
+|name                                = Slow Effect and Hinder Duration
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = base_debuff_slow_magnitude_+%
+|stat1_value                         = 4
+|stat2_id                            = hinder_duration_+%
+|stat2_value                         = 20
+|stat_text                           = [[Debuff]]s you inflict have 4% increased [[SlowMagnitudeModifier|Slow Magnitude]]<br>20% increased [[Hinder]] Duration
+}}

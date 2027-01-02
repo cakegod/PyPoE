@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueBowAttackIgniteProliferation1
+|mod_groups                       = IgniteProliferation
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueBowAttackIgniteProliferation
+|tags                             = elemental, fire, ailment
+|stat1_id                         = local_ignite_proliferation_radius
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat2_id                         = visual_flaming_arrows
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Ignite]]s inflicted with this [[Martial Weapons|Weapon]] [[Spread]] to other<br>Enemies that stay within 2 metres for 0.5 seconds
+}}

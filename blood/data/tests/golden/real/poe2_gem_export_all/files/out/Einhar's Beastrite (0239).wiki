@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Einhar's Beastrite
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemEinharsBeastrite
+|gem_effect_id                           = EinharsBeastriteSupport
+|skill_id                                = SupportEinharsBeastritePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Attack, Melee, Strike
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Behead
+|gem_description                         = Supports Melee [[Strike]] Skills, causing them to steal a [[Monster modifier|Modifier]] from [[Rare]] monsters they kill for a lengthy duration, but preventing them from damaging targets that are not on [[Low Life]]. Cannot Support Skills used by [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "You must cut the beast, like this," he told the wide-eyed<br>and forgetful woman. "The juiciest parts are in the middle!"<br>She nodded, and began relearning the way of the wilds.
+|stat_text                               = Supported Skills can only Damage [[Low Life]] Enemies<br>[[Killing Blow]]s from Supported [[Strike]] Skills against [[Rare]] monsters grant two of their [[Monster modifier|Modifiers]] for 300 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = can_only_damage_low_life_enemies
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_executioner_gain_two_rare_monster_mod_on_kill_ms
+|static_stat2_value                      = 300000
+|level1                                  = 1
+}}

@@ -1,0 +1,22 @@
+{{Mod
+|id                               = GenesisTreeBeltMinionDuration
+|mod_groups                       = MinionDuration
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Binding
+|mod_type                         = MinionDuration
+|tags                             = minion
+|stat1_id                         = base_minion_duration_+%
+|stat1_min                        = 35
+|stat1_max                        = 49
+|stat_text                        = (35-49)% increased Minion Duration
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = breach_desecration
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

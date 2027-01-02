@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModRingAmuletKurgalSuffixCooldownRecoveryRate
+|mod_groups                       = CooldownRecovery
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = GlobalCooldownRecovery
+|tags                             = unveiled_mod, kurgal_mod
+|stat1_id                         = base_cooldown_speed_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased [[Cooldown Recovery Rate]]
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = kurgal_mod
+|spawn_weight4_value              = 1
+}}

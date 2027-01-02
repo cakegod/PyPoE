@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeWater3
+|name                                = Water Biome: Shrine Chance
+|is_atlas_passive                    = True
+|icon                                = WaterBiomeNode (AtlasTrees)
+|stat1_id                            = map_water_shrine_chance_+%
+|stat1_value                         = 60
+|stat_text                           = 60% increased chance of [[Shrine]]s in [[Biome|Water]] Areas
+}}

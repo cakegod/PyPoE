@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChaosResistanceWhileUsingFlaskUniqueBootsStrDex3
+|mod_groups                       = ChaosResistanceWhileUsingFlask
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosResistanceWhileUsingFlask
+|tags                             = chaos_resistance, flask, chaos, resistance
+|stat1_id                         = chaos_resistance_+_while_using_flask
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = +50% to Chaos Resistance during any [[Flask]] Effect
+}}

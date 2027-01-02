@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BeltSoulEaterDuringFlaskEffect__1
+|mod_groups                       = BeltSoulEaterDuringFlaskEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 57
+|mod_type                         = BeltSoulEaterDuringFlaskEffect
+|tags                             = flask
+|stat1_id                         = gain_soul_eater_during_flask_effect
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain Soul Eater during any [[Flask]] Effect
+}}

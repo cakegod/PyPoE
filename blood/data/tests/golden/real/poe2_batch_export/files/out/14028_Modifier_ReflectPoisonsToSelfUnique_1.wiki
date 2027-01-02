@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ReflectPoisonsToSelfUnique__1
+|mod_groups                       = ReflectPoisonsToSelf
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReflectPoisonsToSelf
+|tags                             = poison, chaos, ailment
+|stat1_id                         = poison_reflected_to_self
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Poison]] you inflict is Reflected to you
+}}

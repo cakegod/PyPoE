@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ShieldCritChanceJewel
+|mod_groups                       = MeleeTypeCritChance
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ShieldCritChanceForJewel
+|tags                             = attack, critical
+|stat1_id                         = critical_strike_chance_while_wielding_shield_+%
+|stat1_min                        = 10
+|stat1_max                        = 14
+|stat_text                        = (10-14)% increased [[Critical Hit]] Chance while holding a Shield
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

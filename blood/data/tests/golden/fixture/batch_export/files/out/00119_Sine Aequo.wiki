@@ -1,0 +1,12 @@
+{{Item
+|name = Sine Aequo
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Grand Manchettes
+|drop_text = Dropped by The Arbiter of Ash
+|explicit1_text = (10-15)% increased Skill Speed
+|explicit2_text = (150-200)% increased Armour, Evasion and Energy Shield
+|explicit3_text = Immobilise enemies at 50% buildup instead of 100%
+|explicit4_text = (30-50)% increased Damage against Immobilised Enemies
+|flavour_text = The greatest warrior of his era fought with honour.
+}}

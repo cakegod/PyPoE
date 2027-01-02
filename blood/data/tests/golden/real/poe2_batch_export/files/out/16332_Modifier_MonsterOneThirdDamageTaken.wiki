@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterOneThirdDamageTaken
+|mod_groups                       = DamageTaken
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageTaken
+|stat1_id                         = base_damage_taken_+%
+|stat1_min                        = -67
+|stat1_max                        = -67
+|stat_text                        = 67% reduced Damage taken (Hidden)
+}}

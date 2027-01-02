@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CustomLeagueMultipleProjectiles3
+|mod_groups                       = Other
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CustomLeagueMultipleProjectiles
+|stat1_id                         = map_monsters_additional_number_of_projecitles
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = Monsters fire 4 additional Projectiles
+}}

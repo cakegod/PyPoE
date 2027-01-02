@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SocketedGemsHaveAddedChaosDamageUnique__1
+|mod_groups                       = DisplaySocketedGemsGetAddedChaosDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedGemsGetAddedChaosDamage
+|tags                             = support, gem
+|stat1_id                         = local_display_socketed_gems_get_added_chaos_damage_level
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Socketed Gems are Supported by Level 10 Added Chaos Damage
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BowImplicitChaosDamage1
+|mod_groups                       = WeaponImplicitDamageType
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponImplicitDamageIsChaos
+|stat1_id                         = local_weapon_implicit_hidden_%_base_damage_is_chaos
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% of this Weapon's base Physical Damage Converted to Chaos Damage (Hidden)
+}}

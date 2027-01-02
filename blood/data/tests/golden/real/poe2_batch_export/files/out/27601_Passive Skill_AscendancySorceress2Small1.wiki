@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress2Small1
+|name                                = Buff Expiry Rate
+|ascendancy_class                    = Chronomancer
+|icon                                = TemporalistNode (Temporalist)
+|stat1_id                            = buff_time_passed_+%_only_buff_category
+|stat1_value                         = -10
+|stat_text                           = [[Buff]]s on you expire 10% slower
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress2Notable4,AscendancySorceress2Start
+|connections                         = AscendancySorceress2Notable4,AscendancySorceress2Start
+}}

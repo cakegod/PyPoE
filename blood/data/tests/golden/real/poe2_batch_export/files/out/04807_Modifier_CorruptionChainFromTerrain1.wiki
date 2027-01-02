@@ -1,0 +1,16 @@
+{{Mod
+|id                               = CorruptionChainFromTerrain1
+|mod_groups                       = ChainFromTerrain
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = ChainFromTerrain
+|stat1_id                         = projectile_chance_to_chain_1_extra_time_from_terrain_%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = [[Projectile]]s have (10-20)% chance to [[Chain]] an additional time from terrain
+|spawn_weight1_tag                = quiver
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

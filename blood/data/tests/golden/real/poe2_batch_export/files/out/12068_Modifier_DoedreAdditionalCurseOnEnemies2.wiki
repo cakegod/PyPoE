@@ -1,0 +1,22 @@
+{{Mod
+|id                               = DoedreAdditionalCurseOnEnemies2
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TormentHauntedMonsterBlasphemer
+|tags                             = caster, curse
+|stat1_id                         = apply_X_random_curses_on_hit
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = number_of_additional_curses_allowed
+|stat2_min                        = 4
+|stat2_max                        = 4
+|stat3_id                         = reflect_curses
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = curse_effect_+%
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat_text                        = You can apply 4 additional [[Curse]]s (Hidden)
+}}

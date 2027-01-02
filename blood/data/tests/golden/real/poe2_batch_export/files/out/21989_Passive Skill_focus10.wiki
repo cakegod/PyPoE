@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = focus10
+|name                                = Dreamcatcher
+|is_notable                          = True
+|icon                                = ShieldNodeOffensive
+|stat1_id                            = energy_shield_from_focus_+%
+|stat1_value                         = 75
+|stat2_id                            = spell_damage_+%_while_es_full
+|stat2_value                         = 25
+|stat_text                           = 75% increased [[EnergyShield|Energy Shield]] from Equipped [[Focus]]<br>25% increased [[Spell]] Damage while on Full [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = focus7,focus8
+|connections                         = focus7,focus8
+}}

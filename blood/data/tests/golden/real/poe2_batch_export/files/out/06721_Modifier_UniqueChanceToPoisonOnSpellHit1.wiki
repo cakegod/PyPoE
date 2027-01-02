@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueChanceToPoisonOnSpellHit1
+|mod_groups                       = PoisonChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToPoisonWithSpells
+|tags                             = caster_damage, chaos_damage, damage, chaos, caster
+|stat1_id                         = spells_chance_to_poison_on_hit_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% chance to [[Poison]] on [[Hit]] with [[Spell]] Damage
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duration_spells8
+|name                                = Attack Speed
+|icon                                = attackspeed
+|stat1_id                            = attack_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = duration_spells7,duration_spells9
+|connections                         = duration_spells7,duration_spells9
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ReducedExtraDamageFromCritsWithNoPowerChargesUnique__1
+|mod_groups                       = ReducedExtraDamageFromCritsWithNoPowerCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedExtraDamageFromCritsWithNoPowerCharges
+|tags                             = critical
+|stat1_id                         = extra_damage_taken_from_crit_while_no_power_charges_+%
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = You take 50% reduced Extra Damage from [[Critical Hit]]s while you have no Power Charges
+}}

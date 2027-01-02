@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = hazards13
+|name                                = Hazard Damage
+|icon                                = trapsmax
+|stat1_id                            = hazard_damage_+%
+|stat1_value                         = 16
+|stat_text                           = 16% increased [[Hazard]] Damage
+}}

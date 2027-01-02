@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable16a
+|name                                = Breeding Program: Lavish Fruit
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachBossClaspedHands (AtlasTrees)
+|stat1_id                            = map_breach_fruit_currency_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance to find [[BreachFruitCurrency|Lavish Wombgifts]]
+}}

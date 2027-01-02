@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Notable10_
+|name                                = Strategic Embankments
+|ascendancy_class                    = Tactician
+|is_notable                          = True
+|icon                                = TacticianTotemAura (Tactician)
+|stat1_id                            = tactician_grants_aura_to_deployed_totems
+|stat1_value                         = 1
+|stat_text                           = [[Totem]]s you place grant [[TacticianTotemBuff|Embankment Auras]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Small10
+|connections                         = AscendancyMercenary1Small10
+}}

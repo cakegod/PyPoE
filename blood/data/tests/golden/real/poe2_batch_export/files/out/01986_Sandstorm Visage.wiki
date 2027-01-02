@@ -1,0 +1,12 @@
+{{Item
+|name = Sandstorm Visage
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Chain Tiara
+|drop_text = Dropped by Zarokh, the Temporal
+|explicit1_text = +(80-120) to maximum Energy Shield
+|explicit2_text = +(20-30) to Dexterity
+|explicit3_text = Enemies in your Presence are Blinded
+|explicit4_text = Every second, inflicts Critical Weakness on enemies in your Presence for (15-20) seconds
+|flavour_text = A fell wind brings death.
+}}

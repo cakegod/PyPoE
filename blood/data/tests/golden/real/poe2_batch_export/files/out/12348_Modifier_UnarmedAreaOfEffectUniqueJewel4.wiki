@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UnarmedAreaOfEffectUniqueJewel4
+|mod_groups                       = UnarmedAreaOfEffect
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UnarmedAreaOfEffect
+|stat1_id                         = skill_area_of_effect_when_unarmed_+%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% increased Area of Effect while [[Unarmed]]
+}}

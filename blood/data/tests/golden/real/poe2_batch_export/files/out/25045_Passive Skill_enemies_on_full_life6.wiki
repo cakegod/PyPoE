@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = enemies_on_full_life6
+|name                                = Enemies on Full Life
+|icon                                = damage
+|stat1_id                            = fishing_line_strength_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Fishing Line [[Strength]]
+}}

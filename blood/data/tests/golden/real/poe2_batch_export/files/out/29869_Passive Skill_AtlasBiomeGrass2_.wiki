@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeGrass2_
+|name                                = Grass Biome: Pack Size
+|is_atlas_passive                    = True
+|icon                                = GrassBiomeNode (AtlasTrees)
+|stat1_id                            = map_grass_pack_size_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased Pack Size in [[Biome|Grass]] Areas
+}}

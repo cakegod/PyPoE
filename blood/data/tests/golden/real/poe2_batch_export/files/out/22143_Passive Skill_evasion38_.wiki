@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = evasion38_
+|name                                = Leather Bound Gauntlets
+|is_notable                          = True
+|icon                                = ArmourAndEvasionNode
+|stat1_id                            = evasion_rating_+_per_1_armour_on_gloves
+|stat1_value                         = 1
+|stat_text                           = +1 to [[Evasion]] Rating per 1 [[ItemArmour|Item Armour]] on Equipped Gloves
+|tree1_id                            = Default
+|tree1_connections                   = armour_and_evasion24,mastery_evasion115,armour_and_evasion22
+|connections                         = armour_and_evasion24,mastery_evasion115,armour_and_evasion22
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = movement_speed19
+|name                                = Movement Speed
+|icon                                = increasedrunspeeddex
+|stat1_id                            = base_movement_velocity_+%
+|stat1_value                         = 2
+|stat_text                           = 2% increased Movement Speed
+}}

@@ -1,0 +1,16 @@
+{{Item
+|name = Simulacrum
+|class_id = MapFragment
+|rarity_id = normal
+|metadata_id = Metadata/Items/MapFragments/CurrencyAfflictionFragment
+|size_x = 1
+|size_y = 1
+|tags = affliction_splinter, default
+|inventory_icon = Simulacrum (map fragment)
+|drop_level = 75
+|description = Adds the Simulacrum to a Map
+|help_text = Right click this item then left click an Endgame World Area affected by at least 100% [[Delirious Players|Deliriousness]] to apply it.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = How do you defeat that which dwells within you?
+}}

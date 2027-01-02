@@ -1,0 +1,25 @@
+{{Mod
+|id                               = AddedColdDamage8
+|mod_groups                       = ColdDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Polar
+|mod_type                         = ColdDamage
+|tags                             = elemental_damage, damage, elemental, cold, attack
+|stat1_id                         = attack_minimum_added_cold_damage
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat2_id                         = attack_maximum_added_cold_damage
+|stat2_min                        = 25
+|stat2_max                        = 31
+|stat_text                        = Adds (16-20) to (25-31) [[Cold]] damage to [[Attack]]s
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = gloves
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = quiver
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

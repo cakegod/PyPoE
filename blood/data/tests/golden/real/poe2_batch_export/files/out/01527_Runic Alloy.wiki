@@ -1,0 +1,14 @@
+{{Item
+|name = Runic Alloy
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyVerisiumAlloy1
+|size_x = 1
+|size_y = 1
+|tags = verisium_common, currency, default
+|drop_level = 13
+|description = Removes a random modifier and augments a [[Rare]] item with a new guaranteed modifier<br>Ring: +(37-49) to maximum [[Ward|Runic Ward]]<br>Amulet: (6-10)% increased maximum [[Ward|Runic Ward]]<br>Belt: (15-20)% increased [[Ward|Runic Ward]] Regeneration Rate
+|help_text = Right click this item then left click a Rare item to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

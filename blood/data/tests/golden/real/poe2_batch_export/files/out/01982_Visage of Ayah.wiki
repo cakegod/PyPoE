@@ -1,0 +1,12 @@
+{{Item
+|name = Visage of Ayah
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Beaded Circlet
+|explicit1_text = (50-80)% increased Energy Shield
+|explicit2_text = (10-15)% increased Rarity of Items found
+|explicit3_text = (20-30)% increased Critical Hit Chance
+|explicit4_text = +(10-20)% to Lightning Resistance
+|explicit5_text = Eldritch Battery
+|flavour_text = Tale-women do not fight as dekharas.<br>They command a power all their own.
+}}

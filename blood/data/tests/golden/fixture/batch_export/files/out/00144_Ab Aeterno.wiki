@@ -1,0 +1,13 @@
+{{Item
+|name = Ab Aeterno
+|class_id = Boots
+|rarity_id = unique
+|base_item = Grand Cuisses
+|drop_text = Dropped by The Arbiter of Ash
+|explicit1_text = 30% increased Movement Speed
+|explicit2_text = (200-250)% increased Armour, Evasion and Energy Shield
+|explicit3_text = Dodge Roll avoids all Hits
+|explicit4_text = Gain Overencumbrance for 4 seconds when you Dodge Roll
+|explicit5_text = Your speed is unaffected by Slows while Sprinting
+|flavour_text = His enemy was for endurance forged. His own waned.
+}}

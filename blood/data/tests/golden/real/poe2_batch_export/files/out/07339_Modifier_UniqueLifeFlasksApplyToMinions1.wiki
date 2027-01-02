@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLifeFlasksApplyToMinions1
+|mod_groups                       = FlasksApplyToMinions
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 30
+|mod_type                         = LifeFlasksApplyToMinions
+|tags                             = flask
+|stat1_id                         = your_life_flasks_also_apply_to_your_minions
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Your Life [[Flask]] also applies to your [[Minion]]s
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = EndgamePlayerHideoutExpeditionBuriedStrongboxes
+|mod_groups                       = ExpeditionBuriedStrongboxes
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Expedition
+|mod_type                         = ExpeditionBuriedStrongboxes
+|stat1_id                         = map_expedition_num_buried_strongboxes_+
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat2_id                         = expedition_additional_core_league_level
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Expedition]]s contain (1-2) buried [[Strongbox]]es in Map
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

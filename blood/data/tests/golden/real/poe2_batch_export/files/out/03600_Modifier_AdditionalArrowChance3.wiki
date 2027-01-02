@@ -1,0 +1,18 @@
+{{Mod
+|id                               = AdditionalArrowChance3
+|mod_groups                       = AdditionalArrows
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 66
+|name                             = of Shards
+|mod_type                         = AdditionalArrowChanceCanExceed100%
+|tags                             = attack
+|stat1_id                         = chance_to_fire_1_additional_projectile_%_with_rollover_with_bow_attacks
+|stat1_min                        = 125
+|stat1_max                        = 150
+|stat_text                        = Bow [[Attack]]s have +(125-150)% [[Surpassing]] chance to fire an additional [[Projectile]]
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

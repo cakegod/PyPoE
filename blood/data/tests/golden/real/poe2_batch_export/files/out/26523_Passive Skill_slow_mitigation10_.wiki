@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = slow_mitigation10_
+|name                                = Attack Damage while Moving
+|icon                                = legstrength
+|stat1_id                            = attack_damage_+%_while_moving
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Attack]] Damage while moving
+|tree1_id                            = Default
+|tree1_connections                   = slow_mitigation11,slow_mitigation9
+|connections                         = slow_mitigation11,slow_mitigation9
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueEternalManaTempestEffectOnManaFlaskUse1
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EternalManaTempestEffectOnManaFlaskUse
+|tags                             = flask, resource, mana
+|granted_skill                    = EternalManaTempestPlayer
+|stat1_id                         = gain_eternal_mana_tempest_buff_effect_buff_on_mana_flask_use
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 
+}}

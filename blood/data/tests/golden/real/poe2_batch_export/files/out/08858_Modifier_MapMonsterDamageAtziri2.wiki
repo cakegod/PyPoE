@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MapMonsterDamageAtziri2
+|mod_groups                       = MapMonsterDamage
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapMonsterDamage
+|tags                             = damage
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_monsters_damage_+%
+|stat2_min                        = 60
+|stat2_max                        = 60
+|stat_text                        = 60% increased Monster Damage
+}}

@@ -1,0 +1,10 @@
+return {["fields"]={"Id","MonsterVarieties","Unknown0","Flag0","Unknown1","Unknown2","Flag1","Flag2","Flag3"},["types"]={"ref|string","ref|list|ref|out","int","bool","int","int","bool","bool","bool"},["key"]="Id",["count"]=10,["links"]={["MonsterVarieties"]={"MonsterVarieties",0,""}},["rows"]={{"BloodWaves",{2321},3,false,2000,0,false,true,false},
+{"OrbitingInsects",{2323},10,false,2000,0,false,true,false},
+{"RatTornado",{2324},1,false,1000,0,false,false,true},
+{"PurplePustules",{2326},1,false,2200,0,true,false,false},
+{"TreeRoots",{2327},1,false,1000,0,false,true,false},
+{"CrimsonWolf",{2329},1,false,1000,0,false,true,false},
+{"ToadPortals",{2331},1,false,1000,0,false,true,false},
+{"CorpseFissures",{2330},1,false,1000,0,false,false,false},
+{"CreepingFog",{2333},3,false,3000,0,false,false,true},
+{"Queen",{1180},1,false,1000,0,true,true,false}},["ids"]={["BloodWaves"]=1,["OrbitingInsects"]=2,["RatTornado"]=3,["PurplePustules"]=4,["TreeRoots"]=5,["CrimsonWolf"]=6,["ToadPortals"]=7,["CorpseFissures"]=8,["CreepingFog"]=9,["Queen"]=10}}

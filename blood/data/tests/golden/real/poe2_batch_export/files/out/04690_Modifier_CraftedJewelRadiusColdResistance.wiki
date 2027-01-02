@@ -1,0 +1,16 @@
+{{Mod
+|id                               = CraftedJewelRadiusColdResistance
+|mod_groups                       = ColdResistance
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Delirium
+|mod_type                         = ColdResistance
+|tags                             = cold_resistance, elemental_resistance, elemental, cold, resistance
+|stat1_id                         = base_cold_damage_resistance_%
+|stat1_min                        = 5
+|stat1_max                        = 7
+|stat_text                        = +(5-7)% to [[Cold Resistance]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

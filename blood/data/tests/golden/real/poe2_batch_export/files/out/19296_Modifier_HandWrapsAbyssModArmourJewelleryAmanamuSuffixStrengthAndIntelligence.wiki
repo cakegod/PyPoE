@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsAbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence
+|mod_groups                       = PercentageAllAttributes
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Amanamu
+|mod_type                         = IncreasedStrengthAndIntelligence
+|tags                             = intelligence, strength, attribute
+|stat1_id                         = strength_and_intelligence_+%
+|stat1_min                        = 7
+|stat1_max                        = 9
+|stat_text                        = (7-9)% increased [[Strength]] and [[Intelligence]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

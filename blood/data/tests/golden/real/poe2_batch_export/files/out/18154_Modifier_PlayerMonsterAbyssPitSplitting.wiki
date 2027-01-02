@@ -1,0 +1,25 @@
+{{Mod
+|id                               = PlayerMonsterAbyssPitSplitting
+|mod_groups                       = MonsterModSoulEater
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Abyssal
+|mod_type                         = MonsterModSoulEater
+|tags                             = abyssal
+|stat1_id                         = grant_actor_scale_+%_to_aura_owner_on_death
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = grant_attack_speed_+%_to_aura_owner_on_death
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = grant_damage_reduction_%_to_aura_owner_on_death
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = soul_is_consumed_on_death
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

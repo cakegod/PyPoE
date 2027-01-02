@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ReducedManaReservationsCostUniqueHelmetDex5
+|mod_groups                       = ReducedManaReservationsCost
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedReservation
+|tags                             = resource, mana
+|stat1_id                         = mana_reservation_efficiency_-2%_per_1
+|stat1_min                        = -8
+|stat1_max                        = -8
+|stat_text                        = 16% increased Mana Reservation Efficiency of Skills
+}}

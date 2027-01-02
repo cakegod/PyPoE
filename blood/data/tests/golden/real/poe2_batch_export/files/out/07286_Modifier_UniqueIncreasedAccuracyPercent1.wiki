@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueIncreasedAccuracyPercent1
+|mod_groups                       = IncreasedAccuracyPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedAccuracyPercent
+|tags                             = attack
+|stat1_id                         = accuracy_rating_+%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% increased [[Accuracy]] Rating
+}}

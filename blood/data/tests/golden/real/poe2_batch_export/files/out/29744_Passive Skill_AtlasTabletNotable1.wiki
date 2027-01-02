@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasTabletNotable1
+|name                                = Controlled Climates
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = Watchstonenotable1 (AtlasTrees)
+|stat1_id                            = tablet_effect_+%_when_opening_a_map_per_tablet_affecting_area
+|stat1_value                         = 5
+|stat_text                           = 5% increased effect of Explicit Modifiers on [[Precursor tablet|Tablets]] for each Tablet affecting Map area
+}}

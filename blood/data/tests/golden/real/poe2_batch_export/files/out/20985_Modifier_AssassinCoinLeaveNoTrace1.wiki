@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinLeaveNoTrace1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Leave No Trace
+|mod_type                         = AssassinInfiltratorLeaveNoTrace
+|domain_name                      = Assassin Coin
+|stat1_id                         = ascendancy_infiltrator_damage_+%_final_if_detonated_by_detonator
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Skills detonated by [[Detonator]]s deal 10% more Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

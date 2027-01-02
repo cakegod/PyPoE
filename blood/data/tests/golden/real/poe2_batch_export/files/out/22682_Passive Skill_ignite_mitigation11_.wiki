@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ignite_mitigation11_
+|name                                = Ignite Duration
+|icon                                = firedamagestr
+|stat1_id                            = ignite_duration_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased Ignite Duration on Enemies
+|tree1_id                            = Default
+|tree1_connections                   = intelligence8,ignite_mitigation10
+|connections                         = intelligence8,ignite_mitigation10
+}}

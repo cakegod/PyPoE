@@ -1,0 +1,12 @@
+{{Item
+|name = Beetlebite
+|class_id = Boots
+|rarity_id = unique
+|base_item = Threaded Shoes
+|implicit1_text = Grants Skill: Level 5 Beetle Swarm
+|explicit1_text = (15-20)% increased Movement Speed
+|explicit2_text = (60-120)% increased Evasion and Energy Shield
+|explicit3_text = Adds (5-7) to (10-14) Physical Damage to Attacks
+|explicit4_text = Aggravate Bleeding on Enemies when they Enter your Presence
+|explicit5_text = 50% chance to Knock Back Bleeding Enemies with Hits
+}}

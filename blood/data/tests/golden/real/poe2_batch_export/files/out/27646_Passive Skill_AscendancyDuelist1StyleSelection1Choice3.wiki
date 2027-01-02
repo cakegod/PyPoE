@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1StyleSelection1Choice3
+|name                                = Slumborn Cunning
+|flavour_text                        = You learn quickly in the slums how to survive.<br>Either that, or you die.
+|ascendancy_class                    = Master at Arms
+|granted_skill                       = SandDiskPlayer
+|is_notable                          = True
+|icon                                = MasterAtArmsUpbringingChoiceSlums (MasterAtArms)
+|stat1_id                            = weaponmaster_trigger_sand_disk_on_heavy_stunning_enemy
+|stat1_value                         = 1
+|stat_text                           = Grants Skill: [[Sand of the Dunes]]
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes12
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence68,shadow_impale11,energy_shield_recovery8,mana23,deflect65,intelligence67
+|connections                         = intelligence68,shadow_impale11,energy_shield_recovery8,mana23,deflect65,intelligence67
+}}

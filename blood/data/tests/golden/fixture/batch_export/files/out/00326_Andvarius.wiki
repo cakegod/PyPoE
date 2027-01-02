@@ -1,0 +1,11 @@
+{{Item
+|name = Andvarius
+|class_id = Ring
+|rarity_id = unique
+|base_item = Gold Ring
+|implicit1_text = (6-15)% increased Rarity of Items found
+|explicit1_text = (50-70)% increased Rarity of Items found
+|explicit2_text = +10 to Dexterity
+|explicit3_text = -20% to all Elemental Resistances
+|flavour_text = Danger is the price of wealth.
+}}

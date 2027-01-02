@@ -1,0 +1,19 @@
+{{Mod
+|id                               = MapTempestExilesEverywhere
+|mod_groups                       = MapEclipse
+|domain                           = 6
+|generation_type                  = 8
+|required_level                   = 1
+|name                             = of Turmoil
+|mod_type                         = TempestExiles
+|stat1_id                         = map_hidden_spawn_extra_exiles
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat2_id                         = map_ignore_rogue_exile_rarity_bias
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = map_override_rogue_exile_min_level
+|stat3_min                        = 2
+|stat3_max                        = 2
+|stat_text                        = 
+}}

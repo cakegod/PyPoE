@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = projectiles20
+|name                                = Projectile Damage
+|icon                                = projectilespeed
+|stat1_id                            = projectile_damage_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Projectile]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = projectiles19,projectiles21_
+|connections                         = projectiles19,projectiles21_
+}}

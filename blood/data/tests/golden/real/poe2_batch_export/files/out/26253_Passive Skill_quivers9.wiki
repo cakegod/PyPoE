@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = quivers9
+|name                                = Wrapped Quiver
+|is_notable                          = True
+|icon                                = attackspeedbow
+|stat1_id                            = quiver_mod_effect_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased bonuses gained from Equipped [[Quiver]]
+|tree1_id                            = Default
+|tree1_connections                   = quivers6,quivers10,quivers8
+|connections                         = quivers6,quivers10,quivers8
+}}

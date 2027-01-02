@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ChestSpawnContinuousSandstormDaemon
+|mod_groups                       = ChestSpawnContinuousMonsters
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestSpawnContinuousMonsters
+|stat1_id                         = chest_display_spawns_monsters_continuously
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

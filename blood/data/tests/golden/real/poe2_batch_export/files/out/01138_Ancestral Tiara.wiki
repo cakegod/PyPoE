@@ -1,0 +1,15 @@
+{{Item
+|name = Ancestral Tiara
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetInt8Endgame
+|size_x = 2
+|size_y = 2
+|tags = int_armour, karui_basetype, helmet, armour, default
+|drop_level = 80
+|required_level = 80
+|required_intelligence = 115
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 109
+|energy_shield_min = 109
+}}

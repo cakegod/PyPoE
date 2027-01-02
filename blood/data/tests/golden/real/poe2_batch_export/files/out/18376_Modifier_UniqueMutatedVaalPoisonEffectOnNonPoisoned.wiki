@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalPoisonEffectOnNonPoisoned
+|mod_groups                       = PoisonEffectOnNonPoisoned
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PoisonEffectOnNonPoisoned
+|tags                             = mutatedunique_vaal
+|stat1_id                         = poison_effect_+%_vs_non_poisoned_enemies
+|stat1_min                        = 30
+|stat1_max                        = 60
+|stat_text                        = (30-60)% increased [[Magnitude]] of [[Poison]] you inflict on targets that are not Poisoned
+}}

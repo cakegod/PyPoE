@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cold36
+|name                                = Climate Change
+|is_notable                          = True
+|icon                                = colddamage
+|stat1_id                            = non_skill_cold_damage_%_to_gain_as_fire_vs_frozen_enemies
+|stat1_value                         = 25
+|stat2_id                            = hit_damage_freeze_multiplier_+%
+|stat2_value                         = 20
+|stat_text                           = [[Gain]] 25% of [[Cold]] Damage as Extra [[Fire]] Damage against [[Freeze|Frozen]] targets<br>20% increased [[Freeze]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = mastery_cold60,cold9,chill_and_freeze5
+|connections                         = mastery_cold60,cold9,chill_and_freeze5
+}}

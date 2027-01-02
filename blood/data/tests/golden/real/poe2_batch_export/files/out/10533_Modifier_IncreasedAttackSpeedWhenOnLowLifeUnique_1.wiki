@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedAttackSpeedWhenOnLowLifeUnique__1
+|mod_groups                       = IncreasedAttackSpeedWhenOnLowLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedAttackSpeedWhenOnLowLife
+|tags                             = attack, speed
+|stat1_id                         = attack_speed_+%_when_on_low_life
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% increased [[Attack]] Speed when on [[Low Life]]
+}}

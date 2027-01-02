@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable16
+|name                                = Rotting Bones
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable (AtlasTrees)
+|stat1_id                            = map_abyss_ticket_chance_high_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased chance to find Ancient [[Desecrate]]d Currency
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall3,AtlasAbyssSmall15,AtlasAbyssSmall2_
+|connections                         = AtlasAbyssSmall3,AtlasAbyssSmall15,AtlasAbyssSmall2_
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ReservationEfficiencyUnique__4_
+|mod_groups                       = ReducedManaReservationsCost
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReservationEfficiency
+|stat1_id                         = base_reservation_efficiency_+%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased [[Reservation]] [[Efficiency]] of Skills
+}}

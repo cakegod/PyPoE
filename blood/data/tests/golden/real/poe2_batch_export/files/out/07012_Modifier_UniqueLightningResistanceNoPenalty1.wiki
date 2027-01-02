@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLightningResistanceNoPenalty1
+|mod_groups                       = LightningResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningResistanceNoPenalty
+|stat1_id                         = lightning_resist_unaffected_by_area_penalties
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Lightning]] Resistance is unaffected by [[Resistance|Area Penalties]]
+}}

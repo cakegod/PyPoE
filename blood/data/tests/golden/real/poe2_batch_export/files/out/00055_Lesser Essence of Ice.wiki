@@ -1,0 +1,15 @@
+{{Item
+|name = Lesser Essence of Ice
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyLesserEssenceCold
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 25
+|description = Upgrades a [[Magic]] item to a [[Rare]] item, adding a guaranteed modifier<br>One Handed [[Melee]] [[MartialWeapon|Weapon]] or [[Bow]]: Adds (3-5) to (6-9) [[Cold]] Damage<br>Two Handed [[Melee]] [[MartialWeapon|Weapon]], [[Trap]] or [[Crossbow]]: Adds (5-8) to (8-13) [[Cold]] Damage
+|help_text = Right click this item then left click a Magic item to apply it.
+|essence_monster_modifier_ids = MonsterLesserEssenceModCold1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

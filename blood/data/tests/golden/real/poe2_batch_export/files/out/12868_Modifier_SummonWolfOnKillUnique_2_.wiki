@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SummonWolfOnKillUnique__2_
+|mod_groups                       = SummonWolfOnKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SummonWolfOnKillOld
+|tags                             = minion
+|stat1_id                         = local_display_trigger_level_18_summon_spectral_wolf_on_kill_10%_chance
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Trigger Level 10 Summon Spectral Wolf on Kill
+}}

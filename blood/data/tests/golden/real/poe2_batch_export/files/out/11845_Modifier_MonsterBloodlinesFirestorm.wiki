@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterBloodlinesFirestorm
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Order of the Frozen Sky
+|mod_type                         = MonsterBloodlinesFirestorm
+|stat1_id                         = bloodline_daemon_update_count_on_death
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

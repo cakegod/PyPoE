@@ -1,0 +1,14 @@
+{{Item
+|name = Treefingers
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Riveted Mitts
+|explicit1_text = (30-60)% increased Armour
+|explicit2_text = Adds (6-10) to (12-16) Physical Damage to Attacks
+|explicit3_text = (20-30)% increased Stun Buildup
+|explicit4_text = 5% reduced Attack Speed
+|explicit5_text = +(15-20) to Strength
+|explicit6_text = Ignore Strength Requirements of main hand Weapon
+|explicit7_text = Giant's Blood
+|flavour_text = The largest beings on Wraeclast<br>are not flesh and blood.
+}}

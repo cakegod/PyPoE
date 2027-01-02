@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueManaRegenAppliesToRecharge1
+|mod_groups                       = EnergyShieldRegeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaRegenAppliesToRecharge
+|tags                             = defences, resource, mana
+|stat1_id                         = additive_modifiers_to_mana_regeneration_also_apply_to_energy_shield_recharge_rate
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Increases and Reductions to Mana Regeneration Rate also<br>apply to [[Energy Shield Recharge Rate]]
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = axe9
+|name                                = Axe Attack Speed
+|icon                                = damageaxe
+|stat1_id                            = axe_attack_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed with [[Axe]]s
+|tree1_id                            = Default
+|tree1_connections                   = axe13,jewel_slot1988
+|connections                         = axe13,jewel_slot1988
+}}

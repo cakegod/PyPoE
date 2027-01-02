@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LocalBlockChance2
+|mod_groups                       = IncreasedShieldBlockPercentage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 33
+|name                             = Unrelenting
+|mod_type                         = LocalIncreasedBlockPercentage
+|tags                             = block
+|stat1_id                         = local_block_chance_+%
+|stat1_min                        = 20
+|stat1_max                        = 24
+|stat_text                        = (20-24)% increased [[Block]] chance
+|spawn_weight1_tag                = shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

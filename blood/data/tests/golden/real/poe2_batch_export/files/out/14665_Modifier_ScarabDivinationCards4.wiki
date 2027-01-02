@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ScarabDivinationCards4
+|mod_groups                       = ScarabMod
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ScarabModDivinationCards
+|stat1_id                         = map_divination_card_drop_chance_+%
+|stat1_min                        = 250
+|stat1_max                        = 250
+|stat_text                        = 250% more Divination Cards found in Area
+}}

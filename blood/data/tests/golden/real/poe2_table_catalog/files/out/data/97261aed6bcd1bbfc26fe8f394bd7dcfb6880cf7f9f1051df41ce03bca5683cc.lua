@@ -1,0 +1,1 @@
+return {["fields"]={"Area","Unknown0","Unknown1"},["types"]={"ref|out","int","int"},["key"]="",["count"]=1,["links"]={["Area"]={"WorldAreas",0,""}},["rows"]={{165,40,2500}},["ids"]={}}

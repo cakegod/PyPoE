@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = stun5
+|name                                = Stun Buildup
+|icon                                = stunstr
+|stat1_id                            = hit_damage_stun_multiplier_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Stun]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = stun4_,marauder_brute_notable1
+|connections                         = stun4_,marauder_brute_notable1
+}}

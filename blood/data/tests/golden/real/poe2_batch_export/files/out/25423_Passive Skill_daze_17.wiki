@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = daze_17
+|name                                = Shattering Daze
+|is_notable                          = True
+|icon                                = DexterityDazeNotable
+|stat1_id                            = non_skill_base_physical_damage_%_to_gain_as_cold_vs_dazed_enemies
+|stat1_value                         = 15
+|stat_text                           = [[Gain]] 15% of [[Physical]] Damage as Extra [[Cold]] Damage against [[Daze]]d Enemies
+|tree1_id                            = Default
+|tree1_connections                   = daze_16,mastery_daze6,daze_12
+|connections                         = daze_16,mastery_daze6,daze_12
+}}

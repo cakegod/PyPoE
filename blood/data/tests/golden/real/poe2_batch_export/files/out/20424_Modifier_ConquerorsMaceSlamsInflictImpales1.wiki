@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsMaceSlamsInflictImpales1
+|mod_groups                       = SlamsInflictImpales
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = LocalSlamsInflictImpales
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|stat1_id                         = local_slams_inflict_X_impales
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = [[Impale]]s (1-2) times on [[Hit]] with [[Slam]] Skills
+|spawn_weight1_tag                = mace
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

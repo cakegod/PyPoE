@@ -1,0 +1,3 @@
+return {["fields"]={"Id","Unknown0","Description"},["types"]={"ref|string","ref|string","ref|string"},["key"]="Id",["count"]=3,["links"]={},["rows"]={{"Regular","",""},
+{"Veteran","Art/2DArt/UIImages/InGame/Conquerors/IconRankVeteran","50% more Life and Damage"},
+{"Elite","Art/2DArt/UIImages/InGame/Conquerors/IconRankElite","100% more Life and Damage"}},["ids"]={["Regular"]=1,["Veteran"]=2,["Elite"]=3}}

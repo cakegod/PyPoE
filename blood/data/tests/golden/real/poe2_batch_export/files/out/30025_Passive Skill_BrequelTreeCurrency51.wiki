@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency51
+|name                                = Additional Breach Splinters
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_16_to_24_additional_splinters_chance_%
+|stat1_value                         = 50
+|stat_text                           = 50% chance to Birth an 16 to 24 additional [[BreachSplinter|Breach Splinters]] when Birthing [[BreachSplinter|Breach Splinters]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency52,BrequelTreeCurrency50
+|connections                         = BrequelTreeCurrency52,BrequelTreeCurrency50
+}}

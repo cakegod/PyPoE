@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = bear10_
+|name                                = Spirit of the Bear
+|is_notable                          = True
+|icon                                = DruidShapeshiftBearNotable
+|stat1_id                            = hit_damage_stun_multiplier_+%_while_shapeshifted
+|stat1_value                         = 25
+|stat2_id                            = damage_+%_vs_immobilised_enemies_while_shapeshifted
+|stat2_value                         = 50
+|stat_text                           = 25% increased [[Stun]] buildup while [[Shapeshift]]ed<br>50% increased Damage against [[Immobilised]] Enemies while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_shapeshifting_6686,bear5
+|connections                         = mastery_shapeshifting_6686,bear5
+}}

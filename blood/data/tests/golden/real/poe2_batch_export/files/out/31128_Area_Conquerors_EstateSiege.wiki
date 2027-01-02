@@ -1,0 +1,8 @@
+{{Area
+|id                               = Conquerors_EstateSiege
+|name                             = Garrisoned Estate
+|act                              = 5
+|area_level                       = 58
+|loading_screen                   = CastleLoadingScreen
+|parent_area_id                   = G5_town
+}}

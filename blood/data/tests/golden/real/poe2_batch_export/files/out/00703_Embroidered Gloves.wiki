@@ -1,0 +1,16 @@
+{{Item
+|name = Embroidered Gloves
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesInt7
+|size_x = 2
+|size_y = 2
+|tags = int_armour, oriath_basetype, gloves, armour, default
+|inventory_icon = Leopold's Applause
+|drop_level = 54
+|required_level = 54
+|required_intelligence = 67
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 39
+|energy_shield_min = 39
+}}

@@ -1,0 +1,10 @@
+return {["fields"]={"Hideout_NPC","HideoutDoodad","Key0","QuestFlag","Unknown0","Quest","Unknown1","Ruleset","Flag0","HideoutDoodads"},["types"]={"ref|out","ref|out","ref|out","ref|out","int","ref|out","int","ref|out","bool","ref|list|ref|out"},["key"]="HideoutDoodad",["count"]=10,["links"]={["Hideout_NPC"]={"NPCs",0,""},["HideoutDoodad"]={"HideoutDoodads",0,""},["QuestFlag"]={"QuestFlags",0,""},["Quest"]={"Quest",0,""},["Ruleset"]={"Rulesets",0,""},["HideoutDoodads"]={"HideoutDoodads",0,""}},["rows"]={{636,1322,nil,3808,5031,nil,58,nil,false,{1322}},
+{637,1329,nil,3808,5031,nil,58,nil,false,{1329}},
+{750,1508,nil,nil,1,nil,58,nil,false,{1508}},
+{640,1509,nil,nil,4215,nil,58,nil,true,{1509,1657}},
+{807,1510,nil,nil,4381,nil,58,nil,false,{1510}},
+{793,1511,nil,nil,4400,nil,58,nil,false,{1511}},
+{200,1512,nil,nil,4412,nil,58,nil,false,{1512}},
+{1111,1513,nil,nil,240,nil,58,nil,false,{1513}},
+{641,1330,nil,3808,5031,nil,58,nil,false,{1330}},
+{642,1331,nil,3808,5031,nil,58,nil,false,{1331}}},["ids"]={["1322"]=1,["1329"]=2,["1508"]=3,["1509"]=4,["1510"]=5,["1511"]=6,["1512"]=7,["1513"]=8,["1330"]=9,["1331"]=10}}

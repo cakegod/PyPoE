@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PassageUniqueAmanamuAbyssalWastingOnslaughtChance
+|mod_groups                       = AbyssalWasting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueAbyssalWastingOnslaughtChance
+|tags                             = attack
+|stat1_id                         = enemies_killed_while_afflicted_by_abyssal_wasting_have_%_chance_to_grant_you_onslaught_for_3_seconds
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% chance to gain Onslaught for 3 seconds when you kill an<br> enemy affected by [[Abyssal Wasting]]
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMaximumChaosResist1
+|mod_groups                       = MaximumChaosResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumChaosResistance
+|tags                             = chaos_resistance, chaos, resistance
+|stat1_id                         = base_maximum_chaos_damage_resistance_%
+|stat1_min                        = 1
+|stat1_max                        = 5
+|stat_text                        = +(1-5)% to [[Maximum Chaos Resistance]]
+}}

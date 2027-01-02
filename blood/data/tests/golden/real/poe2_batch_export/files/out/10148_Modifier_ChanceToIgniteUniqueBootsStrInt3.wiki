@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChanceToIgniteUniqueBootsStrInt3
+|mod_groups                       = ChanceToIgnite
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToIgnite
+|tags                             = elemental, fire, ailment
+|stat1_id                         = base_chance_to_ignite_%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = 
+}}

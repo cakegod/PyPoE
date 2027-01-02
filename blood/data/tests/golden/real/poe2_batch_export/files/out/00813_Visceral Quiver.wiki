@@ -1,0 +1,14 @@
+{{Item
+|name = Visceral Quiver
+|class_id = Quiver
+|rarity_id = normal
+|metadata_id = Metadata/Items/Quivers/FourQuiver11
+|size_x = 2
+|size_y = 3
+|tags = quiver, default
+|drop_level = 61
+|required_level = 61
+|help_text = Can only be equipped if you are wielding a Bow.
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = QuiverImplicitCriticalStrikeChance1
+}}

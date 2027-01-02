@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MonsterBloodlinesBurningAura7
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Cult of the Elements
+|mod_type                         = MonsterBloodlinesBurningAura
+|tags                             = elemental_damage, damage, elemental, fire
+|granted_buff_id                  = monster_aura_burning
+|granted_buff_value               = 30
+|stat1_id                         = base_fire_damage_%_of_maximum_life_plus_maximum_ES_taken_per_minute
+|stat1_min                        = 660
+|stat1_max                        = 660
+|stat_text                        = 
+}}

@@ -1,0 +1,22 @@
+{{Mod
+|id                               = MapMonsterEvasive1
+|mod_groups                       = MapMonstersEvasive
+|domain                           = 6
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Evasion
+|mod_type                         = MapMonsterEvasive
+|tags                             = map_pack_size
+|stat1_id                         = map_monsters_additional_dexterity_ratio_%_for_evasion
+|stat1_min                        = 35
+|stat1_max                        = 55
+|stat2_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat2_min                        = 15
+|stat2_max                        = 15
+|stat3_id                         = map_pack_size_+%_final_from_map
+|stat3_min                        = 6
+|stat3_max                        = 6
+|stat_text                        = Monsters are [[Evasive]]<br>15% more [[Waystone]]s found in Area<br>6% more Pack size
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

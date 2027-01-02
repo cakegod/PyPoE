@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeMetaReservationEfficiency
+|mod_groups                       = MetaReservationEfficiency
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MetaReservationEfficiency
+|tags                             = upgraded_corruption_mod
+|stat1_id                         = reservation_efficiency_+%_of_meta_skills
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Meta]] Skills have (20-30)% increased [[Reservation]] [[Efficiency]]
+}}

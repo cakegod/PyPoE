@@ -1,0 +1,18 @@
+{{Mod
+|id                               = SoulInfluenceReducedAilmentDurationAgainstYou
+|mod_groups                       = ReducedAilmentDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of the Soul
+|mod_type                         = AilmentDurationOnYou
+|tags                             = bleed, poison, physical, elemental, fire, cold, lightning, chaos, ailment
+|stat1_id                         = base_all_ailment_duration_on_self_+%
+|stat1_min                        = -50
+|stat1_max                        = -5
+|stat_text                        = (5-50)% reduced duration of [[Ailments]] on you
+|spawn_weight1_tag                = soul
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

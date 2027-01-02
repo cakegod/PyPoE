@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MovementSpeedIfUsedWarcryRecentlyUnique__2
+|mod_groups                       = MovementSpeedIfUsedWarcryRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MovementSpeedIfUsedWarcryRecently
+|tags                             = speed
+|stat1_id                         = movement_speed_+%_if_used_a_warcry_recently
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% increased Movement Speed if you've used a Warcry [[Recently]]
+}}

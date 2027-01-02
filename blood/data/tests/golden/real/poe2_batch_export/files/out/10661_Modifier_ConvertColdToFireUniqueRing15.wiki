@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ConvertColdToFireUniqueRing15
+|mod_groups                       = ConvertColdToFire
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ConvertColdToFire
+|tags                             = elemental_damage, damage, elemental, fire, cold
+|stat1_id                         = non_skill_base_cold_damage_%_to_convert_to_fire
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% of [[Cold]] Damage [[Damage conversion|Converted]] to [[Fire]] Damage
+}}

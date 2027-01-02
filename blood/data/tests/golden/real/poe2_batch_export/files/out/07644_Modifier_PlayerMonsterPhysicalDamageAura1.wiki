@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PlayerMonsterPhysicalDamageAura1
+|mod_groups                       = MonsterModSpecialAura
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = MonsterModPhysicalDamageAura
+|granted_buff_id                  = monster_aura_physical_damage
+|granted_buff_value               = 50
+|stat1_id                         = physical_damage_+%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

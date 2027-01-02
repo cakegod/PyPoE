@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_recoup21
+|name                                = Life Recoup
+|icon                                = LifeRecoupNode
+|stat1_id                            = damage_taken_goes_to_life_over_4_seconds_%
+|stat1_value                         = 4
+|stat_text                           = 4% of Damage taken [[Recoup]]ed as Life
+|tree1_id                            = Default
+|tree1_connections                   = life_recoup18,life_recoup5
+|connections                         = life_recoup18,life_recoup5
+}}

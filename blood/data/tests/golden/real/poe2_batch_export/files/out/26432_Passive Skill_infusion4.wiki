@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = infusion4
+|name                                = Empowering Infusions
+|is_notable                          = True
+|icon                                = InstillationsNotable1
+|stat1_id                            = spell_damage_+%_if_have_consumed_infusion_recently
+|stat1_value                         = 35
+|stat_text                           = 35% increased [[Spell]] Damage if you have consumed an [[Elemental Infusion]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_infusion296,jewel_slot2010_,infusion13
+|connections                         = mastery_infusion296,jewel_slot2010_,infusion13
+}}

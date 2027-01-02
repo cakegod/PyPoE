@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style1Choice1Notable1
+|name                                = Sustained Violence
+|flavour_text                        = Fear the man with rage in his heart.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = plusstrength
+|stat_text                           = 
+}}

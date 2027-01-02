@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Small5
+|name                                = Mana
+|ascendancy_class                    = Disciple of Varashta
+|icon                                = DjinnNode (DiscipleoftheDjinn)
+|stat1_id                            = maximum_mana_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased maximum Mana
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Notable3,AscendancySorceress3Start
+|connections                         = AscendancySorceress3Notable3,AscendancySorceress3Start
+}}

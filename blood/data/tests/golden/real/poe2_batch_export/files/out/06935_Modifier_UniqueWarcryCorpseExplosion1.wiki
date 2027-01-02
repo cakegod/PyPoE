@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueWarcryCorpseExplosion1
+|mod_groups                       = WarcryBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WarcryCorpseExplosion
+|stat1_id                         = corpses_in_your_area_of_effect_explode_dealing_%_maximum_life_physical_damage_on_warcry
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = [[Warcries]] Explode [[Corpse]]s dealing 10% of their Life as [[Physical]] Damage
+}}

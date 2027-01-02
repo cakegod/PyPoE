@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ExpeditionRelicUpsideCorruptedDropChanceVaal
+|mod_groups                       = ExpeditionRelicModifierExpeditionCorruptedItems
+|domain                           = 31
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierCorruptedVaalMonsterCorruptedDrop
+|domain_name                      = Expedition Relic
+|stat1_id                         = monster_items_drop_corrupted_%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Items dropped by Monsters have 10% chance to be Corrupted
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

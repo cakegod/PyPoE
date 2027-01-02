@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumChanceToPreventHonourDeath2
+|mod_groups                       = SanctumChanceToPreventHonourDeath
+|domain                           = 8
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Deceiver's
+|mod_type                         = SanctumChanceToPreventHonourDeath
+|stat1_id                         = sanctum_chance_to_prevent_zero_honour_%
+|stat1_min                        = 9
+|stat1_max                        = 12
+|stat_text                        = (9-12)% chance if you were to lose all your [[Honour]] to have 1 [[Honour]] instead
+|spawn_weight1_tag                = large_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

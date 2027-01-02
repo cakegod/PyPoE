@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = wolf5
+|name                                = Shapeshifted Skill Speed
+|icon                                = DruidShapeshiftWolfNode
+|stat1_id                            = skill_speed_+%_while_shapeshifted
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[SkillSpeed|Skill Speed]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = wolf6,wolf11,oracle_wolf_addon1,wolf2_
+|connections                         = wolf6,wolf11,oracle_wolf_addon1,wolf2_
+}}

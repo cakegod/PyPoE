@@ -1,0 +1,12 @@
+{{Mod
+|id                               = WeaponCountsAsAllOneHandedWeapons__1
+|mod_groups                       = CountsAsAllOneHandMeleeWeapons
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CountsAsAllOneHandMeleeWeapons
+|stat1_id                         = local_varunastra_weapon_counts_as_all_1h_melee_weapon_types
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Counts as all One Handed [[Melee]] Weapon Types
+}}

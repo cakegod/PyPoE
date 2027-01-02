@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = lightning32
+|name                                = Power Conduction
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = shock_effect_+%
+|stat1_value                         = 25
+|stat2_id                            = shock_duration_+%
+|stat2_value                         = 25
+|stat_text                           = 25% increased [[Magnitude]] of [[Shock]] you inflict<br>25% increased [[Shock]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = lightning23_
+|connections                         = lightning23_
+}}

@@ -1,0 +1,21 @@
+{{Mod
+|id                               = SpellDamageAndManaOnWeapon4
+|mod_groups                       = SpellDamageAndMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 38
+|name                             = Warlock's
+|mod_type                         = WeaponSpellDamageAndMana
+|tags                             = caster_damage, resource, mana, damage, caster
+|stat1_id                         = spell_damage_+%
+|stat1_min                        = 30
+|stat1_max                        = 34
+|stat2_id                         = base_maximum_mana
+|stat2_min                        = 29
+|stat2_max                        = 33
+|stat_text                        = (30-34)% increased [[Spell]] Damage<br>+(29-33) to maximum Mana
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

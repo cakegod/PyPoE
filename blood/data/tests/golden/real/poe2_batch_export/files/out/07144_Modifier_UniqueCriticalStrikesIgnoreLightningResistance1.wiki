@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCriticalStrikesIgnoreLightningResistance1
+|mod_groups                       = LightningResistancePenetration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 69
+|mod_type                         = CriticalStrikesIgnoreLightningResistance
+|tags                             = elemental, lightning, critical
+|stat1_id                         = critical_strikes_ignore_lightning_resistance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Critical Hit]]s [[Ignoring Resistances|Ignore]] Enemy Monster [[Lightning Resistance]]
+}}

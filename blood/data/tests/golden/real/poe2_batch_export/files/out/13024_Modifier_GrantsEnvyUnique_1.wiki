@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GrantsEnvyUnique__1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 87
+|mod_type                         = GrantsEnvy
+|tags                             = skill
+|stat1_id                         = local_display_grants_level_X_envy
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = Grants Level 25 Envy Skill
+}}

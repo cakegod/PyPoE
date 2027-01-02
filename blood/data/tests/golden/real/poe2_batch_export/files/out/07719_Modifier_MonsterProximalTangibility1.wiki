@@ -1,0 +1,19 @@
+{{Mod
+|id                               = MonsterProximalTangibility1
+|mod_groups                       = MonsterProximalTangibility
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 16
+|name                             = Ethereal
+|mod_type                         = MonsterProximalTangibility
+|stat1_id                         = ignore_cannot_be_damaged_by_enemies
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+|spawn_weight1_tag                = no_proximity_shield
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = boss
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 1
+}}

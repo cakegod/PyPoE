@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_flasks9
+|name                                = Life Flask Recovery
+|icon                                = flaskstr
+|stat1_id                            = flask_life_to_recover_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased Life Recovery from [[Flask]]s
+|tree1_id                            = Default
+|tree1_connections                   = life_flasks7,life_flasks8,dexterity42
+|connections                         = life_flasks7,life_flasks8,dexterity42
+}}

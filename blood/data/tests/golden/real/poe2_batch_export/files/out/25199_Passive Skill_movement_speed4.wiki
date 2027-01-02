@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = movement_speed4
+|name                                = Skill Speed
+|icon                                = increasedrunspeeddex
+|stat1_id                            = skill_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[SkillSpeed|Skill Speed]]
+|tree1_id                            = Default
+|tree1_connections                   = movement_speed9,movement_speed5
+|connections                         = movement_speed9,movement_speed5
+}}

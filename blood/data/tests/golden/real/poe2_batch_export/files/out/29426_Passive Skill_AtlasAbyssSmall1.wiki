@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AtlasAbyssSmall1
+|name                                = Depths Chance
+|atlas_sub_tree                      = Abyss
+|is_atlas_passive                    = True
+|icon                                = AtlassAbyssalNode (AtlasTrees)
+|stat1_id                            = map_abyss_depths_chance_+%
+|stat1_value                         = 10
+|stat_text                           = [[ContainsAbyss|Abysses]] have 10% increased chance to lead to an [[AbyssalDepths|Abyssal Depths]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssNotable15_,AtlasAbyssStart
+|connections                         = AtlasAbyssNotable15_,AtlasAbyssStart
+}}

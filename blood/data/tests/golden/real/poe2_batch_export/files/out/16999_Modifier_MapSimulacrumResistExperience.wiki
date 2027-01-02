@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapSimulacrumResistExperience
+|mod_groups                       = MapSimulacrumResistExperience
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumResistExperience
+|stat1_id                         = map_monsters_additional_elemental_resistance
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat2_id                         = map_monster_slain_experience_+%
+|stat2_min                        = 60
+|stat2_max                        = 60
+|stat_text                        = +30% Monster Elemental Resistances (Hidden)<br>Monsters grant 60% increased Experience (Hidden)
+}}

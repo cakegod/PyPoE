@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable8
+|name                                = Balance of Power
+|atlas_sub_tree                      = Abyss
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable1 (AtlasTrees)
+|stat1_id                            = dummy_display_abyss_faction_selector
+|stat1_value                         = 1
+|stat_text                           = Select the [[ContainsAbyss|Abyss]] Faction you encounter in non-[[AbyssCrack|Fissure Abysses]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall3
+|connections                         = AtlasAbyssSmall3
+}}

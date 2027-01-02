@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ChanceToAvoidIgniteEssence5
+|mod_groups                       = AvoidIgnite
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 58
+|name                             = of the Essence
+|mod_type                         = AvoidIgnite
+|tags                             = elemental, fire, ailment
+|stat1_id                         = base_avoid_ignite_%
+|stat1_min                        = 47
+|stat1_max                        = 50
+|stat_text                        = (47-50)% chance to Avoid being [[Ignite]]d
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

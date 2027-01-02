@@ -1,0 +1,13 @@
+{{Item
+|name = Gembloom Skull
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act1/SpiritDraught1
+|size_x = 2
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|description = Grants +30 to Maximum Spirit
+|help_text = Right-click to break the skull and release the energies within.
+|flavour_text = Corruption often causes crystals to grow in strange places...
+}}

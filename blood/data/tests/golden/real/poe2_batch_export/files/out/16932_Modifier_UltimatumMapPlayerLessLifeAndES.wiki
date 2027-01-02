@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UltimatumMapPlayerLessLifeAndES
+|mod_groups                       = UltimatimMapDownsideModifier
+|domain                           = 37
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Wasting
+|mod_type                         = UltimatumMapPlayerLessLifeAndES
+|domain_name                      = Ultimatum Key
+|stat1_id                         = map_player_maximum_life_and_es_+%_final_from_sanctum_curse
+|stat1_min                        = -40
+|stat1_max                        = -30
+|stat_text                        = Players have (30-40)% less maximum Life and [[Energy Shield]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

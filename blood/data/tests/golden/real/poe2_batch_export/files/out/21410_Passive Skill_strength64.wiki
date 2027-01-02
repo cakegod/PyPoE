@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength64
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = strength65_,fire_penetration21,passive_keystone_avatar_of_fire,totems61,fissure8,attributes5,warcries38
+|connections                         = strength65_,fire_penetration21,passive_keystone_avatar_of_fire,totems61,fissure8,attributes5,warcries38
+}}

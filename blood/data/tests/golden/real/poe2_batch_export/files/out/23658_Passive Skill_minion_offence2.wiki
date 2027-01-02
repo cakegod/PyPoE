@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = minion_offence2
+|name                                = Minion Damage
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_damage_+%
+|stat1_value                         = 10
+|stat_text                           = [[Minion]]s deal 10% increased Damage
+}}

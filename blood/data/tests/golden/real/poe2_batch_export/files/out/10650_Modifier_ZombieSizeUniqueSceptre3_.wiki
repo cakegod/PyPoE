@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ZombieSizeUniqueSceptre3_
+|mod_groups                       = ZombieSize
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ZombieSize
+|tags                             = minion
+|stat1_id                         = zombie_scale_+%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% increased Raised Zombie Size
+}}

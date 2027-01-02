@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasTabletNotable4
+|name                                = Propagating Secrets
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = Watchstonenotable1 (AtlasTrees)
+|stat1_id                            = map_tower_augment_quantity_+%_per_tablet_affecting_area
+|stat1_value                         = 8
+|stat_text                           = 8% increased Quantity of [[Precursor tablet|Tablets]] found for each Tablet affecting Map area
+}}

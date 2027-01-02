@@ -1,0 +1,13 @@
+{{Item
+|name = Powertread
+|class_id = Boots
+|rarity_id = unique
+|base_item = Hunting Shoes
+|implicit1_text = Grants Skill: Level 9 Power Leylines
+|explicit1_text = (15-20)% increased Movement Speed
+|explicit2_text = (60-80)% increased Evasion and Energy Shield
+|explicit3_text = +(10-20) to Intelligence
+|explicit4_text = +1 to Maximum Power Charges
+|explicit5_text = 20% chance when you spawn a Remnant for it to be a Power Charge Remnant instead
+|flavour_text = The combat stance used by Vaal nobles<br>was as elegant as it was deadly.
+}}

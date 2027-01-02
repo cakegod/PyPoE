@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_flasks23_
+|name                                = Flask Duration
+|icon                                = flaskstr
+|stat1_id                            = flask_duration_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Flask]] Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = life_flasks21,life_flasks22
+|connections                         = life_flasks21,life_flasks22
+}}

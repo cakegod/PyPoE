@@ -1,0 +1,14 @@
+{{Item
+|name = Viper's Pledge
+|class_id = Dagger
+|rarity_id = unique
+|base_item = Bloodletting Dagger
+|implicit1_text = Grants Skill: Level 10 Blood Sacrifice
+|implicit2_text = Ambushing Hits with this Weapon inflict Corrupted Blood on Hit equal to (21-37)% of Damage dealt
+|explicit1_text = (120-140)% increased Physical Damage
+|explicit2_text = (30-60)% increased Presence Area of Effect
+|explicit3_text = +(3-6)% to Critical Hit Chance
+|explicit4_text = Regenerate 0.33 Life per second per 10 Corrupted Blood removed by your Hits Recently
+|explicit5_text = 50% chance to inflict Bleeding on Hit
+|explicit6_text = Projectiles from Dagger Skills can Chain from any number of Bleeding targets
+}}

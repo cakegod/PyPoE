@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeWaterNotable4a
+|name                                = Water Mastery: Currency
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = WaterBiome (AtlasTrees)
+|stat1_id                            = map_water_chest_extra_currency_chance_%
+|stat1_value                         = 15
+|stat_text                           = Chests in [[Biome|Water]] Areas contain 15% increased Currency
+}}

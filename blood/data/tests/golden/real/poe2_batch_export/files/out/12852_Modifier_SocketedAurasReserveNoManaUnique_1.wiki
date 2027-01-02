@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SocketedAurasReserveNoManaUnique__1
+|mod_groups                       = SocketedAurasReserveNoMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 48
+|mod_type                         = SocketedAurasReserveNoMana
+|tags                             = resource, mana, aura
+|stat1_id                         = disable_blessing_skills_and_display_socketed_aura_gems_reserve_no_mana
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Socketed Gems have no Reservation<br>Your Blessing Skills are Disabled
+}}

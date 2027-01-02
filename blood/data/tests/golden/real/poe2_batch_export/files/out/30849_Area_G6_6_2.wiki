@@ -1,0 +1,12 @@
+{{Area
+|id                               = G6_6_2
+|name                             = Nexus of Nightmare
+|act                              = 6
+|area_level                       = 64
+|loading_screen                   = Cocoon
+|parent_area_id                   = G6_town
+|boss_monster_ids                 = Metadata/Monsters/TheBeast/Phase2/TheBeastPhase2_, Metadata/Monsters/TheBeast/Phase1/TheBeastPhase1
+|has_waypoint                     = True
+|connection_ids                   = G6_6_1, G_Endgame_Town
+|flavour_text                     = The fate of the world, in your hands.
+}}

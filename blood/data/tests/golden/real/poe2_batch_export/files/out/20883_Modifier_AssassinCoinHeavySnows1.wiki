@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinHeavySnows1
+|mod_groups                       = ChillEffect
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Heavy Snows
+|mod_type                         = ChillEffect
+|tags                             = elemental, cold, ailment
+|domain_name                      = Assassin Coin
+|stat1_id                         = chill_effect_+%
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased [[Magnitude]] of [[Chill]] you inflict
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

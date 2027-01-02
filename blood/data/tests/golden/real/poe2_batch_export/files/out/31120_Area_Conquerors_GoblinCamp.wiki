@@ -1,0 +1,9 @@
+{{Area
+|id                               = Conquerors_GoblinCamp
+|name                             = Kinfolk Bestiary
+|act                              = 4
+|area_level                       = 47
+|loading_screen                   = KaruiLoadingScreen
+|parent_area_id                   = G4_town
+|boss_monster_ids                 = Metadata/Monsters/Conquerors/Bosses/ShakariConquerorsBoss
+}}

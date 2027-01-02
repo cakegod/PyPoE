@@ -1,0 +1,11 @@
+{{Area
+|id                               = Conquerors_Karui_Defence_Endgame
+|name                             = Coastal Warcamp
+|act                              = 10
+|area_level                       = 65
+|loading_screen                   = CastleLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapOneChestContainsWaystone
+|is_map_area                      = True
+|flavour_text                     = The tides wage war with the sands.
+}}

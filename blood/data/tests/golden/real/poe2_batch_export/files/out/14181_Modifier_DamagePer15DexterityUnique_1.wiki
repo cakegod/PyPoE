@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DamagePer15DexterityUnique__1
+|mod_groups                       = DamagePer15Attributes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 72
+|mod_type                         = DamagePer15Dexterity
+|tags                             = damage
+|stat1_id                         = damage_+%_per_15_dex
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% increased Damage per 15 [[Dexterity]]
+}}

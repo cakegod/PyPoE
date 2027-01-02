@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssMod1HMaceAmanamuPrefixDamageAgainstFullyArmourBrokenEnemies
+|mod_groups                       = DamagevsArmourBrokenEnemies
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = DamagevsArmourBrokenEnemies
+|tags                             = unveiled_mod, amanamu_mod, damage
+|stat1_id                         = damage_+%_against_enemies_with_fully_broken_armour
+|stat1_min                        = 41
+|stat1_max                        = 59
+|stat_text                        = (41-59)% increased Damage against Enemies with [[Fully Broken Armour]]
+|spawn_weight1_tag                = two_hand_weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = mace
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = ulaman_mod
+|spawn_weight4_value              = 1
+}}

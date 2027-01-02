@@ -1,0 +1,15 @@
+{{Mod
+|id                               = EndgamePlayerHideoutGenericMonsterRarityIncrease1
+|mod_groups                       = MapMonsterRarityIncrease
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Generic
+|mod_type                         = MapMonsterRarityIncrease
+|stat1_id                         = map_number_of_magic_and_rare_packs_+%_and_rare_monster_modifiers_chance_%
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% increased [[Monster Rarity]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

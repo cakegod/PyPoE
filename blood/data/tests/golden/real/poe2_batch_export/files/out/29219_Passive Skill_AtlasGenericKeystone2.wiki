@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasGenericKeystone2
+|name                                = Unstable Energies
+|flavour_text                        = Overcharge the machine at your own risk.
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = RandomBetterPrefixSuffix (AtlasTrees)
+|stat1_id                            = atlas_keystone_prefix_or_suffix_mod_effect_+%_final
+|stat1_value                         = 25
+|stat_text                           = [[Waystone]]s have 25% more effect of Prefix Modifiers or 25% more effect of Suffix Modifiers when opening Maps
+}}

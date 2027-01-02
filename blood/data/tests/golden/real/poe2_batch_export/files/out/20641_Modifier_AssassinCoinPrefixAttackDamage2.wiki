@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixAttackDamage2
+|mod_groups                       = AttackDamage
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = AttackDamage
+|tags                             = damage, attack
+|domain_name                      = Assassin Coin
+|stat1_id                         = attack_damage_+%
+|stat1_min                        = 18
+|stat1_max                        = 30
+|stat_text                        = (18-30)% increased [[Attack]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

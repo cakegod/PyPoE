@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalWeaponRangeIncrease1
+|mod_groups                       = MeleeWeaponAndUnarmedRange
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalWeaponRangeIncrease
+|tags                             = attack
+|stat1_id                         = local_+%_weapon_range
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% increased [[Melee]] [[Strike]] Range with this weapon
+}}

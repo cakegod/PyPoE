@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Essence Harvest
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemEssenceHarvest
+|gem_effect_id                           = EssenceHarvestSupport
+|skill_id                                = SupportEssenceHarvestPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Minion, Persistent
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Essence Harvest
+|gem_description                         = Supports Skills which create [[Reviving]] [[Persistent]] [[Minion]]s. When those [[Minion]]s die, you [[Recoup]] a percentage of your maximum Mana.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|reservation_multiplier                  = 110
+|stat_text                               = [[Recoup]] 8% of your maximum Mana when a [[Persistent]] [[Reviving]] [[Minion]] created by Supported Skill dies
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = recoup_mana_%_on_minion_death
+|static_stat1_value                      = 8
+|level1                                  = 1
+}}

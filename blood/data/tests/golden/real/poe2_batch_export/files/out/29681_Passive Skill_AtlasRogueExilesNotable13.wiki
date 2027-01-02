@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRogueExilesNotable13
+|name                                = Well-equipped Opponents
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = dummy_display_rogue_exile_attribute_selector
+|stat1_value                         = 100
+|stat_text                           = [[Rogue Exiles]] have 100% increased chance to be using items requiring certain attributes
+}}

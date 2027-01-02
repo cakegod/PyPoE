@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasEssence9_
+|name                                = Corruption Areas: Essence Chance
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_corrupted_monolith_chance_+%
+|stat1_value                         = 60
+|stat_text                           = [[ContainsCorruption|Corruption]] Areas have 60% increased chance of [[Essence (encounter)|Essences]]
+}}

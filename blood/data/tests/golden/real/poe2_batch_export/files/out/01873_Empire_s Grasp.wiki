@@ -1,0 +1,12 @@
+{{Item
+|name = Empire's Grasp
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Titan Mitts
+|explicit1_text = (150-200)% increased Armour
+|explicit2_text = +(20-30) to Strength
+|explicit3_text = Gain (30-50) Life per enemy killed
+|explicit4_text = Knockback direction is reversed
+|explicit5_text = Inflict Sundered Armour on Knocking back enemies with Fully Broken Armour
+|flavour_text = "I like my vassals at sword point,<br>but my enemies as close as the hilt."<br>- Emperor Chitus
+}}

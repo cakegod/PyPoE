@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = warcries49
+|name                                = Inherited Strength 
+|is_notable                          = True
+|icon                                = WarCryEffect
+|stat1_id                            = chance_to_gain_3_additional_exerted_attacks_%
+|stat1_value                         = 15
+|stat_text                           = [[Warcries]] have 15% chance to [[Empower]] 3 additional [[Attack]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_warcry_6791,warcries48
+|connections                         = mastery_warcry_6791,warcries48
+}}

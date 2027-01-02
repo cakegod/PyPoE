@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueKeeperAlternatingDamageTaken1
+|mod_groups                       = DamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 78
+|mod_type                         = KeeperAlternatingDamageTaken
+|stat1_id                         = has_alternating_damage_taken_+%_final
+|stat1_min                        = -10
+|stat1_max                        = -10
+|stat_text                        = [[Runic Influx]]
+}}

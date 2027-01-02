@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ballista11
+|name                                = Totem Duration
+|icon                                = RangedTotemDamage
+|stat1_id                            = totem_duration_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Totem]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot1983,ballista15
+|connections                         = jewel_slot1983,ballista15
+}}

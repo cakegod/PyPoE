@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency26
+|name                                = Increased Orb of Transmutation Chance
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_orb_of_transmutation_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance to Birth [[OrbOfTransmutation|Orbs of Transmutation]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency25
+|connections                         = BrequelTreeCurrency25
+}}

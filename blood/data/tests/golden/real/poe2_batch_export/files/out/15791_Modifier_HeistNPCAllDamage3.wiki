@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HeistNPCAllDamage3
+|mod_groups                       = AllDamage
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Dangerous
+|mod_type                         = AllDamage
+|tags                             = damage
+|stat1_id                         = damage_+%
+|stat1_min                        = 40
+|stat1_max                        = 44
+|stat_text                        = (40-44)% increased Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

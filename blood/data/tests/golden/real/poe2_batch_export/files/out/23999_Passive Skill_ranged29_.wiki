@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ranged29_
+|name                                = Projectile Damage
+|icon                                = projectilespeed
+|stat1_id                            = projectile_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Projectile]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = ranged43,ranged45,ranged44,ranged40
+|connections                         = ranged43,ranged45,ranged44,ranged40
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = bear8
+|name                                = Molten Claw
+|is_notable                          = True
+|icon                                = DruidShapeshiftBearNotable
+|stat1_id                            = non_skill_base_all_damage_%_to_gain_as_fire_while_shapeshifted
+|stat1_value                         = 8
+|stat_text                           = [[Gain]] 8% of Damage as Extra [[Fire]] Damage while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_shapeshifting_6686,bear6
+|connections                         = mastery_shapeshifting_6686,bear6
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ReducedElementalDamageTakenHitsPerEnduranceChargeUnique__1
+|mod_groups                       = ReducedElementalDamageTakenHitsPerEnduranceCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedElementalDamageTakenHitsPerEnduranceCharge
+|tags                             = elemental
+|stat1_id                         = elemental_damage_taken_from_hits_+%_per_endurance_charge
+|stat1_min                        = -1
+|stat1_max                        = -1
+|stat_text                        = 1% reduced Elemental Damage taken from Hits per Endurance Charge
+}}

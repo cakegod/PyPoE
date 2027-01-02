@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCDamageNotEscaping4_
+|mod_groups                       = AllDamage
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 81
+|name                             = Marauder's
+|mod_type                         = HeistNPCDamageNotEscaping
+|tags                             = damage
+|stat1_id                         = damage_+%_while_not_escaping_heist
+|stat1_min                        = 27
+|stat1_max                        = 30
+|stat_text                        = (27-30)% increased Damage while area is not in Lockdown<br>Players deal (27-30)% increased Damage while area is not in Lockdown
+|spawn_weight1_tag                = heist_equipment_utility
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

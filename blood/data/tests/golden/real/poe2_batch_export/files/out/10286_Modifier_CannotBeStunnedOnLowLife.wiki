@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CannotBeStunnedOnLowLife
+|mod_groups                       = CannotBeStunnedOnLowLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotBeStunnedOnLowLife
+|stat1_id                         = cannot_be_stunned_when_on_low_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Cannot be Stunned when on [[Low Life]]
+}}

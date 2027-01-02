@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AlloyArchonDuration1
+|mod_groups                       = ArchonDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of the Stars
+|mod_type                         = ArchonDuration
+|stat1_id                         = archon_duration_+%
+|stat1_min                        = 35
+|stat1_max                        = 42
+|stat_text                        = (35-42)% increased [[Archon]] Buff duration
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

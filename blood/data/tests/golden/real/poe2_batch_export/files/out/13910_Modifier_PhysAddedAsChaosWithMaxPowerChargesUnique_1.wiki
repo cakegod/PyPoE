@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PhysAddedAsChaosWithMaxPowerChargesUnique__1
+|mod_groups                       = PhysAddedAsChaosWithMaxPowerCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysAddedAsChaosWithMaxPowerCharges
+|tags                             = chaos_damage, physical_damage, damage, physical, chaos
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_chaos_while_at_maximum_power_charges
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = [[Gain]] (8-12)% of [[Physical]] Damage as Extra [[Chaos]] Damage while at maximum [[Power Charge]]s
+}}

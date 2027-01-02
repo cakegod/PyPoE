@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = accuracy33
+|name                                = Accuracy and Attack Critical Chance
+|icon                                = accuracydex
+|stat1_id                            = accuracy_rating_+%
+|stat1_value                         = 6
+|stat2_id                            = fishing_line_strength_+%
+|stat2_value                         = 8
+|stat_text                           = 6% increased [[Accuracy]] Rating<br>8% increased Fishing Line [[Strength]]
+}}

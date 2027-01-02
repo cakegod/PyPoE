@@ -1,0 +1,15 @@
+{{Item
+|name = Permafrost Staff
+|class_id = Staff
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaffUnique1
+|size_x = 1
+|size_y = 4
+|tags = staff, twohand, default
+|drop_level = 75
+|required_level = 75
+|required_intelligence = 114
+|drop_rarities_ids = normal, magic, rare, unique
+|inherent_skill1_id = HeartOfIcePlayer
+|inherent_skill1_max_level = 20
+}}

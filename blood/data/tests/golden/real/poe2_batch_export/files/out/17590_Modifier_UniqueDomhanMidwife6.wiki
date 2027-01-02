@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanMidwife6
+|mod_groups                       = MinionArmourBreak
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 54
+|mod_type                         = MinionArmourBreak
+|tags                             = soul_entrapment_soul, physical, minion
+|stat1_id                         = minion_armour_break_physical_damage_%_dealt_as_armour_break
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = [[Minion]]s [[Break Armour]] equal to 5% of [[Physical]] damage dealt
+}}

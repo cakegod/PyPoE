@@ -1,0 +1,18 @@
+{{Mod
+|id                               = IncreasedEvasionJewel
+|mod_groups                       = EvasionRatingPercent
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Evasive
+|mod_type                         = IncreasedEvasionForJewel
+|tags                             = defences, evasion
+|stat1_id                         = evasion_rating_+%
+|stat1_min                        = 14
+|stat1_max                        = 18
+|stat_text                        = (14-18)% increased [[Evasion Rating]]
+|spawn_weight1_tag                = not_dex
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

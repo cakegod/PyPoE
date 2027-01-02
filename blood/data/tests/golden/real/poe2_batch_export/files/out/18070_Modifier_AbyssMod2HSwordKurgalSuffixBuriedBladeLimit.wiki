@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssMod2HSwordKurgalSuffixBuriedBladeLimit
+|mod_groups                       = BuriedBladeLimit
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = BuriedBladeLimit
+|tags                             = unveiled_mod, kurgal_mod
+|stat1_id                         = base_maximum_number_of_blade_pillars_allowed
+|stat1_min                        = 2
+|stat1_max                        = 4
+|stat_text                        = +(2-4) to [[Buried Blade]] [[Limit]]
+|spawn_weight1_tag                = one_hand_weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = sword
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = kurgal_mod
+|spawn_weight4_value              = 1
+}}

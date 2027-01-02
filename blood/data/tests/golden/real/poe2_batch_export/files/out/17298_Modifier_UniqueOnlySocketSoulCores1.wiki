@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueOnlySocketSoulCores1
+|mod_groups                       = OnlySocketSoulCores
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OnlySocketSoulCores
+|stat1_id                         = local_can_only_socket_soul_cores
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Only [[Soul Core]]s can be Socketed in this item
+}}

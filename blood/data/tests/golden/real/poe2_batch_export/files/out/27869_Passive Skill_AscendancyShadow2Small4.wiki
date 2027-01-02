@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Small4
+|name                                = Impale Effect
+|ascendancy_class                    = Infiltrator
+|icon                                = InflitratorNode (Infiltrator)
+|stat1_id                            = impale_magnitude_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Impale]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow2Notable4,AscendancyShadow2Notable1_
+|connections                         = AscendancyShadow2Notable4,AscendancyShadow2Notable1_
+}}

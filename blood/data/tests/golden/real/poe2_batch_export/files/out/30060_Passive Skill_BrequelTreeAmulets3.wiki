@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets3
+|name                                = Suffix Modifier Level
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_minimum_suffix_modifier_level
+|stat1_value                         = 30
+|stat_text                           = Suffix Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 30
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets14_,BrequelTreeAmulets10,BrequelTreeAmulets4,BrequelTreeAmulets2
+|connections                         = BrequelTreeAmulets14_,BrequelTreeAmulets10,BrequelTreeAmulets4,BrequelTreeAmulets2
+}}

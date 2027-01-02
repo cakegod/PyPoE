@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueUndeadMinionReservation1
+|mod_groups                       = MinionReservation
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UndeadMinionReservation
+|stat1_id                         = reservation_efficiency_+%_of_undead_minion_skills
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Reservation]] [[Efficiency]] of Skills which create [[Undead]] [[Minion]]s
+}}

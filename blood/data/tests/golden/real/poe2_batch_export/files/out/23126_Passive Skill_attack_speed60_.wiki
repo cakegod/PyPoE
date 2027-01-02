@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = attack_speed60_
+|name                                = Agile Succession
+|is_notable                          = True
+|icon                                = attackspeed
+|stat1_id                            = attack_speed_+%
+|stat1_value                         = 6
+|stat2_id                            = evasion_rating_+%_if_you_have_hit_an_enemy_recently
+|stat2_value                         = 30
+|stat_text                           = 6% increased [[Attack]] Speed<br>30% increased [[Evasion Rating]] if you have Hit an Enemy [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = attack_speed58,attack_speed59
+|connections                         = attack_speed58,attack_speed59
+}}

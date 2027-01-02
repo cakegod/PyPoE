@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueLocalAddedColdDamage12
+|mod_groups                       = ColdDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalColdDamage
+|tags                             = elemental_damage, damage, elemental, cold, attack
+|stat1_id                         = local_minimum_added_cold_damage
+|stat1_min                        = 286
+|stat1_max                        = 324
+|stat2_id                         = local_maximum_added_cold_damage
+|stat2_min                        = 384
+|stat2_max                        = 416
+|stat_text                        = Adds (286-324) to (384-416) [[Cold]] Damage
+}}

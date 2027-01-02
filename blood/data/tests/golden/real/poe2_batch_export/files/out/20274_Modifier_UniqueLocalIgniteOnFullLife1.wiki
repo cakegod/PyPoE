@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalIgniteOnFullLife1
+|mod_groups                       = ChanceToIgnite
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalIgniteOnFullLife
+|tags                             = elemental, fire, ailment
+|stat1_id                         = local_always_ignite_on_full_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Hit Damage|Hits]] with this [[Martial Weapons|Weapon]] always [[Ignite]] targets that are on Full Life
+}}

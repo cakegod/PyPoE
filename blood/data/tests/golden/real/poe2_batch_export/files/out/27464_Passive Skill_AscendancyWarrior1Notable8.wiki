@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWarrior1Notable8
+|name                                = Stone Skin
+|ascendancy_class                    = Titan
+|is_notable                          = True
+|icon                                = TitanMoreBodyArmour (Titan)
+|stat1_id                            = ascendancy_titan_damage_reduction_rating_from_body_armour_+%_final
+|stat1_value                         = 50
+|stat_text                           = 50% more [[Armour]] from Equipped Body Armour
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior1Small8
+|connections                         = AscendancyWarrior1Small8
+}}

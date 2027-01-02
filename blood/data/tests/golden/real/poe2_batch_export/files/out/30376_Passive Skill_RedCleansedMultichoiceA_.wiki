@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = RedCleansedMultichoiceA_
+|name                                = Gift of the Cleansed: Shrines
+|is_atlas_passive                    = True
+|icon                                = ModifierTier (AtlasTrees)
+|stat1_id                            = map_cleansed_shrine_chance_+%
+|stat1_value                         = 100
+|stat2_id                            = map_cleansed_shrine_granted_player_buff_effect_+%
+|stat2_value                         = 50
+|stat3_id                            = map_cleansed_shrines_have_x%_chance_for_an_additional_effect
+|stat3_value                         = 25
+|stat_text                           = [[Cleansed]] Areas have 100% increased chance of [[Shrine]]s<br>50% increased [[Buff|Effect]] of [[Buff]]s granted by [[Shrine]]s in [[Cleansed]] Areas<br>25% chance for [[Shrine]]s in [[Cleansed]] Areas to have an additional Effect
+}}

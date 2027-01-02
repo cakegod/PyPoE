@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCChestDoubleDelirium2
+|mod_groups                       = HeistNPCChestDoubleDelirium
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Uncertainty
+|mod_type                         = HeistNPCChestDoubleDelirium
+|stat1_id                         = heist_chests_double_delirium_orbs_and_splinters_%
+|stat1_min                        = 8
+|stat1_max                        = 9
+|stat_text                        = Heist Chests have a (8-9)% chance to Duplicate contained Delirium Orbs and Splinters
+|spawn_weight1_tag                = heist_equipment_reward
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

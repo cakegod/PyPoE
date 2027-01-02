@@ -1,0 +1,28 @@
+{{Mod
+|id                               = CorruptionLocalStunDamageIncrease1
+|mod_groups                       = StunDamageIncrease
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = LocalStunDamageIncrease
+|stat1_id                         = local_hit_damage_stun_multiplier_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = Causes (20-30)% increased [[Stun]] Buildup
+|spawn_weight1_tag                = mace
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = sword
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = axe
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = flail
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = warstaff
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = dagger
+|spawn_weight6_value              = 1
+|spawn_weight7_tag                = spear
+|spawn_weight7_value              = 1
+|spawn_weight8_tag                = default
+|spawn_weight8_value              = 0
+}}

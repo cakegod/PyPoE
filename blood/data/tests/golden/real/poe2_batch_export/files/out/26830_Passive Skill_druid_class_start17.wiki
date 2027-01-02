@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = druid_class_start17
+|name                                = Damage
+|icon                                = BattleRouse
+|stat1_id                            = damage_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased Damage
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable16d_
+|name                                = Breeding Program: Signet Fruit
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachBossClaspedHands (AtlasTrees)
+|stat1_id                            = map_breach_fruit_ring_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance to find [[BreachFruitRing|Signet Wombgifts]]
+}}

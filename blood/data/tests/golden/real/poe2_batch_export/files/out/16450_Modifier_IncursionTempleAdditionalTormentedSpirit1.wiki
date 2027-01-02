@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncursionTempleAdditionalTormentedSpirit1
+|mod_groups                       = Torment
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionTempleAdditionalTormentedSpirit
+|stat1_id                         = map_spawn_extra_torment_spirits
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Area contains 3 additional [[Azmeri Spirit]]s
+}}

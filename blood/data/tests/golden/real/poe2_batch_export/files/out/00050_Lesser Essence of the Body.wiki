@@ -1,0 +1,15 @@
+{{Item
+|name = Lesser Essence of the Body
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyLesserEssenceLife
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 25
+|description = Upgrades a [[Magic]] item to a [[Rare]] item, adding a guaranteed modifier<br>[[Armour (equipment)|Armour]] or Belt: +(30-39) to maximum Life<br>[[Jewellery]]: +(20-29) to maximum Life
+|help_text = Right click this item then left click a Magic item to apply it.
+|essence_monster_modifier_ids = MonsterLesserEssenceModLife1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

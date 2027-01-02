@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MonsterNemesisPhysicalProjectiles_
+|mod_groups                       = MonsterNemesis
+|domain                           = 3
+|generation_type                  = 4
+|required_level                   = 25
+|name                             = Light Bolt
+|mod_type                         = MonsterNemesisPhysicalProjectilesDaemon
+|granted_buff_id                  = physical_projectile_retaliation
+|granted_buff_value               = 0
+|stat_text                        = 
+|spawn_weight1_tag                = rare
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

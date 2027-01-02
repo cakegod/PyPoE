@@ -1,0 +1,18 @@
+{{Mod
+|id                               = TotemLifeJewel
+|mod_groups                       = IncreasedTotemLife
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Carved
+|mod_type                         = TotemLifeForJewel
+|tags                             = resource, life
+|stat1_id                         = totem_life_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased [[Totem]] Life
+|spawn_weight1_tag                = not_str
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

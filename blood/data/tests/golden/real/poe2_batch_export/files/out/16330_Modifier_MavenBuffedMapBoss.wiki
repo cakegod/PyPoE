@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MavenBuffedMapBoss
+|mod_groups                       = Daemon
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Shaped
+|mod_type                         = ShaperTouched
+|stat1_id                         = maven_map_boss_buffed
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 
+}}

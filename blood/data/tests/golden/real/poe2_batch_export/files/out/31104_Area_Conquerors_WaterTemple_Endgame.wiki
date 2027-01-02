@@ -1,0 +1,11 @@
+{{Area
+|id                               = Conquerors_WaterTemple_Endgame
+|name                             = Desert Forum
+|act                              = 10
+|area_level                       = 65
+|loading_screen                   = CastleLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapOneChestContainsWaystone
+|is_map_area                      = True
+|flavour_text                     = All who live among the sands may walk here.
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsUniqueMutatedVaalChanceToBleed
+|mod_groups                       = ChanceToBleed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = ChanceToBleed
+|tags                             = bleed, mutatedunique_vaal, physical, attack, ailment
+|stat1_id                         = bleed_on_hit_with_attacks_%
+|stat1_min                        = 35
+|stat1_max                        = 80
+|stat_text                        = [[Attack]]s have (35-80)% chance to inflict [[Bleeding]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

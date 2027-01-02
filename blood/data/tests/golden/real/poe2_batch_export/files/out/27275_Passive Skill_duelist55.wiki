@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duelist55
+|name                                = A Thirst for More
+|is_notable                          = True
+|icon                                = flaskstr
+|stat1_id                            = recover_%_maximum_life_on_kill_if_used_life_flask_in_past_8_seconds
+|stat1_value                         = 3
+|stat_text                           = Recover 3% of maximum Life on Kill if you have used a Life [[Flask]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_life149,duelist62
+|connections                         = mastery_life149,duelist62
+}}

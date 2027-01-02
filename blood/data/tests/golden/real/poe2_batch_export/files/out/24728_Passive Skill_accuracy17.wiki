@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = accuracy17
+|name                                = Combat Prowess
+|is_notable                          = True
+|icon                                = chargedex
+|stat1_id                            = skill_speed_+%_if_consumed_frenzy_charge_in_past_8_seconds
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[SkillSpeed|Skill Speed]] if you've consumed a [[Frenzy Charge]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = accuracy6
+|connections                         = accuracy6
+}}

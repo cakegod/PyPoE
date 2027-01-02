@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Impending Doom
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemImpendingDoom
+|gem_effect_id                           = ImpendingDoomSupport
+|skill_id                                = ViciousHexSupportPlayer
+|additional_skill_ids                    = DoomBlastPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Trigger, AoE, Chaos
+|gem_tier                                = 1
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Doom
+|gem_description                         = Supports [[Curse]] Skills you cast yourself, causing them to trigger Doom Blast when [[Curse]]d targets die.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Trigger Doom Blast when targets [[Curse]]d by Supported Skills are killed<br><br><big>{{c|gem|Doom Blast}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: 0.15s ((3-4) uses)<br>Cast Time: 1s<br>[[Critical Hit]] Chance: 7%<br>Deal [[Chaos]] damage in an area around the previously [[Curse]]d enemy.<br>Deals (10-304) to (18-565) [[Chaos]] Damage<br>Blast radius is 2.5 metres
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 130
+|static_damage_multiplier                = 100
+|static_stat1_id                         = trigger_doom_blast_when_target_is_killed
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

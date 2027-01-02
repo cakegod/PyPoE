@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SanctumUniqueRelicMaximumResolveIsOne
+|mod_groups                       = SanctumUniqueRelic
+|domain                           = 8
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SanctumUniqueRelicMaximumResolveIsOne
+|stat1_id                         = sanctum_maximum_honour_is_1
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Maximum [[Honour]] is 1
+}}

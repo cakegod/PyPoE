@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterDroppedItemsInfluenceWarlord
+|mod_groups                       = MonsterDroppedItemsInfluence
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterDroppedItemsInfluence
+|stat1_id                         = dropped_items_have_influence_type
+|stat1_min                        = 6
+|stat1_max                        = 6
+|stat_text                        = 
+}}

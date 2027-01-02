@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Scouring Flame
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemScouringFlame
+|gem_effect_id                           = ScouringFlame
+|skill_id                                = SupportScouringFlamePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = runeforged, support_gem, gem, default
+|gem_tags                                = Support, Fire
+|gem_tier                                = 0
+|is_support                              = True
+|support_gem_category                    = Searing Flame
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing inflicted [[Ignite]]s to deal more damage but the Skill to gain a [[Runic Ward]] cost.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Gain]] 25% of Life and Mana Cost as [[Gain|Extra]] [[Runic Ward]] Cost<br>50% more [[Magnitude]] of [[Ignite]] inflicted with Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_scouring_flame_ignite_art_variation
+|static_stat1_value                      = 1
+|static_stat2_id                         = base_skill_ward_cost_as_%_of_life_and_mana_cost
+|static_stat2_value                      = 25
+|static_stat3_id                         = support_scouring_flame_ignite_effect_+%_final
+|static_stat3_value                      = 50
+|level1                                  = 1
+}}

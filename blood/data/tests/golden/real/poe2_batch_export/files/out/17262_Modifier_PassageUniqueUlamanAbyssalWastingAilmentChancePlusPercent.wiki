@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PassageUniqueUlamanAbyssalWastingAilmentChancePlusPercent
+|mod_groups                       = AbyssalWasting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AbyssalWastingAilmentChancePlusPercent
+|stat1_id                         = ailment_chance_+%_vs_abyssal_wasting_afflicted
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased chance to inflict [[Ailments]] against Enemies affected by [[Abyssal Wasting]]
+}}

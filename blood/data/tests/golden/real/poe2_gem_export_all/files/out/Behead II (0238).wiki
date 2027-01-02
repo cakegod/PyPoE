@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Behead II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemBeheadTwo
+|gem_effect_id                           = BeheadSupportTwo
+|skill_id                                = SupportBeheadPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Strike
+|gem_tier                                = 3
+|support_item_level                      = 33
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Behead
+|gem_description                         = Supports [[Strike]] Skills, causing them to steal two [[Monster modifier|Modifiers]] from [[Rare]] monsters they kill.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Killing Blow]]s from Supported [[Strike]] Skills against [[Rare]] monsters grant two of their [[Monster modifier|Modifiers]] for 20 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_executioner_gain_two_rare_monster_mod_on_kill_ms
+|static_stat1_value                      = 20000
+|level1                                  = 1
+}}

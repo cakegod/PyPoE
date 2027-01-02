@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FirePenetrationUnique__1
+|mod_groups                       = FireResistancePenetration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 81
+|mod_type                         = FireResistancePenetration
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = base_reduce_enemy_fire_resistance_%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Damage [[Resistance Penetration|Penetrates]] 10% [[Fire Resistance]]
+}}

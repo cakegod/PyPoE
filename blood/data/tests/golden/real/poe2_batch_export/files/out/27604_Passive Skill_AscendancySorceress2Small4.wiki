@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress2Small4
+|name                                = Cast Speed
+|ascendancy_class                    = Chronomancer
+|icon                                = TemporalistNode (Temporalist)
+|stat1_id                            = base_cast_speed_+%
+|stat1_value                         = 6
+|stat_text                           = 6% increased Cast Speed
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress2Notable5,AscendancySorceress2Start
+|connections                         = AscendancySorceress2Notable5,AscendancySorceress2Start
+}}

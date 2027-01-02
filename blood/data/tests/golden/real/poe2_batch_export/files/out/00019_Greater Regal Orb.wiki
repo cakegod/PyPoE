@@ -1,0 +1,15 @@
+{{Item
+|name = Greater Regal Orb
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyUpgradeMagicToRare2
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 72
+|description = Upgrades a [[Magic]] item to a [[Rare]] item, adding 1 modifier
+|help_text = Right click this item then left click a magic item to apply it. Current modifiers are retained and a new one is added.
+|crafting_mod_level_min = 35
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

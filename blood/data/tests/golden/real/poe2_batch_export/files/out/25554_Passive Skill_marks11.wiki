@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = marks11
+|name                                = Break Focus
+|is_notable                          = True
+|icon                                = MarkNode
+|stat1_id                            = marked_enemy_accuracy_rating_+%
+|stat1_value                         = -15
+|stat_text                           = Enemies you [[Mark]] have 15% reduced [[Accuracy|Accuracy Rating]]
+}}

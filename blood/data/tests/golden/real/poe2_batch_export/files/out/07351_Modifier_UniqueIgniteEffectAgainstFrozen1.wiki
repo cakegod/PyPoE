@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueIgniteEffectAgainstFrozen1
+|mod_groups                       = IgniteEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IgniteEffectAgainstFrozen
+|tags                             = elemental, fire, ailment
+|stat1_id                         = ignite_effect_+%_against_frozen_enemies
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = (80-100)% increased [[Magnitude]] of [[Ignite]] against [[Frozen]] enemies
+}}

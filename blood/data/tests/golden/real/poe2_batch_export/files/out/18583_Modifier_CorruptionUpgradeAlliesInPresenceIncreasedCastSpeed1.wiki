@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionUpgradeAlliesInPresenceIncreasedCastSpeed1
+|mod_groups                       = IncreasedCastSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AlliesInPresenceIncreasedCastSpeed
+|tags                             = caster_speed, upgraded_corruption_mod, caster, speed
+|stat1_id                         = allies_in_presence_cast_speed_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = [[Allies]] in your [[Presence]] have (15-25)% increased Cast Speed
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

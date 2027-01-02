@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = life_leech17
+|name                                = Savoured Blood
+|is_notable                          = True
+|icon                                = lifeleech
+|stat1_id                            = base_life_leech_rate_+%
+|stat1_value                         = -20
+|stat2_id                            = base_life_leech_amount_+%
+|stat2_value                         = 35
+|stat_text                           = [[Leech]] Life 20% slower<br>35% increased amount of Life [[Leech]]ed
+|tree1_id                            = Default
+|tree1_connections                   = life_leech8,mastery_life132
+|connections                         = life_leech8,mastery_life132
+}}

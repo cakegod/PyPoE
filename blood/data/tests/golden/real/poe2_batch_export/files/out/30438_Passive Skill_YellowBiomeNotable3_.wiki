@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = YellowBiomeNotable3_
+|name                                = Grass Adept
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = GrassBiome (AtlasTrees)
+|stat1_id                            = map_grass_sacred_spirit_chance_+%
+|stat1_value                         = 20
+|stat2_id                            = map_grass_stone_circle_summon_tormented_spirit_chance_%
+|stat2_value                         = 10
+|stat3_id                            = map_grass_pack_size_+%
+|stat3_value                         = 6
+|stat4_id                            = map_grass_tormented_spirit_chance_+%
+|stat4_value                         = 100
+|stat_text                           = 20% increased chance for [[Azmeri Spirit]]s in [[Biome|Grass]] Areas to be Sacred Spirits<br>[[StoneSummoningCircle|Summoning Circles]] in [[Biome|Grass]] Areas have a 10% chance to also summon an [[Azmeri Spirit]]<br>6% increased Pack Size in [[Biome|Grass]] Areas<br>100% increased chance of [[Azmeri Spirit]]s in [[Biome|Grass]] Areas
+|tree1_id                            = Atlas
+|tree1_connections                   = WhiteUpgradedRaresGeneric1,WhiteGenericNotable2
+|connections                         = WhiteUpgradedRaresGeneric1,WhiteGenericNotable2
+}}

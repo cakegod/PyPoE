@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets64
+|name                                = Evasion Modifier Level
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_minimum_evasion_modifier_level
+|stat1_value                         = 60
+|stat_text                           = [[Evasion]] Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 60
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets62
+|connections                         = BrequelTreeAmulets62
+}}

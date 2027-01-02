@@ -1,0 +1,19 @@
+{{Item
+|name = Idol of Sirrius
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/TalismanSpecial1
+|size_x = 1
+|size_y = 1
+|tags = idol, vivid_idol, default
+|drop_level = 65
+|required_level = 50
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = Gloves: 8% increased [[Attack]] Speed<br>Sceptres: [[Allies]] in your [[Presence]] have 8% increased Movement Speed
+|augment_stat_text_bonded = Gloves: 20% reduced [[Slow]]ing Potency of [[Debuff]]s on You<br>Sceptres: 4% increased Movement Speed
+|augment_type = Idol
+|augment_type_id = Idol
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

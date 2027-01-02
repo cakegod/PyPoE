@@ -1,0 +1,15 @@
+{{Item
+|name = Sombre Gloves
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesInt2
+|size_x = 2
+|size_y = 2
+|tags = int_armour, ezomyte_basetype, gloves, armour, default
+|drop_level = 12
+|required_level = 12
+|required_intelligence = 17
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 15
+|energy_shield_min = 15
+}}

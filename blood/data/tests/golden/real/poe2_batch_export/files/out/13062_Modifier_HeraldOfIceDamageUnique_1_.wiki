@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HeraldOfIceDamageUnique__1_
+|mod_groups                       = HeraldOfIceDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeraldOfIceDamage
+|tags                             = damage
+|stat1_id                         = herald_of_ice_damage_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased [[Herald]] of Ice Damage
+}}

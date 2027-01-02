@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Vorana's Siege
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemVoranasSiege
+|gem_effect_id                           = VoranasSiegeSupport
+|skill_id                                = SupportVoranasSiege
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, AoE
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Increased Area of Effect, Concentrated Area
+|gem_description                         = Supports Skills which [[Hit]] targets and have an area of effect, increasing the affected area and causing it to [[Hit]] [[Isolated]] targets harder.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "Your laws of war are asinine. I shall prevail!<br>I'll crush every pawn you put before me.<br>Face me, coward! Play by my rules."
+|stat_text                               = Supported Skills have 35% increased Area of Effect<br>Supported Skills deal 25% more Damage with [[Hit Damage|Hits]] against [[Isolated]] targets
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_skill_area_of_effect_+%
+|static_stat1_value                      = 35
+|static_stat2_id                         = support_voranas_siege_hit_damage_+%_final_vs_isolated_enemies
+|static_stat2_value                      = 25
+|level1                                  = 1
+}}

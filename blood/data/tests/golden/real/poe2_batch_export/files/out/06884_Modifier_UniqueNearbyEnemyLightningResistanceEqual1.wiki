@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueNearbyEnemyLightningResistanceEqual1
+|mod_groups                       = NearbyEnemyLightningResistanceEqual
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = NearbyEnemyLightningResistanceEqual
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = enemies_in_presence_lightning_resist_equal_to_yours
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Enemies in your [[Presence]] have [[Lightning Damage|Lightning Resistance]] equal to yours
+}}

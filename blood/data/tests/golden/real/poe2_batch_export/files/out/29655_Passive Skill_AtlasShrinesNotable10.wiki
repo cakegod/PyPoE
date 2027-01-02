@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasShrinesNotable10
+|name                                = Offerings to the Unknown
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = map_shrine_monster_dropped_item_rarity_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased Rarity of Items Dropped by [[Shrine]] [[ShrineMonster|Worshippers]]
+}}

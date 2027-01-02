@@ -1,0 +1,10 @@
+return {["fields"]={"Id","Penalty"},["types"]={"ref|string","int"},["key"]="Id",["count"]=10,["links"]={},["rows"]={{"Act1",0},
+{"Act2",-10},
+{"Act3",-20},
+{"Act4",-30},
+{"Interlude1",-40},
+{"Interlude2",-50},
+{"Interlude3",-50},
+{"WhiteMaps",-60},
+{"YellowMaps",-60},
+{"RedMaps",-60}},["ids"]={["Act1"]=1,["Act2"]=2,["Act3"]=3,["Act4"]=4,["Interlude1"]=5,["Interlude2"]=6,["Interlude3"]=7,["WhiteMaps"]=8,["YellowMaps"]=9,["RedMaps"]=10}}

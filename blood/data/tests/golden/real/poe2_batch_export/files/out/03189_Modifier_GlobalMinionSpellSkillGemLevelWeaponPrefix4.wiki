@@ -1,0 +1,18 @@
+{{Mod
+|id                               = GlobalMinionSpellSkillGemLevelWeaponPrefix4
+|mod_groups                       = IncreaseSocketedGemLevel
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 78
+|name                             = Slavedriver's
+|mod_type                         = GlobalIncreaseMinionSpellSkillGemLevelWeapon
+|tags                             = minion, gem
+|stat1_id                         = minion_skill_gem_level_+
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = +4 to Level of all [[Minion]] Skills
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

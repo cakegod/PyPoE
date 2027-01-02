@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyRunicWardRechargeRate1
+|mod_groups                       = WardRegenerationRate
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 13
+|name                             = Verisium
+|mod_type                         = WardRegenerationRate
+|tags                             = runic_ward
+|stat1_id                         = ward_regeneration_rate_+%
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% increased [[Runic Ward]] Regeneration Rate
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

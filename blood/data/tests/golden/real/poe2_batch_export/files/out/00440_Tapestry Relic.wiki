@@ -1,0 +1,12 @@
+{{Item
+|name = Tapestry Relic
+|class_id = Relic
+|rarity_id = normal
+|metadata_id = Metadata/Items/Relics/SanctumRelic3x1
+|size_x = 3
+|size_y = 1
+|tags = medium_sanctum_relic, default
+|drop_level = 1
+|help_text = Place this item on the Relic Altar at the start of the Trial of the Sekhemas
+|drop_rarities_ids = magic, unique
+}}

@@ -1,0 +1,11 @@
+{{Item
+|name = Original Sin
+|class_id = Ring
+|rarity_id = unique
+|base_item = Amethyst Ring
+|implicit1_text = +(7-13)% to Chaos Resistance
+|explicit1_text = 100% of Elemental Damage Converted to Chaos Damage
+|explicit2_text = +(17-23)% to Chaos Resistance
+|explicit3_text = Chaos Resistance of Enemies in your Presence is 0
+|flavour_text = Innocence rose to godhood not on inspired faith,<br>but on the vilification and hatred of another.
+}}

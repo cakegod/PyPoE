@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = spear2
+|name                                = Spear Critical Damage
+|icon                                = SpearsNode1
+|stat1_id                            = spear_critical_strike_multiplier_+
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[CriticalDamageBonus|Critical Damage Bonus]] with [[Spear]]s
+|tree1_id                            = Default
+|tree1_connections                   = spear4,spear1
+|connections                         = spear4,spear1
+}}

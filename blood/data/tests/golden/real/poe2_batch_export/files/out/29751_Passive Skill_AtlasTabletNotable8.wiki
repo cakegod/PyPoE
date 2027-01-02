@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasTabletNotable8
+|name                                = Curiously Durable Stone
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = Watchstonenotable1 (AtlasTrees)
+|stat1_id                            = map_chance_to_not_consume_tablet_charges_%
+|stat1_value                         = 8
+|stat_text                           = 8% chance to not consume [[Tablet]] uses when opening Maps
+}}

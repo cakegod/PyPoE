@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterImplicitImmuneToCurses1
+|mod_groups                       = MonsterImmuneToCurses
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 16
+|mod_type                         = MonsterImmuneToCurses
+|tags                             = caster, curse
+|stat1_id                         = immune_to_curses
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = <span class="tooltip" title="Immune to [[Curse]]s">[[Curse]] Immune</span>
+}}

@@ -1,0 +1,16 @@
+{{Item
+|name = The Master's Reach
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Tethering Bands
+|drop_text = Dropped by Vessel of Kulemak
+|implicit1_text = Grants Skill: Level 15 Untether
+|explicit1_text = (200-300)% increased Armour and Energy Shield
+|explicit2_text = +(75-125) to maximum Life
+|explicit3_text = +(15-25) to Intelligence
+|explicit4_text = Reveal Weaknesses against Rare and Unique enemies
+|explicit5_text = Eat a Soul when you Hit an enemy with an Open Weakness
+|explicit6_text = (80-100)% of damage taken from enemies with an Open Weakness Recouped as Life
+|explicit7_text = unique reveal weakness art variation [1]
+|flavour_text = The Master's tether wraps itself around the soul.<br>Should he be denied, he will unmercifully set it free.
+}}

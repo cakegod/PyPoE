@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePhysicalMinimumDamageModifier1
+|mod_groups                       = RyuslathaMinimumDamageModifier
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RyuslathaMinimumDamageModifier
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = unique_ryslathas_coil_minimum_physical_attack_damage_+%_final
+|stat1_min                        = -30
+|stat1_max                        = -30
+|stat_text                        = 30% less minimum [[Physical]] [[Attack]] Damage
+}}

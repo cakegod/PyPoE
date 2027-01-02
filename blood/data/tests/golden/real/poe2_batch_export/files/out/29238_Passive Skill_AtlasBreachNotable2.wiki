@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable2
+|name                                = Growing Wealth
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachNotable7 (AtlasTrees)
+|stat1_id                            = dummy_display_breach_tree_passives_for_currency_tree
+|stat1_value                         = 5
+|stat_text                           = The Genesis Tree has 5 extra passive points for the Currency Womb
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall8
+|connections                         = AtlasBreachSmall8
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = projectiles48
+|name                                = Swift Flight
+|is_notable                          = True
+|icon                                = projectilespeed
+|stat1_id                            = base_projectile_speed_+%
+|stat1_value                         = 15
+|stat2_id                            = physical_damage_+%
+|stat2_value                         = 20
+|stat_text                           = 15% increased [[Projectile]] Speed<br>20% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack5,projectiles47
+|connections                         = mastery_attack5,projectiles47
+}}

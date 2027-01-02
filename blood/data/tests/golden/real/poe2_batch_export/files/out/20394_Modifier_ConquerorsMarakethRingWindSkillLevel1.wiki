@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsMarakethRingWindSkillLevel1
+|mod_groups                       = IncreaseSocketedGemLevel
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = GlobalIncreaseWindSkillGemLevel
+|tags                             = conquerors_maraketh_mod, gem
+|domain_name                      = Conquerors
+|stat1_id                         = wind_skill_gem_level_+
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to Level of all [[Wind]] Skill Gems
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

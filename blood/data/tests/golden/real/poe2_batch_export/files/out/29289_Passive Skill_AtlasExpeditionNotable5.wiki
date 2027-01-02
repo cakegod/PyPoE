@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable5
+|name                                = Buried Ambition
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionSpawnMissingLife (AtlasTrees)
+|stat1_id                            = map_expedition_sentinels_enabled
+|stat1_value                         = 1
+|stat_text                           = [[ContainsExpedition|Expeditions]] may now contain [[ExpeditionSentinel|Verisium Sentries]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasExpeditionSmall4
+|connections                         = AtlasExpeditionSmall4
+}}

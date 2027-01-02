@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapForceHumanFormLoad
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapForceHumanFormLoad
+|stat1_id                         = map_force_human_players_when_loading_in
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

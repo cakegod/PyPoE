@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ConvertPhysicaltoLightningUnique__1
+|mod_groups                       = ConvertPhysicalToLightning
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ConvertPhysicalToLightning
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, lightning
+|stat1_id                         = non_skill_base_physical_damage_%_to_convert_to_lightning
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% of [[Physical]] Damage [[Damage conversion|Converted]] to [[Lightning]] Damage
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = dexterity104_
+|name                                = Dexterity
+|icon                                = plusdexterity
+|stat1_id                            = base_dexterity
+|stat1_value                         = 8
+|stat_text                           = +8 to [[Dexterity]]
+|tree1_id                            = Default
+|tree1_connections                   = blind2,dexterity102
+|connections                         = blind2,dexterity102
+}}

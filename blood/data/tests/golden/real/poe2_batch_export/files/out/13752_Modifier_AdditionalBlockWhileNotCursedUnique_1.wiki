@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AdditionalBlockWhileNotCursedUnique__1
+|mod_groups                       = AdditionalBlockWhileNotCursed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalBlockWhileNotCursed
+|tags                             = block
+|stat1_id                         = additional_block_%_while_not_cursed
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = +10% Chance to Block [[Attack]] Damage while not [[Curse]]d
+}}

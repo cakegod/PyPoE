@@ -1,0 +1,17 @@
+{{Mod
+|id                               = JewelQuiverEffect
+|mod_groups                       = EquipmentModifierEffect
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Fletching
+|mod_type                         = QuiverModifierEffect
+|stat1_id                         = quiver_mod_effect_+%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% increased bonuses gained from Equipped [[Quiver]]
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

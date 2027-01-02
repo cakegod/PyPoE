@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeCityNotable5_
+|name                                = Urban Sprawl
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_city_pack_size_+%
+|stat1_value                         = 6
+|stat_text                           = 6% increased Pack Size in [[Biome|City]] Areas
+}}

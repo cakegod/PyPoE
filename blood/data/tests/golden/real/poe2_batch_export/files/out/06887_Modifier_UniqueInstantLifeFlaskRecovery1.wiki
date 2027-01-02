@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueInstantLifeFlaskRecovery1
+|mod_groups                       = FlaskLifeRecovery
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = InstantLifeFlaskRecovery
+|stat1_id                         = life_flask_recovery_is_instant
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Life Recovery from [[Flask]]s is instant
+}}

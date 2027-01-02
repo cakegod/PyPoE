@@ -1,0 +1,15 @@
+{{Mod
+|id                               = VentorsStrongboxGoldCostMultiPerOpen
+|mod_groups                       = Nothing
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestStrongboxGoldCostMultiPerOpen
+|stat1_id                         = strongbox_gold_cost_min_multiplier_per_open_%
+|stat1_min                        = 950
+|stat1_max                        = 950
+|stat2_id                         = strongbox_gold_cost_max_multiplier_per_open_%
+|stat2_min                        = 1050
+|stat2_max                        = 1050
+|stat_text                        = Gold cost increased by 950% to 1050% each time opened
+}}

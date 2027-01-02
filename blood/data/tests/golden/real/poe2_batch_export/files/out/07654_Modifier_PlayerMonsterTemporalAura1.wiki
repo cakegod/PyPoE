@@ -1,0 +1,25 @@
+{{Mod
+|id                               = PlayerMonsterTemporalAura1
+|mod_groups                       = MonsterModSpecialAura
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = MonsterModTemporalAura
+|granted_buff_id                  = archnemesis_time_bubble
+|granted_buff_value               = 32
+|stat1_id                         = action_speed_-%_final_from_temporal_bubble
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat2_id                         = debuff_time_passed_+%
+|stat2_min                        = -40
+|stat2_max                        = -40
+|stat3_id                         = base_cooldown_speed_+%
+|stat3_min                        = -60
+|stat3_max                        = -60
+|stat4_id                         = cannot_be_damaged_by_things_outside_radius
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = EssencePhysicalDamageTakenAsChaos1
+|mod_groups                       = PhysicalDamageTakenAsChaos
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 72
+|name                             = Essences
+|mod_type                         = PhysicalDamageTakenAsChaos
+|tags                             = physical, chaos
+|stat1_id                         = physical_damage_taken_%_as_chaos
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% of Physical Damage from Hits taken as Chaos Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

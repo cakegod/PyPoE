@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = fragment35
+|name                                = Glaciated
+|is_notable                          = True
+|icon                                = RangerShearingBolts
+|stat1_id                            = fragment_skill_area_of_effect_+%_per_second_of_detonation_time
+|stat1_value                         = 10
+|stat_text                           = [[Fragment]] Skills have 10% increased Area of Effect per second of [[DetonationTime|Detonation Time]]
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot2015,fragment3
+|connections                         = jewel_slot2015,fragment3
+}}

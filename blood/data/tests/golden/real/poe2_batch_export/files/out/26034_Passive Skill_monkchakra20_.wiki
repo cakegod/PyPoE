@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = monkchakra20_
+|name                                = Cold and Lightning Damage
+|icon                                = MonkElementalChakra
+|stat1_id                            = cold_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = lightning_damage_+%
+|stat2_value                         = 8
+|stat_text                           = 8% increased [[Cold]] Damage<br>8% increased [[Lightning]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = monkchakra19,monkchakra21
+|connections                         = monkchakra19,monkchakra21
+}}

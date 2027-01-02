@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelLifeonKill
+|mod_groups                       = MaximumLifeOnKillPercent
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Success
+|mod_type                         = MaximumLifeOnKillPercent
+|tags                             = resource, life
+|stat1_id                         = recover_%_maximum_life_on_kill
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = Recover (1-2)% of maximum Life on Kill
+|spawn_weight1_tag                = intjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

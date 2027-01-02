@@ -1,0 +1,12 @@
+{{Item
+|name = The Hallowed Monarch
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Lavish Crown
+|implicit1_text = Grants Skill: Level 13 Holyflame Link
+|explicit1_text = (150-200)% increased Armour and Energy Shield
+|explicit2_text = +(10-15) to all Attributes
+|explicit3_text = +(10-15)% to all Elemental Resistances
+|explicit4_text = 50% increased Light Radius
+|explicit5_text = On Killing a Rare monster, a random Linked Minion gains its Modifiers for 60 seconds
+}}

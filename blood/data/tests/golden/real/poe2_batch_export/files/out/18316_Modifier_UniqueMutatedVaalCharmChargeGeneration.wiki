@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalCharmChargeGeneration
+|mod_groups                       = FlaskChargeGeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmChargeGeneration
+|tags                             = charm, mutatedunique_vaal
+|stat1_id                         = generate_x_charges_for_charms_per_minute
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = [[Charm]]s gain 0.5 charges per Second
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = Test of Will Barya
+|class_id = ItemisedSanctum
+|rarity_id = normal
+|metadata_id = Metadata/Items/Sanctum/SanctumFloor2
+|size_x = 1
+|size_y = 1
+|tags = not_for_sale, default
+|drop_level = 65
+|help_text = Right click this item to view details of the Trials in progress. Take this item to the Relic Altar in the Trial of the Sekhemas to enter.
+|drop_rarities_ids = normal
+|flavour_text = The world will seek to crush you and yours.<br>A Sekhema must have relentless will.
+}}

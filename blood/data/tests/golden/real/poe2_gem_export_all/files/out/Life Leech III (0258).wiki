@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Life Leech III
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemLifeThiefThree
+|gem_effect_id                           = LifeLeechSupportThree
+|skill_id                                = SupportLifeLeechPlayerThree
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Physical
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Life Leech
+|gem_description                         = Supports [[Attack]]s that [[Hit]], causing their [[Physical]] damage to [[Leech]] Life and preventing [[Leech]] gained this way from being removed at full Life.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Leech]] 16% of Physical [[Attack]] Damage from Supported Skills as Life<br>[[Life Leech]]ed by Supported Skills is not removed at full Life
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_life_leech_from_physical_attack_damage_permyriad
+|static_stat1_value                      = 1600
+|static_stat2_id                         = life_leech_from_source_not_removed_at_full_life
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

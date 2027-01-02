@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = physical33
+|name                                = Madness in the Bones
+|is_notable                          = True
+|icon                                = WitchBoneStorm
+|stat1_id                            = non_skill_base_physical_damage_%_to_gain_as_chaos
+|stat1_value                         = 8
+|stat_text                           = [[Gain]] 8% of [[Physical]] Damage as extra [[Chaos]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = physical13
+|connections                         = physical13
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Small6
+|name                                = Banner Duration
+|ascendancy_class                    = Knight
+|icon                                = KnightMasterNode (Knight)
+|stat1_id                            = banner_duration_+%
+|stat1_value                         = 25
+|stat_text                           = [[Banner]] Skills have 25% increased Duration
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist2Notable6,AscendancyDuelist2Start
+|connections                         = AscendancyDuelist2Notable6,AscendancyDuelist2Start
+}}

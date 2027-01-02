@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Steadfast II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemSteadfastTwo
+|gem_effect_id                           = SteadfastSupportTwo
+|skill_id                                = SupportSteadfastPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Channelling
+|gem_tier                                = 3
+|support_item_level                      = 33
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Steadfast
+|gem_description                         = Supports [[Channelling]] Skills you use yourself, granting you higher [[Stun Threshold]] and [[Ailment Threshold]] while [[Channelling]] them.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = You have 100% more [[Ailment Threshold]] while [[Channelling]] Supported Skills<br>You have 50% more [[Stun Threshold]] while [[Channelling]] Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_steadfast_ailment_threshold_+%_final_while_channelling
+|static_stat1_value                      = 100
+|static_stat2_id                         = support_steadfast_stun_threshold_+%_final_while_channelling
+|static_stat2_value                      = 50
+|level1                                  = 1
+}}

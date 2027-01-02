@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = RedCorruptedMultichoiceA
+|name                                = Heart of Corruption: Rogue Exiles
+|is_atlas_passive                    = True
+|icon                                = Blood2
+|stat1_id                            = map_corrupted_rogue_exile_chance_+%
+|stat1_value                         = 100
+|stat2_id                            = map_corrupted_rogue_exiles_are_corrupt
+|stat2_value                         = 1
+|stat_text                           = [[ContainsCorruption|Corruption]] Areas have 100% increased chance of [[Rogue Exiles]]<br>[[Rogue Exiles]] in [[ContainsCorruption|Corruption]] Areas are [[CorruptedMonster|Corrupted]]
+}}

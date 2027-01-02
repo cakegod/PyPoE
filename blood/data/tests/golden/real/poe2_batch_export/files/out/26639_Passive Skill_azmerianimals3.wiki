@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals3
+|name                                = Stun Threshold
+|icon                                = AzmeriWildBoar
+|stat1_id                            = stun_threshold_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Stun Threshold]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals1,azmerianimals2
+|connections                         = azmerianimals1,azmerianimals2
+}}

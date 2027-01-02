@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MeleeDamageUniqueAmulet12
+|mod_groups                       = MeleeDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MeleeDamage
+|tags                             = damage, attack
+|stat1_id                         = melee_damage_+%
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% increased [[Melee]] Damage
+}}

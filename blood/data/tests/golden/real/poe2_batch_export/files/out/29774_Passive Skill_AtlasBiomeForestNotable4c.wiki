@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeForestNotable4c
+|name                                = Forest Mastery: Rare Monsters
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ForestBiome (AtlasTrees)
+|stat1_id                            = map_forest_number_of_rare_packs_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Rare]] Monsters in [[Biome|Forest]] Areas
+}}

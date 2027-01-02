@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = affliction_empty_node_
+|name                                = Nothingness
+|icon                                = MasteryBlank
+|stat_text                           = 
+}}

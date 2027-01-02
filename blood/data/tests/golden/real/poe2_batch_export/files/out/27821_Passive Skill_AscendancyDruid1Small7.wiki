@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Small7
+|name                                = Critical Damage Bonus on You
+|ascendancy_class                    = Oracle
+|icon                                = OracleNode (Oracle)
+|stat1_id                            = base_self_critical_strike_multiplier_-%
+|stat1_value                         = 12
+|stat_text                           = [[Hit]]s against you have 12% reduced [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Notable7,AscendancyDruid1Start
+|connections                         = AscendancyDruid1Notable7,AscendancyDruid1Start
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanQueenOfFilth5
+|mod_groups                       = BreakArmour
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 41
+|mod_type                         = LocalBreakArmourOnHit
+|tags                             = soul_entrapment_soul
+|stat1_id                         = local_apply_X_armour_break_on_hit
+|stat1_min                        = 75
+|stat1_max                        = 75
+|stat_text                        = [[Break]]s 75 [[Armour]] on [[Hit]]
+}}

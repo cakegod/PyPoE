@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BetrayalUpgradeMonsterAreaOfEffect
+|mod_groups                       = AreaOfEffect
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterAreaOfEffect
+|stat1_id                         = base_skill_area_of_effect_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased Area of Effect (Hidden)
+}}

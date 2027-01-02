@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartPrefixMaximumElementalResistance
+|mod_groups                       = MaximumResistances
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumElementalResistance
+|tags                             = cold_resistance, elemental_resistance, fire_resistance, lightning_resistance, unveiled_mod, heart_unique_jewel_prefix, elemental, fire, cold, lightning, resistance
+|stat1_id                         = additional_maximum_all_elemental_resistances_%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1% to all [[Maximum Resistance|Maximum Elemental Resistances]]
+|spawn_weight1_tag                = heart_unique_jewel_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

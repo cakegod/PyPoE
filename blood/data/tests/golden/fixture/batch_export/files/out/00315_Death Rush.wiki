@@ -1,0 +1,12 @@
+{{Item
+|name = Death Rush
+|class_id = Ring
+|rarity_id = unique
+|base_item = Emerald Ring
+|implicit1_text = +(120-160) to Accuracy Rating
+|explicit1_text = +(75-125) to Accuracy Rating
+|explicit2_text = +(75-125) to Evasion Rating
+|explicit3_text = Leech 5% of Physical Attack Damage as Life
+|explicit4_text = You gain Onslaught for 4 seconds on Kill
+|flavour_text = To truly appreciate life you must be there when it ends
+}}

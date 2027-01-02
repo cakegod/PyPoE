@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = life_flasks48
+|name                                = Flask Charges
+|icon                                = flaskint
+|stat1_id                            = mana_flask_charges_gained_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Mana [[Flask]] Charges gained
+}}

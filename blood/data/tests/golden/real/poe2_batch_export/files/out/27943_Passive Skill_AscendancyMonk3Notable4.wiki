@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Notable4
+|name                                = Chayula's Gift
+|ascendancy_class                    = Acolyte of Chayula
+|is_notable                          = True
+|icon                                = AcolyteOfChayulaExtraChaosResistance (AcolyteofChayula)
+|stat1_id                            = chaos_damage_resistance_is_doubled
+|stat1_value                         = 1
+|stat2_id                            = base_maximum_chaos_damage_resistance_%
+|stat2_value                         = 10
+|stat3_id                            = physical_hit_and_dot_damage_%_taken_as_chaos
+|stat3_value                         = 20
+|stat_text                           = [[Chaos]] Resistance is doubled<br>+10% to [[Maximum Chaos Resistance]]<br>20% of [[Physical Damage]] taken as [[Chaos|Chaos Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk3Small10,AscendancyMonk3Small4_
+|connections                         = AscendancyMonk3Small10,AscendancyMonk3Small4_
+}}

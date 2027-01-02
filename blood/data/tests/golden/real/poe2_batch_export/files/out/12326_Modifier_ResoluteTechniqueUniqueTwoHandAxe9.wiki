@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ResoluteTechniqueUniqueTwoHandAxe9
+|mod_groups                       = Keystone
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ResoluteTechnique
+|tags                             = attack, critical
+|stat1_id                         = resolute_technique
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Resolute Technique
+}}

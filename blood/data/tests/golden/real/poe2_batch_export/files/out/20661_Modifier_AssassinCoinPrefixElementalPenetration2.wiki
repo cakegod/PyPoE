@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixElementalPenetration2
+|mod_groups                       = ElementalPenetration
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ElementalPenetration
+|tags                             = elemental_damage, damage, elemental
+|domain_name                      = Assassin Coin
+|stat1_id                         = reduce_enemy_elemental_resistance_%
+|stat1_min                        = 9
+|stat1_max                        = 15
+|stat_text                        = Damage [[Resistance Penetration|Penetrates]] (9-15)% [[Elemental]] [[Resistances]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

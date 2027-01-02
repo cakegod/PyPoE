@@ -1,0 +1,14 @@
+{{Item
+|name = Horror's Flight
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Engraved Bracers
+|drop_text = Dropped by The Raven Trickster
+|implicit1_text = Grants Skill: Level 15 Crushing Fear
+|explicit1_text = (200-300)% increased Evasion Rating
+|explicit2_text = (7-17)% increased Attack Speed
+|explicit3_text = +(13-23) to Dexterity
+|explicit4_text = Adds (19-23) to (31-37) Chaos Damage to Attacks
+|explicit5_text = Gain 1 Fear Incarnate when you Cull a target
+|flavour_text = If fear doesn't kill you, I will.
+}}

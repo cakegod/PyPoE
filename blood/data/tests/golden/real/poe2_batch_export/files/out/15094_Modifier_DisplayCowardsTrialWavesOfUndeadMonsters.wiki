@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DisplayCowardsTrialWavesOfUndeadMonsters
+|mod_groups                       = CowardsTrial
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplayCowardsTrialWavesOfUndeadMonsters
+|stat1_id                         = display_cowards_trial_waves_of_undead_monsters
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contains additional waves of Undead Monsters
+}}

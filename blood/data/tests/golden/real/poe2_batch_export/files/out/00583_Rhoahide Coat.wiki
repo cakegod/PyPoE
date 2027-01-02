@@ -1,0 +1,16 @@
+{{Item
+|name = Rhoahide Coat
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyDex5
+|size_x = 2
+|size_y = 3
+|tags = dex_armour, maraketh_basetype, body_armour, armour, default
+|drop_level = 22
+|required_level = 22
+|required_dexterity = 37
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 168
+|evasion_min = 168
+|movement_speed = -3
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRogueExilesNotable2
+|name                                = Competing Explorers
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_drops_additional_waystone_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance for [[Rogue Exiles]] to drop an additional [[Waystone]]
+}}

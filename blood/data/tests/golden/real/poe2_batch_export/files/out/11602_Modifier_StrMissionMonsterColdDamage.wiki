@@ -1,0 +1,19 @@
+{{Mod
+|id                               = StrMissionMonsterColdDamage
+|mod_groups                       = MapMonsterElementalDamage
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 35
+|mod_type                         = MapMonsterColdDamage
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, cold
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_monsters_%_physical_damage_to_convert_to_cold
+|stat2_min                        = 20
+|stat2_max                        = 30
+|stat3_id                         = map_monsters_%_physical_damage_to_gain_as_cold
+|stat3_min                        = 30
+|stat3_max                        = 40
+|stat_text                        = (20-30)% of Monster Physical Damage is Converted to Cold<br>Monsters deal (30-40)% of Physical Damage as Extra Cold
+}}

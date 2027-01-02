@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RangedAttacksConsumeAmmoUniqueBelt__1
+|mod_groups                       = RangedAttacksConsumeAmmo
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RangedAttacksConsumeAmmo
+|tags                             = attack
+|stat1_id                         = steel_ammo_consumed_per_use_with_attacks_that_fire_projectiles
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Attack]]s that Fire Projectiles Consume up to 1 additional Steel Shard
+}}

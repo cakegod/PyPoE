@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = life_flasks55
+|name                                = Emergency Cork
+|is_notable                          = True
+|icon                                = flaskstr
+|stat1_id                            = life_flask_recovery_amount_%_to_recover_instantly_while_on_low_life
+|stat1_value                         = 40
+|stat2_id                            = remove_corrupted_blood_on_life_flask_use
+|stat2_value                         = 1
+|stat3_id                            = remove_bleed_on_life_flask_use
+|stat3_value                         = 1
+|stat_text                           = 40% of Life [[Flask]] Recovery applied Instantly when on [[LowLife|Low Life]]<br>Remove [[CorruptedBlood|Corrupted Blood]] from you when you use a Life [[Flask]]<br>Remove [[Bleeding]] on you when you use a Life [[Flask]]
+|tree1_id                            = Default
+|tree1_connections                   = life_flasks19,jewel_slot1967,mastery_life150
+|connections                         = life_flasks19,jewel_slot1967,mastery_life150
+}}

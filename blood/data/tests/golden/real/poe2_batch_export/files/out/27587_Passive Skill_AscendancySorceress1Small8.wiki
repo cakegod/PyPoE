@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress1Small8
+|name                                = Chill Duration
+|ascendancy_class                    = Stormweaver
+|icon                                = StormweaverNode (Stormweaver)
+|stat1_id                            = chill_duration_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[Chill]] Duration on Enemies
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress1Notable6,AscendancySorceress1Notable7
+|connections                         = AscendancySorceress1Notable6,AscendancySorceress1Notable7
+}}

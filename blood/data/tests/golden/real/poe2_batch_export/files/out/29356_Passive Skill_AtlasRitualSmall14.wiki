@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AtlasRitualSmall14
+|name                                = Increased Tribute
+|atlas_sub_tree                      = Ritual
+|is_atlas_passive                    = True
+|icon                                = RitualNode1 (AtlasTrees)
+|stat1_id                            = map_ritual_tribute_+%
+|stat1_value                         = 5
+|stat_text                           = Monsters Sacrificed at [[ContainsRitual|Ritual Altars]] grant 5% increased Tribute
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualNotable10_,AtlasRitualNotable7
+|connections                         = AtlasRitualNotable10_,AtlasRitualNotable7
+}}

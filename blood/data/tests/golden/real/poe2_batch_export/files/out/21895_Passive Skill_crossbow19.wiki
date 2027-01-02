@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = crossbow19
+|name                                = Crossbow Damage and Reload Speed
+|icon                                = BowDamage
+|stat1_id                            = crossbow_damage_+%
+|stat1_value                         = 6
+|stat2_id                            = reload_speed_+%
+|stat2_value                         = 7
+|stat_text                           = 6% increased Damage with [[Crossbow]]s<br>7% increased [[Crossbow]] [[Reload]] speed
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = jewel_slot2012
+|name                                = Jewel Socket
+|is_jewel_socket                     = True
+|icon                                = MasteryBlank
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = energy_shield_and_armour24,energy_shield_and_armour40
+|connections                         = energy_shield_and_armour24,energy_shield_and_armour40
+}}

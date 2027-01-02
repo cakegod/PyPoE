@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = accuracy8
+|name                                = Accuracy
+|icon                                = accuracydex
+|stat1_id                            = accuracy_rating_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Accuracy]] Rating
+|tree1_id                            = Default
+|tree1_connections                   = ranger_huntress_notable1,accuracy18
+|connections                         = ranger_huntress_notable1,accuracy18
+}}

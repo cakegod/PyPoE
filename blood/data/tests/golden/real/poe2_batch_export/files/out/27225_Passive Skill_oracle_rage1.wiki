@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_rage1
+|name                                = Maximum Rage
+|icon                                = Rage
+|stat1_id                            = maximum_rage
+|stat1_value                         = 3
+|stat_text                           = +3 to Maximum [[Rage]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_rage2,attributes31
+|connections                         = oracle_rage2,attributes31
+}}

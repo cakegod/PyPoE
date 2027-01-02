@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable7_
+|name                                = These demons are all your own...
+|atlas_sub_tree                      = Delirium
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable7 (AtlasTrees)
+|stat1_id                            = map_affliction_rare_monsters_have_a_affliction_modifier
+|stat1_value                         = 1
+|stat_text                           = Rare Monsters always Manifest [[ContainsDelirium|Delirium]] Demons when within Fog
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasDeliriumSmall7
+|connections                         = AtlasDeliriumSmall7
+}}

@@ -1,0 +1,19 @@
+{{Mod
+|id                               = UniqueMutatedVaalDamageOverTimeAndDecayPerLife1
+|mod_groups                       = LifeSacrificeScalingCore
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeDegenerationDamageOverTimeAndDecayPerLife
+|tags                             = chaos_damage, resource, mutatedunique_vaal, life, damage, chaos
+|stat1_id                         = life_degeneration_%_per_minute_not_in_grace
+|stat1_min                        = 240
+|stat1_max                        = 240
+|stat2_id                         = damage_over_time_+%_per_100_max_life
+|stat2_min                        = 7
+|stat2_max                        = 7
+|stat3_id                         = decay_inflicted_+%_per_100_max_life
+|stat3_min                        = 3
+|stat3_max                        = 3
+|stat_text                        = [[Life Loss|Lose]] 4% of maximum Life per second<br>7% increased Damage over Time per 100 maximum Life<br>3% increased [[Decay]] inflicted per 100 maximum Life
+}}

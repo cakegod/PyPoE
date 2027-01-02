@@ -1,0 +1,13 @@
+{{Item
+|name = Unset Ring
+|class_id = Ring
+|rarity_id = normal
+|metadata_id = Metadata/Items/Rings/FourRing11
+|size_x = 1
+|size_y = 1
+|tags = ring, default
+|drop_level = 44
+|required_level = 44
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = RingImplicitAdditionalSkillSlots1
+}}

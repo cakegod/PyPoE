@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStoneCircleNotable4
+|name                                = Lord of the Runes
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StoneCircles (AtlasTrees)
+|stat1_id                            = map_stone_circle_monster_potency_+%_per_tablet_type_affecting_area_mapboss
+|stat1_value                         = 20
+|stat_text                           = [[MapBossAugment|Overseer Tablets]] also provide 20% increased [[MonsterEffectiveness|Effectiveness]] to [[StoneSummoningCircle|Summoning Circle]] Bosses
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueAddedPhysicalAttackDamageWhileHoldingShield1UNUSED
+|mod_groups                       = SpecificWeaponPhysicalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AddedPhysicalDamageWhileHoldingAShield
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = attack_minimum_added_physical_damage_while_holding_a_shield
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat2_id                         = attack_maximum_added_physical_damage_while_holding_a_shield
+|stat2_min                        = 26
+|stat2_max                        = 30
+|stat_text                        = (16-20) to (26-30) Added Physical Damage with [[Attack]]s while holding a Shield
+}}

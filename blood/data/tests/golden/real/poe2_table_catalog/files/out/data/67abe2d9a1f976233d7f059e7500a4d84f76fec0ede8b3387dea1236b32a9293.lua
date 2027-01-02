@@ -1,0 +1,1 @@
+return {["fields"]={"MtxTypeKey","CharactersKey"},["types"]={"ref|out","ref|out"},["key"]="",["count"]=0,["links"]={["MtxTypeKey"]={"MtxTypeGameSpecific",0,""},["CharactersKey"]={"Characters",0,""}},["rows"]={},["ids"]={}}

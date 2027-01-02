@@ -1,0 +1,19 @@
+{{Mod
+|id                               = GrenadeSkillAdditionalCooldownUse2
+|mod_groups                       = GrenadeCooldownUse
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 72
+|name                             = of Ordnance
+|mod_type                         = GrenadeCooldownUse
+|stat1_id                         = grenade_skill_cooldown_count_+
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = [[Grenade]] Skills have +2 Cooldown Uses
+|spawn_weight1_tag                = crossbow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = cannon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

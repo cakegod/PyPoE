@@ -1,0 +1,12 @@
+{{Area
+|id                               = G4_2_1
+|name                             = Kedge Bay
+|act                              = 4
+|area_level                       = 46
+|tags                             = area_with_water
+|loading_screen                   = Act4DeadShipsIsland
+|parent_area_id                   = G4_town
+|has_waypoint                     = True
+|connection_ids                   = G4_town, G4_2_2
+|flavour_text                     = The fog hides dangers both real and imagined.
+}}

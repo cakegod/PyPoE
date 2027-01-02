@@ -1,0 +1,24 @@
+{{Mod
+|id                               = AbyssModShieldAmanamuSuffixHeavyStunDecaySelf
+|mod_groups                       = HeavyStunDecayRate
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = HeavyStunDecayRate
+|tags                             = block, unveiled_mod, amanamu_mod
+|stat1_id                         = heavy_stun_poise_decay_rate_+%
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = Your [[Heavy Stun]] buildup empties (30-40)% faster
+|spawn_weight1_tag                = dex_shield
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = dex_int_shield
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = shield
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = amanamu_mod
+|spawn_weight5_value              = 1
+}}

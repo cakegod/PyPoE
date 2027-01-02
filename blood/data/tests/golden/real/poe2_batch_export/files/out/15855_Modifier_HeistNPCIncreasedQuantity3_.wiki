@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCIncreasedQuantity3__
+|mod_groups                       = HeistNPCIncreasedQuantity
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Looter's
+|mod_type                         = HeistNPCIncreasedQuantity
+|stat1_id                         = heist_item_quantity_+%
+|stat1_min                        = 11
+|stat1_max                        = 12
+|stat_text                        = (11-12)% increased Quantity of Items dropped in Heists
+|spawn_weight1_tag                = heist_equipment_reward
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

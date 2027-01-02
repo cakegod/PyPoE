@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SkillEffectDurationUnique__3
+|mod_groups                       = SkillEffectDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 75
+|mod_type                         = SkillEffectDuration
+|stat1_id                         = skill_effect_duration_+%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% increased Skill Effect Duration
+}}

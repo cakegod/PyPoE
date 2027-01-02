@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BlockWhileDualWieldingClawsUniqueClaw1
+|mod_groups                       = BlockWhileDualWieldingClaws
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlockWhileDualWieldingClaws
+|tags                             = block
+|stat1_id                         = block_while_dual_wielding_claws_%
+|stat1_min                        = 8
+|stat1_max                        = 8
+|stat_text                        = +8% Chance to Block [[Attack]] Damage while Dual Wielding Claws
+}}

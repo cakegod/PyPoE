@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterCurseCastSpeedPenalty
+|mod_groups                       = MonsterCurseCastSpeed
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterCurseCastSpeed
+|tags                             = caster_speed, caster, speed, curse
+|stat1_id                         = curse_cast_speed_+%
+|stat1_min                        = -80
+|stat1_max                        = -80
+|stat_text                        = [[Curse]] Skills have 80% reduced Cast Speed (Hidden)
+}}

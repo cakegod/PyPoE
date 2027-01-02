@@ -1,0 +1,13 @@
+{{Item
+|name = Silks of Veneration
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Arcane Raiment
+|implicit1_text = +1 to maximum number of Elemental Infusions
+|explicit1_text = (150-200)% increased Energy Shield
+|explicit2_text = +(30-50) to Spirit
+|explicit3_text = +(20-30) to Intelligence
+|explicit4_text = (30-50)% increased Energy Shield Recharge Rate
+|explicit5_text = Current Energy Shield also grants Elemental Damage reduction
+|flavour_text = Hallowed Dordalus was cast into the pit as a heretic,<br>but his piety was so great, he would not burn.<br>He rose again, lauded, his faith forever changed...<br>but not the way the Templar believed.
+}}

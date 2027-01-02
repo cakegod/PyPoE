@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AscendancyWarrior3Notable6_0
+|name                                = Smith's Masterwork
+|ascendancy_class                    = Smith of Kitava
+|is_notable                          = True
+|is_free                             = True
+|icon                                = SmithOfKitavaCanOnlyWearNormalRarityBodyArmour (SmithofKitava)
+|stat1_id                            = cannot_use_non_normal_body_armour
+|stat1_value                         = 1
+|stat2_id                            = connected_notables_grant_armour_display
+|stat2_value                         = 200
+|stat_text                           = Can only use a [[Normal]] Body Armour<br>+200 to [[Armour]] for each Connected Notable Passive Skill Allocated
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior3Notable6_3,AscendancyWarrior3Notable6_2,AscendancyWarrior3Notable6_5,AscendancyWarrior3Notable6_12_,AscendancyWarrior3Notable6_9,AscendancyWarrior3Notable6_7,AscendancyWarrior3Notable6_8,AscendancyWarrior3Notable6_6,AscendancyWarrior3Notable6_10,AscendancyWarrior3Notable6_4_,AscendancyWarrior3Notable6_1,AscendancyWarrior3Notable6_11,AscendancyWarrior3Start
+|connections                         = AscendancyWarrior3Notable6_3,AscendancyWarrior3Notable6_2,AscendancyWarrior3Notable6_5,AscendancyWarrior3Notable6_12_,AscendancyWarrior3Notable6_9,AscendancyWarrior3Notable6_7,AscendancyWarrior3Notable6_8,AscendancyWarrior3Notable6_6,AscendancyWarrior3Notable6_10,AscendancyWarrior3Notable6_4_,AscendancyWarrior3Notable6_1,AscendancyWarrior3Notable6_11,AscendancyWarrior3Start
+}}

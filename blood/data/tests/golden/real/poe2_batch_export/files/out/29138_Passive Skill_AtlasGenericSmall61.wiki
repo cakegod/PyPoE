@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall61
+|name                                = Prayer for Wisdom
+|is_multiple_choice_option           = True
+|is_atlas_passive                    = True
+|icon                                = Shrines (AtlasTrees)
+|stat1_id                            = map_enlightening_shrine_chance_+%
+|stat1_value                         = 100
+|stat2_id                            = map_enlightening_shrine_effect_+%
+|stat2_value                         = 100
+|stat_text                           = 100% increased chance for [[Shrine]]s to be [[EnlighteningShrine|Enlightening Shrines]]<br>100% increased effect of [[EnlighteningShrine|Enlightening Shrines]] in your Maps
+}}

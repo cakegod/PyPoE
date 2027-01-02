@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = power_charges16
+|name                                = Well of Power
+|is_notable                          = True
+|icon                                = chargeint
+|stat1_id                            = recover_x%_of_maximum_mana_when_you_consume_a_power_charge
+|stat1_value                         = 3
+|stat2_id                            = critical_hit_damage_bonus_+%_if_consumed_power_charge_in_past_8_seconds
+|stat2_value                         = 20
+|stat_text                           = Recover 3% of maximum Mana when you consume a [[Power Charge]]<br>20% increased [[CriticalDamageBonus|Critical Damage Bonus]] if you've consumed a [[Power Charge]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = power_charges14
+|connections                         = power_charges14
+}}

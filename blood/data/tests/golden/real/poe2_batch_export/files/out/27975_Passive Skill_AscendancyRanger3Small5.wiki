@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Small5
+|name                                = Evasion
+|ascendancy_class                    = Pathfinder
+|icon                                = PathfinderNode (PathFinder)
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Evasion Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger3Notable5,AscendancyRanger3Start
+|connections                         = AscendancyRanger3Notable5,AscendancyRanger3Start
+}}

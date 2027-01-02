@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GrantsSpiderAspect1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsSpiderAspect
+|tags                             = skill
+|stat1_id                         = local_display_grants_skill_spider_aspect_level
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Grants Level 20 Aspect of the Spider Skill
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = buckler8
+|name                                = Shield Evasion
+|icon                                = BucklerNode1
+|stat1_id                            = shield_evasion_rating_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Evasion]] from Equipped Shield
+}}

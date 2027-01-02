@@ -1,0 +1,28 @@
+{{Mod
+|id                               = HandWrapsUniqueBaseDamageOverrideForMaceAttacks1
+|mod_groups                       = FacebreakerFireUnarmedDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FacebreakerBaseUnarmedDamageOverrideFire
+|tags                             = elemental_damage, damage, elemental, fire, attack
+|stat1_id                         = local_unique_facebreaker_minimum_base_damage
+|stat1_min                        = 9
+|stat1_max                        = 9
+|stat2_id                         = local_unique_facebreaker_maximum_base_damage
+|stat2_min                        = 14
+|stat2_max                        = 14
+|stat3_id                         = local_unique_facebreaker_minimum_base_damage_per_broken_face
+|stat3_min                        = 3
+|stat3_max                        = 3
+|stat4_id                         = local_unique_facebreaker_maximum_base_damage_per_broken_face
+|stat4_min                        = 5
+|stat4_max                        = 5
+|stat5_id                         = local_display_facebreaker_damage_imitation_weapon
+|stat5_min                        = 1
+|stat5_max                        = 1
+|stat6_id                         = local_unique_facebreaker_damage_is_fire
+|stat6_min                        = 1
+|stat6_max                        = 1
+|stat_text                        = Has 9 to 14 [[Fire]] damage, +3 to +5 per [[Broken Boss Faces|Boss's Face Broken]]
+}}

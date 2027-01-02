@@ -1,0 +1,13 @@
+{{Item
+|name = Intelligence Tattoo of Tasalio
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act4/Tattoo2
+|size_x = 1
+|size_y = 1
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|description = Grants +5 to Intelligence
+|help_text = Right-click to apply the Tattoo directly to your body and gain a bonus.
+|flavour_text = Hunters of the Tasalio Tribe are just as effective on land.
+}}

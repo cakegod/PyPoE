@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapBurialBog
+|name                             = Burial Bog
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/TwigMonsters/DredgeFiendShamanBossMap
+|is_map_area                      = True
+|flavour_text                     = The land returns the dead as easily as it received them.
+}}

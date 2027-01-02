@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_regeneration32
+|name                                = Life Regeneration
+|icon                                = lifepercentage
+|stat1_id                            = life_regeneration_rate_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Life Regeneration rate
+|tree1_id                            = Default
+|tree1_connections                   = life_regeneration30,strength40_,life_regeneration28
+|connections                         = life_regeneration30,strength40_,life_regeneration28
+}}

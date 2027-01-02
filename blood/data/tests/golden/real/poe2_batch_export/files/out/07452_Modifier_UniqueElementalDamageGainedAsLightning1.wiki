@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueElementalDamageGainedAsLightning1
+|mod_groups                       = LightningDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalDamageGainedAsLightning
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = non_skill_base_elemental_damage_%_to_gain_as_lightning
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = [[Gain]] (5-10)% of [[Elemental Damage]] as Extra [[Lightning]] Damage
+}}

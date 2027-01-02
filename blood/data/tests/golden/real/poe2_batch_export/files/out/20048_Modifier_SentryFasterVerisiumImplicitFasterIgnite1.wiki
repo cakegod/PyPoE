@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SentryFasterVerisiumImplicitFasterIgnite1
+|mod_groups                       = FasterBurnFromAttacks
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FasterBurnFromAttacks
+|tags                             = elemental_damage, damage, elemental, fire, ailment
+|stat1_id                         = faster_burn_%
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = [[Ignite]]s you inflict deal Damage (30-40)% faster
+}}

@@ -1,0 +1,13 @@
+{{Area
+|id                               = G4_8b
+|name                             = Arastas
+|act                              = 4
+|area_level                       = 52
+|tags                             = area_with_water
+|loading_screen                   = Act4Sailing
+|parent_area_id                   = G4_town
+|boss_monster_ids                 = Metadata/Monsters/TwilightOrderSoldiers/TwilightOrderGuardBoss
+|has_waypoint                     = True
+|connection_ids                   = G4_town, G4_10
+|flavour_text                     = An island claimed by the Twilight Order.
+}}

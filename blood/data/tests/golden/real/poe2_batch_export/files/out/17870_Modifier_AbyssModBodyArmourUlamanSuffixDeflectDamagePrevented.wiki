@@ -1,0 +1,26 @@
+{{Mod
+|id                               = AbyssModBodyArmourUlamanSuffixDeflectDamagePrevented
+|mod_groups                       = DeflectDamageTaken
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = DeflectDamageTaken
+|tags                             = unveiled_mod, ulaman_mod
+|stat1_id                         = base_damage_%_deflected
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = Prevent +(3-5)% of Damage from [[Deflect]]ed [[Hit Damage|Hits]]
+|spawn_weight1_tag                = str_armour
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = int_armour
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = str_int_armour
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = body_armour
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = ulaman_mod
+|spawn_weight6_value              = 1
+}}

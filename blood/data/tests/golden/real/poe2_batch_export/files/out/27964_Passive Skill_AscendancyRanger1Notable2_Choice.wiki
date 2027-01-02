@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyRanger1Notable2_Choice
+|name                                = Projectile Proximity Specialisation
+|ascendancy_class                    = Deadeye
+|is_notable                          = True
+|icon                                = DeadeyeProjectileDamageChoose (DeadEye)
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger1Small1__,AscendancyRanger1Small2
+|connections                         = AscendancyRanger1Small1__,AscendancyRanger1Small2
+}}

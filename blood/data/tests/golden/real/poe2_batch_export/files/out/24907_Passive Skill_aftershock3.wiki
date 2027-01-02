@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = aftershock3
+|name                                = Giants Bellow
+|is_notable                          = True
+|icon                                = AreaDmgNode
+|stat1_id                            = your_slam_aftershock_chance_%
+|stat1_value                         = 10
+|stat2_id                            = warcry_duration_+%
+|stat2_value                         = 15
+|stat_text                           = 10% [[Surpassing]] chance for [[Slam]] Skills you use yourself to cause an [[Aftershock]]<br>15% increased Warcry Duration
+|tree1_id                            = Default
+|tree1_connections                   = aftershock5
+|connections                         = aftershock5
+}}

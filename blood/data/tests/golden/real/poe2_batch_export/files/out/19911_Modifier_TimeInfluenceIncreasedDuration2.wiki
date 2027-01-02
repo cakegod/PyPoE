@@ -1,0 +1,17 @@
+{{Mod
+|id                               = TimeInfluenceIncreasedDuration2
+|mod_groups                       = SkillEffectDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 55
+|name                             = of Chronomancy
+|mod_type                         = SkillEffectDuration
+|stat1_id                         = skill_effect_duration_+%
+|stat1_min                        = 20
+|stat1_max                        = 29
+|stat_text                        = (20-29)% increased Skill Effect Duration
+|spawn_weight1_tag                = chronomancy
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

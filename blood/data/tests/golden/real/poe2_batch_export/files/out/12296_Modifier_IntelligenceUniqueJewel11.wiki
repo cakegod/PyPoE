@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IntelligenceUniqueJewel11
+|mod_groups                       = Intelligence
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = Intelligence
+|tags                             = attribute
+|stat1_id                         = additional_intelligence
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = +(16-24) to [[Intelligence]]
+}}

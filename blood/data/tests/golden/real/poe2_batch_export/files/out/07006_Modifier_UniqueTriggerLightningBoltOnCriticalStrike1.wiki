@@ -1,0 +1,14 @@
+{{Mod
+|id                               = UniqueTriggerLightningBoltOnCriticalStrike1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 69
+|mod_type                         = GrantsTriggeredLightningBolt
+|tags                             = skill
+|granted_skill                    = UniqueBreachLightningBoltPlayer
+|stat1_id                         = local_display_triggers_level_x_lightning_bolt_on_critical_strike
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Trigger]] Lightning Bolt Skill on [[Critical Hit]]
+}}

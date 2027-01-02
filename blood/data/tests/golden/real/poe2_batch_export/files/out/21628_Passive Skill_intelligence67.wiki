@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence67
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = trap3_,attributes12,daze_13,daze_15,freeze_and_chill_mitigation4,dexterity7
+|connections                         = trap3_,attributes12,daze_13,daze_15,freeze_and_chill_mitigation4,dexterity7
+}}

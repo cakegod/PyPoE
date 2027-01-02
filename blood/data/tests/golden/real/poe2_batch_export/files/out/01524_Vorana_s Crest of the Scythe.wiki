@@ -1,0 +1,14 @@
+{{Item
+|name = Vorana's Crest of the Scythe
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyVerisiumMetalUnique2
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 23
+|help_text = Can be used at the Verisium Anvil to transform [[Unique]] items.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+|flavour_text = The Black Scythe Mercenary Company was an<br>extension of Vorana. No storied history, no<br>centuries of service... and yet, legendary.
+}}

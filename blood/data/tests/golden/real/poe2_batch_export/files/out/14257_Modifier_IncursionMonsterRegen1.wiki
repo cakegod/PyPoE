@@ -1,0 +1,22 @@
+{{Mod
+|id                               = IncursionMonsterRegen1
+|mod_groups                       = IncursionMonsterRegen
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionMonsterRegen
+|tags                             = resource, life
+|stat1_id                         = map_normal_monster_life_regeneration_rate_per_minute_%
+|stat1_min                        = 240
+|stat1_max                        = 240
+|stat2_id                         = map_magic_monster_life_regeneration_rate_per_minute_%
+|stat2_min                        = 180
+|stat2_max                        = 180
+|stat3_id                         = map_rare_monster_life_regeneration_rate_per_minute_%
+|stat3_min                        = 120
+|stat3_max                        = 120
+|stat4_id                         = map_non_unique_monster_life_regeneration_rate_per_minute_%
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat_text                        = Normal Monsters in this Area Regenerate 4% of maximum Life per second<br>Magic Monsters in this Area Regenerate 3% of maximum Life per second<br>Rare Monsters in this Area Regenerate 2% of maximum Life per second
+}}

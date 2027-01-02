@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = area_attacks37
+|name                                = Chance for Additional Fissures
+|icon                                = UpheavalSupport
+|stat1_id                            = surpassing_chance_%_to_create_an_additional_fissure
+|stat1_value                         = 10
+|stat_text                           = 10% [[Surpassing|Surpassing Chance]] to create an additional Fissure
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks38,attributes15
+|connections                         = area_attacks38,attributes15
+}}

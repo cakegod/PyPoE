@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GrantsAccuracyAuraSkillUnique__1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 81
+|mod_type                         = AccuracyAuraSkill
+|tags                             = skill
+|stat1_id                         = local_display_grants_skill_accuracy_crits_aura_level
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Grants Level 30 Precision Skill
+}}

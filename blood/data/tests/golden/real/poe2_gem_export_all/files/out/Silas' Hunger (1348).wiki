@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Silas' Hunger
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemSilasHunger
+|gem_effect_id                           = SevirasHungerSupport
+|skill_id                                = SupportSevirasHungerPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Attack, Melee, Strike
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Boosted Strike
+|gem_description                         = Supports [[Strike]]s you use yourself, providing them a powerful [[Vampirically Boosted|Vampiric Boost]] at the cost of inflicting [[Corrupted Blood]] on you.<br>Cannot Support Skills used by [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Until the Flaw of Flesh is cured, the demand for<br>blood will continue to rise. Though I may slumber,<br>I lend my strength to my most loyal acolytes.
+|stat_text                               = Supported Skills are [[Vampirically Boosted]]<br>Gain [[Corrupted Blood]] equal to 10% of your maximum Life on [[Hit]] with Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = your_strikes_are_vampirically_boosted
+|static_stat1_value                      = 1
+|static_stat2_id                         = gain_corrupted_blood_%_maximum_life_on_hit
+|static_stat2_value                      = 10
+|level1                                  = 1
+}}

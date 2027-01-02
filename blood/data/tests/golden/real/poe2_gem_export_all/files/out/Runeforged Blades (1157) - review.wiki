@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Runeforged Blades
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemRuneforgedBlades
+|gem_effect_id                           = RuneforgedBladesSupport
+|skill_id                                = SupportRuneforgedBladesPlayer
+|additional_skill_ids                    = TriggeredRuneforgedBladesPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = runeforged, support_gem, gem, default
+|gem_tags                                = Support, Attack, Trigger, Projectile, Payoff
+|gem_tier                                = 0
+|is_support                              = True
+|support_gem_category                    = 
+|gem_description                         = Supports [[Attack]]s you use yourself that [[Hit]], causing them to [[Consume]] [[Fully Broken Armour]] on targets to fire a nova of runic [[Projectile]]s at the cost of [[Runic Ward]]. The [[Projectile]]s cannot [[Hit]] the target from which they originated. Cannot Support Skills that [[Consume]] [[Broken Armour]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills cannot [[Break Armour]]<br><br><big>{{c|gem|Runeforged Blades}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cost: (7-37) Ward<br>Attack Damage: (150-468)% of base<br>Projectile Speed: 27.5 metres per second<br>Fires 7 [[Projectile]]s<br>Cannot [[Break Armour]]<br>Fires [[Projectile]]s in a circle
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = consume_armour_break_to_trigger_rune_forged_blades
+|static_stat1_value                      = 1
+|static_stat2_id                         = cannot_break_armour
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

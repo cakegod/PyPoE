@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModJewelSuffixIncreasedStrength
+|mod_groups                       = AbyssJewelMod
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Abyss
+|mod_type                         = HybridAbyssModJewelIncreasedStrength
+|tags                             = unveiled_mod, attribute
+|stat1_id                         = strength_+%
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = (1-2)% increased [[Strength]]
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = intjewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = dexjewel
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

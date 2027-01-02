@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength44
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence74,criticals35,intelligence8,attacks_and_spells8,passive_keystone_zealots_oath
+|connections                         = intelligence74,criticals35,intelligence8,attacks_and_spells8,passive_keystone_zealots_oath
+}}

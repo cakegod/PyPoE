@@ -1,0 +1,12 @@
+{{Area
+|id                               = G3_2_1
+|name                             = Infested Barrens
+|act                              = 3
+|area_level                       = 35
+|tags                             = area_with_water
+|loading_screen                   = Act3ForestExpedition
+|parent_area_id                   = G3_town
+|has_waypoint                     = True
+|connection_ids                   = G3_3, G3_5, ExpeditionSubArea_Kalguur_Act3
+|flavour_text                     = Armies march unseen under the earth.
+}}

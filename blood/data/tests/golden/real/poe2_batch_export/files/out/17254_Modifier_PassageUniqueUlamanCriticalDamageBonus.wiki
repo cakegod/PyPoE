@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PassageUniqueUlamanCriticalDamageBonus
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalStrikeMultiplier
+|tags                             = damage, critical
+|stat1_id                         = base_critical_strike_multiplier_+
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% increased [[Critical Damage Bonus]]
+}}

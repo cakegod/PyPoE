@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = criticals54_
+|name                                = Heartbreaking
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = base_critical_strike_multiplier_+
+|stat1_value                         = 20
+|stat2_id                            = base_strength
+|stat2_value                         = 10
+|stat_text                           = 20% increased [[CriticalDamageBonus|Critical Damage Bonus]]<br>+10 to [[Strength]]
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCEngineeringChestAvoidAlert4
+|mod_groups                       = HeistNPCJobChestAvoidAlert
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 83
+|name                             = of Ingenuity
+|mod_type                         = HeistNPCEngineeringChestAvoidAlert
+|stat1_id                         = heist_job_engineering_avoid_alarm_chance_%_on_open_chest
+|stat1_min                        = 9
+|stat1_max                        = 10
+|stat_text                        = (9-10)% chance to not generate Alert Level on opening a Chest using Engineering
+|spawn_weight1_tag                = heist_equipment_engineering
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

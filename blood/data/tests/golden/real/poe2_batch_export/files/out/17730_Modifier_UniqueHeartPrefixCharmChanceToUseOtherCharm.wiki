@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartPrefixCharmChanceToUseOtherCharm
+|mod_groups                       = FlaskUseExtraCharm
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmChanceToUseOtherCharm
+|tags                             = charm, unveiled_mod, heart_unique_jewel_prefix
+|stat1_id                         = charms_%_chance_on_use_to_use_another_charm_without_consuming_charges
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% chance when a [[Charm]] is used to use another Charm without consuming Charges
+|spawn_weight1_tag                = heart_unique_jewel_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

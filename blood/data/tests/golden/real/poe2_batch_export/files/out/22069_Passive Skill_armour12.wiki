@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = armour12
+|name                                = Polished Iron
+|is_notable                          = True
+|icon                                = dmgreduction
+|stat1_id                            = add_%_base_armour_on_equipment_to_stun_threshold
+|stat1_value                         = 30
+|stat2_id                            = physical_damage_reduction_rating_+%
+|stat2_value                         = 25
+|stat_text                           = Gain additional [[Stun Threshold]] equal to 30% of [[ItemArmour|Item Armour]] on [[Armour (equipment)|Equipped Armour Items]]<br>25% increased [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = armour11,mastery_armour5_
+|connections                         = armour11,mastery_armour5_
+}}

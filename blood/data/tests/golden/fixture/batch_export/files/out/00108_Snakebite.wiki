@@ -1,0 +1,12 @@
+{{Item
+|name = Snakebite
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Spined Bracers
+|explicit1_text = (40-60)% increased Evasion Rating
+|explicit2_text = +(7-17)% to Chaos Resistance
+|explicit3_text = (6-10) Life Regeneration per second
+|explicit4_text = (20-30)% chance to Poison on Hit
+|explicit5_text = Targets can be affected by +1 of your Poisons at the same time
+|flavour_text = As the serpent shuns thought,<br>It shuns fear.<br>It strikes with the speed of wrath<br>And the skill of compulsion.
+}}

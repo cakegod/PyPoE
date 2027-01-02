@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueInsufficientManaDoesNotPreventSwordSkills1
+|mod_groups                       = ManaDoesNotPreventSwordSkills
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueBluetongueManaDoesNotPreventSwordSkills
+|tags                             = resource, mana
+|stat1_id                         = insufficient_mana_does_not_prevent_use_of_sword_skills
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = bluetongue_sword_glows_blue
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Insufficient Mana doesn't prevent your [[Sword]] Skills
+}}

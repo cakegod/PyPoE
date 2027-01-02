@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = getting_hit7
+|name                                = Thorns and Leech
+|icon                                = ThornsNode1
+|stat1_id                            = thorns_damage_+%
+|stat1_value                         = 12
+|stat2_id                            = base_life_leech_amount_+%
+|stat2_value                         = 8
+|stat_text                           = 12% increased [[Thorns]] damage<br>8% increased amount of Life [[Leech]]ed
+|tree1_id                            = Default
+|tree1_connections                   = getting_hit8_,getting_hit12
+|connections                         = getting_hit8_,getting_hit12
+}}

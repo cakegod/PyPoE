@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncursionMonsterAddedAsLightning1
+|mod_groups                       = IncursionMonsterAddedAsLightning
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionMonsterAddedAsLightning
+|tags                             = elemental_resistance, lightning_resistance, physical, elemental, lightning, resistance
+|stat1_id                         = map_monsters_%_physical_damage_to_gain_as_lightning
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = Monsters deal 50% of Physical Damage as Extra Lightning
+}}

@@ -1,0 +1,16 @@
+{{Item
+|name = Elegant Plate
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStr6Cruel
+|size_x = 2
+|size_y = 3
+|tags = str_armour, body_armour, armour, default
+|drop_level = 54
+|required_level = 54
+|required_strength = 86
+|armour_max = 418
+|armour_min = 418
+|drop_rarities_ids = normal, magic, rare, unique
+|movement_speed = -5
+}}

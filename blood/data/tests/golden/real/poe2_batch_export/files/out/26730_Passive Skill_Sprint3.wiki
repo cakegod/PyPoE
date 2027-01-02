@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = Sprint3
+|name                                = Sprint Movement Speed
+|icon                                = MovementSpeedandEvasion
+|stat1_id                            = sprint_movement_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased Movement Speed while [[Sprint]]ing
+|tree1_id                            = Default
+|tree1_connections                   = Sprint4,Sprint7
+|connections                         = Sprint4,Sprint7
+}}

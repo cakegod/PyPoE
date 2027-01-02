@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyHuntress2Notable5
+|name                                = Primal Bounty
+|ascendancy_class                    = Spirit Walker
+|buff_id                             = owl_feather_accumulation_buff
+|granted_skill                       = PrimalBountyPlayer
+|is_notable                          = True
+|icon                                = WildspeakerOwlFeathers (Wildspeaker)
+|stat1_id                            = owl_feather_max_bonus_to_stack
+|stat1_value                         = 1
+|stat2_id                            = max_owl_feathers
+|stat2_value                         = 3
+|stat_text                           = Grants Skill: [[Primal Bounty]]<br>Gain a Primal Owl Feather every 4 seconds, up to a maximum of 3<br>Expend an Owl Feather when you Dodge to trigger Primal Bounty
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress2Small5,AscendancyHuntress2Small6
+|connections                         = AscendancyHuntress2Small5,AscendancyHuntress2Small6
+}}

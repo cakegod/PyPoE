@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = melee26
+|name                                = Melee Attack Speed
+|icon                                = SpearsNode1
+|stat1_id                            = melee_attack_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Melee]] [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = melee16,melee27
+|connections                         = melee16,melee27
+}}

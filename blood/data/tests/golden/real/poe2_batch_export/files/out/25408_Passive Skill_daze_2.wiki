@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = daze_2
+|name                                = Stupefy
+|is_notable                          = True
+|icon                                = DexterityDazeNotable
+|stat1_id                            = damage_+%_vs_dazed_enemies
+|stat1_value                         = 40
+|stat_text                           = 40% increased Damage against [[Daze]]d Enemies
+|tree1_id                            = Default
+|tree1_connections                   = daze_4,daze_8
+|connections                         = daze_4,daze_8
+}}

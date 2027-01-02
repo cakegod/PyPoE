@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ChestSummonSkeletons
+|mod_groups                       = ChestSkeletons
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 2
+|name                             = Ossified
+|mod_type                         = ChestSummonSkeletons
+|stat1_id                         = chest_delay_drops_until_daemons_finish
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = chest_display_summons_skeletons
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Summons Skeletons
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

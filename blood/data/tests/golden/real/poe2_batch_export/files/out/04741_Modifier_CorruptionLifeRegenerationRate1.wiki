@@ -1,0 +1,19 @@
+{{Mod
+|id                               = CorruptionLifeRegenerationRate1
+|mod_groups                       = LifeRegenerationRate
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = LifeRegenerationRate
+|tags                             = resource, life
+|stat1_id                         = life_regeneration_rate_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% increased Life Regeneration rate
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

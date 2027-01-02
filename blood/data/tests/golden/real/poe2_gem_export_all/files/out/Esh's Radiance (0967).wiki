@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Esh's Radiance
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemEshsRadiance
+|gem_effect_id                           = EshsRadianceSupport
+|skill_id                                = SupportEshsRadiancePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Lightning, Chaos
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Breachlord
+|gem_description                         = Supports Skills that [[Hit]], granting extra [[Chaos]] damage and causing [[Chaos]] damage to [[Damage Contributing to Ailments|Contribute]] to [[Shock]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "Where life once thrived, now only metal grows, inching<br>like endless worms through the ash. Where silence fell,<br>now sourceless thought whispers numbers in the dark."
+|stat_text                               = [[Chaos]] Damage from [[Hit Damage|Hits]] with Supported Skills also [[Contributes]] to [[Shock]] Chance<br>Supported Skills [[Gain]] 40% of [[Lightning]] Damage as Extra [[Chaos]] Damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = chaos_damage_can_shock
+|static_stat1_value                      = 1
+|static_stat2_id                         = non_skill_base_lightning_damage_%_to_gain_as_chaos
+|static_stat2_value                      = 40
+|level1                                  = 1
+}}

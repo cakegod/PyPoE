@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = boosted_skills1
+|name                                = For Honour
+|is_notable                          = True
+|icon                                = MeleeAoENode
+|stat1_id                            = active_skill_generates_X_glory_per_boosted_skill_use
+|stat1_value                         = 1
+|stat_text                           = Skills gain 1 [[Glory]] when you use a [[Boosted|Boosted Skill]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_sword226,boosted_skills10
+|connections                         = mastery_sword226,boosted_skills10
+}}

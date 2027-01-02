@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = curses14
+|name                                = Fated End
+|is_notable                          = True
+|icon                                = CurseEffectNotable
+|stat1_id                            = base_curse_duration_+%
+|stat1_value                         = 30
+|stat2_id                            = enemies_you_curse_cannot_recharge_energy_shield
+|stat2_value                         = 1
+|stat3_id                            = enemies_cursed_by_you_have_life_regeneration_rate_+%
+|stat3_value                         = -50
+|stat_text                           = 30% increased [[Curse]] Duration<br>Enemies you [[Curse]] cannot Recharge [[EnergyShield|Energy Shield]]<br>Targets [[Curse]]d by you have 50% reduced Life Regeneration Rate
+|tree1_id                            = Default
+|tree1_connections                   = curses11,mastery_curse70
+|connections                         = curses11,mastery_curse70
+}}

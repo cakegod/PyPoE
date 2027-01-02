@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = fire30
+|name                                = Burning Nature
+|is_notable                          = True
+|icon                                = firedamageint
+|stat1_id                            = fire_damage_+%
+|stat1_value                         = 25
+|stat2_id                            = ignite_duration_+%
+|stat2_value                         = 15
+|stat_text                           = 25% increased [[Fire]] Damage<br>15% increased Ignite Duration on Enemies
+|tree1_id                            = Default
+|tree1_connections                   = fire1_
+|connections                         = fire1_
+}}

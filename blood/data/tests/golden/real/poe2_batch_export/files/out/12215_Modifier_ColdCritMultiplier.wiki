@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ColdCritMultiplier
+|mod_groups                       = ColdCritMultiplier
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Arctic
+|mod_type                         = ColdCritMultiplierForJewel
+|tags                             = elemental_damage, damage, elemental, cold, critical
+|stat1_id                         = cold_critical_strike_multiplier_+
+|stat1_min                        = 15
+|stat1_max                        = 18
+|stat_text                        = +(15-18)% to [[Critical Damage Bonus]] with Cold Skills
+|spawn_weight1_tag                = not_dex
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

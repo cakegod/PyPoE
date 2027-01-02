@@ -1,0 +1,14 @@
+{{Mod
+|id                               = HandWrapsUniqueChayulasGraspSkill1
+|mod_groups                       = EchoingStrike
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HandOfChayulaEchoesPerCurseOnYou
+|tags                             = attack
+|granted_skill                    = UniqueWitheringPresencePlayer
+|stat1_id                         = hand_of_chayula_additional_echoing_strikes_per_curse_on_self
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Hand of Chayula [[Echoing Skills|Echoes]] an additional time for each [[Curse]] on you
+}}

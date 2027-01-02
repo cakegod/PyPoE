@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Outmaneuver
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemOutmaneuver
+|gem_effect_id                           = OutmaneuverSupport
+|skill_id                                = SupportOutmaneuverPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Physical
+|gem_tier                                = 0
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Outmaneuver
+|gem_description                         = Supports Skills you use yourself which [[Hit]]. Supported Skills [[Break Armour]] against [[Parried]] targets.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Break Armour]] on [[Hit]] against [[Parry|Parried Enemies]] equal to 25% [[Physical Damage]] dealt
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 115
+|static_damage_multiplier                = 100
+|static_stat1_id                         = armour_break_physical_damage_%_dealt_as_armour_break_vs_parried_enemies
+|static_stat1_value                      = 25
+|level1                                  = 1
+}}

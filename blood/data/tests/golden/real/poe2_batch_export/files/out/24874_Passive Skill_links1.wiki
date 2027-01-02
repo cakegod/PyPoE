@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = links1
+|name                                = Link Duration
+|icon                                = clustersLinknode2
+|stat1_id                            = link_skill_duration_+%
+|stat1_value                         = 20
+|stat_text                           = [[Link]] Skills have 20% increased Skill Effect Duration
+}}

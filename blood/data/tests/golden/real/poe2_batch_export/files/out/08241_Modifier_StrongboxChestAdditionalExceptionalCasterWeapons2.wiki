@@ -1,0 +1,19 @@
+{{Mod
+|id                               = StrongboxChestAdditionalExceptionalCasterWeapons2
+|mod_groups                       = ChestAdditionalExceptionalItems
+|domain                           = 5
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of the Greater Exceptional Mage
+|mod_type                         = ChestAdditionalExceptionalCasterWeapons
+|stat1_id                         = drop_additional_exceptional_caster_weapons
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = Contains (2-3) additional [[Exceptional Item|Exceptional]] [[Caster Weapons]]
+|spawn_weight1_tag                = strongbox_robot_rare_guard
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = caster_strongbox_highertiermod
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

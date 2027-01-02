@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = ailments46
+|name                                = Ailment Chance and Elemental Damage
+|icon                                = elementaldamage
+|stat1_id                            = ailment_chance_+%
+|stat1_value                         = 6
+|stat2_id                            = elemental_damage_+%
+|stat2_value                         = 10
+|stat_text                           = 6% increased chance to inflict [[Ailments]]<br>10% increased [[Elemental Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = ailments48,ailments47
+|connections                         = ailments48,ailments47
+}}

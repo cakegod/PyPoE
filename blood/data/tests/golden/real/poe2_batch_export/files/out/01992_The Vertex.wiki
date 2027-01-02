@@ -1,0 +1,12 @@
+{{Item
+|name = The Vertex
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Tribal Mask
+|explicit1_text = Has no Attribute Requirements
+|explicit2_text = (100-150)% increased Evasion and Energy Shield
+|explicit3_text = (20-30)% increased Critical Hit Chance
+|explicit4_text = +(13-17)% to Chaos Resistance
+|explicit5_text = Skill Gems have no Attribute Requirements
+|flavour_text = "A queen should be seen, admired, but never touched."<br>- Atziri, Queen of the Vaal
+}}

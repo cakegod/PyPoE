@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = monkchaos1
+|name                                = Chaos Damage
+|icon                                = ChaosDamage2
+|stat1_id                            = chaos_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Chaos]] Damage
+}}

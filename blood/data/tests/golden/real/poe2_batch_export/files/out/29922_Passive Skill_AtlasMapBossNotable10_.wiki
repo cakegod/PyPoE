@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasMapBossNotable10_
+|name                                = Overlord's Hoard
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableDropMoreItems (AtlasTrees)
+|stat1_id                            = map_monster_dropped_item_rarity_+%_per_tablet_type_affecting_area_mapboss
+|stat1_value                         = 20
+|stat_text                           = [[MapBossAugment|Overseer Precursor Tablets]] also provide 20% increased Rarity of Items Dropped by the [[MapBoss|Map Boss]]
+}}

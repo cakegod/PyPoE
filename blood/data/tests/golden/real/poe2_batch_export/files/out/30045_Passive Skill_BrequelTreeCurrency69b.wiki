@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency69b
+|name                                = Selectively Bred: Vaal Orbs
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_vaal_orbs
+|stat1_value                         = 1
+|stat_text                           = Cannot Birth Vaal Orbs
+}}

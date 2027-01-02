@@ -1,0 +1,19 @@
+{{Item
+|name = Scale Mail
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrDex6
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, vaal_basetype, body_armour, armour, default
+|drop_level = 37
+|required_level = 37
+|required_strength = 34
+|required_dexterity = 34
+|armour_max = 164
+|armour_min = 164
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 147
+|evasion_min = 147
+|movement_speed = -4
+}}

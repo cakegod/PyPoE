@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SanctumUniqueRelicConvertAureusToRelics
+|mod_groups                       = SanctumUniqueRelic
+|domain                           = 8
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SanctumUniqueRelicConvertAureusToRelics
+|stat1_id                         = map_lycia2_aureus_converted_to_relics
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Aureus Coins are converted to Relics upon defeating the Herald of the Scourge
+}}

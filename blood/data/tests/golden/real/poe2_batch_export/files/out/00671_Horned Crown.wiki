@@ -1,0 +1,18 @@
+{{Item
+|name = Horned Crown
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStrInt2
+|size_x = 2
+|size_y = 2
+|tags = str_int_armour, ezomyte_basetype, helmet, armour, default
+|drop_level = 10
+|required_level = 10
+|required_strength = 10
+|required_intelligence = 10
+|armour_max = 39
+|armour_min = 39
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 16
+|energy_shield_min = 16
+}}

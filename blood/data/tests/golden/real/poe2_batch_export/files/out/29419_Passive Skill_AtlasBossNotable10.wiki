@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBossNotable10
+|name                                = Beyond Reality
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableSpawnBeyondMonsters (AtlasTrees)
+|stat1_id                            = map_boss_area_chance_to_be_corrupted_%
+|stat1_value                         = 30
+|stat_text                           = Areas with [[PowerfulMapBoss|Powerful Map Bosses]] have 30% chance to contain [[ContainsCorruption|Corruption]] when entered
+}}

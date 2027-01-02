@@ -1,0 +1,12 @@
+{{Area
+|id                               = G3_10
+|name                             = The Trial of Chaos
+|act                              = 3
+|area_level                       = 38
+|tags                             = dungeon
+|loading_screen                   = Act3ForestExpedition
+|parent_area_id                   = G3_town
+|boss_monster_ids                 = Metadata/Monsters/Ultimatum/ChimeraUltimatumBoss__, Metadata/Monsters/Bird2/MutantBird2, Metadata/Monsters/ChaosGodOwlBoss/ChaosGodOwlBoss__, Metadata/Monsters/TrialMaster/TheTrialmaster_
+|connection_ids                   = G3_10_Airlock
+|flavour_text                     = Here, all challengers were welcome, regardless of wealth or station.
+}}

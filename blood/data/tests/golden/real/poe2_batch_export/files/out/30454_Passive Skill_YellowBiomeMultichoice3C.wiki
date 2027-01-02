@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowBiomeMultichoice3C
+|name                                = Grass Mastery: Effectiveness
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = GrassBiome (AtlasTrees)
+|stat1_id                            = map_grass_monster_potency_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[MonsterEffectiveness|Effectiveness]] of Monsters in [[Biome|Grass]] Areas
+}}

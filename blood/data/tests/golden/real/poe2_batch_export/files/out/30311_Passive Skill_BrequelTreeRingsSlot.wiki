@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = BrequelTreeRingsSlot
+|name                                = Ring Womb
+|is_keystone                         = True
+|icon                                = MasteryBlank
+|stat_text                           = 
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings1,BrequelTreeRingsStartNode
+|connections                         = BrequelTreeRings1,BrequelTreeRingsStartNode
+}}

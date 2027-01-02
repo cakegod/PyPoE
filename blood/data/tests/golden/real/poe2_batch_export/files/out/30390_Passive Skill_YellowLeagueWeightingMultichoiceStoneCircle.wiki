@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowLeagueWeightingMultichoiceStoneCircle
+|name                                = The Chosen Path: Summoning Circles
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = StoneCircles (AtlasTrees)
+|stat1_id                            = map_stone_circle_chance_+%
+|stat1_value                         = 300
+|stat_text                           = 300% increased chance of [[StoneSummoningCircle|Summoning Circles]]
+}}

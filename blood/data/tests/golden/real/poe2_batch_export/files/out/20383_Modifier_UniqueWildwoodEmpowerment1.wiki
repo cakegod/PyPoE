@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueWildwoodEmpowerment1
+|mod_groups                       = WildwoodEmpowerment
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WildwoodEmpowerment
+|tags                             = charm
+|stat1_id                         = gain_wildwood_empowerment_bonus_per_charm
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Grants [[Wildwood Empowerment]] Bonuses based on your [[Charm]]s
+}}

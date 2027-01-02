@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapUniqueSelenite
+|mod_groups                       = Nothing
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapUniqueSelenite
+|stat1_id                         = display_map_selenite_contains_essences
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contains many Rare Monsters trapped in Essences <br>Contains an Imprisoned Boss that absorbs Essences from Rare Monsters
+}}

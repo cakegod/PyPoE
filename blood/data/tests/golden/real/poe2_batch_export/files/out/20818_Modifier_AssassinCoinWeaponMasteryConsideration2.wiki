@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinWeaponMasteryConsideration2
+|mod_groups                       = BaseSpirit
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Weapon Mastery: Consideration
+|mod_type                         = MaximumSpiritPercentage
+|domain_name                      = Assassin Coin
+|stat1_id                         = spirit_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased [[Spirit]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

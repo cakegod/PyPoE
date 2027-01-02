@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeThornsCriticalStrikeChance
+|mod_groups                       = Thorns
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ThornsCriticalStrikeChance
+|tags                             = upgraded_corruption_mod, damage, critical
+|stat1_id                         = base_thorns_critical_strike_chance
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = +(0.05-0.1)% to Thorns [[Critical Hit]] Chance
+}}

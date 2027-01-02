@@ -1,0 +1,8 @@
+{{Area
+|id                               = Conquerors_Caravan
+|name                             = Bandit Caravan
+|act                              = 2
+|area_level                       = 20
+|loading_screen                   = MarakethLoadingScreen
+|parent_area_id                   = G2_town
+}}

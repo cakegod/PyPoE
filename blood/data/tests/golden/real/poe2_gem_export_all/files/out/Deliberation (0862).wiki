@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Deliberation
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDeliberation
+|gem_effect_id                           = DeliberationSupport
+|skill_id                                = SupportDeliberationPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Deliberation
+|gem_description                         = Supports Skills that can be used while moving, causing you to move slower while using them, but granting more damage in exchange.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills deal 20% more Damage<br>30% more Movement Speed penalty while<br>using Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_deliberation_damage_+%_final
+|static_stat1_value                      = 20
+|static_stat2_id                         = support_deliberation_movement_speed_penalty_+%_final_while_performing_action
+|static_stat2_value                      = 30
+|level1                                  = 1
+}}

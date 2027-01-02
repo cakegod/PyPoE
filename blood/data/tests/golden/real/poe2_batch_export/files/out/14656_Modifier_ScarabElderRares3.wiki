@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ScarabElderRares3
+|mod_groups                       = ScarabMod
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ScarabModElderRares
+|stat1_id                         = map_elder_rare_chance_+%
+|stat1_min                        = 90
+|stat1_max                        = 90
+|stat_text                        = 90% more Rare Elder Items found in Area
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedAdditionalRareAmbushChest
+|mod_groups                       = MapSynthesisedAdditionalChest
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 1
+|mod_type                         = MapSynthesisedAdditionalRareAmbushChest
+|stat1_id                         = map_synthesis_spawn_additional_rare_ambush_chest
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Area contains 3 additional Synthesised Chests which contain Rare Monsters
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

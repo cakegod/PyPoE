@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyWarrior2Start
+|name                                = Brute
+|ascendancy_class                    = Warbringer
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior2Small1,AscendancyWarrior2Small3,AscendancyWarrior2Small8,AscendancyWarrior2Small5,AscendancyWarrior2Small6,marauder594
+|connections                         = AscendancyWarrior2Small1,AscendancyWarrior2Small3,AscendancyWarrior2Small8,AscendancyWarrior2Small5,AscendancyWarrior2Small6,marauder594
+}}

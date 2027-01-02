@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AttackSpeedWithMovementSkillsUniqueBodyDex5
+|mod_groups                       = AttackSpeedWithMovementSkills
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackSpeedWithMovementSkills
+|tags                             = attack, speed
+|stat1_id                         = attack_speed_+%_with_movement_skills
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased [[Attack]] Speed with Movement Skills
+}}

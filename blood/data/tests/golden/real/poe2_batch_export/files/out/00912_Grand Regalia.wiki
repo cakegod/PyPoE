@@ -1,0 +1,22 @@
+{{Item
+|name = Grand Regalia
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt1
+|size_x = 2
+|size_y = 3
+|tags = str_dex_int_armour, body_armour, armour, default
+|drop_level = 65
+|required_level = 65
+|required_strength = 41
+|required_dexterity = 41
+|required_intelligence = 41
+|armour_max = 182
+|armour_min = 182
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 50
+|energy_shield_min = 50
+|evasion_max = 165
+|evasion_min = 165
+|movement_speed = -4
+}}

@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapAshlands
+|name                             = Ashlands
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/QueenOfFilth/QueenofFilfthBoss_
+|is_map_area                      = True
+|flavour_text                     = No sane living thing walks the ashen wastes.
+}}

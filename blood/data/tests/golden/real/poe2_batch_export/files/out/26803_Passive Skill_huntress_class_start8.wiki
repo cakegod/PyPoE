@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = huntress_class_start8
+|name                                = Stalk and Leap
+|is_notable                          = True
+|icon                                = GreenAttackSmallPassive
+|stat1_id                            = projectile_damage_+%_if_youve_dealt_melee_hit_recently
+|stat1_value                         = 30
+|stat2_id                            = melee_damage_+%_if_youve_dealt_projectile_attack_hit_recently
+|stat2_value                         = 30
+|stat_text                           = 30% increased [[Projectile]] Damage if you've dealt a [[Melee]] [[Hit]] in the past eight seconds<br>30% increased [[Melee]] Damage if you've dealt a [[Projectile]] [[Attack]] [[Hit]] in the past eight seconds
+}}

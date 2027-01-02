@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueRemnantsAffectAlliesInPresence1
+|mod_groups                       = RemnantsAffectAllies
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RemnantsAlsoAffectAllies
+|stat1_id                         = remnants_affect_allies_in_presence
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Remnant]]s you create affect [[Allies]] in your [[Presence]] as well as you when collected
+}}

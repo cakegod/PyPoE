@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketCurrencyJewellersDropsAsFusing2
+|mod_groups                       = HeistTrinketCurrencyJewellersDropsAsFusing
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 50
+|name                             = Lucky
+|mod_type                         = HeistTrinketCurrencyJewellersDropsAsFusing
+|stat1_id                         = heist_currency_jewellers_drops_as_fusing_%
+|stat1_min                        = 21
+|stat1_max                        = 25
+|stat_text                        = (21-25)% chance in Heists for Jeweller's Orbs to drop as Orbs of Fusing instead
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

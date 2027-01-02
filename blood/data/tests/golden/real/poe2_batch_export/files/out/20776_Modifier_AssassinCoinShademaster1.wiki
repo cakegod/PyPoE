@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinShademaster1
+|mod_groups                       = AdditionalShadeLimit
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Shademaster
+|mod_type                         = AdditionalShadeLimit
+|domain_name                      = Assassin Coin
+|stat1_id                         = base_number_of_shades_limit_+
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to [[Shade]] Limit
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

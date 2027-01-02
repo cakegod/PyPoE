@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueStrengthSatisfiesAllWeaponRequirements1
+|mod_groups                       = StrengthRequirements
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StrengthSatisfiesAllWeaponRequirements
+|stat1_id                         = strength_can_satisfy_dexterity_and_intelligence_requirements_of_melee_weapons_and_skills
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Strength]] can satisfy other [[Attribute]] Requirements of [[Melee]] Weapons and [[Melee]] Skills
+}}

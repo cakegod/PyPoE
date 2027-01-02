@@ -1,0 +1,14 @@
+{{Mod
+|id                               = DexMissionAttacksPoison
+|mod_groups                       = MonsterNemesis
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Vile Touch
+|mod_type                         = MonsterNemesisPoisonAttacks
+|tags                             = poison, chaos, ailment
+|stat1_id                         = base_attacks_poison
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

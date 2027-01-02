@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMinionsExplodeAsPercentPhysicalOnDeath1
+|mod_groups                       = MinionsExplodeOnDeath
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueMinionsExplodeOnDeathDealingPercentOfLifeAsPhys
+|tags                             = minion_damage, physical_damage, damage, physical, minion
+|stat1_id                         = unique_minions_explode_on_death_for_%_max_life_as_physical_damage_in_2m_radius
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = [[Minion]]s explode on death, dealing (8-12)% of their maximum<br>life as [[Physical]] [[Hit Damage|Damage]] to enemies within 2 metres
+}}

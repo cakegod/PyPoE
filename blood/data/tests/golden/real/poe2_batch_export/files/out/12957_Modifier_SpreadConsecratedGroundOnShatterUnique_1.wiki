@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SpreadConsecratedGroundOnShatterUnique__1
+|mod_groups                       = SpreadConsecratedGroundOnShatter
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpreadConsecratedGroundOnShatter
+|stat1_id                         = consecrate_ground_on_shatter_%_chance_for_3_seconds
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Create Consecrated Ground when you Shatter an Enemy
+}}

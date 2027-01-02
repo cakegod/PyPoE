@@ -1,0 +1,24 @@
+{{Mod
+|id                               = ExposureEffect2
+|mod_groups                       = ExposureEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 70
+|name                             = of the Storms
+|mod_type                         = ElementalExposureEffect
+|tags                             = elemental, fire, cold, lightning
+|stat1_id                         = exposure_effect_+%
+|stat1_min                        = 41
+|stat1_max                        = 55
+|stat_text                        = (41-55)% increased [[Exposure]] Effect
+|spawn_weight1_tag                = physical_implicit_skill
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = chaos_implicit_skill
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = staff
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = wand
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+}}

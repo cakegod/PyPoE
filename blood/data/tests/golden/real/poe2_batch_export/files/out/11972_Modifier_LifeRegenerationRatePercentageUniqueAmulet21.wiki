@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeRegenerationRatePercentageUniqueAmulet21
+|mod_groups                       = LifeRegenerationRatePercentage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 20
+|mod_type                         = LifeRegenerationRatePercentage
+|tags                             = resource, life
+|stat1_id                         = life_regeneration_rate_per_minute_%
+|stat1_min                        = 240
+|stat1_max                        = 240
+|stat_text                        = Regenerate 4% of maximum Life per second
+}}

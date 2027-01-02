@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Notable10_
+|name                                = Navira's Fracturing
+|flavour_text                        = "My heart was fractured. I believed Kelari's words. I knew not his true nature... his ambition. I convinced Ruzhan there were cowards among his ranks. I failed you. And I accept my fate." <br><br>Navira confessed her failure to Varashta.
+|ascendancy_class                    = Disciple of Varashta
+|granted_skill                       = CommandWaterDjinnGroundBurstPlayer
+|is_notable                          = True
+|icon                                = WaterDjinnChiilldedGroundBurst (DiscipleoftheDjinn)
+|stat_text                           = Grants Skill: [[Navira's Fracturing]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Notable7
+|connections                         = AscendancySorceress3Notable7
+}}

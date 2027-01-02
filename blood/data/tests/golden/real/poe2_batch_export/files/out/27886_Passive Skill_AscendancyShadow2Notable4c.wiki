@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Notable4c
+|name                                = Cadigan's Masterwork
+|flavour_text                        = Cadigan's sentinels scoured Wraeclast, turning its monsters against one another,<br>until the King discovered runes for his creations to empower him instead.
+|ascendancy_class                    = Infiltrator
+|granted_skill                       = CadigansMasterworkPlayer
+|is_notable                          = True
+|icon                                = InflitratorAldursMasterwork (Infiltrator)
+|stat_text                           = Grants Skill: [[Cadigan's Masterwork]]
+}}

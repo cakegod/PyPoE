@@ -1,0 +1,18 @@
+{{Mod
+|id                               = PlayerMonsterAdditionalChains1
+|mod_groups                       = MonsterModAdditionalChain
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Chaining
+|mod_type                         = MonsterModAdditionalChain
+|stat1_id                         = number_of_chains
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat2_id                         = projectile_chain_from_terrain_chance_%
+|stat2_min                        = 50
+|stat2_max                        = 50
+|stat_text                        = Skills Chain +2 times (Hidden)<br>Projectiles have 50% chance to be able to Chain when colliding with terrain (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,20 @@
+{{Passive skill
+|id                                  = oracle_beast_corruption7
+|name                                = Flesh Withstands
+|is_notable                          = True
+|icon                                = life1
+|stat1_id                            = stun_threshold_+%
+|stat1_value                         = 21
+|stat2_id                            = ailment_threshold_+%
+|stat2_value                         = 21
+|stat3_id                            = life_regeneration_rate_+%_while_ignited
+|stat3_value                         = 30
+|stat4_id                            = physical_damage_reduction_rating_while_frozen
+|stat4_value                         = 500
+|stat5_id                            = mana_regeneration_rate_+%_while_shocked
+|stat5_value                         = 30
+|stat_text                           = 21% increased [[Stun Threshold]]<br>21% increased [[Ailment|Elemental Ailment Threshold]]<br>30% increased Life Regeneration rate while [[Ignite]]d<br>+500 to [[Armour]] while Frozen<br>30% increased Mana Regeneration Rate while [[Shock]]ed
+|tree1_id                            = Default
+|tree1_connections                   = oracle_beast_corruption5,oracle_beast_corruption_mastery1,oracle_beast_corruption13
+|connections                         = oracle_beast_corruption5,oracle_beast_corruption_mastery1,oracle_beast_corruption13
+}}

@@ -1,0 +1,22 @@
+{{Mod
+|id                               = DesecratedGroundOnBlockUniqueBodyStrInt4
+|mod_groups                       = DesecratedGroundOnBlock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DesecratedGroundOnBlock
+|tags                             = block
+|stat1_id                         = desecrate_on_block_%_chance_to_create
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = desecrate_on_block_base_chaos_damage_to_deal_per_minute
+|stat2_min                        = 15000
+|stat2_max                        = 15000
+|stat3_id                         = desecrate_on_block_base_radius
+|stat3_min                        = 16
+|stat3_max                        = 16
+|stat4_id                         = desecrate_on_block_duration_ms
+|stat4_min                        = 8000
+|stat4_max                        = 8000
+|stat_text                        = 100% chance to create Desecrated Ground when you Block
+}}

@@ -1,0 +1,12 @@
+{{Item
+|name = Blank Rune
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/SoulCores/RuneBlankQuest
+|size_x = 1
+|size_y = 1
+|tags = quest_item, default
+|drop_level = 1
+|help_text = Take this Rune to Renly in Clearfell Encampment to be forged into a Rune of your choosing
+|flavour_text = Untouched by fate. Its power waits for a purpose.
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = IncreasedManaTwoHandWeapon9
+|mod_groups                       = IncreasedMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 60
+|name                             = Chalybeous
+|mod_type                         = IncreasedMana
+|tags                             = resource, mana
+|stat1_id                         = base_maximum_mana
+|stat1_min                        = 209
+|stat1_max                        = 248
+|stat_text                        = +(209-248) to maximum Mana
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

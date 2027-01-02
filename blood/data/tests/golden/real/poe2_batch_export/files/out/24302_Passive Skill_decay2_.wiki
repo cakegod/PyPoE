@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = decay2_
+|name                                = Apostle of Decay
+|is_notable                          = True
+|icon                                = ChaosDamageOverTimeNotable
+|stat1_id                            = decay_inflicted_+%
+|stat1_value                         = 41
+|stat2_id                            = maximum_life_+%
+|stat2_value                         = -10
+|stat3_id                            = maximum_energy_shield_+%
+|stat3_value                         = -10
+|stat_text                           = 41% increased [[Decay]] inflicted<br>10% reduced maximum Life<br>10% reduced maximum [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = decay5,mastery_chaos_resistance_6371
+|connections                         = decay5,mastery_chaos_resistance_6371
+}}

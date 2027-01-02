@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAlternatingDamageTaken1
+|mod_groups                       = DamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 78
+|mod_type                         = AlternatingDamageTaken
+|stat1_id                         = has_trickster_alternating_damage_taken_+%_final
+|stat1_min                        = -40
+|stat1_max                        = -40
+|stat_text                        = Alternating every 5 seconds:<br>Take 40% less Damage from [[Hit Damage|Hits]]<br>Take 40% less Damage over time
+}}

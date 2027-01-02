@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModRingAmuletAmanamuPrefixRemnantEffect
+|mod_groups                       = RemnantEffect
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = RemnantEffect
+|tags                             = unveiled_mod, amanamu_mod
+|stat1_id                         = remnant_effect_+%
+|stat1_min                        = 8
+|stat1_max                        = 15
+|stat_text                        = [[Remnant]]s you create have (8-15)% increased effect
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = amanamu_mod
+|spawn_weight4_value              = 1
+}}

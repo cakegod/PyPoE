@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueCorruptedSkillCostEfficiencyDuringFlaskEffect1
+|mod_groups                       = SkillCostEfficiency
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 70
+|mod_type                         = CorruptedSkillCostEfficiencyDuringFlaskEffect
+|stat1_id                         = corrupted_skills_have_+%_increased_skill_cost_efficiency_during_flask_effect
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = Skills from [[Corrupted]] Gems have (15-25)% increased Cost [[Efficiency]] during any [[Flask]] Effect
+}}

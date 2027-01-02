@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = buckler20
+|name                                = Evasion during Parry
+|icon                                = BucklerNode1
+|stat1_id                            = parry_evasion_rating_+%_during_parry
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[Evasion Rating]] while [[Parry]]ing
+|tree1_id                            = Default
+|tree1_connections                   = buckler18,buckler15,attributes73,buckler19
+|connections                         = buckler18,buckler15,attributes73,buckler19
+}}

@@ -1,0 +1,12 @@
+{{Area
+|id                               = G4_town
+|name                             = Kingsmarch
+|act                              = 4
+|area_level                       = 53
+|tags                             = area_with_water
+|loading_screen                   = Kingsmarch
+|is_town_area                     = True
+|has_waypoint                     = True
+|connection_ids                   = G3_town, G4_1_1, G4_2_1, G4_3_1, G4_4_1, G4_5_1, G4_7, G4_8a, G4_8b, G4_11_1a, G4_11_1b, G4_13, MapHideoutShoreline_Claimable
+|flavour_text                     = A rare jewel on the sea.
+}}

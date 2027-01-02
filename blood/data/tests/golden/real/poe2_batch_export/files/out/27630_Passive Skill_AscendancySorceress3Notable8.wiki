@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Notable8
+|name                                = Barya of Kelari
+|flavour_text                        = "And you... there was no excuse for your actions. You defiled them! You have tainted the very sands with the blood of your own! Yet the war rages on. You have achieved nothing. You must pay." <br><br>Varashta condemned Kelari to the ritual of the <i>{barya}, sentenced to serve as a Djinn.
+|ascendancy_class                    = Disciple of Varashta
+|granted_skill                       = SummonSandDjinnPlayer
+|is_notable                          = True
+|icon                                = SummonSandDjinn (DiscipleoftheDjinn)
+|stat_text                           = Grants Skill: [[Kelari, the Tainted Sands]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Notable13,AscendancySorceress3Notable14,AscendancySorceress3Notable15,AscendancySorceress3Start
+|connections                         = AscendancySorceress3Notable13,AscendancySorceress3Notable14,AscendancySorceress3Notable15,AscendancySorceress3Start
+}}

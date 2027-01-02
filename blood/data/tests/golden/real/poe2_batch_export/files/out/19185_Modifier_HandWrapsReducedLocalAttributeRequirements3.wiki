@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsReducedLocalAttributeRequirements3
+|mod_groups                       = AllAttributes
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Talented
+|mod_type                         = AllAttributes
+|tags                             = attribute
+|stat1_id                         = additional_all_attributes
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = +(16-20) to all [[Attributes]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

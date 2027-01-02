@@ -1,0 +1,17 @@
+{{Mod
+|id                               = BerserkInfluenceWarcryCooldown2
+|mod_groups                       = WarcryCooldownSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of the Berserker
+|mod_type                         = WarcryCooldownSpeed
+|stat1_id                         = warcry_cooldown_speed_+%
+|stat1_min                        = 37
+|stat1_max                        = 50
+|stat_text                        = (37-50)% increased [[Warcry]] Cooldown Recovery Rate
+|spawn_weight1_tag                = berserking
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

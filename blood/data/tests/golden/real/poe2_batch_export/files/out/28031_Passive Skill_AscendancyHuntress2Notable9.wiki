@@ -1,0 +1,22 @@
+{{Passive skill
+|id                                  = AscendancyHuntress2Notable9
+|name                                = Sacred Unity
+|ascendancy_class                    = Spirit Walker
+|is_notable                          = True
+|is_free                             = True
+|icon                                = WildspeakerSacredWisp (Wildspeaker)
+|stat1_id                            = ascendancy_bear_companion_life_regeneration_rate_per_minute_%
+|stat1_value                         = 120
+|stat2_id                            = ascendancy_bear_companion_takes_%_damage_before_you
+|stat2_value                         = 8
+|stat3_id                            = multishot_empowered_central_projectile_drops_feathered_ground_for_duration_ms
+|stat3_value                         = 6000
+|stat4_id                            = ascendancy_vivid_stag_home_in_on_enemies_within_X_angle_in_front
+|stat4_value                         = 120
+|stat5_id                            = ascendancy_spirit_walker_sacred_notable_taken
+|stat5_value                         = 1
+|stat_text                           = Bear Spirit gains [[SpiritWalkerBearAura|Embrace of the Wild]]<br>Central [[Projectile]] of Owl Feather-[[Empowered]] Skills leaves a trail of [[SoaringGround|Soaring Ground]]<br>Vivid Stags leap towards enemies
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress2Start
+|connections                         = AscendancyHuntress2Start
+}}

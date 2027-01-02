@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Resilient Shades I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemResilientShades
+|gem_effect_id                           = ResilientShadesSupport
+|skill_id                                = SupportResilientShadesPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Resilient Shades
+|gem_description                         = Supports Skills which create [[Shade]]s, bolstering the maximum life of the [[Shade]]s created.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Shade]]s from Supported Skills have 50% more maximum Life
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_shade_maximum_life_+%_final
+|static_stat1_value                      = 50
+|level1                                  = 1
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveKulemak10BigRange
+|mod_groups                       = ChainFromTerrain
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChainFromTerrain
+|stat1_id                         = projectile_chance_to_chain_1_extra_time_from_terrain_%
+|stat1_min                        = 0
+|stat1_max                        = 30
+|stat_text                        = [[Projectile]]s have (0-30)% chance to [[Chain]] an additional time from terrain
+}}

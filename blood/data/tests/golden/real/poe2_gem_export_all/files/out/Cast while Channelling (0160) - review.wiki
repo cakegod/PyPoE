@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Cast while Channelling
+|class_id                                = Meta Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SkillGemCastWhileChannelling
+|gem_effect_id                           = CastWhileChannelling
+|skill_id                                = MetaCastWhileChannellingPlayer
+|active_skill_name                       = Cast while Channelling
+|additional_skill_ids                    = SupportMetaCastWhileChannellingPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = gem, default
+|gem_tags                                = Buff, Persistent, Trigger, Meta
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|cast_time                               = 0.0
+|gem_description                         = While active, gains [[Energy]] while you're channelling a skill and triggers socketed spells on reaching maximum [[Energy]].
+|help_text                               = Place one or more Skill Gems into this Meta Gem's sockets in the Skills Panel. The socketed Skills will be incorporated into the Meta Gem's effect.
+|stat_text                               = <big>{{c|gem|Cast while Channelling}}</big><br>Gains 60 Energy per second while you are Channelling<br>Loses 25 Energy per second while you are not Channelling<br>Loses all Energy when Reservation becomes inactive<br>Triggers all Socketed [[Spell]]s and loses all [[Energy]] on reaching maximum [[Energy]]<br><br><big>{{c|gem|Support}}</big><br>Has 10 maximum Energy per 0.1 seconds of base cast time of Socketed [[Spell]]s
+|static_attack_speed_multiplier          = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 100
+|static_stat1_id                         = generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills
+|static_stat1_value                      = 1
+|static_stat2_id                         = cast_while_channelling_gain_X_energy_per_second_while_channelling
+|static_stat2_value                      = 60
+|static_stat3_id                         = cast_while_channelling_lose_X_energy_per_second_while_not_channelling
+|static_stat3_value                      = 25
+|static_stat4_id                         = generic_ongoing_trigger_triggers_at_maximum_energy
+|static_stat4_value                      = 1
+|level1                                  = 11
+|level1_level_requirement                = 41
+|level1_intelligence_requirement         = 74
+}}

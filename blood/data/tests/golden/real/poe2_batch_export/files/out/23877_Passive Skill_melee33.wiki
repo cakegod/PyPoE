@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = melee33
+|name                                = In Your Face
+|is_notable                          = True
+|icon                                = MeleeAoENode
+|stat1_id                            = melee_damage_+%_at_close_range
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[Melee]] Damage with [[Hit]]s on targets within 2 metres
+|tree1_id                            = Default
+|tree1_connections                   = melee10,mastery_attack_6300,melee12
+|connections                         = melee10,mastery_attack_6300,melee12
+}}

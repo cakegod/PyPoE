@@ -1,0 +1,13 @@
+{{Item
+|name = Runic Book of Knowledge I
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookExpedition1
+|size_x = 2
+|size_y = 2
+|tags = quest_item, default
+|inventory_icon = Runic Book of Knowledge
+|drop_level = 1
+|description = Grants two Expedition Atlas Passive Skill Points
+|help_text = A Book of Skill. Right-click to gain two Expedition Atlas Passive Skill Points.
+}}

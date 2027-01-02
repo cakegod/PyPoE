@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_spell_poison4
+|name                                = Night's Bite
+|is_notable                          = True
+|icon                                = Poison
+|stat1_id                            = non_skill_base_all_damage_%_to_gain_as_chaos_with_spells
+|stat1_value                         = 12
+|stat_text                           = [[Spell]]s [[Gain]] 12% of Damage as extra [[Chaos]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = oracle_spell_poison3
+|connections                         = oracle_spell_poison3
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = CraftedJewelPrefixEffect
+|mod_groups                       = LocalPrefixSuffixEffect
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Delirium
+|mod_type                         = LocalPrefixEffect
+|stat1_id                         = local_non_unique_item_explicit_prefix_mod_magnitudes_+%
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = (40-60)% increased Effect of Prefixes
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

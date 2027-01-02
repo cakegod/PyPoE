@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsUniqueMutatedVaalLifeLeechAmount
+|mod_groups                       = LifeLeechNotRemovedOnFullLife
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = LifeLeechNotRemovedOnFullLife
+|tags                             = resource, mutatedunique_vaal, life
+|stat1_id                         = base_life_leech_does_not_stop_at_full_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Life Leech]] effects are not removed when [[Reservation|Unreserved]] Life is Filled
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

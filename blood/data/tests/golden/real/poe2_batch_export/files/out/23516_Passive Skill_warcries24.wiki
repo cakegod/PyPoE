@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = warcries24
+|name                                = Bolstering Yell
+|is_notable                          = True
+|icon                                = WarCryEffect
+|stat1_id                            = empowered_attack_damage_+%
+|stat1_value                         = 30
+|stat2_id                            = warcry_skill_area_of_effect_+%
+|stat2_value                         = 30
+|stat_text                           = [[Empowered skill|Empowered Attacks]] deal 30% increased Damage<br>[[Warcry]] Skills have 30% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = mastery_warcry251,warcries23,warcries28
+|connections                         = mastery_warcry251,warcries23,warcries28
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSocketedAugmentsHaveNoEffect1UNUSED
+|mod_groups                       = AugmentEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SocketedAugmentsHaveNoEffect
+|stat1_id                         = local_socketed_augments_have_no_effect
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [DNT-UNUSED] Socketed [Augment{{!}}Augments] have no Effect
+}}

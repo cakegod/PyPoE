@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Reinforced Totems I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemIronwood
+|gem_effect_id                           = ReinforcedTotemsSupport
+|skill_id                                = SupportReinforcedTotemsPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Totem
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Reinforced Totems
+|gem_description                         = Supports Skills which create [[Totem]]s. [[Totem]]s created by Supported Skills have additional [[Elemental]] [[Resistances]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Totem]]s summoned by Supported Skills have +40% to all [[Elemental]] [[Resistances]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = totem_elemental_resistance_%
+|static_stat1_value                      = 40
+|level1                                  = 1
+}}

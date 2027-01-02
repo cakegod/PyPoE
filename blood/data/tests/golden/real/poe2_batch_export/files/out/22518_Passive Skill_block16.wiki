@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = block16
+|name                                = Swift Blocking
+|is_notable                          = True
+|icon                                = blockstr
+|stat1_id                            = block_chance_+%
+|stat1_value                         = 12
+|stat2_id                            = movement_speed_+%_for_4_seconds_on_block
+|stat2_value                         = 1
+|stat_text                           = 12% increased [[Block]] chance<br>1% increased Movement Speed for each time you've Blocked in the past 10 seconds
+|tree1_id                            = Default
+|tree1_connections                   = block11
+|connections                         = block11
+}}

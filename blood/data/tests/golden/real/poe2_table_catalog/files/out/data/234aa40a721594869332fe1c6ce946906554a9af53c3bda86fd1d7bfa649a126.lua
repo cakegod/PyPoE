@@ -1,0 +1,11 @@
+return {["fields"]={"MtxTypeGameSpecific","AOFile","Flag0"},["types"]={"ref|out","ref|string","bool"},["key"]="MtxTypeGameSpecific",["count"]=11,["links"]={["MtxTypeGameSpecific"]={"MtxTypeGameSpecific",0,""}},["rows"]={{250,"Metadata/Effects/Microtransactions/Misc/fireworks/fireworksMTX.ao",true},
+{251,"Metadata/Effects/Microtransactions/Misc/fireworks/fireworksMTX_SG.ao",false},
+{252,"Metadata/Effects/Microtransactions/Misc/fireworks/fireworksMTX_TW.ao",false},
+{253,"Metadata/Effects/Microtransactions/Misc/fireworks/Gore/gorefireworksMTX.ao",false},
+{254,"Metadata/Effects/Microtransactions/Misc/arctic_aurora/arcticAurora.ao",false},
+{255,"Metadata/Effects/Microtransactions/Misc/fireworks/fireworksMTX_BR.ao",false},
+{256,"Metadata/Effects/misc/darksoulercoaster/rig.ao",false},
+{257,"Metadata/Effects/Microtransactions/Misc/fireworks/fireworksMTX_Classic.ao",false},
+{258,"Metadata/Effects/Microtransactions/Misc/fireworks/fireworksMTX_halloween.ao",false},
+{259,"Metadata/Effects/Microtransactions/Misc/fireworks/fireworksMTX_frigid.ao",false},
+{3444,"Metadata/Effects/Microtransactions/Misc/fireworks/fireworksMTX_valentine.ao",false}},["ids"]={["250"]=1,["251"]=2,["252"]=3,["253"]=4,["254"]=5,["255"]=6,["256"]=7,["257"]=8,["258"]=9,["259"]=10,["3444"]=11}}

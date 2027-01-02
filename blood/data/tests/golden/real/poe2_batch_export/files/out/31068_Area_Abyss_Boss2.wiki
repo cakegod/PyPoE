@@ -1,0 +1,9 @@
+{{Area
+|id                               = Abyss_Boss2
+|name                             = Dark Domain
+|act                              = 10
+|area_level                       = 79
+|loading_screen                   = AbyssalLoadingScreen
+|modifier_ids                     = AbyssalDepthsAbyssalModifiers, MapDropNoLeagueTablets
+|boss_monster_ids                 = Metadata/Monsters/LeagueAbyss/Blackblood/DoomBoss
+}}

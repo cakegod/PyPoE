@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style3Choice3Notable1
+|name                                = Karui Artefacts
+|flavour_text                        = Among the warriors of the Karui, these relics were entrusted only to the most revered.<br>Artefacts trained with: Kaom's Heart, Blood Price, Glowswarm
+|ascendancy_class                    = Master at Arms
+|is_multiple_choice_option           = True
+|icon                                = MasterAtArmsKarui (MasterAtArms)
+|stat1_id                            = attack_added_physical_damage_%_of_life_cost
+|stat1_value                         = 15
+|stat2_id                            = base_maximum_life
+|stat2_value                         = 200
+|stat3_id                            = using_mana_flask_grants_%_recovery_amount_as_guard_for_4s
+|stat3_value                         = 100
+|stat_text                           = [[Attack]]s gain added [[Physical]] damage equal to 15% of their Life Cost<br>+200 to maximum Life<br>Using a Mana [[Flask]] grants [[Guard]] equal to 100% of Flask's recovery amount for 4 seconds
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection3
+|connections                         = AscendancyDuelist1StyleSelection3
+}}

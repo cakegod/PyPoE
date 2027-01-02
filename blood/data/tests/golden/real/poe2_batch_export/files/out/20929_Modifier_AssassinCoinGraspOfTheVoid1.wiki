@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinGraspOfTheVoid1
+|mod_groups                       = DamageWithShades
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Grasp of the Void
+|mod_type                         = DamageWithShades
+|tags                             = damage
+|domain_name                      = Assassin Coin
+|stat1_id                         = damage_with_shades_+%
+|stat1_min                        = 50
+|stat1_max                        = 60
+|stat_text                        = (50-60)% increased damage with [[Shade]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

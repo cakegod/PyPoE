@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AvoidElementalDamagePerFrenzyChargeUnique__1
+|mod_groups                       = AvoidElementalDamagePerFrenzyCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AvoidElementalDamagePerFrenzyCharge
+|tags                             = elemental
+|stat1_id                         = avoid_elemental_damage_%_per_frenzy_charge
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = 2% chance to Avoid Elemental Damage from Hits per Frenzy Charge
+}}

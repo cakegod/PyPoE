@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = lightning40
+|name                                = Echoing Thunder
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = elemental_damage_+%_if_enemy_shocked_recently
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Elemental]] Damage if you've [[Shock]]ed an Enemy [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = elemental46,elemental42
+|connections                         = elemental46,elemental42
+}}

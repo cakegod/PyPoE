@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBossNotable12
+|name                                = Modular Servant
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableDropSpecialBaseTypes (AtlasTrees)
+|stat1_id                            = map_pinnacle_boss_rare_socket_currency_chance_%
+|stat1_value                         = 10
+|stat_text                           = Arbiter has 10% chance to drop a valuable Socket Currency
+}}

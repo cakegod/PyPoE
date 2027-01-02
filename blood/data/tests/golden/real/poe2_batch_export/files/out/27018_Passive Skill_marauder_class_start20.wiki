@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = marauder_class_start20
+|name                                = Melee Damage
+|icon                                = MeleeAoENode
+|stat1_id                            = melee_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Melee]] Damage
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MinionDodgeChanceUnique__1
+|mod_groups                       = MinionDodgeChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionSpellDodgeChance
+|tags                             = minion
+|stat1_id                         = minion_spell_suppression_chance_%
+|stat1_min                        = 12
+|stat1_max                        = 15
+|stat_text                        = 
+}}

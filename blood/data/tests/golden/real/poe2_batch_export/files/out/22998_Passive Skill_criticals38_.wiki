@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = criticals38_
+|name                                = Moment of Truth
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = critical_strike_multiplier_+_if_have_not_dealt_critical_strike_recently
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[CriticalDamageBonus|Critical Damage Bonus]] if you haven't dealt a [[Critical Hit]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = criticals42,mastery_criticals65,criticals41
+|connections                         = criticals42,mastery_criticals65,criticals41
+}}

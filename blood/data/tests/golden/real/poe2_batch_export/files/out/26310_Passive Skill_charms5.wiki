@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = charms5
+|name                                = Thicket Warding
+|is_notable                          = True
+|icon                                = CharmNotable1
+|stat1_id                            = recover_%_maximum_mana_on_charm_use
+|stat1_value                         = 5
+|stat2_id                            = charms_%_chance_to_not_consume_charges
+|stat2_value                         = 20
+|stat_text                           = Recover 5% of maximum Mana when a [[Charm]] is used<br>20% chance for [[Charm]]s you use to not consume Charges
+|tree1_id                            = Default
+|tree1_connections                   = charms11,charms9
+|connections                         = charms11,charms9
+}}

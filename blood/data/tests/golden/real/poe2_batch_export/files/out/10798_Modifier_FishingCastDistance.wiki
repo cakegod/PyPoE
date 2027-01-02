@@ -1,0 +1,17 @@
+{{Mod
+|id                               = FishingCastDistance
+|mod_groups                       = FishingCastDistance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Flight
+|mod_type                         = FishingCastDistance
+|stat1_id                         = fishing_range_+%
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = (30-50)% increased Fishing Range
+|spawn_weight1_tag                = fishing_rod
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

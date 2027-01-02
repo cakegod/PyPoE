@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = attack_speed37
+|name                                = Flow State
+|is_notable                          = True
+|icon                                = Harrier
+|stat1_id                            = skill_speed_+%
+|stat1_value                         = 5
+|stat2_id                            = mana_regeneration_rate_+%
+|stat2_value                         = 15
+|stat_text                           = 5% increased [[SkillSpeed|Skill Speed]]<br>15% increased Mana Regeneration Rate
+|tree1_id                            = Default
+|tree1_connections                   = mastery_criticals67,attack_speed47,attack_speed46
+|connections                         = mastery_criticals67,attack_speed47,attack_speed46
+}}

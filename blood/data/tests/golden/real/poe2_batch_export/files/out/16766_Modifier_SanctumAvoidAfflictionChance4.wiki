@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumAvoidAfflictionChance4
+|mod_groups                       = SanctumAvoidAfflictionChance
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 78
+|name                             = of Honour
+|mod_type                         = SanctumAvoidAfflictionChance
+|stat1_id                         = sanctum_avoid_affliction_chance_%
+|stat1_min                        = 12
+|stat1_max                        = 15
+|stat_text                        = (12-15)% chance to Avoid gaining an [[Afflictions|Affliction]]
+|spawn_weight1_tag                = large_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

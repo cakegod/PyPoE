@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable13
+|name                                = Prayer and Pledge
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RitualNotable4 (AtlasTrees)
+|stat1_id                            = map_ritual_%_tribute_spent_offered
+|stat1_value                         = 10
+|stat_text                           = 10% of Tribute spent also provides progress towards an [[AudienceWithTheKing|Audience With The King]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall15_
+|connections                         = AtlasRitualSmall15_
+}}

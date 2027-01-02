@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinPrefixElectrocuteDamageIncrease1
+|mod_groups                       = ElectrocuteDamageIncrease
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ElectrocuteDamageIncrease
+|domain_name                      = Assassin Coin
+|stat1_id                         = hit_damage_electrocute_multiplier_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% increased [[Electrocute|Electrocute Buildup]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

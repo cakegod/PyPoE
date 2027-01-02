@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptThresholdPhysBypassesESUniqueCorruptedJewel12
+|mod_groups                       = CorruptThresholdPhysBypassesES
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CorruptThresholdPhysBypassesES
+|tags                             = defences, resource, life, energy_shield, chaos
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = 
+}}

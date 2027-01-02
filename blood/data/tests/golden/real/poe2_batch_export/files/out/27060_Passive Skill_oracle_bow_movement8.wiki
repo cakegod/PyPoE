@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_bow_movement8
+|name                                = Bow Attack Speed
+|icon                                = BowDamage
+|stat1_id                            = bow_attack_speed_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased [[Attack]] Speed with Bows
+|tree1_id                            = Default
+|tree1_connections                   = oracle_bow_movement2,oracle_bow_movement7_
+|connections                         = oracle_bow_movement2,oracle_bow_movement7_
+}}

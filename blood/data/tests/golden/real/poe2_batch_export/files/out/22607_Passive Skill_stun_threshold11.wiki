@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = stun_threshold11
+|name                                = Titan's Determination
+|is_notable                          = True
+|icon                                = Hearty
+|stat1_id                            = stun_threshold_+%
+|stat1_value                         = 25
+|stat2_id                            = life_regeneration_rate_+%_while_moving
+|stat2_value                         = 20
+|stat_text                           = 25% increased [[Stun Threshold]]<br>20% increased Life Regeneration Rate while moving
+|tree1_id                            = Default
+|tree1_connections                   = stun_threshold28,mastery_block31,stun_threshold7
+|connections                         = stun_threshold28,mastery_block31,stun_threshold7
+}}

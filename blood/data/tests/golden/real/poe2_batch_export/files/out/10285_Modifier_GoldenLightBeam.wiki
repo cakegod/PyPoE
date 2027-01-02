@@ -1,0 +1,12 @@
+{{Mod
+|id                               = GoldenLightBeam
+|mod_groups                       = GoldenLightBeam
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GoldenLightBeam
+|stat1_id                         = display_golden_radiance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Golden Radiance
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = TowerBreachDensityIncrease
+|mod_groups                       = BreachDensityIncrease
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of the Invasion
+|mod_type                         = BreachDensityIncrease
+|domain_name                      = Tablet
+|stat1_id                         = map_breach_monster_quantity_+%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = [[Breach]]es in Map have (5-10)% increased Pack Size
+|spawn_weight1_tag                = tower_augment_breach
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

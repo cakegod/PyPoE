@@ -1,0 +1,13 @@
+{{Mod
+|id                               = EventidePetalsVerisiumImplicitRunicWardPercent1
+|mod_groups                       = RunicWardPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalRunicWardPercent
+|tags                             = runic_ward
+|stat1_id                         = maximum_ward_+%
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% increased maximum [[Runic Ward]]
+}}

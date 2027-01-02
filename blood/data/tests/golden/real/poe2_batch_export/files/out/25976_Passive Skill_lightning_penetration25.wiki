@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = lightning_penetration25
+|name                                = Breath of Lightning
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = base_reduce_enemy_lightning_resistance_%
+|stat1_value                         = 15
+|stat2_id                            = base_dexterity
+|stat2_value                         = 10
+|stat3_id                            = lightning_damage_+%
+|stat3_value                         = 15
+|stat_text                           = Damage [[Penetration|Penetrates]] 15% [[Lightning Resistance]]<br>+10 to [[Dexterity]]<br>15% increased [[Lightning]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = mastery_elemental_6471,lightning_penetration10
+|connections                         = mastery_elemental_6471,lightning_penetration10
+}}

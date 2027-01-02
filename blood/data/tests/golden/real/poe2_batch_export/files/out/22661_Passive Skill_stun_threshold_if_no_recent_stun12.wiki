@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = stun_threshold_if_no_recent_stun12
+|name                                = Back in Action
+|is_notable                          = True
+|icon                                = life1
+|stat1_id                            = base_stun_recovery_+%
+|stat1_value                         = 80
+|stat_text                           = 80% increased [[StunRecovery|Stun Recovery]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_life143,stun_threshold_if_no_recent_stun15
+|connections                         = mastery_life143,stun_threshold_if_no_recent_stun15
+}}

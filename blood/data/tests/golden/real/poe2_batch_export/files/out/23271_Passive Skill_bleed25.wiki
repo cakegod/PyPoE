@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = bleed25
+|name                                = Bleeding Damage
+|icon                                = Blood2
+|stat1_id                            = base_bleeding_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Magnitude]] of [[Bleeding]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = bleed19_,bleed10
+|connections                         = bleed19_,bleed10
+}}

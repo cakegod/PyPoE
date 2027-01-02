@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterBloodlinesCongealingBloodRed_
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Living Blood
+|mod_type                         = MonsterBloodlinesCongealingBloodRed
+|stat1_id                         = bloodline_summon_blood_monster_on_pack_death
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UltimatumMonsterRarity
+|mod_groups                       = UltimatumMonsterRarity
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UltimatumMonsterRarity
+|stat1_id                         = map_leaguestone_imprisoned_monsters_item_rarity_+%_final
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% more Rarity of Items Dropped by Imprisoned Monsters (Hidden)
+}}

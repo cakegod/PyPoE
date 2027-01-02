@@ -1,0 +1,18 @@
+{{Mod
+|id                               = CriticalMultiplier6
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 74
+|name                             = of Destruction
+|mod_type                         = CriticalStrikeMultiplier
+|tags                             = damage, critical
+|stat1_id                         = base_critical_strike_multiplier_+
+|stat1_min                        = 35
+|stat1_max                        = 39
+|stat_text                        = (35-39)% increased [[Critical Damage Bonus]]
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

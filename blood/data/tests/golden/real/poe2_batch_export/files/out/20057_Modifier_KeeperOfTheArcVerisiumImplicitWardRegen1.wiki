@@ -1,0 +1,13 @@
+{{Mod
+|id                               = KeeperOfTheArcVerisiumImplicitWardRegen1
+|mod_groups                       = WardRegenerationRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WardRegenerationRate
+|tags                             = runic_ward
+|stat1_id                         = ward_regeneration_rate_+%
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = (25-50)% increased [[Runic Ward]] Regeneration Rate
+}}

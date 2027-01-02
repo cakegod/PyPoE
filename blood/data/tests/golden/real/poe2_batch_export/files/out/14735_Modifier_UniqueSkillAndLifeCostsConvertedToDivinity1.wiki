@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSkillAndLifeCostsConvertedToDivinity1
+|mod_groups                       = DivinityResource
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SkillAndLifeCostsConvertedToDivinity
+|tags                             = resource, life, mana
+|stat1_id                         = skills_cost_divinity_instead_of_mana_or_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Skills Cost [[Divinity]] instead of Mana or Life
+}}

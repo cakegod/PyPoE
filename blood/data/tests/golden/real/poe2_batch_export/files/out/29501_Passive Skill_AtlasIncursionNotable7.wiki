@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable7
+|name                                = Protected Treasures
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable2 (AtlasTrees)
+|stat1_id                            = map_incursion_base_reward_rooms_reward_increase_%
+|stat1_value                         = 50
+|stat_text                           = [[IncursionRestrictedRoom|Restricted Rooms]] have 50% chance to contain additional chests or drop additional items
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall2,AtlasIncursionSmall8
+|connections                         = AtlasIncursionSmall2,AtlasIncursionSmall8
+}}

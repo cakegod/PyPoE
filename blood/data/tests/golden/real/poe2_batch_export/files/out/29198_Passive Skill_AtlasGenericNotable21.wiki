@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable21
+|name                                = Precursor Influence
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable1 (AtlasTrees)
+|stat1_id                            = map_tower_augment_quantity_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased Quantity of [[Precursor tablet|Tablets]] found
+}}

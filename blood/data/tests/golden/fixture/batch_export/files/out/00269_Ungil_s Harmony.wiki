@@ -1,0 +1,13 @@
+{{Item
+|name = Ungil's Harmony
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Azure Amulet
+|implicit1_text = (20-30)% increased Mana Regeneration Rate
+|explicit1_text = +(30-50) to maximum Life
+|explicit2_text = +(30-50) to maximum Mana
+|explicit3_text = (100-200)% increased Critical Hit Chance
+|explicit4_text = +(60-100) to Stun Threshold
+|explicit5_text = You have no Critical Damage Bonus
+|flavour_text = Gentle anger, raging calm.
+}}

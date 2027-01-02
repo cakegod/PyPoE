@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency37b
+|name                                = Rejection of One: Tul's Catalysts
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_cold_catalysts
+|stat1_value                         = 1
+|stat_text                           = Cannot Birth Tul's [[Catalyst]]s
+}}

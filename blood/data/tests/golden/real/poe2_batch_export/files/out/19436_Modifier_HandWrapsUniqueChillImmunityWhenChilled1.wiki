@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueChillImmunityWhenChilled1
+|mod_groups                       = HandWrapsDamageTakenWhileCursed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HandWrapsDamageTakenWhileCursed
+|tags                             = curse
+|stat1_id                         = hand_wraps_damage_taken_+%_final_while_cursed
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% more damage taken while [[Curse]]d
+}}

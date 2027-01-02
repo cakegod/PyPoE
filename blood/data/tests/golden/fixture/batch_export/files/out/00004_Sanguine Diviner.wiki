@@ -1,0 +1,12 @@
+{{Item
+|name = Sanguine Diviner
+|class_id = Wand
+|rarity_id = unique
+|base_item = Bone Wand
+|implicit1_text = Grants Skill: Bone Blast
+|explicit1_text = (35-45)% more Spell Damage
+|explicit2_text = Gain (10-15) Life per enemy killed
+|explicit3_text = 25% chance to inflict Bleeding
+|explicit4_text = 25% of Spell Mana Cost Converted to Life Cost
+|flavour_text = One way or another, it will find what it seeks.
+}}

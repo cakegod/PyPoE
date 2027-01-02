@@ -1,0 +1,18 @@
+{{Mod
+|id                               = CriticalMultiplier3
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 31
+|name                             = of Rage
+|mod_type                         = CriticalStrikeMultiplier
+|tags                             = damage, critical
+|stat1_id                         = base_critical_strike_multiplier_+
+|stat1_min                        = 20
+|stat1_max                        = 24
+|stat_text                        = (20-24)% increased [[Critical Damage Bonus]]
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

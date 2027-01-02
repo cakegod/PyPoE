@@ -1,0 +1,3 @@
+return {["fields"]={"Id","Animation","Stat","HASH32","Unknown0"},["types"]={"ref|string","ref|out","ref|out","uint","int"},["key"]="Id",["count"]=3,["links"]={["Animation"]={"MiscAnimated",0,""},["Stat"]={"Stats",0,""}},["rows"]={{"AngryWasps",9863,22438,4200775656,0},
+{"AngryFish",9864,22439,1362905018,0},
+{"AngryWisps",9865,22440,2703690539,3}},["ids"]={["AngryWasps"]=1,["AngryFish"]=2,["AngryWisps"]=3}}

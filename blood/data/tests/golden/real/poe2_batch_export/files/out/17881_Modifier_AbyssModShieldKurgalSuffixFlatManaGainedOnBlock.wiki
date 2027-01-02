@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModShieldKurgalSuffixFlatManaGainedOnBlock
+|mod_groups                       = GainManaOnBlock
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = GainManaOnBlock
+|tags                             = block, resource, unveiled_mod, kurgal_mod, mana
+|stat1_id                         = mana_gained_on_block
+|stat1_min                        = 6
+|stat1_max                        = 12
+|stat_text                        = (6-12) Mana gained when you [[Block]]
+|spawn_weight1_tag                = shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

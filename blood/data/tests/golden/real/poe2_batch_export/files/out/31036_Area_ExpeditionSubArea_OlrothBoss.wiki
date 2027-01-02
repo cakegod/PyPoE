@@ -1,0 +1,12 @@
+{{Area
+|id                               = ExpeditionSubArea_OlrothBoss
+|name                             = Obscure Island
+|act                              = 10
+|area_level                       = 65
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapPinnacleNoExperienceGainOrLoss, MapPowerfulWorkAround
+|boss_monster_ids                 = Metadata/Monsters/LeagueExpeditionNew/Olroth/Olroth
+|is_map_area                      = True
+|flavour_text                     = The truth lies somewhere between light and shadow.
+}}

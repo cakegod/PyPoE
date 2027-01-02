@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterImplicitDamageReduction1
+|mod_groups                       = IncreasedPhysicalDamageReductionRatingPercent
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterPhysicalDamageReductionRatingPercent
+|tags                             = defences, armour
+|stat1_id                         = physical_damage_reduction_rating_+%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% increased [[Armour]] (Hidden)
+}}

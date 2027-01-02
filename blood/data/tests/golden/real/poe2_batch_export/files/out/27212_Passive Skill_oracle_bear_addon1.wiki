@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_bear_addon1
+|name                                = Shapeshifted Aftershock Chance
+|icon                                = DruidShapeshiftBearNode
+|stat1_id                            = shapeshift_slam_skill_aftershock_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% [[Surpassing]] chance for [[Shapeshift]] [[Slam]] Skills you use yourself to cause an [[Aftershock]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_bear_addon2__,bear6
+|connections                         = oracle_bear_addon2__,bear6
+}}

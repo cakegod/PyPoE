@@ -1,0 +1,17 @@
+{{Mod
+|id                               = JewelRadiusBannerValourGained
+|mod_groups                       = BannerValourGained
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Valour
+|mod_type                         = BannerValourGained
+|stat1_id                         = glory_generation_+%_for_banners
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased [[Glory]] generation for [[Banner]] Skills
+|spawn_weight1_tag                = str_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

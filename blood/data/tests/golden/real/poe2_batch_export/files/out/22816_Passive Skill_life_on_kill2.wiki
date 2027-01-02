@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_on_kill2
+|name                                = Life on Kill
+|icon                                = HiredKiller2
+|stat1_id                            = base_life_gained_on_enemy_death
+|stat1_value                         = 3
+|stat_text                           = Gain 3 Life per enemy killed
+|tree1_id                            = Default
+|tree1_connections                   = shadow_monk_notable2,life_on_kill14
+|connections                         = shadow_monk_notable2,life_on_kill14
+}}

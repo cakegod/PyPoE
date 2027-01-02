@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = oracle_spell_poison2
+|name                                = Poison and Spell Damage
+|icon                                = Poison
+|stat1_id                            = base_poison_effect_+%
+|stat1_value                         = 8
+|stat2_id                            = spell_damage_+%
+|stat2_value                         = 12
+|stat_text                           = 8% increased [[Magnitude]] of [[Poison]] you inflict<br>12% increased [[Spell]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = oracle_spell_poison3,oracle_spell_poison1_
+|connections                         = oracle_spell_poison3,oracle_spell_poison1_
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = unarmed2
+|name                                = Combo Gain
+|icon                                = MonkStrengthChakra
+|stat1_id                            = additional_combo_gain_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% Chance to build an additional [[Combo]] on [[Hit]]
+|tree1_id                            = Default
+|tree1_connections                   = unarmed4_,unarmed11,unarmed6
+|connections                         = unarmed4_,unarmed11,unarmed6
+}}

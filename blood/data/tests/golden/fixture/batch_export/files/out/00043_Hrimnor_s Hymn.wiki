@@ -1,0 +1,12 @@
+{{Item
+|name = Hrimnor's Hymn
+|class_id = Two Hand Mace
+|rarity_id = unique
+|base_item = Oak Greathammer
+|implicit1_text = Causes (20-40)% increased Stun Buildup
+|explicit1_text = (80-120)% increased Physical Damage
+|explicit2_text = +(10-15) to Strength
+|explicit3_text = Gain (10-20) Life per enemy killed
+|explicit4_text = Slam Skills you use yourself cause an additional Aftershock
+|flavour_text = "The crack of bone, the spray of blood.<br>Is there sweeter music?"<br>- Hrimnor of the Ezomytes.
+}}

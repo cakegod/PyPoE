@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyMercenary2Notable7
+|name                                = Zealous Inquisition
+|ascendancy_class                    = Witchhunter
+|is_notable                          = True
+|icon                                = WitchunterMonsterHolyExplosion (Witchhunter)
+|stat1_id                            = witchhunter_chance_to_explode_enemies_for_100%_of_life_as_physical
+|stat1_value                         = 10
+|stat_text                           = 10% chance for Enemies you Kill to Explode, dealing 100%<br>of their maximum Life as [[Physical]] Damage<br>Chance is doubled against [[Undead]] and Demons
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary2Small7
+|connections                         = AscendancyMercenary2Small7
+}}

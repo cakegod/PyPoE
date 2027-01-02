@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = marks17
+|name                                = Marked Agility
+|is_notable                          = True
+|icon                                = MarkNode
+|stat1_id                            = base_mana_cost_efficiency_+%_of_mark_skills
+|stat1_value                         = 60
+|stat2_id                            = movement_speed_+%_if_used_a_mark_recently
+|stat2_value                         = 4
+|stat_text                           = 60% increased Mana Cost [[Efficiency]] of [[Mark]]s<br>4% increased Movement Speed if you've used a [[Mark]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = marks13,marks8,mastery_mark_6606
+|connections                         = marks13,marks8,mastery_mark_6606
+}}

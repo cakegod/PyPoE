@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ScarabSulphite4
+|mod_groups                       = ScarabMod, MapMission
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ScarabModSulphite
+|stat1_id                         = map_mission_id
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat2_id                         = map_owner_sulphite_gained_+%
+|stat2_min                        = 100
+|stat2_max                        = 100
+|stat_text                        = Map owner gains 100% more Sulphite
+}}

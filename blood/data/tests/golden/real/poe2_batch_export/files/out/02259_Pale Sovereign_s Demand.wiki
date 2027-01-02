@@ -1,0 +1,9 @@
+{{Item
+|name = Pale Sovereign's Demand
+|class_id = Jewel
+|rarity_id = unique
+|base_item = Diamond
+|jewel_limit = 1
+|explicit1_text = Grants a random Lesser Affinity
+|explicit2_text = Grants a random Moderate Affinity
+}}

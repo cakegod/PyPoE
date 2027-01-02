@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueOnslaughtBuffOnKill1
+|mod_groups                       = OnslaughtBuffOnKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OnslaughtBuffOnKill
+|stat1_id                         = onslaught_buff_duration_on_kill_ms
+|stat1_min                        = 4000
+|stat1_max                        = 4000
+|stat_text                        = You gain [[Onslaught]] for 4 seconds on Kill
+}}

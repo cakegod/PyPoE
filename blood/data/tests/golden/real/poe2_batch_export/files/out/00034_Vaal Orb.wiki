@@ -1,0 +1,14 @@
+{{Item
+|name = Vaal Orb
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyCorrupt
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 35
+|description = Modifies an item unpredictably and [[Corrupted|Corrupts]] it
+|help_text = Right click this item then left click an item to corrupt it. Corrupted items cannot be modified again.
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

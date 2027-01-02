@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModGlovesUlamanSuffixPoisonChance
+|mod_groups                       = PoisonChanceIncrease
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = PoisonChanceIncrease
+|tags                             = unveiled_mod, ulaman_mod
+|stat1_id                         = poison_chance_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased chance to Poison
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 0
+}}

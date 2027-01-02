@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRareNotable4
+|name                                = Lethal Variants
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = map_rare_monster_modifiers_chance_%
+|stat1_value                         = 30
+|stat_text                           = [[Rare]] Monsters have 30% increased chance of [[Monster Modifier]]s
+}}

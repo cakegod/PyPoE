@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable11
+|name                                = Intriguing Designs
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_strongboxes_+%_chance_to_be_basic_final
+|stat1_value                         = -100
+|stat_text                           = [[Strongbox]]es cannot be [[BasicStrongbox|Basic Strongboxes]]
+}}

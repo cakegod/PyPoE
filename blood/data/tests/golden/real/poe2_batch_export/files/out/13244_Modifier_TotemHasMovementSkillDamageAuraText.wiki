@@ -1,0 +1,12 @@
+{{Mod
+|id                               = TotemHasMovementSkillDamageAuraText
+|mod_groups                       = TotemHasMovementSkillDamageAuraText
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TotemHasMovementSkillDamageAuraText
+|stat1_id                         = monster_has_movement_skill_damage_aura_text
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Enemies take Damage when using Movement skills
+}}

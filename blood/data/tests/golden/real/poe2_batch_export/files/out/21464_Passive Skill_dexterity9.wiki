@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dexterity9
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity7,evasion_and_energy_shield5,monkchakra13,intelligence25,passive_keystone_eternal_youth,shadow_stealth24,monkchakra16,flasks1,area_attacks53
+|connections                         = dexterity7,evasion_and_energy_shield5,monkchakra13,intelligence25,passive_keystone_eternal_youth,shadow_stealth24,monkchakra16,flasks1,area_attacks53
+}}

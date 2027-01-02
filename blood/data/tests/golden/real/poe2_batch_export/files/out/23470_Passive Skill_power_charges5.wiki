@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = power_charges5
+|name                                = Critical Damage when consuming a Power Charge
+|icon                                = chargeint
+|stat1_id                            = critical_hit_damage_bonus_+%_if_consumed_power_charge_in_past_8_seconds
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[CriticalDamageBonus|Critical Damage Bonus]] if you've consumed a [[Power Charge]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = power_charges4,dexterity7
+|connections                         = power_charges4,dexterity7
+}}

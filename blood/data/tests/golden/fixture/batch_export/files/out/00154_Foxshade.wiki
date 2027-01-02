@@ -1,0 +1,11 @@
+{{Item
+|name = Foxshade
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Quilted Vest
+|explicit1_text = +(80-120) to Evasion Rating
+|explicit2_text = +(20-30) to Dexterity
+|explicit3_text = 20% increased Movement Speed when on Full Life
+|explicit4_text = 100% increased Evasion Rating when on Full Life
+|flavour_text = To catch an animal, think like an animal.
+}}

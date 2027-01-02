@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = totems51
+|name                                = Attack Speed with Totem
+|icon                                = totemandbrandlife
+|stat1_id                            = attack_speed_+%_while_totem_active
+|stat1_value                         = 4
+|stat_text                           = 4% increased [[Attack]] Speed while you have a [[Totem]]
+|tree1_id                            = Default
+|tree1_connections                   = totems15,totems49
+|connections                         = totems15,totems49
+}}

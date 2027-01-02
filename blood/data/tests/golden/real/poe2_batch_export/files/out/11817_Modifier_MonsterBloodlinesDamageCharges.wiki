@@ -1,0 +1,20 @@
+{{Mod
+|id                               = MonsterBloodlinesDamageCharges
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Legacy of Zeal
+|mod_type                         = MonsterBloodlinesDamageCharges
+|tags                             = damage
+|stat1_id                         = maximum_bloodline_damage_charges
+|stat1_min                        = 18
+|stat1_max                        = 18
+|stat2_id                         = damage_+%_per_bloodline_damage_charge
+|stat2_min                        = 7
+|stat2_max                        = 7
+|stat3_id                         = damage_taken_+%_per_bloodline_damage_charge
+|stat3_min                        = -5
+|stat3_max                        = -5
+|stat_text                        = 
+}}

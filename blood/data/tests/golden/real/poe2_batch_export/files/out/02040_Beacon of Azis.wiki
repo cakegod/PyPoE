@@ -1,0 +1,12 @@
+{{Item
+|name = Beacon of Azis
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Solar Amulet
+|implicit1_text = +(10-15) to Spirit
+|explicit1_text = +(60-100) to maximum Mana
+|explicit2_text = +30 to Spirit
+|explicit3_text = 30% increased Light Radius
+|explicit4_text = Critical Hits ignore Enemy Monster Elemental Resistances
+|flavour_text = The homeguard signalled for aid against a surprise attack,<br>but it was not their dekharas that responded.<br>It was Solerai herself.
+}}

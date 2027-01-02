@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BodyArmourImplicitGloryOnWarcry1
+|mod_groups                       = GloryOnWarcry
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GloryOnWarcry
+|stat1_id                         = glory_skills_generate_X_glory_when_you_warcry
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = Skills generate (3-5) [[Glory]] when you [[Warcry]]
+}}

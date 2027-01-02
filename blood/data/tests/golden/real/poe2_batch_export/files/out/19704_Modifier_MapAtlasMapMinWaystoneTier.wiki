@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapAtlasMapMinWaystoneTier
+|mod_groups                       = Nothing
+|domain                           = 12
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapAtlasMapMinWaystoneTier
+|stat1_id                         = map_atlas_min_waystone_tier
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

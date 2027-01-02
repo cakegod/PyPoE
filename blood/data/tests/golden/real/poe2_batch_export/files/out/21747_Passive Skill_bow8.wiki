@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = bow8
+|name                                = Bow Accuracy Rating
+|icon                                = BowDamage
+|stat1_id                            = bow_accuracy_rating_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Accuracy Rating with Bows
+|tree1_id                            = Default
+|tree1_connections                   = bow12,bow13,bow5
+|connections                         = bow12,bow13,bow5
+}}

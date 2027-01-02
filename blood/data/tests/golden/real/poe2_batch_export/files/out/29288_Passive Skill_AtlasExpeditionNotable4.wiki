@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable4
+|name                                = Feeling Lucky?
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionDannig (AtlasTrees)
+|stat1_id                            = dummy_expedition_farrow_sells_reroll_remnant_currency
+|stat1_value                         = 1
+|stat_text                           = Farrow now sells [[CurrencyRerollRemnant|Liquid Verisium]] in exchange for [[Verisium]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasExpeditionSmall8__
+|connections                         = AtlasExpeditionSmall8__
+}}

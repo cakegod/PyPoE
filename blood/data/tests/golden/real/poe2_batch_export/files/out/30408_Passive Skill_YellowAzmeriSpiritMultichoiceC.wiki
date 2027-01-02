@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowAzmeriSpiritMultichoiceC
+|name                                = On the Wind: Trapped
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_azmeri_spirit_trapped_non-special_natural_spirits
+|stat1_value                         = 1
+|stat_text                           = [[NaturalSpawn|Natural]] [[Azmeri Spirit]]s are trapped in brambles and cannot [[SpiritTouched|Influence]] monsters until they are released
+}}

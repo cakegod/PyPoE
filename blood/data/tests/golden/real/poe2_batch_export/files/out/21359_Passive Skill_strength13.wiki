@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength13
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes49,attributes31,fire22,shapeshifting17,oracle_damage_and_minions3,cold54
+|connections                         = attributes49,attributes31,fire22,shapeshifting17,oracle_damage_and_minions3,cold54
+}}

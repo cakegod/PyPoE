@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = minion_offence39
+|name                                = Restless Dead
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_resummon_speed_+%
+|stat1_value                         = 25
+|stat_text                           = [[Minion]]s [[Reviving|Revive]] 25% faster
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minionoffence186,minion_offence17,minion_offence6
+|connections                         = mastery_minionoffence186,minion_offence17,minion_offence6
+}}

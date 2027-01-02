@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueBaseChanceToPoison3
+|mod_groups                       = PoisonChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BaseChanceToPoison
+|tags                             = ailment
+|stat1_id                         = base_chance_to_poison_on_hit_%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% chance to [[Poison]] on [[Hit]]
+}}

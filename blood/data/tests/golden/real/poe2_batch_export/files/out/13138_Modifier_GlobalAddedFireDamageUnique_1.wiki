@@ -1,0 +1,16 @@
+{{Mod
+|id                               = GlobalAddedFireDamageUnique__1
+|mod_groups                       = AddedFireDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalAddedFireDamage
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = global_minimum_added_fire_damage
+|stat1_min                        = 20
+|stat1_max                        = 24
+|stat2_id                         = global_maximum_added_fire_damage
+|stat2_min                        = 33
+|stat2_max                        = 36
+|stat_text                        = Adds (20-24) to (33-36) Fire Damage
+}}

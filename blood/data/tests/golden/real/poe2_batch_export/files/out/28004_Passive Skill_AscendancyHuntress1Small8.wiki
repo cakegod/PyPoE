@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress1Small8
+|name                                = Evasion
+|ascendancy_class                    = Amazon
+|icon                                = AmazonNode (Amazon)
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Evasion Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress1Notable8,AscendancyHuntress1Start
+|connections                         = AscendancyHuntress1Notable8,AscendancyHuntress1Start
+}}

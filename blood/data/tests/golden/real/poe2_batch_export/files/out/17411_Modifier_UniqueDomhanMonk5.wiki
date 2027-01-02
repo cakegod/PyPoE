@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanMonk5
+|mod_groups                       = IncreasedDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = DamagePercentPerComboConsumed
+|tags                             = soul_entrapment_soul, damage
+|stat1_id                         = damage_+%_per_combo_consumed
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Skills deal 10% increased Damage per [[Combo]] consumed
+}}

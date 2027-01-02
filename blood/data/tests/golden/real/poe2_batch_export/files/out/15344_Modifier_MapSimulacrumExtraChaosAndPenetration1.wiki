@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MapSimulacrumExtraChaosAndPenetration1
+|mod_groups                       = MapSimulacrumMonsterChaos
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumExtraChaosAndPenetration
+|tags                             = chaos_damage, physical_damage, damage, physical, chaos
+|stat1_id                         = map_monsters_%_physical_damage_to_gain_as_chaos
+|stat1_min                        = 15
+|stat1_max                        = 19
+|stat2_id                         = map_monsters_reduce_enemy_chaos_resistance_%
+|stat2_min                        = 5
+|stat2_max                        = 5
+|stat_text                        = Monsters deal (15-19)% of Physical Damage as Extra Chaos<br>Monster Damage penetrates 5% of Chaos Resistance
+}}

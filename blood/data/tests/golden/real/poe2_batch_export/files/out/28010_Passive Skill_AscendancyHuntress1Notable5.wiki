@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyHuntress1Notable5
+|name                                = Surging Avatar
+|ascendancy_class                    = Amazon
+|is_notable                          = True
+|icon                                = AmazonElementalDamageReductionperElementalInstillation (Amazon)
+|stat1_id                            = gain_X_instilling_cold_when_charge_is_consumed
+|stat1_value                         = 1
+|stat2_id                            = gain_X_instilling_fire_when_charge_is_consumed
+|stat2_value                         = 1
+|stat3_id                            = gain_X_instilling_lightning_when_charge_is_consumed
+|stat3_value                         = 1
+|stat_text                           = When you Consume a [[Charge]], [[Trigger]] Elemental Surge to gain 1 [[Surge|Cold Surge]]<br>When you Consume a [[Charge]], [[Trigger]] Elemental Surge to gain 1 [[Surge|Fire Surge]]<br>When you Consume a [[Charge]], [[Trigger]] Elemental Surge to gain 1 [[Surge|Lightning Surge]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress1Small6
+|connections                         = AscendancyHuntress1Small6
+}}

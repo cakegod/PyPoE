@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = mana_flasks23
+|name                                = Fortified Flask
+|is_notable                          = True
+|icon                                = flaskint
+|stat1_id                            = damage_removed_from_mana_before_life_%_if_used_mana_flask_in_past_8_seconds
+|stat1_value                         = 20
+|stat_text                           = 20% of Damage is taken from Mana before Life if you've<br>used a Mana [[Flask]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_mana_6595_,mana_flasks26
+|connections                         = mastery_mana_6595_,mana_flasks26
+}}

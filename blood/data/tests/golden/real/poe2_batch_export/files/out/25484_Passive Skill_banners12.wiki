@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = banners12
+|name                                = Reinforced Rallying
+|is_notable                          = True
+|icon                                = BannerAreaNotable
+|stat1_id                            = remove_all_damaging_ailments_when_you_place_a_banner
+|stat1_value                         = 1
+|stat2_id                            = banner_aura_effect_+%
+|stat2_value                         = 15
+|stat_text                           = Remove all Damaging Ailments on you when you place a [[Banner]]<br>Banner Skills have 15% increased Aura [[Magnitude]]s
+|tree1_id                            = Default
+|tree1_connections                   = banners25,banners26
+|connections                         = banners25,banners26
+}}

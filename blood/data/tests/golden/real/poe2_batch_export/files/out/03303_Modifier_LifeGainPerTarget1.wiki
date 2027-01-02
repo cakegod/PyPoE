@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LifeGainPerTarget1
+|mod_groups                       = LifeGainPerTarget
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 8
+|name                             = of Rejuvenation
+|mod_type                         = LifeGainPerTarget
+|tags                             = resource, life, attack
+|stat1_id                         = base_life_gain_per_target
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Gain 2 Life per Enemy Hit with [[Attack]]s
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

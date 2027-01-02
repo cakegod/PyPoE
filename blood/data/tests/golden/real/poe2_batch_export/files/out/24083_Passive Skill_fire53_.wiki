@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = fire53_
+|name                                = Ignite Magnitude and Poison Magnitude
+|icon                                = firedamagestr
+|stat1_id                            = base_ignite_effect_+%
+|stat1_value                         = 6
+|stat2_id                            = base_poison_effect_+%
+|stat2_value                         = 6
+|stat_text                           = 6% increased [[Ignite]] [[Magnitude]]<br>6% increased [[Magnitude]] of [[Poison]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = poison41,fire54
+|connections                         = poison41,fire54
+}}

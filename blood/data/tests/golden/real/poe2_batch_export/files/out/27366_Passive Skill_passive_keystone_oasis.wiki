@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_oasis
+|name                                = Oasis
+|flavour_text                        = The fewer there are, the less you have to share.
+|is_keystone                         = True
+|icon                                = OasisKeystone2
+|stat1_id                            = keystone_oasis
+|stat1_value                         = 1
+|stat_text                           = Cannot use [[Charm]]s<br>30% more Recovery from [[Flask]]s
+|tree1_id                            = Default
+|tree1_connections                   = dexterity63
+|connections                         = dexterity63
+}}

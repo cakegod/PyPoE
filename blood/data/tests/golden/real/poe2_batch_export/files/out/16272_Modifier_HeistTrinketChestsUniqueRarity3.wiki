@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketChestsUniqueRarity3
+|mod_groups                       = HeistTrinketChestsUniqueRarity
+|domain                           = 25
+|generation_type                  = 2
+|required_level                   = 70
+|name                             = of Superstition
+|mod_type                         = HeistTrinketChestsUniqueRarity
+|stat1_id                         = heist_chests_unique_rarity_%
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = Heist Chests have a (8-10)% chance to contain more valuable Uniques
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

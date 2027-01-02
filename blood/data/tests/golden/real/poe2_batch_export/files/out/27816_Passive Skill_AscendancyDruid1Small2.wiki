@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Small2
+|name                                = Passive Point
+|ascendancy_class                    = Oracle
+|skill_points                        = 1
+|icon                                = OracleNode (Oracle)
+|stat_text                           = Grants 1 Passive Skill Point
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Notable1,AscendancyDruid1Notable2
+|connections                         = AscendancyDruid1Notable1,AscendancyDruid1Notable2
+}}

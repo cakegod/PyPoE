@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MinionColdResistUnique__1
+|mod_groups                       = MinionColdResist
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionColdResist
+|tags                             = cold_resistance, elemental_resistance, minion_resistance, elemental, cold, resistance, minion
+|stat1_id                         = minion_cold_damage_resistance_%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = [[Minion]]s have +40% to Cold [[Resistance]]
+}}

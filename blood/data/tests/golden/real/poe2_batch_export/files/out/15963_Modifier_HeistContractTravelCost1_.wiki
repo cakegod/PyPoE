@@ -1,0 +1,27 @@
+{{Mod
+|id                               = HeistContractTravelCost1_
+|mod_groups                       = HeistContractTravelCost
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Efficiency
+|mod_type                         = HeistContractTravelCost
+|stat1_id                         = heist_contract_travel_cost_+%
+|stat1_min                        = -7
+|stat1_max                        = -6
+|stat2_id                         = map_item_drop_quantity_+%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_item_drop_rarity_+%
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = heist_contract_alert_level_+%_final
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat5_id                         = heist_contract_lockdown_timer_+%
+|stat5_min                        = 0
+|stat5_max                        = 0
+|stat_text                        = (6-7)% reduced Travel Fee
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

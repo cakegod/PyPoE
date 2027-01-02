@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancySorceress1Notable1
+|name                                = Constant Gale
+|ascendancy_class                    = Stormweaver
+|is_notable                          = True
+|icon                                = GrantsArcaneSurge (Stormweaver)
+|stat1_id                            = base_should_have_arcane_surge_from_stat
+|stat1_value                         = 1
+|stat_text                           = You have [[ArcaneSurge|Arcane Surge]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress1Small2,AscendancySorceress1Small1
+|connections                         = AscendancySorceress1Small2,AscendancySorceress1Small1
+}}

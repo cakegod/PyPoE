@@ -1,0 +1,22 @@
+{{Mod
+|id                               = JewelRadiusPlantDamage
+|mod_groups                       = DamageForm
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Overgrown
+|mod_type                         = PlantDamageForJewel
+|tags                             = damage
+|stat1_id                         = plant_skill_damage_+%
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = (1-2)% increased Damage with [[Plant]] Skills
+|spawn_weight1_tag                = int_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = str_radius_jewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = dex_radius_jewel
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

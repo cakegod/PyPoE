@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyHuntress2Small7
+|name                                = Companion Life and Area
+|ascendancy_class                    = Spirit Walker
+|icon                                = WildspeakerNode (Wildspeaker)
+|stat1_id                            = companion_maximum_life_+%
+|stat1_value                         = 15
+|stat2_id                            = companion_area_of_effect_+%
+|stat2_value                         = 10
+|stat_text                           = [[Companion]]s have 15% increased maximum Life<br>[[Companion]]s have 10% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress2Notable7,AscendancyHuntress2Start
+|connections                         = AscendancyHuntress2Notable7,AscendancyHuntress2Start
+}}

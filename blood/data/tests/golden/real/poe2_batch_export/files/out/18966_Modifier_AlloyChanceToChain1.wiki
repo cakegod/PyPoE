@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AlloyChanceToChain1
+|mod_groups                       = Chain
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of the Stars
+|mod_type                         = LocalAdditionalChainChance
+|stat1_id                         = local_additional_attack_chain_chance_%
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = [[Projectile]] [[Attack]]s have (25-35)% chance to [[Chain]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

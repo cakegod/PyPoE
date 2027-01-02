@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ExpeditionMonsterModRuneLifePower
+|mod_groups                       = ExpeditionMonsterModRuneLife
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Life Rune
+|mod_type                         = ExpeditionMonsterModRuneLife
+|tags                             = expedition_monster_mod_rune
+|stat1_id                         = monster_difficulty_tankiness_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat2_id                         = life_regeneration_rate_+%
+|stat2_min                        = -60
+|stat2_max                        = -60
+|stat_text                        = 60% reduced Life Regeneration rate (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

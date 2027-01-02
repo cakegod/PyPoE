@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Notable7
+|name                                = Into the Shadows
+|flavour_text                        = Shadows of the Underworld gather at your whim.<br>The darkness is where you belong.
+|ascendancy_class                    = Assassin
+|granted_skill                       = IntoTheShadowsPlayer
+|is_notable                          = True
+|icon                                = AssassinIntoTheShadows (Assassin)
+|stat_text                           = Grants Skill: [[Into The Shadows]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Small8,AscendancyShadow1Small9
+|connections                         = AscendancyShadow1Small8,AscendancyShadow1Small9
+}}

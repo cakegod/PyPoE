@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable8_1
+|name                                = Path of the Sorceress
+|ascendancy_class                    = Pathfinder
+|skill_points                        = 4
+|is_multiple_choice_option           = True
+|icon                                = PathfinderPathoftheSorceress (PathFinder)
+|stat1_id                            = display_can_take_character_start_point
+|stat1_value                         = 3
+|stat_text                           = Grants 4 Passive Skill Points<br>Can Allocate Passive Skills from the Sorceress's starting point
+|tree1_id                            = Default
+|tree1_connections                   = spells18,energy_shield15,AscendancyRanger3Notable8_Choice_
+|connections                         = spells18,energy_shield15,AscendancyRanger3Notable8_Choice_
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SynthesisMapDoubleGlobalMods
+|mod_groups                       = SynthesisMapCellMod
+|domain                           = 21
+|generation_type                  = 17
+|required_level                   = 1
+|mod_type                         = SynthesisMapDoubleGlobalMods
+|stat1_id                         = synthesis_map_global_mod_values_doubled_on_this_node
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Doubles the values of Memory Modifiers affecting Memories placed on this location
+}}

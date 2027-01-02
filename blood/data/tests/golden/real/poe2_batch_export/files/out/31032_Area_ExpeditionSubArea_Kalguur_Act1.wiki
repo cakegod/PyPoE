@@ -1,0 +1,10 @@
+{{Area
+|id                               = ExpeditionSubArea_Kalguur_Act1
+|name                             = Lost Catacombs
+|act                              = 1
+|area_level                       = 12
+|loading_screen                   = OldForest
+|parent_area_id                   = G1_town
+|connection_ids                   = G1_4
+|flavour_text                     = A sanctuary concealed beneath the mystic tree.
+}}

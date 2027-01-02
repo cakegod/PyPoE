@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinIntricateSigils1
+|mod_groups                       = AdditionalCharm
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Intricate Sigils
+|mod_type                         = GlobalAdditionalCharm
+|tags                             = charm
+|domain_name                      = Assassin Coin
+|stat1_id                         = num_charm_slots
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 [[Charm]] Slot
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

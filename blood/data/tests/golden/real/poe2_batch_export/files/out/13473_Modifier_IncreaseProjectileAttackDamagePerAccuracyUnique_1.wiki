@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreaseProjectileAttackDamagePerAccuracyUnique__1
+|mod_groups                       = IncreaseProjectileAttackDamagePerAccuracy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreaseProjectileAttackDamagePerAccuracy
+|tags                             = damage, attack
+|stat1_id                         = projectile_attack_damage_+%_per_200_accuracy
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% increased Projectile [[Attack]] Damage per 200 Accuracy Rating
+}}

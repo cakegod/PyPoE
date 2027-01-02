@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = enemies_on_full_life2
+|name                                = Ambush Critical Damage
+|icon                                = criticalstrikechance2
+|stat1_id                            = opening_strike_critical_damage_bonus_+
+|stat1_value                         = 30
+|stat_text                           = [[OpeningBlow|Opening Blows]] have 30% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = enemies_on_full_life1,enemies_on_full_life4
+|connections                         = enemies_on_full_life1,enemies_on_full_life4
+}}

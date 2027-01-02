@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = YellowStoneCircleNotable
+|name                                = Irregular Stones
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StoneCircles (AtlasTrees)
+|stat1_id                            = map_stone_circle_monster_potency_+%_per_tablet_type_affecting_area_mapboss
+|stat1_value                         = 20
+|stat2_id                            = map_stone_circle_essence_encrusted_chance_%
+|stat2_value                         = 10
+|stat3_id                            = map_stone_circle_non_city_deadly_boss_chance_%
+|stat3_value                         = 5
+|stat_text                           = [[MapBossAugment|Overseer Tablets]] also provide 20% increased [[MonsterEffectiveness|Effectiveness]] to [[StoneSummoningCircle|Summoning Circle]] Bosses<br>[[StoneSummoningCircle|Summoning Circles]] have a 10% chance to be encrusted with [[Essence (encounter)|Essences]], adding multiple Essences to the boss<br>[[StoneSummoningCircle|Summoning Circles]] in [[Biome|Non-City]] Areas have 5% chance to instead<br>summon a random [[DeadlyMapBoss|Deadly Map Boss]]
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowPowerfulBossesLeagueMultichoice2,AtlasUniqueNotable5,YellowGenericMonsterMultichoice
+|connections                         = YellowPowerfulBossesLeagueMultichoice2,AtlasUniqueNotable5,YellowGenericMonsterMultichoice
+}}

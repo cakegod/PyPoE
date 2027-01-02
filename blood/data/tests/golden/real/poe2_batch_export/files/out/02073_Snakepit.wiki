@@ -1,0 +1,15 @@
+{{Item
+|name = Snakepit
+|class_id = Ring
+|rarity_id = unique
+|base_item = Pearl Ring
+|implicit1_text = (7-10)% increased Cast Speed
+|explicit1_text = (20-30)% increased Spell Damage
+|explicit2_text = (10-15)% increased Cast Speed
+|explicit3_text = Left ring slot: Projectiles from Spells cannot Chain
+|explicit4_text = Left ring slot: Projectiles from Spells Fork
+|explicit5_text = Right ring slot: Projectiles from Spells Chain +1 times
+|explicit6_text = Right ring slot: Projectiles from Spells cannot Fork
+|explicit7_text = Projectiles from Spells cannot Pierce
+|flavour_text = They wrap around you until your blood turns as cold as theirs.
+}}

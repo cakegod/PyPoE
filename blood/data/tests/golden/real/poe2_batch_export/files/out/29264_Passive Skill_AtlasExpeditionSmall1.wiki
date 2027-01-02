@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AtlasExpeditionSmall1
+|name                                = Logbook Chance
+|atlas_sub_tree                      = Expedition
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNode1 (AtlasTrees)
+|stat1_id                            = expedition_monsters_logbook_chance_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased Quantity of [[Logbook|Expedition Logbooks]] dropped by [[Runic|Runic Monsters]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasExpeditionNotable3_,AtlasExpeditionStart
+|connections                         = AtlasExpeditionNotable3_,AtlasExpeditionStart
+}}

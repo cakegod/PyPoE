@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasePhysicalDegenDamagePerDexterityUnique__1
+|mod_groups                       = DegenerationDamagePerDexterity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasePhysicalDegenDamagePerDexterity
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = physical_damage_over_time_per_10_dexterity_+%
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = 2% increased Physical Damage Over Time per 10 [[Dexterity]]
+}}

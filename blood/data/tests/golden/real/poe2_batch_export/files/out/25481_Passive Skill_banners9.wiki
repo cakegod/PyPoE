@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = banners9
+|name                                = Bannerman
+|is_notable                          = True
+|icon                                = BannerAreaNotable
+|stat1_id                            = banner_buff_lingers_for_X_seconds_after_leaving_area
+|stat1_value                         = 2
+|stat_text                           = [[Banner]] [[Buff]]s linger on you for 2 seconds after you leave the Area
+|tree1_id                            = Default
+|tree1_connections                   = banners6,banners7
+|connections                         = banners6,banners7
+}}

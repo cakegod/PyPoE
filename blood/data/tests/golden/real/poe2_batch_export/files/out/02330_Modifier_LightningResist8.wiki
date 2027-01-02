@@ -1,0 +1,24 @@
+{{Mod
+|id                               = LightningResist8
+|mod_groups                       = LightningResistance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 82
+|name                             = of Ephij
+|mod_type                         = LightningResistance
+|tags                             = elemental_resistance, lightning_resistance, elemental, lightning, resistance
+|stat1_id                         = base_lightning_damage_resistance_%
+|stat1_min                        = 41
+|stat1_max                        = 45
+|stat_text                        = +(41-45)% to [[Lightning Resistance]]
+|spawn_weight1_tag                = armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = amulet
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = belt
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+}}

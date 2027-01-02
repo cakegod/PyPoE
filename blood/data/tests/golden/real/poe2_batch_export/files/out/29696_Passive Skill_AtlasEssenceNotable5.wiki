@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = AtlasEssenceNotable5
+|name                                = Multi-Dimensional Lattice
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNotable3 (AtlasTrees)
+|stat_text                           = 
+}}

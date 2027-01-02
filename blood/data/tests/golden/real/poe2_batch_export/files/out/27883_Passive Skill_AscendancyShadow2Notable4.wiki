@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Notable4
+|name                                = The Grand Heist
+|flavour_text                        = Put your life on the line for the ultimate prize.
+|ascendancy_class                    = Infiltrator
+|is_notable                          = True
+|icon                                = InflitratorUltimateHeist (Infiltrator)
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow2Small10,AscendancyShadow2Small4,AscendancyShadow2Small9
+|connections                         = AscendancyShadow2Small10,AscendancyShadow2Small4,AscendancyShadow2Small9
+}}

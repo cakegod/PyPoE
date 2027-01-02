@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Profanity
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemProfanity
+|gem_effect_id                           = ProfanitySupport
+|skill_id                                = SupportProfanityPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Chaos
+|gem_tier                                = 1
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Profanity
+|gem_description                         = Supports Skills you use yourself. Supported Skills consume a [[Corpse]] on use, dealing more [[Chaos]] damage if they do.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills consume a [[Corpse]] within 5 metres<br>on use, if possible<br>Supported Skills deal 30% more<br>[[Chaos]] Damage if consuming a [[Corpse]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = skill_consume_corpse_within_X_units_on_use
+|static_stat1_value                      = 50
+|static_stat2_id                         = skill_consume_up_to_X_corpses_on_use
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_chaos_damage_+%_final_if_corpse_consumed_on_use
+|static_stat3_value                      = 30
+|level1                                  = 1
+}}

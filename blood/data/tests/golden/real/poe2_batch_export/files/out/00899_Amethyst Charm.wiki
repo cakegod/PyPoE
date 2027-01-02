@@ -1,0 +1,18 @@
+{{Item
+|name = Amethyst Charm
+|class_id = UtilityFlask
+|rarity_id = normal
+|metadata_id = Metadata/Items/Flasks/FourCharm11
+|size_x = 1
+|size_y = 1
+|tags = utility_flask, flask, default
+|drop_level = 40
+|required_level = 40
+|help_text = Used automatically when condition is met. Can only hold charges while in belt. Refill at [[Wells]] or by killing monsters.
+|buff_stat_text = +18% to [[Chaos Resistance]]
+|charges_max = 40
+|charges_per_use = 30
+|drop_rarities_ids = normal, magic, unique
+|flask_duration = 4
+|implicit1 = CharmImplicitUseOnChaosDamage1
+}}

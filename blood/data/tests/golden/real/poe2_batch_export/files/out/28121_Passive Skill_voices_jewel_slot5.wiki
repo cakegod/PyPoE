@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = voices_jewel_slot5
+|name                                = Sinister Jewel Socket
+|is_jewel_socket                     = True
+|icon                                = MasteryBlank
+|stat_text                           = 
+}}

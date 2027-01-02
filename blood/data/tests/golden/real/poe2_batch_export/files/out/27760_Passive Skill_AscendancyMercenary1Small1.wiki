@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Small1
+|name                                = Spirit
+|ascendancy_class                    = Tactician
+|icon                                = TacticianNode (Tactician)
+|stat1_id                            = spirit_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Spirit]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Notable1,AscendancyMercenary1Start
+|connections                         = AscendancyMercenary1Notable1,AscendancyMercenary1Start
+}}

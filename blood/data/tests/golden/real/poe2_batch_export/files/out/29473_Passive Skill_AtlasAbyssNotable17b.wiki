@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable17b
+|name                                = Armaments of Evil: Double Desecration
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable4 (AtlasTrees)
+|stat1_id                            = map_abyss_monsters_drop_desecrated_tier_5_rares_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance to add 2 [[Desecrated modifier|Desecrated Modifiers]]
+}}

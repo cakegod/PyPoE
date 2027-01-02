@@ -1,0 +1,11 @@
+return {["fields"]={"BaseItemTypesKey","Unknown0","CaptureMinLevel","CaptureMaxLevel","DropMinLevel","DropMaxLevel","Unknown1","IsEnabled"},["types"]={"ref|out","int","int","int","int","int","int","bool"},["key"]="",["count"]=11,["links"]={["BaseItemTypesKey"]={"BaseItemTypes",0,""}},["rows"]={{218,60,1,13,1,17,1,false},
+{219,170,7,23,4,27,2,false},
+{220,650,15,35,12,39,3,false},
+{221,1400,25,46,22,50,4,false},
+{222,2500,37,56,34,60,5,false},
+{223,5000,48,66,45,69,6,false},
+{224,12500,58,70,55,73,7,false},
+{225,30000,60,75,57,78,8,false},
+{226,75000,64,100,61,100,9,false},
+{227,1200000,68,100,65,100,10,false},
+{228,0,0,0,0,0,1,true}},["ids"]={}}

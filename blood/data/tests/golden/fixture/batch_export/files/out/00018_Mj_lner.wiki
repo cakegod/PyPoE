@@ -1,0 +1,13 @@
+{{Item
+|name = Mjölner
+|class_id = One Hand Mace
+|rarity_id = unique
+|base_item = Torment Club
+|implicit1_text = Grants Skill: Level 14 Thundergod's Wrath
+|explicit1_text = +200 Intelligence Requirement
+|explicit2_text = +100 Strength Requirement
+|explicit3_text = (250-350)% increased Physical Damage
+|explicit4_text = (10-20)% increased Attack Speed
+|explicit5_text = +(2-4) to Level of all Lightning Skills
+|flavour_text = Look the storm in the eye and you will have its respect.
+}}

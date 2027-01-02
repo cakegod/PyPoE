@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ExpeditionMonsterModRuneBond
+|mod_groups                       = ExpeditionMonsterModRuneBond
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Bond Rune
+|mod_type                         = ExpeditionMonsterModRuneBond
+|tags                             = expedition_monster_mod_rune
+|stat1_id                         = chance_%_to_transfer_rare_mod_and_heal_rare_monster_within_80_units_on_death
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

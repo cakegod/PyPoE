@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style3Choice2Notable3
+|name                                = Defensive Styles
+|flavour_text                        = The first lesson of the arena? Stay alive.<br>None can slay you if they cannot hit you.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasterAtArmsDefence (MasterAtArms)
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1Style1Choice2Small2
+|connections                         = AscendancyDuelist1Style1Choice2Small2
+}}

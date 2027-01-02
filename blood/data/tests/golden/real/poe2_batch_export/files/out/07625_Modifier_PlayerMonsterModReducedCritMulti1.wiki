@@ -1,0 +1,15 @@
+{{Mod
+|id                               = PlayerMonsterModReducedCritMulti1
+|mod_groups                       = MonsterModNoExtraDamageFromCrits
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 10
+|name                             = of Obstruction
+|mod_type                         = MonsterModReducedCritMulti
+|stat1_id                         = base_self_critical_strike_multiplier_-%
+|stat1_min                        = 80
+|stat1_max                        = 80
+|stat_text                        = [[Hit Damage|Hits]] against you have 80% reduced [[Critical Damage Bonus]] (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = shadow_stealth35
+|name                                = Shade Duration
+|icon                                = DexterityStealthNode
+|stat1_id                            = shade_duration_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Shade]] duration
+}}

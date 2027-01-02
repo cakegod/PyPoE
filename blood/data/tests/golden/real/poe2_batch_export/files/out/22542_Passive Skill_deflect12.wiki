@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = deflect12
+|name                                = Counterstancing
+|is_notable                          = True
+|icon                                = BucklersNotable1
+|stat1_id                            = parry_successfully_parrying_melee_attack_gives_damage_+%_to_your_next_ranged_attack
+|stat1_value                         = 40
+|stat2_id                            = parry_successfully_parrying_projectile_gives_damage_+%_to_your_next_melee_attack
+|stat2_value                         = 40
+|stat_text                           = Successfully [[Parry]]ing a [[Melee]] [[Hit]] grants 40% increased damage to your next [[Projectile]] [[Attack]]<br>Successfully [[Parry]]ing a [[Projectile]] [[Hit]] grants 40% increased Damage to your next [[Melee]] [[Attack]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_projectile204,deflect14,deflect15
+|connections                         = mastery_projectile204,deflect14,deflect15
+}}

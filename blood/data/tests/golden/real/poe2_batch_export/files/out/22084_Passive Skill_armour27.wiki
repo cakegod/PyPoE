@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = armour27
+|name                                = Armour
+|icon                                = dmgreduction
+|stat1_id                            = physical_damage_reduction_rating_+%
+|stat1_value                         = 18
+|stat_text                           = 18% increased [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = armour23,armour34
+|connections                         = armour23,armour34
+}}

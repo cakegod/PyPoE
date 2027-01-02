@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = totems9
+|name                                = Kitava's Voracity
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = totems_apply_ravenous_on_hit_ms
+|stat1_value                         = 8000
+|stat2_id                            = cannot_be_leeched_from_while_totem_active
+|stat2_value                         = 1
+|stat_text                           = Your [[Totem]]s apply [[Ravenous]] on [[Hit]] for 8 seconds<br>Enemies Cannot [[Leech]] Life From you while you have a [[Totem]]
+|tree1_id                            = Default
+|tree1_connections                   = totems11,mastery_totem231,totems16,totems18
+|connections                         = totems11,mastery_totem231,totems16,totems18
+}}

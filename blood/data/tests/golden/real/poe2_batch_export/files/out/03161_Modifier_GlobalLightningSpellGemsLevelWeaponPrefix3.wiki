@@ -1,0 +1,20 @@
+{{Mod
+|id                               = GlobalLightningSpellGemsLevelWeaponPrefix3
+|mod_groups                       = IncreaseSocketedGemLevel
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 48
+|name                             = Electric
+|mod_type                         = GlobalIncreaseLightningSpellSkillGemLevelWeapon
+|tags                             = elemental, lightning, caster, gem
+|stat1_id                         = lightning_spell_skill_gem_level_+
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = +3 to Level of all [[Lightning]] [[Spell]] Skills
+|spawn_weight1_tag                = no_lightning_spell_mods
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = wand
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

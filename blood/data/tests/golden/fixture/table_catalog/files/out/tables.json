@@ -1,0 +1,5613 @@
+{
+  "AbyssAtlasPatterns": {
+    "path": null,
+    "status": "absent"
+  },
+  "AbyssBenchTicketTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "AbyssBossLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "AbyssMonsterModReplacement": {
+    "path": null,
+    "status": "absent"
+  },
+  "AbyssObjects": {
+    "path": null,
+    "status": "absent"
+  },
+  "AbyssStashTabLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "AchievementItemRewards": {
+    "path": null,
+    "status": "absent"
+  },
+  "AchievementItems": {
+    "path": null,
+    "status": "absent"
+  },
+  "AchievementOmenTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "Achievements": {
+    "path": null,
+    "status": "absent"
+  },
+  "AchievementSetRewards": {
+    "path": null,
+    "status": "absent"
+  },
+  "AchievementSetsDisplay": {
+    "path": null,
+    "status": "absent"
+  },
+  "ActionTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ActiveSettings": {
+    "path": null,
+    "status": "absent"
+  },
+  "ActiveSkillRequirementIcons": {
+    "path": null,
+    "status": "absent"
+  },
+  "ActiveSkillRequirements": {
+    "path": null,
+    "status": "absent"
+  },
+  "ActiveSkills": {
+    "path": null,
+    "status": "absent"
+  },
+  "ActiveSkillType": {
+    "path": null,
+    "status": "absent"
+  },
+  "ActiveSkillWeaponRequirement": {
+    "path": null,
+    "status": "absent"
+  },
+  "Acts": {
+    "path": null,
+    "status": "absent"
+  },
+  "AddBuffToTargetVarieties": {
+    "path": null,
+    "status": "absent"
+  },
+  "AdditionalLifeScaling": {
+    "path": null,
+    "status": "absent"
+  },
+  "AdditionalMonsterPacksFromStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "AdditionalMonstersFromMapStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "AddMapStatGealAllowedStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "AdvancedCraftingBenchCustomTags": {
+    "path": null,
+    "status": "absent"
+  },
+  "AdvancedCraftingBenchTabFilterTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "AdvancedSkillsTutorial": {
+    "path": null,
+    "status": "absent"
+  },
+  "AegisVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "Affinities": {
+    "path": null,
+    "status": "absent"
+  },
+  "AffinityStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "AffinityTiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "AffinityTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "AfflictionBalancePerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "AfflictionConstants": {
+    "path": null,
+    "status": "absent"
+  },
+  "AfflictionDustedMonsterCurrencyDropWeightingByItemRarity": {
+    "path": null,
+    "status": "absent"
+  },
+  "AfflictionEmotionCraftingAudio": {
+    "path": null,
+    "status": "absent"
+  },
+  "AfflictionEndgameWaveMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "AfflictionFixedMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "AfflictionQuestFogBankValues": {
+    "path": null,
+    "status": "absent"
+  },
+  "AfflictionRandomModCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "AfflictionRewardMapMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "AfflictionRewardTypeVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "AfflictionSpecialEventVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "AfflictionSplitDemons": {
+    "path": null,
+    "status": "absent"
+  },
+  "AfflictionStartDialogue": {
+    "path": null,
+    "status": "absent"
+  },
+  "AfflictionStartDialogueOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "AlternateCharacterSkin": {
+    "path": null,
+    "status": "absent"
+  },
+  "AlternateCharacterSkinMaterialReplacementShape": {
+    "path": null,
+    "status": "absent"
+  },
+  "AlternatePassiveAdditions": {
+    "path": null,
+    "status": "absent"
+  },
+  "AlternatePassiveSkills": {
+    "path": null,
+    "status": "absent"
+  },
+  "AlternateQualityTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "AlternateSkillTargetingBehaviours": {
+    "path": null,
+    "status": "absent"
+  },
+  "AlternateTreeArt": {
+    "path": null,
+    "status": "absent"
+  },
+  "AlternateTreeExtraAdditionsFromJewelStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "AlternateTreeExtraPassiveOverridesFromJewelStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "AlternateTreeVersionKeystones": {
+    "path": null,
+    "status": "absent"
+  },
+  "AlternateTreeVersions": {
+    "path": null,
+    "status": "absent"
+  },
+  "AncestralEmbraceVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "AncestralLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "AncestralTrialChieftains": {
+    "path": null,
+    "status": "absent"
+  },
+  "AncestralTrialDialogue": {
+    "path": null,
+    "status": "absent"
+  },
+  "AncestralTrialDialogueEvents": {
+    "path": null,
+    "status": "absent"
+  },
+  "AncestralTrialFieldItems": {
+    "path": null,
+    "status": "absent"
+  },
+  "AncestralTrialItems": {
+    "path": null,
+    "status": "absent"
+  },
+  "AncestralTrialMonsters": {
+    "path": null,
+    "status": "absent"
+  },
+  "AncestralTrialPositionType": {
+    "path": null,
+    "status": "absent"
+  },
+  "AncestralTrialShopSlotEntries": {
+    "path": null,
+    "status": "absent"
+  },
+  "AncestralTrialTribeOpinions": {
+    "path": null,
+    "status": "absent"
+  },
+  "AncestralTrialTribes": {
+    "path": null,
+    "status": "absent"
+  },
+  "AncestralTrialUnitPositions": {
+    "path": null,
+    "status": "absent"
+  },
+  "AncestralTrialUnits": {
+    "path": null,
+    "status": "absent"
+  },
+  "AnimatedGuardianInventories": {
+    "path": null,
+    "status": "absent"
+  },
+  "AnimatedObjectFlags": {
+    "path": null,
+    "status": "absent"
+  },
+  "AnimateWeaponUniques": {
+    "path": null,
+    "status": "absent"
+  },
+  "Animation": {
+    "path": null,
+    "status": "absent"
+  },
+  "ApplyDamageFunctions": {
+    "path": null,
+    "status": "absent"
+  },
+  "ArchetypeRewards": {
+    "path": null,
+    "status": "absent"
+  },
+  "Archetypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ArchitectLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "ArchnemesisMetaRewards": {
+    "path": null,
+    "status": "absent"
+  },
+  "ArchnemesisModComboAchievements": {
+    "path": null,
+    "status": "absent"
+  },
+  "ArchnemesisMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "ArchnemesisModsFromChestMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "ArchnemesisModVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "ArchnemesisRecipes": {
+    "path": null,
+    "status": "absent"
+  },
+  "AreaDifficultyStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "AreaInfluenceDoodads": {
+    "path": null,
+    "status": "absent"
+  },
+  "AreaStatsPerDifficulty": {
+    "path": null,
+    "status": "absent"
+  },
+  "AreaTransitionAnimations": {
+    "path": null,
+    "status": "absent"
+  },
+  "AreaTransitionAnimationTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "AreaTransitionInfo": {
+    "path": null,
+    "status": "absent"
+  },
+  "ArmourTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ArrowSpearOverride": {
+    "path": null,
+    "status": "absent"
+  },
+  "ArrowStatReference": {
+    "path": null,
+    "status": "absent"
+  },
+  "Ascendancy": {
+    "path": null,
+    "status": "absent"
+  },
+  "AscendancyPassiveSkillOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "AssassinCoinQuests": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasClassPassiveClasses": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasClassPassives": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasExileBossArenas": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasExileInfluence": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasExiles": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasFavouredMapSlots": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasFog": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasInfluenceData": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasInfluenceOutcomes": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasInfluenceSets": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasMemoryLine": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasMissionTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasNode": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasNodeDefinition": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasPassiveGrantedSkillsFromSubTreePoints": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasPassiveSkillSubTrees": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasPassiveSkillTreeGroupType": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasPositions": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasPrimordialAltarChoices": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasPrimordialAltarChoiceTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasPrimordialBosses": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasPrimordialBossInfluence": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasPrimordialBossOptions": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasRegions": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasThreadDynamicInventorySlots": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasThreadsLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasThreadTiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasThreadTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasTowerInventoryLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasTrees": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasUberMonsterLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasUpgradesInventoryLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "AtlasVoidstoneSlots": {
+    "path": null,
+    "status": "absent"
+  },
+  "AttackSkillDamageScalingType": {
+    "path": null,
+    "status": "absent"
+  },
+  "AttackSkillDamageScalingValues": {
+    "path": null,
+    "status": "absent"
+  },
+  "AttributeRequirements": {
+    "path": null,
+    "status": "absent"
+  },
+  "AudioCharacterClass": {
+    "path": null,
+    "status": "absent"
+  },
+  "AuguryCardDialogue": {
+    "path": null,
+    "status": "absent"
+  },
+  "AuguryCards": {
+    "path": null,
+    "status": "absent"
+  },
+  "AuguryCardTierInfo": {
+    "path": null,
+    "status": "absent"
+  },
+  "AuguryCardTiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "AuguryFactions": {
+    "path": null,
+    "status": "absent"
+  },
+  "AuguryLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "AuguryPinnacleCards": {
+    "path": null,
+    "status": "absent"
+  },
+  "AuguryRewardOutcomes": {
+    "path": null,
+    "status": "absent"
+  },
+  "AwardDisplay": {
+    "path": null,
+    "status": "absent"
+  },
+  "AzmeriArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "AzmeriCounterQuests": {
+    "path": null,
+    "status": "absent"
+  },
+  "AzmeriFeatureRooms": {
+    "path": null,
+    "status": "absent"
+  },
+  "AzmeriLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "AzmeriWoodsDustType": {
+    "path": null,
+    "status": "absent"
+  },
+  "BackendErrors": {
+    "path": null,
+    "status": "absent"
+  },
+  "BallisticBounceBehaviour": {
+    "path": null,
+    "status": "absent"
+  },
+  "BallisticBounceOverride": {
+    "path": null,
+    "status": "absent"
+  },
+  "BaseItemTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "BattlePasses": {
+    "path": null,
+    "status": "absent"
+  },
+  "BattlePassRewards": {
+    "path": null,
+    "status": "absent"
+  },
+  "BattlePassTracks": {
+    "path": null,
+    "status": "absent"
+  },
+  "BestiaryCapturableMonsters": {
+    "path": null,
+    "status": "absent"
+  },
+  "BestiaryEncounters": {
+    "path": null,
+    "status": "absent"
+  },
+  "BestiaryFamilies": {
+    "path": null,
+    "status": "absent"
+  },
+  "BestiaryGenus": {
+    "path": null,
+    "status": "absent"
+  },
+  "BestiaryGroups": {
+    "path": null,
+    "status": "absent"
+  },
+  "BestiaryNets": {
+    "path": null,
+    "status": "absent"
+  },
+  "BestiaryRecipeCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "BestiaryRecipeComponent": {
+    "path": null,
+    "status": "absent"
+  },
+  "BestiaryRecipes": {
+    "path": null,
+    "status": "absent"
+  },
+  "BetrayalChoiceActions": {
+    "path": null,
+    "status": "absent"
+  },
+  "BetrayalChoices": {
+    "path": null,
+    "status": "absent"
+  },
+  "BetrayalDialogue": {
+    "path": null,
+    "status": "absent"
+  },
+  "BetrayalForts": {
+    "path": null,
+    "status": "absent"
+  },
+  "BetrayalJobs": {
+    "path": null,
+    "status": "absent"
+  },
+  "BetrayalRanks": {
+    "path": null,
+    "status": "absent"
+  },
+  "BetrayalRelationshipState": {
+    "path": null,
+    "status": "absent"
+  },
+  "BetrayalTargetJobAchievements": {
+    "path": null,
+    "status": "absent"
+  },
+  "BetrayalTargetLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "BetrayalTargets": {
+    "path": null,
+    "status": "absent"
+  },
+  "BetrayalTraitorRewards": {
+    "path": null,
+    "status": "absent"
+  },
+  "BetrayalUpgrades": {
+    "path": null,
+    "status": "absent"
+  },
+  "BetrayalWallLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "BeyondFactions": {
+    "path": null,
+    "status": "absent"
+  },
+  "BindableVirtualKeys": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightBalancePerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightBossLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightChestTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightCoreNotablePassives": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightCraftingItems": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightCraftingRecipes": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightCraftingResults": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightCraftingTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightCraftingUniques": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightedSporeAuras": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightEncounterTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightEncounterWaves": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightRewardTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightStashTabLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightTopologies": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightTopologyNodes": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightTowerAuras": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightTowers": {
+    "path": null,
+    "status": "absent"
+  },
+  "BlightTowersPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "BloodHitEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "BloodTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "BoltStatReference": {
+    "path": null,
+    "status": "absent"
+  },
+  "BossKillEvent": {
+    "path": null,
+    "status": "absent"
+  },
+  "BossLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "BreachArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "BreachBossLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "BreachElement": {
+    "path": null,
+    "status": "absent"
+  },
+  "BreachLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "BreachStashTabLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "BreachStashTabSubStashGroup": {
+    "path": null,
+    "status": "absent"
+  },
+  "Breachstones": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelCraftingItems": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelEncounterSkills": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelExchangeLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelFruitQuests": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelFruitRewardTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelFruitTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelGraftGrantedSkillLevels": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelGraftInventoryLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelGrafts": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelGraftSkillStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelGraftTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelItemResourceValues": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelLockerLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelPassiveSubTrees": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelTreePassiveUnlocks": {
+    "path": null,
+    "status": "absent"
+  },
+  "BrequelTreeSlots": {
+    "path": null,
+    "status": "absent"
+  },
+  "BuffCustomConsumptions": {
+    "path": null,
+    "status": "absent"
+  },
+  "BuffDefinitions": {
+    "path": null,
+    "status": "absent"
+  },
+  "BuffTemplates": {
+    "path": null,
+    "status": "absent"
+  },
+  "BuffVisualOrbArt": {
+    "path": null,
+    "status": "absent"
+  },
+  "BuffVisualOrbs": {
+    "path": null,
+    "status": "absent"
+  },
+  "BuffVisualOrbTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "BuffVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "BuffVisualsArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "BuffVisualSetEntries": {
+    "path": null,
+    "status": "absent"
+  },
+  "BuffVisualShapeShiftOverride": {
+    "path": null,
+    "status": "absent"
+  },
+  "BuildPlannerInventories": {
+    "path": null,
+    "status": "absent"
+  },
+  "BuildPlannerSkillTrees": {
+    "path": null,
+    "status": "absent"
+  },
+  "BuiltInItemFilters": {
+    "path": null,
+    "status": "absent"
+  },
+  "BYOCrafting": {
+    "path": null,
+    "status": "absent"
+  },
+  "CaravanStops": {
+    "path": null,
+    "status": "absent"
+  },
+  "ChakraSlots": {
+    "path": null,
+    "status": "absent"
+  },
+  "Chanceableitemclasses": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterAudioEvents": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterCreationButton": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterCreationDialogue": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterCreationIcons": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterEventTextAudio": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterMeleeSkills": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterPanelDescriptionModes": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterPanelStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterPanelTabs": {
+    "path": null,
+    "status": "absent"
+  },
+  "Characters": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterShapeShiftBasicSkills": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterSkillDisplayMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterStartQuestState": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterStartStates": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterStartStateSet": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterTextAudio": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharacterVariationGroups": {
+    "path": null,
+    "status": "absent"
+  },
+  "ChargeVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "CharmEmpowerments": {
+    "path": null,
+    "status": "absent"
+  },
+  "ChatColours": {
+    "path": null,
+    "status": "absent"
+  },
+  "ChatIcons": {
+    "path": null,
+    "status": "absent"
+  },
+  "ChestClusters": {
+    "path": null,
+    "status": "absent"
+  },
+  "ChestEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "Chests": {
+    "path": null,
+    "status": "absent"
+  },
+  "ChieftainLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "ChooseOneUniqueNPCs": {
+    "path": null,
+    "status": "absent"
+  },
+  "ClassPassiveSkillOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "ClientLakeDifficulty": {
+    "path": null,
+    "status": "absent"
+  },
+  "ClientLeagueAction": {
+    "path": null,
+    "status": "absent"
+  },
+  "ClientStrings": {
+    "path": null,
+    "status": "absent"
+  },
+  "ClientStrings2": {
+    "path": null,
+    "status": "absent"
+  },
+  "CloneShot": {
+    "path": null,
+    "status": "absent"
+  },
+  "Colours": {
+    "path": null,
+    "status": "absent"
+  },
+  "CombatUIPrompts": {
+    "path": null,
+    "status": "absent"
+  },
+  "Commands": {
+    "path": null,
+    "status": "absent"
+  },
+  "CompletionNotification": {
+    "path": null,
+    "status": "absent"
+  },
+  "CompletionNotifications": {
+    "path": null,
+    "status": "absent"
+  },
+  "ComponentAttributeRequirements": {
+    "path": null,
+    "status": "absent"
+  },
+  "ComponentCharges": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConditionalAchievements": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsAtlasRecruits": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsBalancePerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsBalancePerMapTier": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsBastionDialogueOnOpen": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsCastleEvents": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsCastleRecruits": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsCastleUpgrades": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsCommanders": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsCurrencyTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsEndgameCastleBalance": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsEndgameContentDifficulty": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsEndgameModDifficulty": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsFactions": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsHumanPacksPerArea": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsMissionEnemyTroops": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsMissions": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsNotifications": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsPvPMissions": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsRangedEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsRecruits": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsTerrainFeatures": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsTownResources": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsTownUpgradesLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsTroopAdvantages": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsTroopProperties": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsTroopResistances": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsTroopTags": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsTroopTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsTroopVeterancy": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsUnitLocation": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsUnitTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ConquerorsVampireShrineEquivalencies": {
+    "path": null,
+    "status": "absent"
+  },
+  "ContentCultures": {
+    "path": null,
+    "status": "absent"
+  },
+  "CoreLeagues": {
+    "path": null,
+    "status": "absent"
+  },
+  "CorpseExplosionGibs": {
+    "path": null,
+    "status": "absent"
+  },
+  "CorpseSinkAreaOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "CorpseSinkVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "CorpseTypeTags": {
+    "path": null,
+    "status": "absent"
+  },
+  "CosmeticsEquipPanelMode": {
+    "path": null,
+    "status": "absent"
+  },
+  "CosmeticsPanelTab": {
+    "path": null,
+    "status": "absent"
+  },
+  "CostTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "CountdownTimers": {
+    "path": null,
+    "status": "absent"
+  },
+  "CraftableModTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "CraftingBenchOptions": {
+    "path": null,
+    "status": "absent"
+  },
+  "CraftingBenchSortCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "CraftingBenchSpecificOptionId": {
+    "path": null,
+    "status": "absent"
+  },
+  "CraftingBenchTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "CraftingBenchUnlockCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "CraftingItemClassCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "CraftingSpreeCurrencies": {
+    "path": null,
+    "status": "absent"
+  },
+  "CraftingSpreeType": {
+    "path": null,
+    "status": "absent"
+  },
+  "CreditsContent": {
+    "path": null,
+    "status": "absent"
+  },
+  "CreditsEntryFormats": {
+    "path": null,
+    "status": "absent"
+  },
+  "CreditsMusic": {
+    "path": null,
+    "status": "absent"
+  },
+  "CreditsProperties": {
+    "path": null,
+    "status": "absent"
+  },
+  "CrossbowSkillBoltOverride": {
+    "path": null,
+    "status": "absent"
+  },
+  "CrucibleDifficulty": {
+    "path": null,
+    "status": "absent"
+  },
+  "CrucibleEndgameMonsterPacks": {
+    "path": null,
+    "status": "absent"
+  },
+  "CrucibleLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "CruciblePlayerClassOffsets": {
+    "path": null,
+    "status": "absent"
+  },
+  "CrucibleTags": {
+    "path": null,
+    "status": "absent"
+  },
+  "CurrencyApplyModeAlternativeCurrency": {
+    "path": null,
+    "status": "absent"
+  },
+  "CurrencyConsumeEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "CurrencyExchange": {
+    "path": null,
+    "status": "absent"
+  },
+  "CurrencyExchangeCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "CurrencyItems": {
+    "path": null,
+    "status": "absent"
+  },
+  "CurrencyPerItemClassConditions": {
+    "path": null,
+    "status": "absent"
+  },
+  "CurrencyStashTabLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "CurrencyUseEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "CurrencyUseEffectsFromItem": {
+    "path": null,
+    "status": "absent"
+  },
+  "CurseTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "CustomAddModCurrency": {
+    "path": null,
+    "status": "absent"
+  },
+  "CustomLeagueMonsterReplacements": {
+    "path": null,
+    "status": "absent"
+  },
+  "CustomLeagueRoomReplacements": {
+    "path": null,
+    "status": "absent"
+  },
+  "CustomSocketArt": {
+    "path": null,
+    "status": "absent"
+  },
+  "DaemonSpawningData": {
+    "path": null,
+    "status": "absent"
+  },
+  "DamageCalculationTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "DamageEffectVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "DamageHitEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "DamageParticleEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "DamageWhenHitEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "Dances": {
+    "path": null,
+    "status": "absent"
+  },
+  "DaressoPitFights": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterBalancePerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterBiomes": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterCharts": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterConnectionStrings": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterConstants": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterCraftingClasses": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterCraftingCurrencies": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterCraftingDialogueByClass": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterCursedDucats": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterLockerLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterLootBottles": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterLootBottleUniqueMessages": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterRooms": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterStatsPerCursedDucat": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeepwaterUpgrades": {
+    "path": null,
+    "status": "absent"
+  },
+  "DefaultMonsterStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeferredItemStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "DeliriumStashTabLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveAzuriteShop": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveBiomes": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveCatchupDepths": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveCraftingModifierDescriptions": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveCraftingModifiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveCraftingTags": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveDynamite": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveFeatures": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveFlares": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveLevelScaling": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveMonsterSpawners": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveResourcePerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveRewardTierConstants": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveRobotVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveRooms": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveStashTabLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "DelveUpgrades": {
+    "path": null,
+    "status": "absent"
+  },
+  "Descendancy": {
+    "path": null,
+    "status": "absent"
+  },
+  "DescentExiles": {
+    "path": null,
+    "status": "absent"
+  },
+  "DescentRewardChests": {
+    "path": null,
+    "status": "absent"
+  },
+  "DescentStarterChest": {
+    "path": null,
+    "status": "absent"
+  },
+  "DestructiveDamageEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "DialogueEvent": {
+    "path": null,
+    "status": "absent"
+  },
+  "DisplayCaseTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "DisplayMinionMonsterType": {
+    "path": null,
+    "status": "absent"
+  },
+  "DivinationBuffTemplates": {
+    "path": null,
+    "status": "absent"
+  },
+  "DivinationCardArt": {
+    "path": null,
+    "status": "absent"
+  },
+  "DivinationCardStashTabLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "DivinationWindowVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "Doors": {
+    "path": null,
+    "status": "absent"
+  },
+  "DroneBaseTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "DroneTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "DropEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "DropPool": {
+    "path": null,
+    "status": "absent"
+  },
+  "DuplicantSkillTypeRules": {
+    "path": null,
+    "status": "absent"
+  },
+  "DuplicantStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "DuplicantType": {
+    "path": null,
+    "status": "absent"
+  },
+  "DuplicantVarieties": {
+    "path": null,
+    "status": "absent"
+  },
+  "DuplicantVarietiesArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "DynamicCraftingBenchTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "DynamicStashSlots": {
+    "path": null,
+    "status": "absent"
+  },
+  "EclipseMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "EffectDrivenSkill": {
+    "path": null,
+    "status": "absent"
+  },
+  "EffectivenessCostConstants": {
+    "path": null,
+    "status": "absent"
+  },
+  "EinharMissions": {
+    "path": null,
+    "status": "absent"
+  },
+  "EinharPackFallback": {
+    "path": null,
+    "status": "absent"
+  },
+  "ElderBossArenas": {
+    "path": null,
+    "status": "absent"
+  },
+  "ElderGuardians": {
+    "path": null,
+    "status": "absent"
+  },
+  "ElderMapBossOverride": {
+    "path": null,
+    "status": "absent"
+  },
+  "Emote": {
+    "path": null,
+    "status": "absent"
+  },
+  "EmptyVisualSlotOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameCleansedMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameCorruptionMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameExtraMapStatsToDisplayOnAtlas": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapAtlas": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapAtlasTowers": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapBiomeGroundTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapBiomes": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapCompletionQuests": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapConstants": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapContent": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapContentAddition": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapContentFrameType": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapContentSet": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapContentVisualIdentity": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapContentWeightings": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapDecorations": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapFastTravelPins": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapLocation": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapLocations": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapNodeStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapObjectives": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapPinIcons": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapPins": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapRevealTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMaps": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameMapTablets": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgamePlayerHideoutApplyMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgamePlayerHideoutRewards": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameQuickActionButtons": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameQuickActionButtonsRequiredQuestFlags": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameQuickActionCurrencyItems": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameQuickTravelHubs": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameRegionActionButtons": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameRegionActionButtonsRequiredQuestFlags": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameRegionActionCurrencyItems": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameSplinterInfoDisplay": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndgameSplinterRecipes": {
+    "path": null,
+    "status": "absent"
+  },
+  "EndlessLedgeChests": {
+    "path": null,
+    "status": "absent"
+  },
+  "EntityInfobarStyle": {
+    "path": null,
+    "status": "absent"
+  },
+  "EnvironmentFootprints": {
+    "path": null,
+    "status": "absent"
+  },
+  "Environments": {
+    "path": null,
+    "status": "absent"
+  },
+  "EnvironmentTransitions": {
+    "path": null,
+    "status": "absent"
+  },
+  "EquipmentPreviewScene": {
+    "path": null,
+    "status": "absent"
+  },
+  "EssenceMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "EssenceReplacementType": {
+    "path": null,
+    "status": "absent"
+  },
+  "Essences": {
+    "path": null,
+    "status": "absent"
+  },
+  "EssenceStashTabLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "EssenceTargetItemCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "EssenceType": {
+    "path": null,
+    "status": "absent"
+  },
+  "EvergreenAchievements": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExecuteGEAL": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpandingPulse": {
+    "path": null,
+    "status": "absent"
+  },
+  "Expedition2AnimatedPerArea": {
+    "path": null,
+    "status": "absent"
+  },
+  "Expedition2CraftingAchievements": {
+    "path": null,
+    "status": "absent"
+  },
+  "Expedition2ElementalModConversions": {
+    "path": null,
+    "status": "absent"
+  },
+  "Expedition2HeathRemnantSeenLeagueQuestFlags": {
+    "path": null,
+    "status": "absent"
+  },
+  "Expedition2MonsterFactions": {
+    "path": null,
+    "status": "absent"
+  },
+  "Expedition2OlrothsLegacyRuneClient": {
+    "path": null,
+    "status": "absent"
+  },
+  "Expedition2Recipes": {
+    "path": null,
+    "status": "absent"
+  },
+  "Expedition2RemnantRewardPerArea": {
+    "path": null,
+    "status": "absent"
+  },
+  "Expedition2Runes": {
+    "path": null,
+    "status": "absent"
+  },
+  "Expedition2RunesWeights": {
+    "path": null,
+    "status": "absent"
+  },
+  "Expedition2ShipNames": {
+    "path": null,
+    "status": "absent"
+  },
+  "Expedition2VerisiumCrafts": {
+    "path": null,
+    "status": "absent"
+  },
+  "Expedition2WarpingRuneStatToTag": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionAreas": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionBalancePerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionCategory": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionCurrency": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionDeals": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionDealsDialogue": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionDroneTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionFactions": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionGwennenCraftingOptions": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionMarkersCommon": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionNPCs": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionRelicMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionRelics": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionStandaloneLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionStashTabLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionStorageLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExpeditionTerrainFeatures": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExperienceLevels": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExplodingStormBuffs": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExtraTerrainFeatureAreaOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "ExtraTerrainFeatures": {
+    "path": null,
+    "status": "absent"
+  },
+  "FadeOnCorpseConsumeEPKs": {
+    "path": null,
+    "status": "absent"
+  },
+  "FaridunLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "FaridunWishes": {
+    "path": null,
+    "status": "absent"
+  },
+  "FaridunWishFamilies": {
+    "path": null,
+    "status": "absent"
+  },
+  "FilterSearchCategory": {
+    "path": null,
+    "status": "absent"
+  },
+  "FilterSearchMenuType": {
+    "path": null,
+    "status": "absent"
+  },
+  "FilterSearchOptions": {
+    "path": null,
+    "status": "absent"
+  },
+  "FishingHookTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "FishingLureTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "FixedHideoutDoodadTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "FixedMissions": {
+    "path": null,
+    "status": "absent"
+  },
+  "Flasks": {
+    "path": null,
+    "status": "absent"
+  },
+  "FlaskStashBaseTypeOrdering": {
+    "path": null,
+    "status": "absent"
+  },
+  "FlatPhysicalDamageValues": {
+    "path": null,
+    "status": "absent"
+  },
+  "FlavourText": {
+    "path": null,
+    "status": "absent"
+  },
+  "FlavourTextDialogue": {
+    "path": null,
+    "status": "absent"
+  },
+  "Footprints": {
+    "path": null,
+    "status": "absent"
+  },
+  "FootstepAudio": {
+    "path": null,
+    "status": "absent"
+  },
+  "FragmentStashPages": {
+    "path": null,
+    "status": "absent"
+  },
+  "FragmentStashSubPages": {
+    "path": null,
+    "status": "absent"
+  },
+  "FragmentStashTabLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "FragmentStashTabSubStashGroup": {
+    "path": null,
+    "status": "absent"
+  },
+  "FragmentSubStashes": {
+    "path": null,
+    "status": "absent"
+  },
+  "FragmentSubStashTabLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "GamblePrices": {
+    "path": null,
+    "status": "absent"
+  },
+  "GameConstants": {
+    "path": null,
+    "status": "absent"
+  },
+  "GameLogos": {
+    "path": null,
+    "status": "absent"
+  },
+  "GameObjectTasks": {
+    "path": null,
+    "status": "absent"
+  },
+  "GameObjectTasksFromStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "GamepadButton": {
+    "path": null,
+    "status": "absent"
+  },
+  "GamepadButtonBindAction": {
+    "path": null,
+    "status": "absent"
+  },
+  "GamepadButtonCombination": {
+    "path": null,
+    "status": "absent"
+  },
+  "GamepadItemActionTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "GamepadThumbstick": {
+    "path": null,
+    "status": "absent"
+  },
+  "GamepadType": {
+    "path": null,
+    "status": "absent"
+  },
+  "GameStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "GemEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "GemTags": {
+    "path": null,
+    "status": "absent"
+  },
+  "GenericBuffAuras": {
+    "path": null,
+    "status": "absent"
+  },
+  "GenericItemContainer": {
+    "path": null,
+    "status": "absent"
+  },
+  "GenericItemContainerLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "GenericItemContainerSlot": {
+    "path": null,
+    "status": "absent"
+  },
+  "GenericItemContainerSlotId": {
+    "path": null,
+    "status": "absent"
+  },
+  "GenericLeagueRewardTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "GenericLeagueRewardTypeVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "GenericSkillIndicator": {
+    "path": null,
+    "status": "absent"
+  },
+  "GeometryAttack": {
+    "path": null,
+    "status": "absent"
+  },
+  "GeometryChannel": {
+    "path": null,
+    "status": "absent"
+  },
+  "GeometryProjectiles": {
+    "path": null,
+    "status": "absent"
+  },
+  "GeometryTrigger": {
+    "path": null,
+    "status": "absent"
+  },
+  "GhostItems": {
+    "path": null,
+    "status": "absent"
+  },
+  "GiftWrapArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "GlobalAudioConfig": {
+    "path": null,
+    "status": "absent"
+  },
+  "GoldActScaling": {
+    "path": null,
+    "status": "absent"
+  },
+  "GoldBaseTypePrices": {
+    "path": null,
+    "status": "absent"
+  },
+  "GoldConstants": {
+    "path": null,
+    "status": "absent"
+  },
+  "GoldInherentSkillPricesPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "GoldModPrices": {
+    "path": null,
+    "status": "absent"
+  },
+  "GoldPriceFromItemLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "GoldPriceMultiFromTag": {
+    "path": null,
+    "status": "absent"
+  },
+  "GoldRespecPrices": {
+    "path": null,
+    "status": "absent"
+  },
+  "GoldVisualIdentities": {
+    "path": null,
+    "status": "absent"
+  },
+  "Grandmasters": {
+    "path": null,
+    "status": "absent"
+  },
+  "GrantedEffectDisplayInfoRegrouping": {
+    "path": null,
+    "status": "absent"
+  },
+  "GrantedEffectLabels": {
+    "path": null,
+    "status": "absent"
+  },
+  "GrantedEffectQualityStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "GrantedEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "GrantedEffectsPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "GrantedEffectStatSets": {
+    "path": null,
+    "status": "absent"
+  },
+  "GrantedEffectStatSetsBooleanTemplates": {
+    "path": null,
+    "status": "absent"
+  },
+  "GrantedEffectStatSetsPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "GrantedSkillSocketNumbers": {
+    "path": null,
+    "status": "absent"
+  },
+  "GraphicalItemExchange": {
+    "path": null,
+    "status": "absent"
+  },
+  "GraphicalItemExchangeSlot": {
+    "path": null,
+    "status": "absent"
+  },
+  "GraphicalItemReceptacle": {
+    "path": null,
+    "status": "absent"
+  },
+  "GraphicalItemReceptacleAdditionalButton": {
+    "path": null,
+    "status": "absent"
+  },
+  "GraphicalItemReceptacleSlot": {
+    "path": null,
+    "status": "absent"
+  },
+  "GroundEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "GroundEffectTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "HapticEvents": {
+    "path": null,
+    "status": "absent"
+  },
+  "Harbingers": {
+    "path": null,
+    "status": "absent"
+  },
+  "HardModeExtraContentChances": {
+    "path": null,
+    "status": "absent"
+  },
+  "HardModeExtraContentChancesPerMapTier": {
+    "path": null,
+    "status": "absent"
+  },
+  "HarvestCraftCostScalingByBasetype": {
+    "path": null,
+    "status": "absent"
+  },
+  "HarvestCraftFilters": {
+    "path": null,
+    "status": "absent"
+  },
+  "HarvestCraftOptionIcons": {
+    "path": null,
+    "status": "absent"
+  },
+  "HarvestCraftOptions": {
+    "path": null,
+    "status": "absent"
+  },
+  "HarvestCraftTiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "HarvestInfrastructure": {
+    "path": null,
+    "status": "absent"
+  },
+  "HarvestLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "HarvestPerLevelValues": {
+    "path": null,
+    "status": "absent"
+  },
+  "HarvestSeedItems": {
+    "path": null,
+    "status": "absent"
+  },
+  "HarvestSeeds": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistAreaFormationLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistAreas": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistBalancePerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistChestRewardTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistChests": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistChokepointFormation": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistConstants": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistContracts": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistDoodadNPCs": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistDoors": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistEquipment": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistGeneration": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistIntroAreas": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistJobs": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistJobsExperiencePerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistLockType": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistNPCAuras": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistNPCBlueprintTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistNPCDialogue": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistNPCs": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistNPCStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistObjectives": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistObjectiveValueDescriptions": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistPatrolPacks": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistQuestContracts": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistRevealingNPCs": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistRooms": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistStorageLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "HeistValueScaling": {
+    "path": null,
+    "status": "absent"
+  },
+  "HellscapeAOReplacements": {
+    "path": null,
+    "status": "absent"
+  },
+  "HellscapeAreaPacks": {
+    "path": null,
+    "status": "absent"
+  },
+  "HellscapeExperienceLevels": {
+    "path": null,
+    "status": "absent"
+  },
+  "HellscapeFactions": {
+    "path": null,
+    "status": "absent"
+  },
+  "HellscapeImmuneMonsters": {
+    "path": null,
+    "status": "absent"
+  },
+  "HellscapeItemModificationTiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "HellscapeLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "HellscapeModificationInventoryLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "HellscapeMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "HellscapeMonsterPacks": {
+    "path": null,
+    "status": "absent"
+  },
+  "HellscapePassives": {
+    "path": null,
+    "status": "absent"
+  },
+  "HellscapePassiveTree": {
+    "path": null,
+    "status": "absent"
+  },
+  "HideoutCraftingBenchDoodads": {
+    "path": null,
+    "status": "absent"
+  },
+  "HideoutCraftingBenchInterfaceVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "HideoutDoodadCategory": {
+    "path": null,
+    "status": "absent"
+  },
+  "HideoutDoodads": {
+    "path": null,
+    "status": "absent"
+  },
+  "HideoutDoodadTags": {
+    "path": null,
+    "status": "absent"
+  },
+  "HideoutNPCs": {
+    "path": null,
+    "status": "absent"
+  },
+  "HideoutRarity": {
+    "path": null,
+    "status": "absent"
+  },
+  "HideoutResistPenalties": {
+    "path": null,
+    "status": "absent"
+  },
+  "Hideouts": {
+    "path": null,
+    "status": "absent"
+  },
+  "HideoutSalvageBenchDoodads": {
+    "path": null,
+    "status": "absent"
+  },
+  "HideoutSalvageBenchInterfaceVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "HideoutStashDoodads": {
+    "path": null,
+    "status": "absent"
+  },
+  "HideoutWaypointDoodads": {
+    "path": null,
+    "status": "absent"
+  },
+  "HudEnergyShieldVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "HudLifeVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "HudManaVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "HudVisualsFromStat": {
+    "path": null,
+    "status": "absent"
+  },
+  "ImpactSoundData": {
+    "path": null,
+    "status": "absent"
+  },
+  "IncubatorBaseRequiredKillsPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "Incubators": {
+    "path": null,
+    "status": "absent"
+  },
+  "Incursion2CorruptionCurrencies": {
+    "path": null,
+    "status": "absent"
+  },
+  "Incursion2Crafting": {
+    "path": null,
+    "status": "absent"
+  },
+  "Incursion2EncounterTilePerArea": {
+    "path": null,
+    "status": "absent"
+  },
+  "Incursion2LimbVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "Incursion2Medallions": {
+    "path": null,
+    "status": "absent"
+  },
+  "Incursion2MutatedUniqueModsClient": {
+    "path": null,
+    "status": "absent"
+  },
+  "Incursion2RoomPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "Incursion2Rooms": {
+    "path": null,
+    "status": "absent"
+  },
+  "Incursion2TempleLevelPerCharacterLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "IncursionArchitect": {
+    "path": null,
+    "status": "absent"
+  },
+  "IncursionBrackets": {
+    "path": null,
+    "status": "absent"
+  },
+  "IncursionChestRewards": {
+    "path": null,
+    "status": "absent"
+  },
+  "IncursionChests": {
+    "path": null,
+    "status": "absent"
+  },
+  "IncursionRoomBossFightEvents": {
+    "path": null,
+    "status": "absent"
+  },
+  "IncursionRooms": {
+    "path": null,
+    "status": "absent"
+  },
+  "IncursionUniqueUpgradeComponents": {
+    "path": null,
+    "status": "absent"
+  },
+  "IndexableMonsterMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "IndexableNonActiveSupportGems": {
+    "path": null,
+    "status": "absent"
+  },
+  "IndexableSkillGems": {
+    "path": null,
+    "status": "absent"
+  },
+  "IndexableSupportGems": {
+    "path": null,
+    "status": "absent"
+  },
+  "IndicatorConditions": {
+    "path": null,
+    "status": "absent"
+  },
+  "InfluenceAmbushVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "InfluenceExalts": {
+    "path": null,
+    "status": "absent"
+  },
+  "InfluenceModUpgrades": {
+    "path": null,
+    "status": "absent"
+  },
+  "InfluenceTags": {
+    "path": null,
+    "status": "absent"
+  },
+  "InsultingCryAudioEvents": {
+    "path": null,
+    "status": "absent"
+  },
+  "InsultingCryAudioEventsOverride": {
+    "path": null,
+    "status": "absent"
+  },
+  "InterpolateBuffEffect": {
+    "path": null,
+    "status": "absent"
+  },
+  "InvasionMonsterRestrictions": {
+    "path": null,
+    "status": "absent"
+  },
+  "InvasionMonstersPerArea": {
+    "path": null,
+    "status": "absent"
+  },
+  "Inventories": {
+    "path": null,
+    "status": "absent"
+  },
+  "IslandCompleteFlags": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemBoxPaperDollInventoryLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemClassCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemClasses": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemClassPickupEffect": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemClassVisualReplacement": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemConditions": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemCostPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemCosts": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemDisenchantValues": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemExperiencePerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemExperienceTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemFrameType": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemInherentSkills": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemisedCorpse": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemisedNecropolisPacks": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemisedVisualEffect": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemisedVisualEffectExclusiveTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemNoteCode": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemPickupEffect": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemSpirit": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemStances": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemToggleable": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemVisualEffect": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemVisualHeldBodyModel": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemVisualHeldBodyModelOverrideByItemAffiliatedAttributes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemVisualHeldModelOverrideByItemAffiliatedAttributes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemVisualIdentity": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemVisualReplacement": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemVisualShaderEffect": {
+    "path": null,
+    "status": "absent"
+  },
+  "ItemVisualsReplacedWithStat": {
+    "path": null,
+    "status": "absent"
+  },
+  "JobAssassinationSpawnerGroups": {
+    "path": null,
+    "status": "absent"
+  },
+  "JobRaidBrackets": {
+    "path": null,
+    "status": "absent"
+  },
+  "KalguuranGemLevelCurrency": {
+    "path": null,
+    "status": "absent"
+  },
+  "KalguuranSupportGemLimitPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "KeywordPopupItemReference": {
+    "path": null,
+    "status": "absent"
+  },
+  "KeywordPopupModReference": {
+    "path": null,
+    "status": "absent"
+  },
+  "KeywordPopups": {
+    "path": null,
+    "status": "absent"
+  },
+  "KillstreakThresholds": {
+    "path": null,
+    "status": "absent"
+  },
+  "KioskModeCharacterTutorials": {
+    "path": null,
+    "status": "absent"
+  },
+  "KiracLevels": {
+    "path": null,
+    "status": "absent"
+  },
+  "LabyrinthAreas": {
+    "path": null,
+    "status": "absent"
+  },
+  "LabyrinthBonusItems": {
+    "path": null,
+    "status": "absent"
+  },
+  "LabyrinthCraftOptions": {
+    "path": null,
+    "status": "absent"
+  },
+  "LabyrinthCraftOptionTiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "LabyrinthExclusionGroups": {
+    "path": null,
+    "status": "absent"
+  },
+  "LabyrinthIzaroChests": {
+    "path": null,
+    "status": "absent"
+  },
+  "LabyrinthNodeOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "LabyrinthRewardTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "Labyrinths": {
+    "path": null,
+    "status": "absent"
+  },
+  "LabyrinthSecretEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "LabyrinthSecrets": {
+    "path": null,
+    "status": "absent"
+  },
+  "LabyrinthSection": {
+    "path": null,
+    "status": "absent"
+  },
+  "LabyrinthSectionLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "LabyrinthTrials": {
+    "path": null,
+    "status": "absent"
+  },
+  "LabyrinthTrinkets": {
+    "path": null,
+    "status": "absent"
+  },
+  "LakeBossLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "LakeMetaOptions": {
+    "path": null,
+    "status": "absent"
+  },
+  "LakeMetaOptionsUnlockText": {
+    "path": null,
+    "status": "absent"
+  },
+  "LakeRoomCompletion": {
+    "path": null,
+    "status": "absent"
+  },
+  "LakeRooms": {
+    "path": null,
+    "status": "absent"
+  },
+  "LeaderboardMapDevice": {
+    "path": null,
+    "status": "absent"
+  },
+  "LeaderboardMapDeviceLabel": {
+    "path": null,
+    "status": "absent"
+  },
+  "LeagueCategoryToDisplayName": {
+    "path": null,
+    "status": "absent"
+  },
+  "LeagueCustomAtlasTrees": {
+    "path": null,
+    "status": "absent"
+  },
+  "LeagueFlag": {
+    "path": null,
+    "status": "absent"
+  },
+  "LeagueInfo": {
+    "path": null,
+    "status": "absent"
+  },
+  "LeagueInfoPanelVersions": {
+    "path": null,
+    "status": "absent"
+  },
+  "LeagueNames": {
+    "path": null,
+    "status": "absent"
+  },
+  "LeagueProgressQuestFlags": {
+    "path": null,
+    "status": "absent"
+  },
+  "LeagueStaticRewards": {
+    "path": null,
+    "status": "absent"
+  },
+  "LegacyAtlasInfluenceOutcomes": {
+    "path": null,
+    "status": "absent"
+  },
+  "LegionBalancePerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "LegionChestCounts": {
+    "path": null,
+    "status": "absent"
+  },
+  "LegionChestTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "LegionFactions": {
+    "path": null,
+    "status": "absent"
+  },
+  "LegionMonsterCounts": {
+    "path": null,
+    "status": "absent"
+  },
+  "LegionMonsterVarieties": {
+    "path": null,
+    "status": "absent"
+  },
+  "LegionRanks": {
+    "path": null,
+    "status": "absent"
+  },
+  "LegionRewardTypeVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "LevelRelativePlayerScaling": {
+    "path": null,
+    "status": "absent"
+  },
+  "LevelUpSoundEffect": {
+    "path": null,
+    "status": "absent"
+  },
+  "LiquidEmotionOutcomes": {
+    "path": null,
+    "status": "absent"
+  },
+  "LoadingScreenOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "LoggedTriggerStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "LoginAreas": {
+    "path": null,
+    "status": "absent"
+  },
+  "LoreweaveExchangeLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "MagicMonsterLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapAmbushVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapCompletionAchievements": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapConditions": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapConnections": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapCreationInformation": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapCurrencyInventoryLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapDeviceLayouts": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapDeviceRecipes": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapDevices": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapFragmentMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapInhabitants": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapKeys": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapMissionIcon": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapModIcons": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapNodeHeader": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapPinLogicTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapPins": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapPurchaseCosts": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapRelicInventoryLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "Maps": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapSeries": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapSeriesTiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapStashSpecialSubStashGroup": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapStashSpecialTypeEntries": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapStashSubstashGroup": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapStashUniqueMapInfo": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapStatConditions": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapTierAchievements": {
+    "path": null,
+    "status": "absent"
+  },
+  "MapTiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "MarkTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "MavenDialog": {
+    "path": null,
+    "status": "absent"
+  },
+  "MavenFights": {
+    "path": null,
+    "status": "absent"
+  },
+  "MavenJewelRadiusKeystones": {
+    "path": null,
+    "status": "absent"
+  },
+  "Melee": {
+    "path": null,
+    "status": "absent"
+  },
+  "MeleeTrails": {
+    "path": null,
+    "status": "absent"
+  },
+  "MeleeTrailsAdditive": {
+    "path": null,
+    "status": "absent"
+  },
+  "MemoryLineModifiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "MemoryLineType": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenaryAttributes": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenaryBuildExtraStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenaryBuilds": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenaryBuildStatsCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenaryBuildVisualOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenaryClasses": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenaryCompanionVarieties": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenaryDisabledUniques": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenaryFlavourText": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenaryInventories": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenarySkillFamilies": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenarySkills": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenarySupportCounts": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenarySupportFamilies": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenarySupports": {
+    "path": null,
+    "status": "absent"
+  },
+  "MercenaryWieldableTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "MetamorphosisStashTabLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicroMigrationData": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionAfkEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionAppliedInventoryItemArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionCategory": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionCharacterPortraitVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionChargeVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionCombineFormula": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionConditionalApparitionEvents": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionConditionalApparitions": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionCounters": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionCursorVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionEquippedIconVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionFireworksVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionJewelVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionLevelUpEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionMerchantStashVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionObjectEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionOnKillBeams": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionOnKillConditions": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionOnKillEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionOnOpenChestEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionPeriodicCharacterEffectVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionPortalVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionRandomDisguises": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionRarityDisplay": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionRecycleOutcomes": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionRecycleSalvageValues": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionReviveEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionShapeShiftSkins": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionSkillGemEffectSlotTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionSlot": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionSlotAdditionalDefaultOptions": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionSlotFromShapeShiftForm": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionSlotFromWeaponSet": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionSocialFrameVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionTiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "MicrotransactionTrackingMapFragmentTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "MinimapIcons": {
+    "path": null,
+    "status": "absent"
+  },
+  "MinionCommands": {
+    "path": null,
+    "status": "absent"
+  },
+  "MinionDoublingStatTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "MinionGemLevelScaling": {
+    "path": null,
+    "status": "absent"
+  },
+  "MinionStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "MinionType": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiniQuestStates": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscAnimated": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscAnimatedArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscBeams": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscBeamsArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscCooldowns": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscEffectPacks": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscEffectPacksArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscObjects": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscObjectsArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscParticles": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscParticlesArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscProjectileMod": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscProjectileModArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscTimelines": {
+    "path": null,
+    "status": "absent"
+  },
+  "MiscTimelinesArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MissionTimerTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "MissionTransitionTiles": {
+    "path": null,
+    "status": "absent"
+  },
+  "MobileActOneAtlasQuestProgression": {
+    "path": null,
+    "status": "absent"
+  },
+  "MobileAscendancyThresholds": {
+    "path": null,
+    "status": "absent"
+  },
+  "MobileCharacterCreation": {
+    "path": null,
+    "status": "absent"
+  },
+  "MobileSkillGemLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "MobileSkillGemLayoutPages": {
+    "path": null,
+    "status": "absent"
+  },
+  "MobileTutorial": {
+    "path": null,
+    "status": "absent"
+  },
+  "MobileTutorialGroup": {
+    "path": null,
+    "status": "absent"
+  },
+  "ModEffectStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "ModEquivalencies": {
+    "path": null,
+    "status": "absent"
+  },
+  "ModFamily": {
+    "path": null,
+    "status": "absent"
+  },
+  "ModGrantedSkills": {
+    "path": null,
+    "status": "absent"
+  },
+  "Mods": {
+    "path": null,
+    "status": "absent"
+  },
+  "ModSellPriceTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ModSlotType": {
+    "path": null,
+    "status": "absent"
+  },
+  "ModType": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterAggroAudio": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterArmours": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterBonuses": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterConditionalEffectPacks": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterConditions": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterDeathAchievements": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterDeathConditions": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterEncounterSkillGroups": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterGroupEntries": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterHeightBrackets": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterHeights": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterMapBossDifficulty": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterMapDifficulty": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterMortar": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterPackCounts": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterPackEntries": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterPacks": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterProjectileAttack": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterProjectileSpell": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterResistances": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterSegments": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterShapeShift": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterSpawnerGroups": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterSpawnerGroupsPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterSpawnerOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterStatueOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterVarieties": {
+    "path": null,
+    "status": "absent"
+  },
+  "MonsterVarietiesArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "MouseCursorSizeSettings": {
+    "path": null,
+    "status": "absent"
+  },
+  "MoveDaemon": {
+    "path": null,
+    "status": "absent"
+  },
+  "MtxPreviewCameras": {
+    "path": null,
+    "status": "absent"
+  },
+  "MTXSetBonus": {
+    "path": null,
+    "status": "absent"
+  },
+  "MtxTypeGameSpecific": {
+    "path": null,
+    "status": "absent"
+  },
+  "MtxTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "MultiPartAchievementAreas": {
+    "path": null,
+    "status": "absent"
+  },
+  "MultiPartAchievementConditions": {
+    "path": null,
+    "status": "absent"
+  },
+  "MultiPartAchievements": {
+    "path": null,
+    "status": "absent"
+  },
+  "Music": {
+    "path": null,
+    "status": "absent"
+  },
+  "MusicCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "MysteryBoxes": {
+    "path": null,
+    "status": "absent"
+  },
+  "NearbyMonsterConditions": {
+    "path": null,
+    "status": "absent"
+  },
+  "NecropolisCraftBases": {
+    "path": null,
+    "status": "absent"
+  },
+  "NecropolisCraftingMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "NecropolisCraftingModsFromStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "NecropolisCraftItemTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "NecropolisPackAdditionalPacks": {
+    "path": null,
+    "status": "absent"
+  },
+  "NecropolisPackImplicitClass": {
+    "path": null,
+    "status": "absent"
+  },
+  "NecropolisPackImplicits": {
+    "path": null,
+    "status": "absent"
+  },
+  "NecropolisPackMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "NecropolisPackModTiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "NecropolisPacks": {
+    "path": null,
+    "status": "absent"
+  },
+  "NecropolisPacksPerArea": {
+    "path": null,
+    "status": "absent"
+  },
+  "NecropolisUniqueCrafts": {
+    "path": null,
+    "status": "absent"
+  },
+  "NetTiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "Notifications": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCAudio": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCConversations": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCDialogueCutscene": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCDialogueCutsceneSequences": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCDialogueStyles": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCDivinationWindowVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCFollowerVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCMaster": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCPortraitAOOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCPortraits": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCPromptObjects": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCs": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCShop": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCShopGamblerVisualIdentity": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCShops": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCShopSets": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCTalk": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCTalkCategory": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCTalkConsoleQuickActions": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCTalkDialogue": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCTalkDialogueSteps": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCTalkDialogueTextAudio": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCTalkMobileGroup": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCTalkVideo": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCTextAudio": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCType": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCVendorDialogue": {
+    "path": null,
+    "status": "absent"
+  },
+  "NPCVendorDialogueConditions": {
+    "path": null,
+    "status": "absent"
+  },
+  "Omens": {
+    "path": null,
+    "status": "absent"
+  },
+  "OneTimeEvents": {
+    "path": null,
+    "status": "absent"
+  },
+  "OngoingBuffVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "OngoingTriggerVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "OnKillAchievements": {
+    "path": null,
+    "status": "absent"
+  },
+  "Origin": {
+    "path": null,
+    "status": "absent"
+  },
+  "PackExtrasFromStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "PackFormation": {
+    "path": null,
+    "status": "absent"
+  },
+  "PackFrequencyNames": {
+    "path": null,
+    "status": "absent"
+  },
+  "PackModChancesToApply": {
+    "path": null,
+    "status": "absent"
+  },
+  "PackSizes": {
+    "path": null,
+    "status": "absent"
+  },
+  "Pacts": {
+    "path": null,
+    "status": "absent"
+  },
+  "PantheonPanelLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "PantheonSouls": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveJewelArt": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveJewelNodeModifyingStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveJewelRadii": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveJewelRadiiArt": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveJewelSlots": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveJewelTransformations": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveJewelTransformationTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveJewelUniqueArt": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveKeystoneList": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveOverrideLimits": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillFilterCatagories": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillFilterGroups": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillFilterOptions": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillMasteryArt": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillMasteryEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillMasteryGroups": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillOverrideTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillQuestStaticRewards": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkills": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillStatCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillTattoos": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillTattooTargetSets": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillTreeConnectionArt": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillTreeConnectionArtDescriptions": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillTreeGroupBackgroundArt": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillTreeMasteryArt": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillTreeNodeFrameArt": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillTreeNodeSounds": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillTrees": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillTreeTutorial": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillTreeUIArt": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillTreeUIArtAscendancy": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillVariants": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveSkillVariantTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveTreeDecorators": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveTreeExpansionJewels": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveTreeExpansionJewelSizes": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveTreeExpansionSkills": {
+    "path": null,
+    "status": "absent"
+  },
+  "PassiveTreeExpansionSpecialSkills": {
+    "path": null,
+    "status": "absent"
+  },
+  "PCBangRewardMicros": {
+    "path": null,
+    "status": "absent"
+  },
+  "Pet": {
+    "path": null,
+    "status": "absent"
+  },
+  "PlacementLocationDialogue": {
+    "path": null,
+    "status": "absent"
+  },
+  "PlayerBuffsFromMapStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "PlayerConditions": {
+    "path": null,
+    "status": "absent"
+  },
+  "PlayerMinionIntrinsicStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "PlayerTradeWhisperFormats": {
+    "path": null,
+    "status": "absent"
+  },
+  "PoiseTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "PortalAudio": {
+    "path": null,
+    "status": "absent"
+  },
+  "PortalAudioEvents": {
+    "path": null,
+    "status": "absent"
+  },
+  "PreloadFromStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "PreloadGroups": {
+    "path": null,
+    "status": "absent"
+  },
+  "PrimalAvatarVarieties": {
+    "path": null,
+    "status": "absent"
+  },
+  "PrimordialBossLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "ProjectileOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "Projectiles": {
+    "path": null,
+    "status": "absent"
+  },
+  "ProjectilesArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "PVPTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "Quest": {
+    "path": null,
+    "status": "absent"
+  },
+  "QuestAchievements": {
+    "path": null,
+    "status": "absent"
+  },
+  "QuestFlags": {
+    "path": null,
+    "status": "absent"
+  },
+  "QuestFlagVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "QuestItemNPCAudio": {
+    "path": null,
+    "status": "absent"
+  },
+  "QuestItems": {
+    "path": null,
+    "status": "absent"
+  },
+  "QuestRewardOffers": {
+    "path": null,
+    "status": "absent"
+  },
+  "QuestRewards": {
+    "path": null,
+    "status": "absent"
+  },
+  "QuestRewardType": {
+    "path": null,
+    "status": "absent"
+  },
+  "QuestStates": {
+    "path": null,
+    "status": "absent"
+  },
+  "QuestStaticRewards": {
+    "path": null,
+    "status": "absent"
+  },
+  "QuestTrackerGroup": {
+    "path": null,
+    "status": "absent"
+  },
+  "QuestType": {
+    "path": null,
+    "status": "absent"
+  },
+  "RaceRewardToMicro": {
+    "path": null,
+    "status": "absent"
+  },
+  "Races": {
+    "path": null,
+    "status": "absent"
+  },
+  "RaceTimes": {
+    "path": null,
+    "status": "absent"
+  },
+  "RareMonsterLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "Rarity": {
+    "path": null,
+    "status": "absent"
+  },
+  "Realms": {
+    "path": null,
+    "status": "absent"
+  },
+  "RecheckActiveSkillEnabledStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "RecipeUnlockDisplay": {
+    "path": null,
+    "status": "absent"
+  },
+  "RecipeUnlockObjects": {
+    "path": null,
+    "status": "absent"
+  },
+  "RecombinableClasses": {
+    "path": null,
+    "status": "absent"
+  },
+  "RelicInventoryLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "RelicItemEffectVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "RelicStashTabSubGroup": {
+    "path": null,
+    "status": "absent"
+  },
+  "ReminderText": {
+    "path": null,
+    "status": "absent"
+  },
+  "ReservationSkillsAudio": {
+    "path": null,
+    "status": "absent"
+  },
+  "ResistancePenaltyPerAreaLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "RitualAreaCompletionFlags": {
+    "path": null,
+    "status": "absent"
+  },
+  "RitualAtlasLineMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "RitualAtlasLineQuestMaps": {
+    "path": null,
+    "status": "absent"
+  },
+  "RitualBalancePerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "RitualConstants": {
+    "path": null,
+    "status": "absent"
+  },
+  "RitualRuneTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "RitualSetKillAchievements": {
+    "path": null,
+    "status": "absent"
+  },
+  "RitualSpawnPatterns": {
+    "path": null,
+    "status": "absent"
+  },
+  "RitualStashTabLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "RitualWorldAreaGroups": {
+    "path": null,
+    "status": "absent"
+  },
+  "RogueExileGiants": {
+    "path": null,
+    "status": "absent"
+  },
+  "RogueExileLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "RogueExileModBonuses": {
+    "path": null,
+    "status": "absent"
+  },
+  "RogueExiles": {
+    "path": null,
+    "status": "absent"
+  },
+  "RogueExileVisualArmourOverride": {
+    "path": "Data/Balance/RogueExileVisualArmourOverride.datc64",
+    "sha256": "85b5d86ad3cee3a8e500062203d8a63dce7436340576ed6bf27a2eeb7f2f3618",
+    "fields": [
+      "RogueExile",
+      "Slot",
+      "Visual"
+    ],
+    "name": "RogueExileVisualArmourOverride",
+    "digest": "87c1bf918a111e34f96577e05c0b6f3b1eb36427db369f4fc7fc134ed460c6b0",
+    "count": 1,
+    "key": "",
+    "build": "1.0.1.1",
+    "status": "ready"
+  },
+  "Rulesets": {
+    "path": null,
+    "status": "absent"
+  },
+  "RunicCircles": {
+    "path": null,
+    "status": "absent"
+  },
+  "SafehouseBYOCrafting": {
+    "path": null,
+    "status": "absent"
+  },
+  "SafehouseCraftingSpreeCurrencies": {
+    "path": null,
+    "status": "absent"
+  },
+  "SafehouseCraftingSpreeType": {
+    "path": null,
+    "status": "absent"
+  },
+  "SalvageBoxes": {
+    "path": null,
+    "status": "absent"
+  },
+  "SanctumAirlocks": {
+    "path": null,
+    "status": "absent"
+  },
+  "SanctumBalancePerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "SanctumDefenceIcons": {
+    "path": null,
+    "status": "absent"
+  },
+  "SanctumDeferredRewardCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "SanctumDeferredRewards": {
+    "path": null,
+    "status": "absent"
+  },
+  "SanctumFloors": {
+    "path": null,
+    "status": "absent"
+  },
+  "SanctumFodderLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "SanctumLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "SanctumPersistentEffectCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "SanctumPersistentEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "SanctumRewardObjects": {
+    "path": null,
+    "status": "absent"
+  },
+  "SanctumRooms": {
+    "path": null,
+    "status": "absent"
+  },
+  "SanctumRoomTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "SanctumSelectionDisplayOverride": {
+    "path": null,
+    "status": "absent"
+  },
+  "Scarabs": {
+    "path": null,
+    "status": "absent"
+  },
+  "ScarabTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ScoutingReports": {
+    "path": null,
+    "status": "absent"
+  },
+  "SearchWordVariants": {
+    "path": null,
+    "status": "absent"
+  },
+  "SentinelCraftingCurrency": {
+    "path": null,
+    "status": "absent"
+  },
+  "SentinelDroneInventoryLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "SentinelPassives": {
+    "path": null,
+    "status": "absent"
+  },
+  "SentinelPassiveStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "SentinelPassiveTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "SentinelPowerExpLevels": {
+    "path": null,
+    "status": "absent"
+  },
+  "SentinelStorageLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "SentinelTaggedMonsterStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "SessionQuestFlags": {
+    "path": null,
+    "status": "absent"
+  },
+  "SettlersLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShaperApparitionAbility": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShaperGuardians": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShapeShiftArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShapeShiftBoneMappings": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShapeShiftBoneSizes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShapeShiftCharacterEffectReplacements": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShapeShiftFormClones": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShapeShiftForms": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShapeShiftTransformData": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShapeShiftVisualIdentity": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShieldTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShopItemRecommendation": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShopItemToStashId": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShopTag": {
+    "path": null,
+    "status": "absent"
+  },
+  "Shrines": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShrineSounds": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShrineVarieties": {
+    "path": null,
+    "status": "absent"
+  },
+  "ShrineVisualArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "SigilDisplay": {
+    "path": null,
+    "status": "absent"
+  },
+  "SingleGroundLaser": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillCraftingData": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillEvents": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillGemCombinationSupports": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillGemGoldPricePerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillGemGoldPricePerQuality": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillGemInfo": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillGemLevelUpEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillGems": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillGemSearchTerms": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillGemsForUniqueStat": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillGemSupports": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillMineVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillMiscAnimatedAudioParameters": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillMorphDisplay": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillMorphRebind": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillSurgeEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillTotemVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillTrapVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillWeaponEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "SkillWeaponEffectsArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "SocketableStashTabLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "SocketableStashTabSubGroup": {
+    "path": null,
+    "status": "absent"
+  },
+  "SocketAudioEvents": {
+    "path": null,
+    "status": "absent"
+  },
+  "SocketedItemArtOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "SocketNotches": {
+    "path": null,
+    "status": "absent"
+  },
+  "SoulCoreLimits": {
+    "path": null,
+    "status": "absent"
+  },
+  "SoulCores": {
+    "path": null,
+    "status": "absent"
+  },
+  "SoulCoreStatCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "SoulCoreStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "SoulCoreTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "SoundEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "SpawnAdditionalChestsOrClusters": {
+    "path": null,
+    "status": "absent"
+  },
+  "SpawnMonsterOnPackDeathStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "SpawnObject": {
+    "path": null,
+    "status": "absent"
+  },
+  "SpecialMapPins": {
+    "path": null,
+    "status": "absent"
+  },
+  "SpecialRarePacksPerArea": {
+    "path": null,
+    "status": "absent"
+  },
+  "SpecialRooms": {
+    "path": null,
+    "status": "absent"
+  },
+  "SpecialTiles": {
+    "path": null,
+    "status": "absent"
+  },
+  "SpectreOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "StampChoice": {
+    "path": null,
+    "status": "absent"
+  },
+  "StampFamily": {
+    "path": null,
+    "status": "absent"
+  },
+  "StandaloneBosses": {
+    "path": null,
+    "status": "absent"
+  },
+  "StandaloneOverride": {
+    "path": null,
+    "status": "absent"
+  },
+  "StartingPassiveSkills": {
+    "path": null,
+    "status": "absent"
+  },
+  "StashAvailabilities": {
+    "path": null,
+    "status": "absent"
+  },
+  "StashTabAffinities": {
+    "path": null,
+    "status": "absent"
+  },
+  "StashTabAffinityByBaseItemType": {
+    "path": null,
+    "status": "absent"
+  },
+  "StashtabAffinityByItemClassCategory": {
+    "path": null,
+    "status": "absent"
+  },
+  "StashTabAffinityId": {
+    "path": null,
+    "status": "absent"
+  },
+  "StashTabInventorySlotStyle": {
+    "path": null,
+    "status": "absent"
+  },
+  "StashType": {
+    "path": null,
+    "status": "absent"
+  },
+  "StatConvertAltAttackContainer": {
+    "path": null,
+    "status": "absent"
+  },
+  "StatDescriptionFunctions": {
+    "path": null,
+    "status": "absent"
+  },
+  "StaticLifeBarStyle": {
+    "path": null,
+    "status": "absent"
+  },
+  "StatisticTrackingMapDeviceLabels": {
+    "path": null,
+    "status": "absent"
+  },
+  "StatisticTrackingMapDevices": {
+    "path": null,
+    "status": "absent"
+  },
+  "StatisticTrackingMicrotransactionCounterType": {
+    "path": null,
+    "status": "absent"
+  },
+  "StatisticTrackingMicrotransactionOnEnteringArea": {
+    "path": null,
+    "status": "absent"
+  },
+  "StatisticTrackingMicrotransactions": {
+    "path": null,
+    "status": "absent"
+  },
+  "StatisticTrackingMicrotransactionsOnKill": {
+    "path": null,
+    "status": "absent"
+  },
+  "StatisticTrackingMicrotransactionsStatistics": {
+    "path": null,
+    "status": "absent"
+  },
+  "Stats": {
+    "path": null,
+    "status": "absent"
+  },
+  "StatsAffectingGeneration": {
+    "path": null,
+    "status": "absent"
+  },
+  "StatsFromSkillStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "StatVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "Strongboxes": {
+    "path": null,
+    "status": "absent"
+  },
+  "StrongboxPacks": {
+    "path": null,
+    "status": "absent"
+  },
+  "StrongboxVarieties": {
+    "path": null,
+    "status": "absent"
+  },
+  "SuicideExplosion": {
+    "path": null,
+    "status": "absent"
+  },
+  "SummonedSpecificBarrels": {
+    "path": null,
+    "status": "absent"
+  },
+  "SummonedSpecificMonsters": {
+    "path": null,
+    "status": "absent"
+  },
+  "SummonedSpecificMonstersOnDeath": {
+    "path": null,
+    "status": "absent"
+  },
+  "SummonedSpecificMonstersOnDeathStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "SupportGemFamily": {
+    "path": null,
+    "status": "absent"
+  },
+  "SupportGems": {
+    "path": null,
+    "status": "absent"
+  },
+  "SupportGemSocketedVisualIdentity": {
+    "path": null,
+    "status": "absent"
+  },
+  "SurgeEffectPackArtVariations": {
+    "path": null,
+    "status": "absent"
+  },
+  "SurgeEffects": {
+    "path": null,
+    "status": "absent"
+  },
+  "SurgeTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "SynthesisAreas": {
+    "path": null,
+    "status": "absent"
+  },
+  "SynthesisAreaSize": {
+    "path": null,
+    "status": "absent"
+  },
+  "SynthesisBonuses": {
+    "path": null,
+    "status": "absent"
+  },
+  "SynthesisBrackets": {
+    "path": null,
+    "status": "absent"
+  },
+  "SynthesisFragmentDialogue": {
+    "path": null,
+    "status": "absent"
+  },
+  "SynthesisGlobalMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "SynthesisMonsterExperiencePerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "SynthesisRewardCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "SynthesisRewardTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "TableCharge": {
+    "path": null,
+    "status": "absent"
+  },
+  "TableMonsterSpawners": {
+    "path": null,
+    "status": "absent"
+  },
+  "TacticianTotemBuffs": {
+    "path": null,
+    "status": "absent"
+  },
+  "Tags": {
+    "path": null,
+    "status": "absent"
+  },
+  "TalismanMonsterMods": {
+    "path": null,
+    "status": "absent"
+  },
+  "TalismanPacks": {
+    "path": null,
+    "status": "absent"
+  },
+  "Talismans": {
+    "path": null,
+    "status": "absent"
+  },
+  "TalkingPetAudioEvents": {
+    "path": null,
+    "status": "absent"
+  },
+  "TalkingPetNPCAudio": {
+    "path": null,
+    "status": "absent"
+  },
+  "TalkingPets": {
+    "path": null,
+    "status": "absent"
+  },
+  "TempestTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "TencentAutoLootPetCurrencies": {
+    "path": null,
+    "status": "absent"
+  },
+  "TencentAutoLootPetCurrenciesExcludable": {
+    "path": null,
+    "status": "absent"
+  },
+  "TerrainPlugins": {
+    "path": null,
+    "status": "absent"
+  },
+  "ThreeToOneRecipes": {
+    "path": null,
+    "status": "absent"
+  },
+  "TieredCurrency": {
+    "path": null,
+    "status": "absent"
+  },
+  "TieredMicrotransactions": {
+    "path": null,
+    "status": "absent"
+  },
+  "TieredMicrotransactionsVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "TimeTrackingMapDeviceInterfaceArtVariation": {
+    "path": null,
+    "status": "absent"
+  },
+  "Tinctures": {
+    "path": null,
+    "status": "absent"
+  },
+  "Tips": {
+    "path": null,
+    "status": "absent"
+  },
+  "Topologies": {
+    "path": null,
+    "status": "absent"
+  },
+  "TormentedSpiritLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "TormentModColours": {
+    "path": null,
+    "status": "absent"
+  },
+  "TormentSpirits": {
+    "path": null,
+    "status": "absent"
+  },
+  "TotemDefenderVarieties": {
+    "path": null,
+    "status": "absent"
+  },
+  "TouchInteractionType": {
+    "path": null,
+    "status": "absent"
+  },
+  "TradeMarketCategory": {
+    "path": null,
+    "status": "absent"
+  },
+  "TradeMarketCategoryGroups": {
+    "path": null,
+    "status": "absent"
+  },
+  "TradeMarketCategoryListAllClass": {
+    "path": null,
+    "status": "absent"
+  },
+  "TradeMarketImplicitModDisplay": {
+    "path": null,
+    "status": "absent"
+  },
+  "TradeMarketIndexItemAs": {
+    "path": null,
+    "status": "absent"
+  },
+  "TradeWindowVisuals": {
+    "path": null,
+    "status": "absent"
+  },
+  "TrapTools": {
+    "path": null,
+    "status": "absent"
+  },
+  "TreasureHunterMissions": {
+    "path": null,
+    "status": "absent"
+  },
+  "TriggerBeam": {
+    "path": null,
+    "status": "absent"
+  },
+  "TriggeredAudioEventVolumeOverrides": {
+    "path": null,
+    "status": "absent"
+  },
+  "TriggerSpawners": {
+    "path": null,
+    "status": "absent"
+  },
+  "TriggerStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "TryTheNewLeagueVersions": {
+    "path": null,
+    "status": "absent"
+  },
+  "Tutorial": {
+    "path": null,
+    "status": "absent"
+  },
+  "TutorialLeagueQuestFlags": {
+    "path": null,
+    "status": "absent"
+  },
+  "TypeTags": {
+    "path": null,
+    "status": "absent"
+  },
+  "UIArtAscendancy": {
+    "path": null,
+    "status": "absent"
+  },
+  "UILocation": {
+    "path": null,
+    "status": "absent"
+  },
+  "UISize": {
+    "path": null,
+    "status": "absent"
+  },
+  "UITalkText": {
+    "path": null,
+    "status": "absent"
+  },
+  "UltimatumEncounters": {
+    "path": null,
+    "status": "absent"
+  },
+  "UltimatumEncounterTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "UltimatumItemisedRewards": {
+    "path": null,
+    "status": "absent"
+  },
+  "UltimatumLifeScalingPerLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "UltimatumMapModifiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "UltimatumModifiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "UltimatumModifierTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "UltimatumMonsterPackFamily": {
+    "path": null,
+    "status": "absent"
+  },
+  "UltimatumRooms": {
+    "path": null,
+    "status": "absent"
+  },
+  "UltimatumTrialLength": {
+    "path": null,
+    "status": "absent"
+  },
+  "UltimatumTrialMasterAudio": {
+    "path": null,
+    "status": "absent"
+  },
+  "UltimatumWagerTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "UncutGems": {
+    "path": null,
+    "status": "absent"
+  },
+  "UncutGemTiers": {
+    "path": null,
+    "status": "absent"
+  },
+  "UniqueChests": {
+    "path": null,
+    "status": "absent"
+  },
+  "UniqueGoldPrices": {
+    "path": null,
+    "status": "absent"
+  },
+  "UniqueJewelLimits": {
+    "path": null,
+    "status": "absent"
+  },
+  "UniqueMagesLegacy": {
+    "path": null,
+    "status": "absent"
+  },
+  "UniqueMapRelicLimits": {
+    "path": null,
+    "status": "absent"
+  },
+  "UniqueMaps": {
+    "path": null,
+    "status": "absent"
+  },
+  "UniqueMapSkillBooks": {
+    "path": null,
+    "status": "absent"
+  },
+  "UniqueOrigins": {
+    "path": null,
+    "status": "absent"
+  },
+  "UniqueSoulEntrapment": {
+    "path": null,
+    "status": "absent"
+  },
+  "UniqueStashLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "UniqueStashTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "UniqueUpgradesClient": {
+    "path": null,
+    "status": "absent"
+  },
+  "UtilityFlaskBuffs": {
+    "path": null,
+    "status": "absent"
+  },
+  "VeiledModArt": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageAssignWorkerTextAudio": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageBalancePerLevelShared": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageBaseStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageExports": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageFarmAdjacency": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageJobs": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageJobSkillLevels": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageJobTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageMappingBonusStats": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageMappingPerTier": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageProduction": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageRecruitBalancePerTier": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageResources": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageSharedConstants": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageShippingFailures": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageShippingPorts": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageTownLayout": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageUniqueDisenchantValues": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageUpgradeCategories": {
+    "path": null,
+    "status": "absent"
+  },
+  "VillageUpgrades": {
+    "path": null,
+    "status": "absent"
+  },
+  "VirtualStatContextFlags": {
+    "path": null,
+    "status": "absent"
+  },
+  "VisualPinProperties": {
+    "path": null,
+    "status": "absent"
+  },
+  "VisualQuestFlags": {
+    "path": null,
+    "status": "absent"
+  },
+  "VoteState": {
+    "path": null,
+    "status": "absent"
+  },
+  "VoteType": {
+    "path": null,
+    "status": "absent"
+  },
+  "WarbandsGraph": {
+    "path": null,
+    "status": "absent"
+  },
+  "WarbandsMapGraph": {
+    "path": null,
+    "status": "absent"
+  },
+  "WarbandsPackMonsters": {
+    "path": null,
+    "status": "absent"
+  },
+  "WarbandsPackNumbers": {
+    "path": null,
+    "status": "absent"
+  },
+  "WaystoneStashTabSubgroups": {
+    "path": null,
+    "status": "absent"
+  },
+  "WeaponBuffOrbsType": {
+    "path": null,
+    "status": "absent"
+  },
+  "WeaponClasses": {
+    "path": null,
+    "status": "absent"
+  },
+  "WeaponImpactSoundData": {
+    "path": null,
+    "status": "absent"
+  },
+  "WeaponPassiveSkills": {
+    "path": null,
+    "status": "absent"
+  },
+  "WeaponPassiveSkillTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "WeaponPassiveTreeBalancePerItemLevel": {
+    "path": null,
+    "status": "absent"
+  },
+  "WeaponPassiveTreeUniqueBaseTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "WeaponSoundTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "WeaponTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "WieldableClasses": {
+    "path": null,
+    "status": "absent"
+  },
+  "WindowCursors": {
+    "path": null,
+    "status": "absent"
+  },
+  "Words": {
+    "path": null,
+    "status": "absent"
+  },
+  "WorldAreaLeagueChances": {
+    "path": null,
+    "status": "absent"
+  },
+  "WorldAreas": {
+    "path": null,
+    "status": "absent"
+  },
+  "WorldDescriptionButton": {
+    "path": null,
+    "status": "absent"
+  },
+  "WorldMapLegends": {
+    "path": null,
+    "status": "absent"
+  },
+  "WorldMapOnTravelDialogue": {
+    "path": null,
+    "status": "absent"
+  },
+  "WorldMapQuickTravelButtons": {
+    "path": null,
+    "status": "absent"
+  },
+  "WorldObjectDisplayedApplicableItems": {
+    "path": null,
+    "status": "absent"
+  },
+  "WorldObjectQuickActions": {
+    "path": null,
+    "status": "absent"
+  },
+  "WorldPopupIconTypes": {
+    "path": null,
+    "status": "absent"
+  },
+  "WorldScreenMapPinDialogue": {
+    "path": null,
+    "status": "absent"
+  },
+  "ZanaInfluenceCostPerCurrency": {
+    "path": null,
+    "status": "absent"
+  }
+}

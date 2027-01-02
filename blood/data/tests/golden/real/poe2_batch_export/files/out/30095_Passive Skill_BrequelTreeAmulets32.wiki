@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets32
+|name                                = Forms Beyond Understanding
+|is_notable                          = True
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_reservation_amulet_chance_%
+|stat1_value                         = 10
+|stat_text                           = Birthed Items have 10% chance to be [[LamentAmulet|Lament]], [[PortentAmulet|Portent]] or [[AbsentAmulet|Absent]] Amulets
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets33,BrequelTreeAmulets34,BrequelTreeAmulets35_,BrequelTreeAmulets31_
+|connections                         = BrequelTreeAmulets33,BrequelTreeAmulets34,BrequelTreeAmulets35_,BrequelTreeAmulets31_
+}}

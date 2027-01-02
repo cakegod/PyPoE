@@ -1,0 +1,11 @@
+{{Mod
+|id                               = BreachDomainSplinterDecrease
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapMonsterCannotDropBreachSplinters
+|stat1_id                         = map_breach_monsters_cannot_drop_splinters
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Breach]] Monsters in Area do not drop Splinters
+}}

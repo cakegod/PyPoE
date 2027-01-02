@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinAdaptiveCapability1
+|mod_groups                       = GlobalItemAttributeRequirements
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Adaptive Capability
+|mod_type                         = GlobalItemAttributeRequirements
+|domain_name                      = Assassin Coin
+|stat1_id                         = global_item_attribute_requirements_+%
+|stat1_min                        = -20
+|stat1_max                        = -15
+|stat_text                        = Equipment and Skill Gems have (15-20)% reduced [[Attribute]] Requirements
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = life_leech14
+|name                                = Voracious
+|is_notable                          = True
+|icon                                = lifeleech
+|stat1_id                            = attack_speed_+%_while_leeching
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Attack]] Speed while Leeching
+|tree1_id                            = Default
+|tree1_connections                   = life_leech7,mastery_leech127,life_leech3
+|connections                         = life_leech7,mastery_leech127,life_leech3
+}}

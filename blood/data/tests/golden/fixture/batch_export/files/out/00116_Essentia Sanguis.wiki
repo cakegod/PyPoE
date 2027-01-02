@@ -1,0 +1,12 @@
+{{Item
+|name = Essentia Sanguis
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Furtive Wraps
+|explicit1_text = (50-70)% increased Evasion and Energy Shield
+|explicit2_text = Adds 1 to (30-50) Lightning damage to Attacks
+|explicit3_text = +(15-25) to Intelligence
+|explicit4_text = +(25-35)% to Lightning Resistance
+|explicit5_text = Life Leech is Converted to Energy Shield Leech
+|flavour_text = The darkest clouds clashed and coupled,<br>giving birth to four lightning children of hate.
+}}

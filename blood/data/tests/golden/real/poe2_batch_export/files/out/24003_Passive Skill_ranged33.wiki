@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = ranged33
+|name                                = Trick Shot
+|is_notable                          = True
+|icon                                = projectilespeed
+|stat1_id                            = projectile_chance_to_chain_1_extra_time_from_terrain_%
+|stat1_value                         = 15
+|stat_text                           = [[Projectile]]s have 15% chance to [[Chain]] an additional time from terrain
+|tree1_id                            = Default
+|tree1_connections                   = ranged8
+|connections                         = ranged8
+}}

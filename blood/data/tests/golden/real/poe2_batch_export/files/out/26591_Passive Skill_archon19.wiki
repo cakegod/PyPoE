@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = archon19
+|name                                = Minion Damage and Command Speed
+|icon                                = ArchonofUndeathNode
+|stat1_id                            = minion_damage_+%
+|stat1_value                         = 6
+|stat2_id                            = minion_command_skill_cooldown_speed_+%
+|stat2_value                         = 8
+|stat_text                           = [[Minion]]s deal 6% increased Damage<br>[[Minion]]s have 8% increased [[Cooldown Recovery Rate]] for [[Command]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = intelligence54,archon20_
+|connections                         = intelligence54,archon20_
+}}

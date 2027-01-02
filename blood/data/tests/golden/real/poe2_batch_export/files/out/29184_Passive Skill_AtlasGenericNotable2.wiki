@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable2
+|name                                = Expanding Hordes
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNode (AtlasTrees)
+|stat1_id                            = map_magic_pack_size_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Magic]] Pack Size
+}}

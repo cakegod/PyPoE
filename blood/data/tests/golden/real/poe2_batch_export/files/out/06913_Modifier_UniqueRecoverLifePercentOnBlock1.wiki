@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueRecoverLifePercentOnBlock1
+|mod_groups                       = RecoverLifePercentOnBlock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RecoverLifePercentOnBlock
+|tags                             = block, resource, life
+|stat1_id                         = recover_%_of_maximum_life_on_block
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = Recover 4% of maximum Life when you [[Block]]
+}}

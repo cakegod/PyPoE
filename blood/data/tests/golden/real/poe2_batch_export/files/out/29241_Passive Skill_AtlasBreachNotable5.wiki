@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable5
+|name                                = Tear Open the Rift
+|atlas_sub_tree                      = Breach
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = BreachNotable4 (AtlasTrees)
+|stat1_id                            = dummy_display_breach_reveal_selection
+|stat1_value                         = 1
+|stat_text                           = Revealing [[ContainsBreach|Breach Strongholds]] will add Modifiers to revealed Maps
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall14
+|connections                         = AtlasBreachSmall14
+}}

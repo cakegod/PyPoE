@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LocalDisplayGrantLevelXSpiritBurstUnique__1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalDisplayGrantLevelXSpiritBurst
+|tags                             = skill
+|stat1_id                         = local_display_trigger_level_x_spirit_burst_on_skill_use_if_have_spirit_charge
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Trigger Level 20 Spirit Burst when you Use a Skill while you have a Spirit Charge
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = armour30
+|name                                = Unbreakable
+|is_notable                          = True
+|icon                                = dmgreduction
+|stat1_id                            = base_slow_potency_+%
+|stat1_value                         = -10
+|stat2_id                            = physical_damage_reduction_rating_+%
+|stat2_value                         = 15
+|stat3_id                            = armour_break_taken_+%
+|stat3_value                         = -50
+|stat_text                           = 10% reduced [[Slow]]ing Potency of [[Debuff]]s on You<br>15% increased [[Armour]]<br>50% reduced [[Armour Break]] taken
+|tree1_id                            = Default
+|tree1_connections                   = mastery_armour_6284,armour29
+|connections                         = mastery_armour_6284,armour29
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = EssenceDaemonPhysicalAddedAndConvertedToFire
+|mod_groups                       = PhysicalAddedAsFire
+|domain                           = 3
+|generation_type                  = 11
+|required_level                   = 1
+|mod_type                         = PhysicalAddedAndConvertedToFire
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, fire
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_fire
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = non_skill_base_physical_damage_%_to_convert_to_fire
+|stat2_min                        = 20
+|stat2_max                        = 20
+|stat_text                        = [[Gain]] 10% of [[Physical]] Damage as Extra [[Fire]] Damage (Hidden)<br>20% of [[Physical]] Damage [[Damage conversion|Converted]] to [[Fire]] Damage (Hidden)
+}}

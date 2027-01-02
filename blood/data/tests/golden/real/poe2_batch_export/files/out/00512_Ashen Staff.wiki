@@ -1,0 +1,14 @@
+{{Item
+|name = Ashen Staff
+|class_id = Staff
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff1
+|size_x = 1
+|size_y = 4
+|tags = no_cold_spell_mods, no_lightning_spell_mods, no_chaos_spell_mods, no_physical_spell_mods, fire_implicit_skill, staff, twohand, default
+|drop_level = 1
+|required_level = 1
+|drop_rarities_ids = normal, magic, rare, unique
+|inherent_skill1_id = FireboltPlayer
+|inherent_skill1_max_level = 20
+}}

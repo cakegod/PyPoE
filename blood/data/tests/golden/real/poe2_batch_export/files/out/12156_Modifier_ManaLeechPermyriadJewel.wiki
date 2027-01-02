@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ManaLeechPermyriadJewel
+|mod_groups                       = ManaLeech
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Thirsting
+|mod_type                         = ManaLeechPermyriadForJewel
+|tags                             = resource, mana, physical, attack
+|stat1_id                         = base_mana_leech_from_physical_attack_damage_permyriad
+|stat1_min                        = 20
+|stat1_max                        = 40
+|stat_text                        = [[Leech]] (0.2-0.4)% of [[Physical]] [[Attack]] Damage as Mana
+|spawn_weight1_tag                = not_dex
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Solerai's Spite
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemSoleraisSpite
+|gem_effect_id                           = SoleraisSpiteSupport
+|skill_id                                = SupportSoleraisSpitePlayer
+|additional_skill_ids                    = SoleraisSpiteOrbPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Spell, Trigger, AoE, Fire, Duration
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Solerai's Spite
+|gem_description                         = Supports [[Spell]]s you cast yourself which [[Hit]]. Supported Skills cannot [[Ignite]] and [[Effect Consumption|Consumes]] [[Ignite]] on [[Hit]] to create Solerai's Sun, which spreads the [[Effect Consumption|Consumed]] [[Ignite]] and follows enemies. Cannot Support Skills which already [[Consume]] [[Ignite]], or Skills used by [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Solerai cast her scorching gaze to the west.<br>She cursed the moon, the stars, the tides, the shade.<br>She would sooner burn the world than forgive her.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills cannot [[Ignite]]<br><br><big>{{c|gem|Solerai's Sun}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: 1s (3 uses)<br>[[Ignite]] radius is 3 metres<br>[[Orb]] duration is 5 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = trigger_solerais_spite_orb_on_hit_vs_ignited_enemies
+|static_stat1_value                      = 1
+|static_stat2_id                         = never_ignite
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

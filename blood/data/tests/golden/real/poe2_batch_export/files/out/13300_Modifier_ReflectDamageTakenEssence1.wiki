@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ReflectDamageTakenEssence1
+|mod_groups                       = ReflectDamageTaken
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = ReflectDamageTaken
+|stat1_id                         = reflect_damage_taken_and_minion_reflect_damage_taken_+%
+|stat1_min                        = -40
+|stat1_max                        = -40
+|stat_text                        = You and your Minions take 40% reduced Reflected Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

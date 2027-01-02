@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = kalguur_notable16
+|name                                = Mercenary's Lot
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = KalguuranDexNotable
+|stat1_id                            = attack_speed_+%
+|stat1_min                           = 10
+|stat1_max                           = 10
+|stat2_id                            = stun_threshold_+%
+|stat2_min                           = 15
+|stat2_max                           = 15
+|stat_text                           = 10% increased [[Attack]] Speed<br>15% increased [[Stun Threshold]]
+}}

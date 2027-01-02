@@ -1,0 +1,1 @@
+return {["fields"]={"Id","Unknown0","Data0"},["types"]={"ref|string","ref|string","ref|list|ref|string"},["key"]="Id",["count"]=1,["links"]={},["rows"]={{"Turkish","tüketim",{"tüketir","tüketen","tüketildiğinde"}}},["ids"]={["Turkish"]=1}}

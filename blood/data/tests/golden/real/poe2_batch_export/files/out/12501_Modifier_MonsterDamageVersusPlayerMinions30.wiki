@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterDamageVersusPlayerMinions30
+|mod_groups                       = MonsterDamageVersusMinions
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterDamageVersusMinions
+|tags                             = damage
+|stat1_id                         = monster_penalty_against_minions_damage_+%_final_vs_player_minions
+|stat1_min                        = -30
+|stat1_max                        = -30
+|stat_text                        = 
+}}

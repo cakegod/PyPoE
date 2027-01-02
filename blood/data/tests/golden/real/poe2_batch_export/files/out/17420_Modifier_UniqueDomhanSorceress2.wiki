@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSorceress2
+|mod_groups                       = DamageAsExtraDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = DamageAsExtraRandomElement
+|tags                             = elemental_damage, soul_entrapment_soul, damage, elemental
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_random_element
+|stat1_min                        = 33
+|stat1_max                        = 33
+|stat_text                        = [[Gain]] 33% of [[Physical]] Damage as Extra Damage of a random [[Elemental damage|Element]]
+}}

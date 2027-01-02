@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueFlaskOverhealToGuard1
+|mod_groups                       = FlaskRecoveryAmount
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskOverhealToGuard
+|stat1_id                         = local_unique_flask_life_recovered_above_effective_life_is_instead_added_as_guard_for_X_seconds
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Excess Life Recovery added as [[Guard]] for 20 seconds
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable29
+|name                                = Harmonic Corruption
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNotable3 (AtlasTrees)
+|stat1_id                            = map_essence_%_chance_double_corrupted
+|stat1_value                         = 37
+|stat_text                           = 37% chance when Corrupting [[Essence (encounter)|Essences]] to Corrupt them an additional time
+}}

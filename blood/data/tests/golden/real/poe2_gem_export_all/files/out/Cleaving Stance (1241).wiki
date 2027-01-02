@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Cleaving Stance
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemCleavingStance
+|gem_effect_id                           = WideStanceSupport
+|skill_id                                = SupportWideStancePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Cleaving Stance
+|gem_description                         = Supports Skills which place you in [[Ready Stance]], causing Skills you use while [[Ready Stance|Readied]] to have increased area of effect.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Skills used from Supported [[Ready Stance]] have 25% increased Area of Effect
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_next_skill_used_from_readied_gains_area_of_effect_+%
+|static_stat1_value                      = 25
+|level1                                  = 1
+}}

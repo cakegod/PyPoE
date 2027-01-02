@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModTrapAmanamuPrefixAdditionalImpaleExtractionSurpassingChance
+|mod_groups                       = ImpaleSurpassingChanceExtraction
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = ImpaleSurpassingChanceExtraction
+|tags                             = physical_damage, unveiled_mod, amanamu_mod, damage, physical
+|stat1_id                         = surpassing_chance_%_to_extract_up_to_an_additional_impale_stack
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = (30-50)% [[Surpassing]] chance to extract an additional [[Impale]]
+|spawn_weight1_tag                = trap
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

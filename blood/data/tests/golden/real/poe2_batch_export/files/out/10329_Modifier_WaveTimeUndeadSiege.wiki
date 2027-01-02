@@ -1,0 +1,24 @@
+{{Mod
+|id                               = WaveTimeUndeadSiege
+|mod_groups                       = UndeadSiegeWaveTime
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UndeadSiegeWaveTime
+|stat1_id                         = display_cowards_trial_waves_of_undead_monsters
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat2_id                         = map_cowards_trial_extra_raging_spirits
+|stat2_min                        = 0
+|stat2_max                        = 1
+|stat3_id                         = map_cowards_trial_extra_rhoas
+|stat3_min                        = 0
+|stat3_max                        = 1
+|stat4_id                         = map_cowards_trial_extra_oriath_citizens
+|stat4_min                        = 0
+|stat4_max                        = 1
+|stat5_id                         = map_cowards_trial_extra_skeleton_cannons
+|stat5_min                        = 0
+|stat5_max                        = 1
+|stat_text                        = Contains additional waves of Undead Monsters<br>Area contains additional waves of Raging Spirits<br>Area contains additional waves of Bone Rhoas<br>Area contains additional waves of Oriathan Zombies<br>Area contains additional waves of Ravager Maws
+}}

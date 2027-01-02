@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowLeagueWeightingMultichoiceRogueExiles
+|name                                = The Chosen Path: Rogue Exiles
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_chance_+%
+|stat1_value                         = 300
+|stat_text                           = 300% increased chance of [[Rogue Exiles]]
+}}

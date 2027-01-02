@@ -1,0 +1,11 @@
+{{Mod
+|id                               = UniqueParryDealsPercentOfCorruptedBloodDamage1
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ParryDealsPercentOfCorruptedBloodDamage
+|stat1_id                         = on_parry_hit_target_for_%_corrupted_blood_as_phys_damage
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Deal [[Physical]] damage equal to 5% of target's [[Corrupted Blood]] when inflicting [[Parried]]
+}}

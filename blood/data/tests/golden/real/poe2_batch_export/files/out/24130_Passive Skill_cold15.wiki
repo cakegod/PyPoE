@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = cold15
+|name                                = Elemental Damage and Energy Shield Delay
+|icon                                = ArchonGeneric
+|stat1_id                            = elemental_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = energy_shield_delay_-%
+|stat2_value                         = 4
+|stat_text                           = 8% increased [[Elemental Damage]]<br>4% [[Energy Shield|faster start of Energy Shield Recharge]]
+|tree1_id                            = Default
+|tree1_connections                   = cold16,cold27
+|connections                         = cold16,cold27
+}}

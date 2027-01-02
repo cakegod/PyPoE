@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable8c
+|name                                = Balance of Power: Ulaman
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable1 (AtlasTrees)
+|stat1_id                            = map_abyss_faction_always_ulaman
+|stat1_value                         = 1
+|stat_text                           = [[ContainsAbyss|Abyssal]] monsters are loyal to Ulaman
+}}

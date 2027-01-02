@@ -1,0 +1,13 @@
+{{Item
+|name = Cursecarver
+|class_id = Wand
+|rarity_id = unique
+|base_item = Acrid Wand
+|implicit1_text = Grants Skill: Decompose
+|explicit1_text = (34-44)% more Spell Damage
+|explicit2_text = (10-20)% increased Cast Speed
+|explicit3_text = Lose 10 Life per enemy killed
+|explicit4_text = (30-50)% increased Mana Regeneration Rate
+|explicit5_text = +4 to Level of [Random Curse] Skills
+|flavour_text = Lost in the Black Fen, Erian hoped that dawn would save him.<br>He had no idea how far away the light truly was.
+}}

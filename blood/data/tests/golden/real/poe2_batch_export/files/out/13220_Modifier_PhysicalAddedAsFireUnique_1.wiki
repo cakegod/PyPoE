@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PhysicalAddedAsFireUnique__1
+|mod_groups                       = FireDamageAsPortionOfDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 30
+|mod_type                         = AttackPhysicalDamageAddedAsFire
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, fire, attack
+|stat1_id                         = non_skill_physical_damage_%_to_gain_as_fire_with_attacks
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = [[Gain]] (25-35)% of [[Physical]] Damage as Extra [[Fire]] Damage with [[Attack]]s
+}}

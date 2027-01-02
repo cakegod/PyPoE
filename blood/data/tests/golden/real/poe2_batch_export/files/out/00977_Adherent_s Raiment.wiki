@@ -1,0 +1,16 @@
+{{Item
+|name = Adherent's Raiment
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyInt7Cruel
+|size_x = 2
+|size_y = 3
+|tags = int_armour, body_armour, armour, default
+|drop_level = 59
+|required_level = 59
+|required_intelligence = 94
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 127
+|energy_shield_min = 127
+|movement_speed = -3
+}}

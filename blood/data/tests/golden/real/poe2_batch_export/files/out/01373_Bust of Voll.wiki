@@ -1,0 +1,10 @@
+{{Item
+|name = Bust of Voll
+|class_id = InstanceLocalItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act5/DominusBust1
+|size_x = 2
+|size_y = 2
+|tags = quest_item, default
+|flavour_text = The only Eternal Emperor of the Templar faith...
+}}

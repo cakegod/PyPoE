@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AttackAndCastSpeed1
+|mod_groups                       = AttackCastSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 15
+|name                             = of Zeal
+|mod_type                         = AttackAndCastSpeed
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = attack_and_cast_speed_+%
+|stat1_min                        = 3
+|stat1_max                        = 4
+|stat_text                        = (3-4)% increased [[Attack]] and Cast Speed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,29 @@
+{{Mod
+|id                               = MapMassiveBoss2Map2Tier
+|mod_groups                       = MapMassiveBoss
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Titan's
+|mod_type                         = MapMassiveBoss2Map2Tier
+|tags                             = resource, life
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 5
+|stat2_max                        = 5
+|stat3_id                         = map_boss_maximum_life_+%
+|stat3_min                        = 30
+|stat3_max                        = 30
+|stat4_id                         = map_boss_area_of_effect_+%
+|stat4_min                        = 55
+|stat4_max                        = 55
+|stat_text                        = 10% increased Quantity of Items found in this Area<br>5% increased [[Rarity]] of Items found in this Area<br>Unique Boss has 30% increased Life<br>Unique Boss has 55% increased Area of Effect
+|spawn_weight1_tag                = mid_tier_map
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = no_boss
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

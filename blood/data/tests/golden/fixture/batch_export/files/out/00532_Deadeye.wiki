@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Deadeye
+|flavour_text = ''A marksman''
+}}

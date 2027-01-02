@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable3
+|name                                = Contagious Contamination
+|ascendancy_class                    = Pathfinder
+|is_notable                          = True
+|icon                                = PathfinderPoisonSpreadsNearbyEnemies (PathFinder)
+|stat_text                           = 
+}}

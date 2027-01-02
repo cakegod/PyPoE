@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PhysicalDamageWhileFrozenUnique___1
+|mod_groups                       = PhysicalDamageWhileFrozen
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageWhileFrozen
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = physical_damage_+%_while_frozen
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased Global Physical Damage while Frozen
+}}

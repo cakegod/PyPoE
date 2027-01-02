@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = armour_break16_
+|name                                = The Molten One's Gift
+|is_notable                          = True
+|icon                                = ArmourBreak2BuffIcon
+|stat1_id                            = fully_broken_armour_and_sundered_armour_you_inflict_also_applies_to_fire_damage
+|stat1_value                         = 1
+|stat2_id                            = broken_armour_and_sundered_armour_debuff_effect_+%
+|stat2_value                         = 15
+|stat3_id                            = base_fire_damage_resistance_%
+|stat3_value                         = 10
+|stat_text                           = [[Fully Broken Armour]] you inflict also increases [[Fire]] Damage Taken from [[Hit]]s<br>15% increased effect of [[Fully Broken Armour]]<br>+10% to [[Fire Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = armour_break15__,armour_break13
+|connections                         = armour_break15__,armour_break13
+}}

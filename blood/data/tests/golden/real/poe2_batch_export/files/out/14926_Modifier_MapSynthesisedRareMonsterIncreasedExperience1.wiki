@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedRareMonsterIncreasedExperience1
+|mod_groups                       = MapSynthesisedMonsterIncreasedExperience
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 1
+|mod_type                         = MapSynthesisedRareMonsterIncreasedExperience
+|stat1_id                         = map_synthesised_rare_monster_slain_experience_+%
+|stat1_min                        = 500
+|stat1_max                        = 500
+|stat_text                        = Synthesised Rare Monsters grant 500% increased Experience
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

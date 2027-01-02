@@ -1,0 +1,14 @@
+{{Item
+|name = Vigilant View
+|class_id = Ring
+|rarity_id = unique
+|base_item = Emerald Ring
+|implicit1_text = +(120-160) to Accuracy Rating
+|explicit1_text = +(100-150) to Accuracy Rating
+|explicit2_text = +(100-150) to Evasion Rating
+|explicit3_text = (10-20)% increased Rarity of Items found
+|explicit4_text = +(20-30) to Dexterity
+|explicit5_text = Enemies have an Accuracy Penalty against you based on Distance
+|explicit6_text = Maximum Chance to Evade is 50%
+|flavour_text = The warriors of the Unblinking Eye moved<br>together as one, shoulder to shoulder.
+}}

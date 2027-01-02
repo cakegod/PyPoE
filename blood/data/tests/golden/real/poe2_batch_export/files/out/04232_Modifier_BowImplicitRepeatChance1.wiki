@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BowImplicitRepeatChance1
+|mod_groups                       = RepeatAttack
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackRepeatChance
+|stat1_id                         = repeatable_attacks_repeat_chance_%
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat_text                        = [[Repeating Skills|Repeatable]] [[Attack]]s have (20-25)% chance to [[Repeat]] an additional time
+}}

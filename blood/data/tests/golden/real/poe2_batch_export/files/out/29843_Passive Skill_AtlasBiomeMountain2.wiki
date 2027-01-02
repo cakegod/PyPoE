@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeMountain2
+|name                                = Mountain Biome: Strongbox Chance
+|is_atlas_passive                    = True
+|icon                                = MountainBiomeNode (AtlasTrees)
+|stat1_id                            = map_mountain_strongbox_chance_+%
+|stat1_value                         = 60
+|stat_text                           = 60% increased chance of [[Strongbox]]es in [[Biome|Mountain]] Areas
+}}

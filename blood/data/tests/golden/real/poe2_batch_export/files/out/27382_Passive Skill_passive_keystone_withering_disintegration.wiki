@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_withering_disintegration
+|name                                = Withering Disintegration
+|flavour_text                        = Chaos will unmake the world, piece by piece.
+|is_keystone                         = True
+|icon                                = WitheringDisintegration
+|stat1_id                            = keystone_withering_disintegration
+|stat1_value                         = 1
+|stat_text                           = [[Withered]] you inflict also increases [[Chaos]] [[Hit]] Damage Taken<br>You deal no Damage over Time
+|tree1_id                            = Default
+|tree1_connections                   = intelligence59
+|connections                         = intelligence59
+}}

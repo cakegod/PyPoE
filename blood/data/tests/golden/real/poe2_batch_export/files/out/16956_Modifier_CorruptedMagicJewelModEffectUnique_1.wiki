@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CorruptedMagicJewelModEffectUnique__1
+|mod_groups                       = CorruptedMagicJewelModEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CorruptedMagicJewelModEffect
+|stat1_id                         = local_unique_jewel_passive_jewel_socket_mod_effect_+%_with_corrupted_magic_jewel_socketed
+|stat1_min                        = 13
+|stat1_max                        = 127
+|stat_text                        = (13-127)% increased Effect of [[Jewel]] Socket Passive Skills<br>containing [[Corrupted]] [[Magic]] [[Jewels]]
+}}

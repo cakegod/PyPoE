@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = fire9
+|name                                = Fire Damage and Area
+|icon                                = firedamageint
+|stat1_id                            = fire_damage_+%
+|stat1_value                         = 6
+|stat2_id                            = base_skill_area_of_effect_+%
+|stat2_value                         = 5
+|stat_text                           = 6% increased [[Fire]] Damage<br>5% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = fire7_,fire36
+|connections                         = fire7_,fire36
+}}

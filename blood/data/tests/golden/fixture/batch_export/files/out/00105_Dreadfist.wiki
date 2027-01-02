@@ -1,0 +1,11 @@
+{{Item
+|name = Dreadfist
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Bolstered Mitts
+|explicit1_text = (60-100)% increased Armour
+|explicit2_text = (20-30)% increased Critical Damage Bonus
+|explicit3_text = Critical Hits Impale 1 times
+|explicit4_text = (20-31) to (32-49) Physical Thorns damage
+|flavour_text = What is worse, the sting of the past, the pain of the present, or the fear of the future?
+}}

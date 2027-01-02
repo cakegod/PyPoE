@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_offence27_
+|name                                = Minion Area
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_skill_area_of_effect_+%
+|stat1_value                         = 8
+|stat_text                           = [[Minion]]s have 8% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = minion_offence28,minion_offence22
+|connections                         = minion_offence28,minion_offence22
+}}

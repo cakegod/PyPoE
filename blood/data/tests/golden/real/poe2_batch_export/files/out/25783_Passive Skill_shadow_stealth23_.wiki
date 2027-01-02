@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = shadow_stealth23_
+|name                                = Ambush Damage and Maximum Darkness
+|icon                                = DexterityStealthNode
+|stat1_id                            = ambushing_skill_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = maximum_darkness
+|stat2_value                         = 2
+|stat_text                           = 8% increased Damage with [[Ambushing]] Skills<br>+2 to Maximum [[Darkness]]
+|tree1_id                            = Default
+|tree1_connections                   = shadow_stealth6,shadow_stealth10,shadow_stealth22_
+|connections                         = shadow_stealth6,shadow_stealth10,shadow_stealth22_
+}}

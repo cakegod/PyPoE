@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanXyclucianEndgame4
+|mod_groups                       = GainAttackDamageAsRandomElement
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = GainAttackDamageAsRandomElement
+|tags                             = elemental_damage, soul_entrapment_soul, damage, elemental, attack
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_random_element_with_attacks
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Attack]]s [[Gain]] (20-30)% of damage as Extra damage of a random Element
+}}

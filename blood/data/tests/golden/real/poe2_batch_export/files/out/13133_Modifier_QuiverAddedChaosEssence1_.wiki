@@ -1,0 +1,19 @@
+{{Mod
+|id                               = QuiverAddedChaosEssence1_
+|mod_groups                       = ChaosDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 62
+|name                             = Essences
+|mod_type                         = ChaosDamage
+|tags                             = chaos_damage, damage, chaos, attack
+|stat1_id                         = attack_minimum_added_chaos_damage
+|stat1_min                        = 11
+|stat1_max                        = 15
+|stat2_id                         = attack_maximum_added_chaos_damage
+|stat2_min                        = 27
+|stat2_max                        = 33
+|stat_text                        = Adds (11-15) to (27-33) [[Chaos]] Damage to [[Attack]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

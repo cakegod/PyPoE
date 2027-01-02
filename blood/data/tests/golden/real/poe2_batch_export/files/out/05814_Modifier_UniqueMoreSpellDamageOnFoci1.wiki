@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMoreSpellDamageOnFoci1
+|mod_groups                       = WeaponCasterDamagePrefix
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FocusMoreSpellDamage
+|stat1_id                         = foci_mod_all_spell_damage_+%_final
+|stat1_min                        = 13
+|stat1_max                        = 16
+|stat_text                        = (13-16)% more [[Spell]] Damage
+}}

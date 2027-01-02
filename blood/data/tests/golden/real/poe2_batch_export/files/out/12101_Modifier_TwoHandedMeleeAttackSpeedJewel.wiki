@@ -1,0 +1,26 @@
+{{Mod
+|id                               = TwoHandedMeleeAttackSpeedJewel
+|mod_groups                       = MeleeTypeSpeed
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Warrior's
+|mod_type                         = TwoHandedMeleeAttackSpeedForJewel
+|tags                             = attack, speed
+|stat1_id                         = two_handed_melee_attack_speed_+%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% increased [[Attack]] Speed with Two Handed [[Melee]] Weapons
+|spawn_weight1_tag                = one_handed_mod
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = dual_wielding_mod
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = shield_mod
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = bow
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = not_int
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

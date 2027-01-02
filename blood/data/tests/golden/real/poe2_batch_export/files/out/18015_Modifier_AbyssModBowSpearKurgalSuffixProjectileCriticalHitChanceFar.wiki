@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModBowSpearKurgalSuffixProjectileCriticalHitChanceFar
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = ProjectileCriticalHitChanceFar
+|tags                             = unveiled_mod, kurgal_mod
+|stat1_id                         = critical_strike_chance_+%_vs_enemies_further_than_6m_distance
+|stat1_min                        = 25
+|stat1_max                        = 34
+|stat_text                        = [[Projectile]]s have (25-34)% increased [[Critical]] Hit Chance against Enemies further than 6m
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = spear
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = kurgal_mod
+|spawn_weight4_value              = 1
+}}

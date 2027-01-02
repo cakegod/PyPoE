@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = archon11
+|name                                = Invigorating Archon
+|is_notable                          = True
+|icon                                = ArchonGenericNotable
+|stat1_id                            = archon_grants_movement_speed_+%
+|stat1_value                         = 10
+|stat2_id                            = archon_grants_all_elemental_resistance_+%
+|stat2_value                         = 20
+|stat_text                           = [[Archon]] Buffs also grant 10% increased Movement Speed<br>[[Archon]] Buffs also grant +20% to all [[Elemental]] [[Resistances]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_caster_6357,archon10
+|connections                         = mastery_caster_6357,archon10
+}}

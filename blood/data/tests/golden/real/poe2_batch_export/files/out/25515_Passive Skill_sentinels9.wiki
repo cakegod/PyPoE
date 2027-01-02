@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = sentinels9
+|name                                = Silent Guardian
+|is_notable                          = True
+|icon                                = MiracleMaker
+|stat1_id                            = minion_elemental_resistance_%
+|stat1_value                         = 20
+|stat2_id                            = ailment_threshold_+%
+|stat2_value                         = 20
+|stat_text                           = [[Minion]]s have +20% to all Elemental [[Resistances]]<br>20% increased [[Ailment|Elemental Ailment Threshold]]
+|tree1_id                            = Default
+|tree1_connections                   = sentinels1,mastery_miniondefence179,oracle_forbidden_path3
+|connections                         = sentinels1,mastery_miniondefence179,oracle_forbidden_path3
+}}

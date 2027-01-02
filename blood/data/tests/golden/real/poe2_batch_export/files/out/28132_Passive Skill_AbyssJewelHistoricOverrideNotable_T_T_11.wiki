@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_11
+|name                                = Grand Tribute
+|is_notable                          = True
+|icon                                = AbyssDexNotableConverted
+|stat1_id                            = remnant_pickup_range_+%_if_you_have_at_least_100_tribute
+|stat1_value                         = 80
+|stat_text                           = [[Remnant]]s can be collected from 80% further away if you have at least 100 Tribute
+}}

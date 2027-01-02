@@ -1,0 +1,14 @@
+{{Item
+|name = Tyranny's Grip
+|class_id = Spear
+|rarity_id = unique
+|base_item = Ironhead Spear
+|implicit1_text = Grants Skill: Spear Throw
+|explicit1_text = (150-200)% increased Physical Damage
+|explicit2_text = (10-15)% reduced Attack Speed
+|explicit3_text = +(15-30) to Strength
+|explicit4_text = Strikes deal Splash Damage
+|explicit5_text = Knocks Back Enemies on Hit
+|explicit6_text = Cannot use Projectile Attacks
+|flavour_text = The might of the Eternal Empire was formidable,<br>but rebels of every culture stood together as one.
+}}

@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = caster_staff9
+|name                                = Caster Staff Spell Inherent Skills
+|icon                                = damagestaff
+|stat_text                           = 
+}}

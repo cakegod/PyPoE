@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = area_attacks30
+|name                                = Authority
+|is_notable                          = True
+|icon                                = AreaDmgNode
+|stat1_id                            = attack_area_of_effect_+%
+|stat1_value                         = 15
+|stat2_id                            = base_cooldown_speed_+%
+|stat2_value                         = 10
+|stat_text                           = 15% increased Area of Effect for [[Attack]]s<br>10% increased [[Cooldown Recovery Rate]]
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks17,mastery_attack24,area_attacks19
+|connections                         = area_attacks17,mastery_attack24,area_attacks19
+}}

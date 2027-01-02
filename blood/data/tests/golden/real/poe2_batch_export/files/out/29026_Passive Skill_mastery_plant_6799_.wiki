@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = mastery_plant_6799_
+|name                                = Plant Mastery
+|is_icon_only                        = True
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = flasks7
+|connections                         = flasks7
+}}

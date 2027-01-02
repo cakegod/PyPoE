@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = ranged25
+|name                                = Unleash Fire
+|is_notable                          = True
+|icon                                = projectilespeed
+|stat1_id                            = projectile_damage_+%_against_heavy_stunned_enemies
+|stat1_value                         = 75
+|stat_text                           = [[Projectile]]s deal 75% increased Damage against [[HeavyStun|Heavy Stunned]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = ranged24,mastery_two_hand_6773,jewel_slot1985
+|connections                         = ranged24,mastery_two_hand_6773,jewel_slot1985
+}}

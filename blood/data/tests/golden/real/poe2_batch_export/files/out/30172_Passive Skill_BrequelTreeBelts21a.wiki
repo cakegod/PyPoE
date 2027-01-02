@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts21a
+|name                                = Hollow Wailing: Prefix
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_guarantee_open_prefix
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have an empty Prefix Modifier
+}}

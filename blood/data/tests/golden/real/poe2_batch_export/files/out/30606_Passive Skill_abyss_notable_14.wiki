@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = abyss_notable_14
+|name                                = Gluttonous Presence
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = AbyssStrNotable
+|stat1_id                            = life_recovery_rate_+%_per_10_tribute
+|stat1_min                           = 2
+|stat1_max                           = 2
+|stat_text                           = 2% increased Life Recovery rate per 10 Tribute
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BlightChaosType__
+|mod_groups                       = BlightMonsterType
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlightChaosType
+|stat1_id                         = is_blight_chaos_monster
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Ignores Summoning Towers
+}}

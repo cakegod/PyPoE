@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Lightning Mastery
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemLightningMastery
+|gem_effect_id                           = LightningMasterySupport
+|skill_id                                = SupportLightningMasteryPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lightning
+|gem_tier                                = 5
+|support_item_level                      = 55
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Mastery
+|gem_description                         = Supports [[Lightning]] Skills, granting them an additional level. Cannot Support Skills which do not have levels.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = +1 to Level of Supported [[Lightning]] Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = supported_lightning_skill_gem_level_+
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSiren4
+|mod_groups                       = ReverseChill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 46
+|mod_type                         = ReverseChill
+|tags                             = soul_entrapment_soul, elemental, cold, ailment
+|stat1_id                         = chill_effect_is_reversed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = The Effect of [[Chill]] on you is reversed
+}}

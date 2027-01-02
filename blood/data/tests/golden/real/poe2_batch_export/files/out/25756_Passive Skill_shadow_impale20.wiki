@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_impale20
+|name                                = Surpassing Extraction Chance
+|icon                                = DexterityImpaleNode1
+|stat1_id                            = surpassing_chance_%_to_extract_up_to_an_additional_impale_stack
+|stat1_value                         = 15
+|stat_text                           = 15% [[Surpassing]] chance to extract an additional [[Impale]]
+|tree1_id                            = Default
+|tree1_connections                   = shadow_impale14,shadow_impale21
+|connections                         = shadow_impale14,shadow_impale21
+}}

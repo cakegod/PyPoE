@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable14c
+|name                                = Lord of the Pit: Extension
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssMonstersSpawn (AtlasTrees)
+|stat1_id                            = map_abyss_%_chance_for_1_additional_pit_with_overflow
+|stat1_value                         = 20
+|stat_text                           = [[ContainsAbyss|Abysses]] have a 20% chance to contain an additional Abyss
+}}

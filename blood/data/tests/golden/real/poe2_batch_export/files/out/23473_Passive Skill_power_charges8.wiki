@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = power_charges8
+|name                                = Overflowing Power
+|is_notable                          = True
+|icon                                = chargeint
+|stat1_id                            = max_power_charges
+|stat1_value                         = 1
+|stat_text                           = +1 to Maximum [[Power Charge]]s
+|tree1_id                            = Default
+|tree1_connections                   = power_charges6_,mastery_power_charge_6641
+|connections                         = power_charges6_,mastery_power_charge_6641
+}}

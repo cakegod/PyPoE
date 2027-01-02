@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueIncreasedMaximumSpiritPercent1
+|mod_groups                       = BaseSpirit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumSpiritPercentage
+|stat1_id                         = spirit_+%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% increased [[Spirit]]
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalIncreasedEvasionRating2
+|mod_groups                       = BaseLocalDefences
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalEvasionRating
+|tags                             = defences, evasion
+|stat1_id                         = local_base_evasion_rating
+|stat1_min                        = 80
+|stat1_max                        = 120
+|stat_text                        = +(80-120) to [[Evasion]] Rating
+}}

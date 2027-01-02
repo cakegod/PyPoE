@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = deflect41
+|name                                = Enduring Deflection
+|is_notable                          = True
+|icon                                = EvasionNode
+|stat1_id                            = base_damage_%_deflected
+|stat1_value                         = 3
+|stat2_id                            = evasion_rating_+%
+|stat2_value                         = 20
+|stat_text                           = Prevent +3% of Damage from [[Deflect]]ed [[Hit]]s<br>20% increased [[Evasion Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = deflect40,deflect38
+|connections                         = deflect40,deflect38
+}}

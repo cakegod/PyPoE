@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Notable9
+|name                                = Pyromantic Pact
+|ascendancy_class                    = Infernalist
+|granted_skill                       = PyromanticPactPlayer
+|is_notable                          = True
+|icon                                = Fireblood (Infernalist)
+|stat1_id                            = non_skill_base_all_damage_%_to_gain_as_fire
+|stat1_value                         = 5
+|stat2_id                            = mana_globe_is_lava
+|stat2_value                         = 1
+|stat_text                           = Grants Skill: [[Pyromantic Pact]]<br>[[Gain]] 5% of Damage as Extra [[Fire]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Small9
+|connections                         = AscendancyWitch1Small9
+}}

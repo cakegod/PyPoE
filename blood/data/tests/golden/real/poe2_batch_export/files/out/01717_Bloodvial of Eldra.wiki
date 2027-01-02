@@ -1,0 +1,15 @@
+{{Item
+|name = Bloodvial of Eldra
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/ConquerorsReforgeEzomyte
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 75
+|description = Applies a [[Bloodmark]] in place of a suffix modifier of your choice<br>on an [[Armour (equipment)|Armour]] Item
+|help_text = Right click this item then left click an armour or belt to apply it.
+|crafting_mod_level_min = 65
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

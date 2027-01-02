@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Notable15
+|name                                = Kelari's Malediction
+|flavour_text                        = "The snare was set on our fallen. Beetles burst from their flesh, flooding the sands. Their exploding carapaces halted the advancing enemy... but it was not enough. And for that... I grieve." <br><br>Kelari admitted his wrongdoing to Varashta.
+|ascendancy_class                    = Disciple of Varashta
+|granted_skill                       = CorpseBeetlesPlayer
+|is_notable                          = True
+|icon                                = SandDjinnCorpseBeetles (DiscipleoftheDjinn)
+|stat_text                           = Grants Skill: [[Kelari's Malediction]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Notable8
+|connections                         = AscendancySorceress3Notable8
+}}

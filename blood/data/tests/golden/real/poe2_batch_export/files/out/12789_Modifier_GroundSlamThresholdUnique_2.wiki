@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GroundSlamThresholdUnique__2
+|mod_groups                       = PassiveJewelGrantsRadius
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GroundSlamThreshold2
+|tags                             = attack
+|stat1_id                         = local_unique_jewel_ground_slam_chance_to_gain_endurance_charge_%_on_stun_with_50_str_in_radius
+|stat1_min                        = 35
+|stat1_max                        = 35
+|stat_text                        = With at least 40 [[Strength]] in Radius, Ground Slam has a 35% chance<br>to grant an Endurance Charge when you Stun an Enemy
+}}

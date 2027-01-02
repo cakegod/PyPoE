@@ -1,0 +1,11 @@
+{{Area
+|id                               = Abyss_Intro
+|name                             = Lightless Passage
+|act                              = 2
+|area_level                       = 22
+|loading_screen                   = AlternateWellofSoulsLoadingScreen
+|parent_area_id                   = G2_town
+|has_waypoint                     = True
+|connection_ids                   = G2_5_1, Abyss_Hub
+|flavour_text                     = Scraping bones and jagged rock lay underfoot.
+}}

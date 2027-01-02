@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shapeshifting15
+|name                                = Shapeshifting Spell Damage
+|icon                                = DruidGenericShapeshiftNode
+|stat1_id                            = spell_damage_+%_if_youve_reverted_recently
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Spell]] Damage if you have [[Shapeshift]]ed to Human form [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = shapeshifting19,shapeshifting16
+|connections                         = shapeshifting19,shapeshifting16
+}}

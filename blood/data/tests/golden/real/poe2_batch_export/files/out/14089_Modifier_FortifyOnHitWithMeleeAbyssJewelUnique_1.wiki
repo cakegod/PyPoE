@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FortifyOnHitWithMeleeAbyssJewelUnique__1
+|mod_groups                       = FortifyOnHitWithMeleeAbyssJewel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FortifyOnHitWithMeleeAbyssJewel
+|tags                             = attack
+|stat1_id                         = local_gain_fortify_on_melee_hit_chance_%_with_melee_abyss_jewel_socketed
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = With a Murderous Eye Jewel Socketed, [[Melee]] Hits have 25% chance to Fortify
+}}

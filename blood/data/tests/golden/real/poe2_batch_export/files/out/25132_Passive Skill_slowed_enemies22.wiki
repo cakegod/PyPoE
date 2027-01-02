@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = slowed_enemies22
+|name                                = Cooldown Recovery Rate
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = base_cooldown_speed_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased [[Cooldown Recovery Rate]]
+|tree1_id                            = Default
+|tree1_connections                   = slowed_enemies23_,slowed_enemies16,slowed_enemies21
+|connections                         = slowed_enemies23_,slowed_enemies16,slowed_enemies21
+}}

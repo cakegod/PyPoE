@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasEssence5_
+|name                                = Essence Chance
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_monolith_chance_+%
+|stat1_value                         = 40
+|stat_text                           = 40% increased chance of [[Essence (encounter)|Essences]]
+}}

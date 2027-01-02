@@ -1,0 +1,14 @@
+{{Item
+|name = The Fallen Formation
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Lamellar Mail
+|implicit1_text = Grants Skill: Level 13 Enduring Legacy
+|implicit2_text = (15-20)% increased Cooldown Recovery Rate
+|explicit1_text = (90-125)% increased Armour and Evasion
+|explicit2_text = +60 to Spirit
+|explicit3_text = +(10-20) to Strength and Dexterity
+|explicit4_text = (8-12) Life Regeneration per second
+|explicit5_text = Allies in your Presence Regenerate Life equal to (2-4)% of your maximum Life per second
+|explicit6_text = Allies in your Presence Regenerate Mana equal to (2-4)% of your maximum Mana per second
+}}

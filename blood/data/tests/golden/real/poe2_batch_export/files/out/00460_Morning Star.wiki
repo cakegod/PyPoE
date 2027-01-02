@@ -1,0 +1,19 @@
+{{Item
+|name = Morning Star
+|class_id = One Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace9
+|size_x = 2
+|size_y = 3
+|tags = karui_basetype, mace, one_hand_weapon, onehand, weapon, default
+|drop_level = 45
+|required_level = 45
+|required_strength = 80
+|attack_speed = 1.35
+|critical_strike_chance = 6.5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitSunderArmourChance1
+|physical_damage_max = 51
+|physical_damage_min = 34
+|weapon_range = 1.3
+}}

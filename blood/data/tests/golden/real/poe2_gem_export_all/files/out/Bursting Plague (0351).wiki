@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Bursting Plague
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemBurstingPlague
+|gem_effect_id                           = SupportBurstingPlague
+|skill_id                                = SupportBurstingPlaguePlayer
+|additional_skill_ids                    = PlagueBurstPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Trigger, AoE, Physical, Chaos, Payoff
+|gem_tier                                = 2
+|support_item_level                      = 16
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Bursting Plague
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing enemies it [[Poison]]s to gain Plague over time and explode in a Plague Burst on death. Cannot Support Skills used by [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>[[Poison]] from Supported Skills also adds 100% of Damage per Second to Enemy as Plague, up to a maximum of 20% of Enemy's maximum Life<br><br><big>{{c|gem|Plague Burst}}</big><br>Cooldown Time: 0.1s<br>[[Trigger]]ed when an enemy [[Poison]]ed by a supported skill dies, dealing [[Physical]] damage around them based on the built-up Plague.<br>+5% to [[Critical Hit]] Chance<br>Deals [[Physical]] Damage equal to 100% of Plague on Triggering Enemy<br>Has up to 100% more Area of Effect at maximum Plague<br>This Skill is Triggered when an Enemy Dies with Plague on it<br>Burst radius is 1.8 metres
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_bursting_plague_store_%_poison_applied_magnitude_towards_burst
+|static_stat1_value                      = 100
+|static_stat2_id                         = support_bursting_plague_max_value_%_of_max_life
+|static_stat2_value                      = 20
+|level1                                  = 1
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyMaximumRunicWard1
+|mod_groups                       = BaseRunicWard
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 13
+|name                             = Verisium
+|mod_type                         = GlobalMaximumRunicWard
+|tags                             = runic_ward
+|stat1_id                         = base_maximum_ward
+|stat1_min                        = 37
+|stat1_max                        = 49
+|stat_text                        = +(37-49) to maximum [[Runic Ward]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

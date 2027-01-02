@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalCriticalStrikeChanceIfNoCriticalStrikeDealtRecently
+|mod_groups                       = CriticalStrikeChanceIfNoCriticalStrikeDealtRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalStrikeChanceIfNoCriticalStrikeDealtRecently
+|tags                             = mutatedunique_vaal, critical
+|stat1_id                         = critical_strike_chance_+%_if_have_not_crit_recently
+|stat1_min                        = 120
+|stat1_max                        = 200
+|stat_text                        = (120-200)% increased [[Critical Hit Chance]] if you haven't dealt a Critical Hit [[Recently]]
+}}

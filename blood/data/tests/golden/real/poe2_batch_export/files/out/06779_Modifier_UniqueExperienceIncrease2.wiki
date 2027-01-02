@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueExperienceIncrease2
+|mod_groups                       = ExperienceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ExperienceIncrease
+|stat1_id                         = experience_gain_+%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% increased Experience gain
+}}

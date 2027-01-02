@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueLocalAddedPhysicalDamage25
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalPhysicalDamage
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = local_minimum_added_physical_damage
+|stat1_min                        = 23
+|stat1_max                        = 30
+|stat2_id                         = local_maximum_added_physical_damage
+|stat2_min                        = 35
+|stat2_max                        = 55
+|stat_text                        = Adds (23-30) to (35-55) [[Physical]] Damage
+}}

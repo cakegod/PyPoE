@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = ignite_mitigation13
+|name                                = Self Immolation
+|is_notable                          = True
+|icon                                = firedamagestr
+|stat1_id                            = ignites_reflected_to_self
+|stat1_value                         = 1
+|stat2_id                            = ignite_effect_on_self_+%
+|stat2_value                         = -40
+|stat_text                           = [[Ignite]]s you cause are reflected back to you<br>40% reduced [[Magnitude]] of [[Ignite]] on you
+|tree1_id                            = Default
+|tree1_connections                   = ignite_mitigation5,ignite_mitigation7,mastery_fire122
+|connections                         = ignite_mitigation5,ignite_mitigation7,mastery_fire122
+}}

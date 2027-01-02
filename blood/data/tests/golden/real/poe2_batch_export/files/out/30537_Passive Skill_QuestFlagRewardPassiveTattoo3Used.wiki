@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveTattoo3Used
+|name                                = Strength Tattoo of Ngamahu
+|is_free                             = True
+|stat1_id                            = additional_strength
+|stat1_value                         = 5
+|stat_text                           = +5 to [[Strength]]
+}}

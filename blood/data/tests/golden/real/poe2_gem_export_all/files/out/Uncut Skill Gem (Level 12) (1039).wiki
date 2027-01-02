@@ -1,0 +1,12 @@
+{{Item
+|name                                    = Uncut Skill Gem (Level 12)
+|class_id                                = UncutSkillGemStackable
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SkillGemUncut12
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = default
+|drop_level                              = 47
+|description                             = Creates a Skill Gem or Level an existing gem to level #
+|help_text                               = Right Click to engrave a Skill Gem.
+}}

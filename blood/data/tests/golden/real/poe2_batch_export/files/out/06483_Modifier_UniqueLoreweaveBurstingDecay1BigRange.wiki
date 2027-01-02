@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLoreweaveBurstingDecay1BigRange
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageMaximumLife
+|tags                             = physical
+|stat1_id                         = attack_added_physical_damage_%_of_maximum_life
+|stat1_min                        = 0
+|stat1_max                        = 5
+|stat_text                        = [[Attack]]s have added [[Physical]] damage equal to (0-5)% of maximum Life
+}}

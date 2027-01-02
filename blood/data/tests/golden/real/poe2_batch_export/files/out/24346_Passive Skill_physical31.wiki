@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = physical31
+|name                                = Cut to the Bone
+|is_notable                          = True
+|icon                                = WitchBoneStorm
+|stat1_id                            = spell_impale_magnitude_+%
+|stat1_value                         = 40
+|stat2_id                            = base_spell_critical_strike_multiplier_+
+|stat2_value                         = 25
+|stat_text                           = 40% increased [[Magnitude]] of [[Impale]]s inflicted with Spells<br>25% increased [[CriticalDamageBonus|Critical Spell Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minionoffence188,physical6
+|connections                         = mastery_minionoffence188,physical6
+}}

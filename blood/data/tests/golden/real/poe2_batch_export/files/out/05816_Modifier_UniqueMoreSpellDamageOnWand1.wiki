@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMoreSpellDamageOnWand1
+|mod_groups                       = WeaponCasterDamagePrefix
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WandMoreSpellDamage
+|stat1_id                         = wand_mod_all_spell_damage_+%_final
+|stat1_min                        = 35
+|stat1_max                        = 45
+|stat_text                        = (35-45)% more [[Spell]] Damage
+}}

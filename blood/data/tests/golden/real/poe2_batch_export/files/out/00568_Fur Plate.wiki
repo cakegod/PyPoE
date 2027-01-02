@@ -1,0 +1,16 @@
+{{Item
+|name = Fur Plate
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStr2
+|size_x = 2
+|size_y = 3
+|tags = str_armour, ezomyte_basetype, body_armour, armour, default
+|drop_level = 4
+|required_level = 4
+|required_strength = 10
+|armour_max = 66
+|armour_min = 66
+|drop_rarities_ids = normal, magic, rare, unique
+|movement_speed = -5
+}}

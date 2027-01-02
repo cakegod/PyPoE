@@ -1,0 +1,18 @@
+{{Item
+|name = Opiloti's Soul Core of Assault
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/SoulCoreSpecial8
+|size_x = 1
+|size_y = 1
+|tags = soul_core, soul_core_tier3, default
+|drop_level = 65
+|required_level = 50
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = [[Martial Weapon]]: 50% chance when you gain a [[Frenzy Charge]] to gain an additional [[Frenzy Charge]]<br>Wand or Staff: 50% chance when you gain a [[Frenzy Charge]] to gain an additional [[Frenzy Charge]]
+|augment_type = Soul Core
+|augment_type_id = SoulCore
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

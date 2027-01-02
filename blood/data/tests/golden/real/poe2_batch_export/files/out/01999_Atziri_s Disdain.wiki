@@ -1,0 +1,11 @@
+{{Item
+|name = Atziri's Disdain
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Gold Circlet
+|explicit1_text = +(60-100) to maximum Mana
+|explicit2_text = (10-20)% increased Rarity of Items found
+|explicit3_text = 10% of Damage taken bypasses Energy Shield
+|explicit4_text = Gain (10-15)% of maximum Life as Extra maximum Energy Shield
+|flavour_text = They screamed her name in adulation as they gave<br>their very lives. She looked on with impatience.
+}}

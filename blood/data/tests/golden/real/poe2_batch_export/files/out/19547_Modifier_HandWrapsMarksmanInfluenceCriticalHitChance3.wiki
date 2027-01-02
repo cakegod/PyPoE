@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsMarksmanInfluenceCriticalHitChance3
+|mod_groups                       = ReducedCriticalStrikeDamageTaken
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Hunt
+|mod_type                         = ReducedCriticalStrikeDamageTaken
+|tags                             = damage, critical
+|stat1_id                         = base_self_critical_strike_multiplier_-%
+|stat1_min                        = 50
+|stat1_max                        = 60
+|stat_text                        = [[Hit Damage|Hits]] against you have (50-60)% reduced [[Critical Damage Bonus]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

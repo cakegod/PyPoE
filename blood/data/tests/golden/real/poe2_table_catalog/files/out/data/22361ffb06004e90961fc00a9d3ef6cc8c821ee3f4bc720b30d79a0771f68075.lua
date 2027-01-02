@@ -1,0 +1,8 @@
+return {["fields"]={"Id","Unknown0","Unknown1","Unknown2","Flag0","Unknown3","Unknown4","Unknown5","Unknown6","Flag1","Unknown7"},["types"]={"ref|string","ref|string","int","int","bool","float","float","float","ref|string","bool","int"},["key"]="Id",["count"]=8,["links"]={},["rows"]={{"HeistTime","Art/2DArt/UIImages/InGame/Heist/LockdownChestTimer",60,60,false,3.0,1.5,50.0,"Sec",false,0},
+{"ArchnemesisMod","Art/2DArt/UIImages/InGame/Heist/LockdownChestTimer",60,60,false,3.0,1.5,50.0,"",false,0},
+{"SanctumCurrency","Art/2DArt/UIImages/InGame/Sanctum/SanctumCurrencyPopup",60,60,true,1.5,0.5,50.0,"Sacred Water",false,0},
+{"GoldCoin","Art/2DItems/Currency/Ruthless/CoinPileTier1.dds",60,60,true,2.299999952316284,0.5,50.0,"Gold",true,0},
+{"GamepadUseHealingWellPrompt","",0,60,false,1.2999999523162842,0.5,30.0,"Flasks and Charms Refilled",false,4},
+{"BreachSplinter","Art/2DArt/UIImages/InGame/Breach/BreachstoneSplinter",60,60,true,3.0,1.5,50.0,"Breach Splinter",false,0},
+{"BrequelBlood","Art/2DArt/UIImages/InGame/BreachLeague/GraftBloodGainedIcon",60,60,true,3.0,1.5,50.0,"Hiveblood",false,0},
+{"ConquerorsSupplies","Art/2DArt/UIImages/InGame/Conquerors/ConquerorsSupplies",34,35,true,3.0,1.5,50.0,"Supplies",false,0}},["ids"]={["HeistTime"]=1,["ArchnemesisMod"]=2,["SanctumCurrency"]=3,["GoldCoin"]=4,["GamepadUseHealingWellPrompt"]=5,["BreachSplinter"]=6,["BrequelBlood"]=7,["ConquerorsSupplies"]=8}}

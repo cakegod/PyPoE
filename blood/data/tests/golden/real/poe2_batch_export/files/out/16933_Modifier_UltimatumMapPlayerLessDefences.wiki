@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UltimatumMapPlayerLessDefences
+|mod_groups                       = UltimatimMapDownsideModifier
+|domain                           = 37
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Defencelessness
+|mod_type                         = UltimatumMapPlayerLessDefences
+|domain_name                      = Ultimatum Key
+|stat1_id                         = map_player_global_armour_evasion_energy_shield_+%_final_from_sanctum_boon
+|stat1_min                        = -75
+|stat1_max                        = -50
+|stat_text                        = Players have (50-75)% less [[Armour]], [[Evasion]] and [[Energy Shield]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

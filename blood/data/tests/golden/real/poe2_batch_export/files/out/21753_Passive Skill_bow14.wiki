@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = bow14
+|name                                = Sniper
+|is_notable                          = True
+|icon                                = BowDamage
+|stat1_id                            = arrow_critical_strike_damage_+%_max_as_distance_travelled_increases
+|stat1_value                         = 50
+|stat_text                           = Arrows gain [[CriticalDamageBonus|Critical Damage Bonus]] as they travel farther, up to<br>50% increased [[CriticalDamageBonus|Critical Damage Bonus]] after 7 metres
+|tree1_id                            = Default
+|tree1_connections                   = bow9,bow6,jewel_slot1957
+|connections                         = bow9,bow6,jewel_slot1957
+}}

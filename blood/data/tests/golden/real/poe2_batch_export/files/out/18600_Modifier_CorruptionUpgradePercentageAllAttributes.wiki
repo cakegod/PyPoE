@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradePercentageAllAttributes
+|mod_groups                       = PercentageAllAttributes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PercentageAllAttributes
+|tags                             = upgraded_corruption_mod, attribute
+|stat1_id                         = all_attributes_+%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = (5-10)% increased [[Attributes]]
+}}

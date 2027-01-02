@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueLifeFlaskNoRecovery1
+|mod_groups                       = WardPercentOnKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WardPercentOnKill
+|tags                             = runic_ward
+|stat1_id                         = ward_%_gained_on_kill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Recover 1% of maximum [[Runic Ward]] on Kill
+}}

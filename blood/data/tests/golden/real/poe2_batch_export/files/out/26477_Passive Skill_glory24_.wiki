@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = glory24_
+|name                                = Rage on Melee Hit
+|icon                                = IncreasedPhysicalDamage
+|stat1_id                            = gain_x_rage_on_melee_hit
+|stat1_value                         = 1
+|stat_text                           = Gain 1 [[Rage]] on [[Melee]] [[Hit]]
+|tree1_id                            = Default
+|tree1_connections                   = glory23,glory25,strength47
+|connections                         = glory23,glory25,strength47
+}}

@@ -1,0 +1,14 @@
+{{Item
+|name = Preserved Jawbone
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/AbyssalBenchTicketWeapon
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 61
+|description = [[Desecrate]]s a [[Rare]] Weapon or [[Quiver]]
+|help_text = Right click this item then left click a Rare item to apply it.
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

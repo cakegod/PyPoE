@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = attack36
+|name                                = Attack Damage
+|icon                                = DexterityAttackDamageNode
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Attack]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = physical27_,elemental54,attack35
+|connections                         = physical27_,elemental54,attack35
+}}

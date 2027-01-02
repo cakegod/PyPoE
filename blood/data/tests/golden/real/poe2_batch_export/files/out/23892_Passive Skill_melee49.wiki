@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = melee49
+|name                                = Breaking Blows
+|is_notable                          = True
+|icon                                = MeleeAoENode
+|stat1_id                            = hit_damage_stun_multiplier_+%
+|stat1_value                         = 30
+|stat2_id                            = area_of_effect_+%_if_have_stunned_an_enemy_recently
+|stat2_value                         = 12
+|stat_text                           = 30% increased [[Stun]] Buildup<br>12% increased Area of Effect if you have [[Stun]]ned an Enemy [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack3,melee48_
+|connections                         = mastery_attack3,melee48_
+}}

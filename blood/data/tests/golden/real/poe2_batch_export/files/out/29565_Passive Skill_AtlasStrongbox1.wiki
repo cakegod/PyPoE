@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasStrongbox1
+|name                                = Corruption Areas: Strongbox Chance
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_corrupted_strongbox_chance_+%
+|stat1_value                         = 60
+|stat_text                           = [[ContainsCorruption|Corruption]] Areas have 60% increased chance of [[Strongbox]]es
+}}

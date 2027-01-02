@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = ranged36
+|name                                = Catapult
+|is_notable                          = True
+|icon                                = projectilespeed
+|stat1_id                            = attack_area_of_effect_+%
+|stat1_value                         = 12
+|stat2_id                            = base_projectile_speed_+%
+|stat2_value                         = 15
+|stat_text                           = 12% increased Area of Effect for [[Attack]]s<br>15% increased [[Projectile]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = ranged14,mastery_projectile_6649,ranged11
+|connections                         = ranged14,mastery_projectile_6649,ranged11
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = CharmIncreasedDuration1
+|mod_groups                       = FlaskRecoverySpeed
+|domain                           = 2
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Investigator's
+|mod_type                         = CharmIncreasedDuration
+|tags                             = charm
+|stat1_id                         = local_charm_duration_+%
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = (16-20)% increased Duration
+|spawn_weight1_tag                = utility_flask
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

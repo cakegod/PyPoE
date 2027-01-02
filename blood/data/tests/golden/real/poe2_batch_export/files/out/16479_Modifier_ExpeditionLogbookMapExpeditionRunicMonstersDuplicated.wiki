@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ExpeditionLogbookMapExpeditionRunicMonstersDuplicated
+|mod_groups                       = TowerAddUniqueBonus
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 1
+|mod_type                         = ExpeditionTwinnedElites
+|stat1_id                         = map_expedition_twinned_elites
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Runic]] Monsters are Duplicated
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

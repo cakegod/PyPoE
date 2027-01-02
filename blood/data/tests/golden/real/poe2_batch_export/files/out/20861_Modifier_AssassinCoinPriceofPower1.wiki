@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinPriceofPower1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Price of Power
+|mod_type                         = AssassinCoinPriceofPower
+|domain_name                      = Assassin Coin
+|stat1_id                         = ascendancy_lich_spells_consume_power_charges_for_spell_damage_+%_final
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = [[Spell]]s which do not already consume [[Power Charge]]s consume a [[Power Charge]] if able to deal (15-20)% more Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

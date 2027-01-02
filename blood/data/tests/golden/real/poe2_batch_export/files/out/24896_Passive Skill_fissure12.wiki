@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = fissure12
+|name                                = Chance for Branching Fissures
+|icon                                = UpheavalSupport
+|stat1_id                            = surpassing_chance_%_for_fissures_to_branch
+|stat1_value                         = 12
+|stat_text                           = 12% [[Surpassing|Surpassing Chance]] for Fissures to Branch an additional time
+|tree1_id                            = Default
+|tree1_connections                   = fissure13,fissure14,fissure6
+|connections                         = fissure13,fissure14,fissure6
+}}

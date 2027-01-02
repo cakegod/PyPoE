@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MaimOnHitWithRangedAbyssJewelUnique__1
+|mod_groups                       = MaimOnHitWithRangedAbyssJewel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaimOnHitWithRangedAbyssJewel
+|tags                             = attack
+|stat1_id                         = local_attacks_maim_on_hit_for_4_seconds_with_ranged_abyss_jewel_socketed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = With a Searching Eye Jewel Socketed, Maim Enemies for 4 seconds on Hit with [[Attack]]s
+}}

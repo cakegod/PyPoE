@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = YellowMagicMultichoiceA_
+|name                                = Evolving Throngs: Adaptation
+|is_atlas_passive                    = True
+|icon                                = ItemQuantityandRarity (AtlasTrees)
+|stat1_id                            = map_magic_monster_additional_modifier_chance_%
+|stat1_value                         = 25
+|stat_text                           = [[Magic]] Monster [[Pack]]s have 25% chance to have an additional [[Monster modifier|Modifier]]
+}}

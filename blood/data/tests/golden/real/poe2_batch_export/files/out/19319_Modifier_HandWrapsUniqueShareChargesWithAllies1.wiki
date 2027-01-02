@@ -1,0 +1,19 @@
+{{Mod
+|id                               = HandWrapsUniqueShareChargesWithAllies1
+|mod_groups                       = GrantChargesToAlliesOnHitChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantChargesToAlliesOnHitChance
+|tags                             = endurance_charge, frenzy_charge, power_charge
+|stat1_id                         = chance_to_grant_frenzy_charge_to_nearby_allies_on_hit_%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat2_id                         = chance_to_grant_endurance_charge_to_nearby_allies_on_hit_%
+|stat2_min                        = 5
+|stat2_max                        = 10
+|stat3_id                         = chance_to_grant_power_charge_to_nearby_allies_on_hit_%
+|stat3_min                        = 5
+|stat3_max                        = 10
+|stat_text                        = (5-10)% chance to grant a [[Frenzy Charge]] to [[Allies]] in your [[Presence]] on [[Hit]]<br>(5-10)% chance to grant a [[Endurance Charge]] to [[Allies]] in your [[Presence]] on [[Hit]]<br>(5-10)% chance to grant a [[Power Charge]] to [[Allies]] in your [[Presence]] on [[Hit]]
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = Sprint9_
+|name                                = Marathon Runner
+|is_notable                          = True
+|icon                                = MovementSpeedandEvasion
+|stat1_id                            = sprint_movement_speed_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased Movement Speed while [[Sprint]]ing
+|tree1_id                            = Default
+|tree1_connections                   = Sprint4
+|connections                         = Sprint4
+}}

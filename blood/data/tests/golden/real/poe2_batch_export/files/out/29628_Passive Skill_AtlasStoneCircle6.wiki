@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasStoneCircle6
+|name                                = Summoning Circle Chance
+|is_atlas_passive                    = True
+|icon                                = StoneCirclesNode (AtlasTrees)
+|stat1_id                            = map_stone_circle_chance_+%
+|stat1_value                         = 40
+|stat_text                           = 40% increased chance of [[StoneSummoningCircle|Summoning Circles]]
+}}

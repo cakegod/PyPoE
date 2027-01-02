@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsCrossbowLastBoltBleeds1
+|mod_groups                       = CrossbowLastBoltBleeds
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = CrossbowLastBoltBleeds
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|stat1_id                         = crossbow_final_bolt_inflicts_bleed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = The final bolt of [[Crossbow]] [[Attack]]s inflicts [[Bleeding]] on [[Hit]]
+|spawn_weight1_tag                = crossbow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

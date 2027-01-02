@@ -1,0 +1,16 @@
+{{Item
+|name = Concentrated Liquid Suffering
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/DistilledEmotion9
+|size_x = 1
+|size_y = 1
+|tags = mushrune, currency, default
+|drop_level = 73
+|description = Removes a random modifer and Augments a [[Rare]] [[Basic Jewel]] with a<br>new guaranteed [[Crafted]] modifier<br><br>Ruby Prefix: +(1-2) to Maximum Rage<br>Sapphire Prefix: (4-6)% increased Area of Effect<br>Emerald Suffix: (1-2)% increased Movement Speed
+|help_text = Can be used at The Withered Willow to Instil Amulets with a Notable Passive Skill.<br>Right click this item then left click a Rare Jewel to apply it.
+|liquid_emotion_mod = InstilledMapDelirium9
+|liquid_emotion_tier = 9
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

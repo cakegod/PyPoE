@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ReducedPoisonDuration1
+|mod_groups                       = ReducedAilmentDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 21
+|name                             = of the Antitoxin
+|mod_type                         = ReducedPoisonDuration
+|tags                             = poison, chaos, ailment
+|stat1_id                         = self_poison_duration_+%
+|stat1_min                        = -40
+|stat1_max                        = -36
+|stat_text                        = (36-40)% reduced [[Poison]] Duration on you
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

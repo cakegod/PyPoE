@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DamageTakenFromSpidersWhileSpiderUnique__1
+|mod_groups                       = IsSpider
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageTakenFromSpidersWhileSpider
+|tags                             = damage
+|stat1_id                         = damage_taken_from_spiders_while_spider_+%
+|stat1_min                        = -20
+|stat1_max                        = -20
+|stat_text                        = 
+}}

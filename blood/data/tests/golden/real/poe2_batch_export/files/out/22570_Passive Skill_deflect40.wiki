@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = deflect40
+|name                                = Deflection Rating
+|icon                                = EvasionNode
+|stat1_id                            = deflection_rating_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased [[Deflect|Deflection Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot1959,deflect41,deflect42
+|connections                         = jewel_slot1959,deflect41,deflect42
+}}

@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Pathfinder
+|flavour_text = ''There are venoms and virtues aplenty in the wilds, if you know where to look.''
+}}

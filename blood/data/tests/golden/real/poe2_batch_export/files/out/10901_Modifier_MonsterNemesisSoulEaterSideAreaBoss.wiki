@@ -1,0 +1,28 @@
+{{Mod
+|id                               = MonsterNemesisSoulEaterSideAreaBoss
+|mod_groups                       = MonsterNemesis
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Soul Eater
+|mod_type                         = MonsterNemesisSoulEater
+|tags                             = caster_speed, attack, caster, speed, aura
+|granted_buff_id                  = soul_eater_aura
+|granted_buff_value               = 70
+|stat1_id                         = grant_actor_scale_+%_to_aura_owner_on_death
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat2_id                         = grant_attack_speed_+%_to_aura_owner_on_death
+|stat2_min                        = 5
+|stat2_max                        = 5
+|stat3_id                         = grant_cast_speed_+%_to_aura_owner_on_death
+|stat3_min                        = 5
+|stat3_max                        = 5
+|stat4_id                         = grant_damage_reduction_%_to_aura_owner_on_death
+|stat4_min                        = -2
+|stat4_max                        = -2
+|stat5_id                         = soul_is_consumed_on_death
+|stat5_min                        = 1
+|stat5_max                        = 1
+|stat_text                        = 
+}}

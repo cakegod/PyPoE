@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyTotemPlacementSpeed1
+|mod_groups                       = SummonTotemCastSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of the Stars
+|mod_type                         = SummonTotemCastSpeed
+|tags                             = speed
+|stat1_id                         = summon_totem_cast_speed_+%
+|stat1_min                        = 30
+|stat1_max                        = 49
+|stat_text                        = (30-49)% increased [[Totem]] Placement speed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

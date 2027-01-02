@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AtlasBreachSmall4
+|name                                = Wombgift Quantity
+|atlas_sub_tree                      = Breach
+|is_atlas_passive                    = True
+|icon                                = BreachNode2 (AtlasTrees)
+|stat1_id                            = map_breach_wombgift_quantity_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased Quantity of [[BreachWombgift|Wombgifts]] found
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachNotable14,AtlasBreachNotable16
+|connections                         = AtlasBreachNotable14,AtlasBreachNotable16
+}}

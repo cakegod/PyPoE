@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_big_family2_
+|name                                = Companion Damage
+|icon                                = miniondamageBlue
+|stat1_id                            = companion_damage_+%
+|stat1_value                         = 15
+|stat_text                           = [[Companion]]s deal 15% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = oracle_big_family3,oracle_big_family1
+|connections                         = oracle_big_family3,oracle_big_family1
+}}

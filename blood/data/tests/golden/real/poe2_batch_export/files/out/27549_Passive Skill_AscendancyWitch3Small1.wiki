@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch3Small1
+|name                                = Curse Area
+|ascendancy_class                    = Lich
+|icon                                = LichNode (Lich)
+|stat1_id                            = curse_area_of_effect_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Area of Effect of [[Curse]]s
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch3Notable9,AscendancyWitch3Notable2
+|connections                         = AscendancyWitch3Notable9,AscendancyWitch3Notable2
+}}

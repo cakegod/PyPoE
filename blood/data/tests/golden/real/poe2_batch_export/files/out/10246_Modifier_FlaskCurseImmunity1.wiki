@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskCurseImmunity1
+|mod_groups                       = FlaskCurseImmunity
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 18
+|name                             = of Warding
+|mod_type                         = FlaskCurseImmunity
+|tags                             = flask, caster, curse
+|stat1_id                         = local_flask_remove_curses_on_use
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Removes [[Curse]]s on use
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

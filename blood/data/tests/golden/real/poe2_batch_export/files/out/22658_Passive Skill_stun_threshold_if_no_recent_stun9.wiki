@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = stun_threshold_if_no_recent_stun9
+|name                                = Briny Carapace
+|is_notable                          = True
+|icon                                = life1
+|stat1_id                            = stun_threshold_+%_per_number_of_times_stunned_recently
+|stat1_value                         = 100
+|stat_text                           = 100% increased [[Stun Threshold]] for each time you've been [[Stun]]ned [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = stun_threshold_if_no_recent_stun3,mastery_life140
+|connections                         = stun_threshold_if_no_recent_stun3,mastery_life140
+}}

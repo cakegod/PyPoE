@@ -1,0 +1,13 @@
+return {["fields"]={"Id","MonsterVarietiesKeys","MonsterAmount","Unknown0","IsNegated","Unknown1","Data0","IsLessThen","MinimumHealthPercentage"},["types"]={"ref|string","ref|list|ref|out","int","int","bool","int","ref|list|int","bool","int"},["key"]="Id",["count"]=13,["links"]={["MonsterVarietiesKeys"]={"MonsterVarieties",0,""}},["rows"]={{"HasIceTotemsX4",{},4,0,false,200,{},false,1},
+{"HasIceMinionsX10",{},10,0,false,200,{},false,1},
+{"HasBloodRavensX3",{},3,0,false,200,{},false,1},
+{"HasFireSkelliesX10",{},10,0,false,200,{},false,1},
+{"HasNoUnmovedWickermanStatues",{},0,0,true,200,{},false,1},
+{"HasNoUnmovedStatues",{},0,0,true,200,{},false,1},
+{"HasVoidPitsX12",{},12,0,false,200,{286},false,1},
+{"HasPylonsX12",{},12,0,false,200,{444},false,1},
+{"HasLessThan7VoidPits",{},7,0,false,200,{286},true,1},
+{"HasLessThan7Pylons",{},7,0,false,200,{444},true,1},
+{"HasHeraldOfAshOverHalfHealth",{},1,0,false,200,{},false,50},
+{"HasSanctumBossBraomOverHalfHealth",{},1,0,false,1000,{},false,50},
+{"HasSanctumBossUzarOverHalfHealth",{},1,0,false,1000,{},false,50}},["ids"]={["HasIceTotemsX4"]=1,["HasIceMinionsX10"]=2,["HasBloodRavensX3"]=3,["HasFireSkelliesX10"]=4,["HasNoUnmovedWickermanStatues"]=5,["HasNoUnmovedStatues"]=6,["HasVoidPitsX12"]=7,["HasPylonsX12"]=8,["HasLessThan7VoidPits"]=9,["HasLessThan7Pylons"]=10,["HasHeraldOfAshOverHalfHealth"]=11,["HasSanctumBossBraomOverHalfHealth"]=12,["HasSanctumBossUzarOverHalfHealth"]=13}}

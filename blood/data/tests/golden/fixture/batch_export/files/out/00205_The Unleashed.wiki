@@ -1,0 +1,13 @@
+{{Item
+|name = The Unleashed
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Revered Vestments
+|drop_text = Dropped by The Aberration
+|implicit1_text = Immune to Curses
+|explicit1_text = (150-250)% increased Armour and Energy Shield
+|explicit2_text = +(10-20) to Strength and Intelligence
+|explicit3_text = (15-25)% of Damage taken from Hits bypasses Energy Shield if Energy Shield is below half
+|explicit4_text = Gain 1 Runic Binding on Hit with Spells, no more than once every 0.5 seconds Lose all Runic Bindings when you Shapeshift to gain that much Unbound Potential
+|flavour_text = His latent potential unleashed itself, a beast<br>bursting from its shackles. Each strike of Farrow's<br>hammer rang out a song for the First Ones.
+}}

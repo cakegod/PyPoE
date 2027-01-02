@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueChaosResist4
+|mod_groups                       = ChaosResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosResistance
+|tags                             = chaos_resistance, chaos, resistance
+|stat1_id                         = base_chaos_damage_resistance_%
+|stat1_min                        = 29
+|stat1_max                        = 37
+|stat_text                        = +(29-37)% to [[Chaos Resistance]]
+}}

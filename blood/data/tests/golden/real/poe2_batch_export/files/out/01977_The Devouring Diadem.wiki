@@ -1,0 +1,12 @@
+{{Item
+|name = The Devouring Diadem
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Wicker Tiara
+|explicit1_text = (60-100)% increased Energy Shield
+|explicit2_text = +(40-60) to maximum Life
+|explicit3_text = +(10-20) to Intelligence
+|explicit4_text = +(13-19)% to Chaos Resistance
+|explicit5_text = Every 3 seconds, Consume a nearby Corpse to Recover 20% of maximum Life
+|flavour_text = The spirit hungers for the flesh.
+}}

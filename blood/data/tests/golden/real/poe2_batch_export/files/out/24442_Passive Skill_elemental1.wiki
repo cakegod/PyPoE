@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = elemental1
+|name                                = Elemental Penetration
+|icon                                = elementaldamage
+|stat1_id                            = base_penetrate_elemental_resistances_%
+|stat1_value                         = 4
+|stat_text                           = Damage [[Penetration|Penetrates]] 4% of Enemy [[Elemental]] [[Resistances]]
+|tree1_id                            = Default
+|tree1_connections                   = elemental2,elemental4
+|connections                         = elemental2,elemental4
+}}

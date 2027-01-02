@@ -1,0 +1,15 @@
+{{Item
+|name = Ornate Greaves
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsStr4Endgame
+|size_x = 2
+|size_y = 2
+|tags = str_armour, boots, armour, default
+|drop_level = 70
+|required_level = 70
+|required_strength = 93
+|armour_max = 256
+|armour_min = 256
+|drop_rarities_ids = normal, magic, rare, unique
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedPowerChargeDurationUniqueWand3
+|mod_groups                       = IncreasedPowerChargeDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedPowerChargeDuration
+|tags                             = power_charge
+|stat1_id                         = power_charge_duration_+%
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% increased [[Power Charge]] Duration
+}}

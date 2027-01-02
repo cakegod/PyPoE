@@ -1,0 +1,16 @@
+{{Item
+|name = Soul Core of Azcapa
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/SoulCoreLight
+|size_x = 1
+|size_y = 1
+|tags = soul_core, soul_core_tier2, default
+|drop_level = 35
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_stat_text = [[Martial Weapon]]: +15 to [[Spirit]]<br>Gloves: 10% increased Quantity of Gold Dropped by Slain Enemies
+|augment_type = Soul Core
+|augment_type_id = SoulCore
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

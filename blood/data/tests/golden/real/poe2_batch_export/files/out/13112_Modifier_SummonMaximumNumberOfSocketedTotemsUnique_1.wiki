@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SummonMaximumNumberOfSocketedTotemsUnique_1
+|mod_groups                       = SummonMaximumNumberOfSocketedTotems
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SummonMaximumNumberOfSocketedTotems
+|tags                             = skill, gem
+|stat1_id                         = local_display_socketed_skills_summon_your_maximum_number_of_totems_in_formation
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Socketed Skills Summon your maximum number of Totems in formation
+}}

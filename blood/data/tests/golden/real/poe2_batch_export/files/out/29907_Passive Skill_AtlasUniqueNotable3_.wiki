@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AtlasUniqueNotable3_
+|name                                = Verdant Growth
+|is_free                             = True
+|is_atlas_passive                    = True
+|icon                                = MapDuplication (AtlasTrees)
+|stat1_id                            = map_unique_untainted_paradise_monster_tre_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased number of Monster [[Pack]]s in [[ContainsUniqueMap|Untainted Paradise]]
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowMagicMultichoice_
+|connections                         = YellowMagicMultichoice_
+}}

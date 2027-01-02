@@ -1,0 +1,33 @@
+{{Item
+|name                                    = Hydra Familiar
+|class_id                                = Meta Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SkillGemHydra
+|gem_effect_id                           = Hydra
+|skill_id                                = HydraPlayer
+|active_skill_name                       = Hydra Familiar
+|additional_skill_ids                    = SupportHydraPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = gem, default
+|gem_tags                                = Minion, Buff, Persistent, Trigger, Meta
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|cast_time                               = 1.0
+|gem_description                         = While active, a companion Hydra will rear up from your body and regularly cast socketed [[Projectile]] [[Spell]]s at nearby [[Shock]]ed, [[Frozen]], and [[Ignite]]d enemies.
+|help_text                               = Place one or more Skill Gems into this Meta Gem's sockets in the Skills Panel. The socketed Skills will be incorporated into the Meta Gem's effect.
+|static_attack_speed_multiplier          = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 60
+|static_stat1_id                         = hide_minion_frame
+|static_stat1_value                      = 1
+|static_stat2_id                         = hydra_targets_frozen_enemies
+|static_stat2_value                      = 1
+|static_stat3_id                         = hydra_targets_ignited_enemies
+|static_stat3_value                      = 1
+|static_stat4_id                         = hydra_targets_shocked_enemies
+|static_stat4_value                      = 1
+|level1                                  = 8
+|level1_level_requirement                = 26
+|level1_intelligence_requirement         = 48
+}}

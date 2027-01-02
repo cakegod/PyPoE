@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDruid2Small4_
+|name                                = Elemental Resistances
+|ascendancy_class                    = Shaman
+|icon                                = ShamanNode (Shaman)
+|stat1_id                            = base_resist_all_elements_%
+|stat1_value                         = 3
+|stat_text                           = +3% to all [[Elemental]] [[Resistances]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid2Notable4,AscendancyDruid2Start
+|connections                         = AscendancyDruid2Notable4,AscendancyDruid2Start
+}}

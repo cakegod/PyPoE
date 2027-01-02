@@ -1,0 +1,17 @@
+{{Mod
+|id                               = EndgamePlayerHideoutStoneCircleSummonedBossIsPowerful
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Stone Circle
+|mod_type                         = EndgamePlayerHideoutMapStoneCircleSummonedBossIsPowerful
+|stat1_id                         = map_stone_circle_bosses_are_powerful
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_num_extra_stone_circles
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Summoning Circle]] Bosses are [[Powerful Map Boss|Powerful]]<br>Map contains an additional [[Summoning Circle]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

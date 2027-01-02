@@ -1,0 +1,35 @@
+{{Item
+|name                                    = Hayoxi's Fulmination
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemHayoxisFulmination
+|gem_effect_id                           = HayoxisFulminationSupport
+|skill_id                                = SupportHayoxisBindingPlayer
+|additional_skill_ids                    = SupportTriggeredAnnihilationPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Spell, Trigger, AoE, Physical, Lightning, Cold, Fire, Chaos, Curse
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Cursed Ground
+|gem_description                         = Supports [[Curse]] Skills you use yourself, giving them a short Cooldown but causing them to create areas which [[Curse]] targets so long as they are within them. [[Curse]]d areas from Supported Skills gather power before [[Trigger]]ing Annihilation after a moderate delay.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = The Architect of Destruction slipped explosive powder<br>under the royal temple one pinch at a time. For years,<br>he clung to that, never finding the courage to light it.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills create [[Curse]]d Ground<br>Enemies on the [[Curse]]d Ground from a Supported Skill are [[Curse]]d while within it<br>[[Limit]] 2 areas of [[Curse]]d Ground<br>[[Trigger]] Annihilation when [[Curse]]d Ground from Supported Skills have persisted for 7 seconds<br><br><big>{{c|gem|Annihilation}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cast Time: Instant<br>[[Critical Hit]] Chance: 9%<br>A column of annihilating light erupts from [[Curse]]d Ground, repeatedly damaging enemies.<br>Deals (25-850) to (37-1275) [[Physical]] Damage<br>Impact radius is 1.7 metres<br>[[Hit Damage|Hits]] a total of 6 times over 2 seconds<br>100% of Physical Damage Converted to other Damage Types matching the Supported [[Curse]] Gem's Tags
+|static_attack_speed_multiplier          = 100
+|static_cooldown                         = 2
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stored_uses                      = 1
+|static_stat1_id                         = curse_apply_as_curse_zone
+|static_stat1_value                      = 1
+|static_stat2_id                         = maximum_curse_zones_allowed
+|static_stat2_value                      = 2
+|static_stat3_id                         = trigger_from_hayhoxis_binding_after_x_ms
+|static_stat3_value                      = 7000
+|level1                                  = 1
+}}

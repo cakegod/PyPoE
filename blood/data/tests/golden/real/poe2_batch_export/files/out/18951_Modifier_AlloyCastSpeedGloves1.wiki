@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyCastSpeedGloves1
+|mod_groups                       = IncreasedCastSpeed, IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of the Stars
+|mod_type                         = IncreasedCastSpeedNoAttackSpeed
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = base_cast_speed_+%
+|stat1_min                        = 9
+|stat1_max                        = 12
+|stat_text                        = (9-12)% increased Cast Speed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

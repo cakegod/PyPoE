@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanXesht3
+|mod_groups                       = ChaosDamageTakenAsARandomElement
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = ChaosDamageTakenAsARandomElement
+|tags                             = soul_entrapment_soul, chaos
+|stat1_id                         = chaos_damage_from_hits_%_taken_as_random_element
+|stat1_min                        = 11
+|stat1_max                        = 17
+|stat_text                        = (11-17)% of [[Chaos]] Damage from [[Hit Damage|Hits]] taken as Damage of a random [[Elemental damage|Element]]
+}}

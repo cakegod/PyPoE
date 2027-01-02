@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MapLabyrinthHiddenDamageLife1
+|mod_groups                       = MapLabyrinthHiddenDamageLife
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapLabyrinthHiddenDamageLife
+|tags                             = resource, life, damage
+|stat1_id                         = map_hidden_monster_life_+%_final
+|stat1_min                        = 43
+|stat1_max                        = 43
+|stat2_id                         = map_hidden_monster_damage_+%_final
+|stat2_min                        = 7
+|stat2_max                        = 7
+|stat_text                        = 
+}}

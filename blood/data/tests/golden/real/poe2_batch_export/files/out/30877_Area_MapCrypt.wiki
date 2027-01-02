@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapCrypt
+|name                             = Crypt
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/Gargoyle/GargoyleBoss/ManorGargoyleBossMap
+|is_map_area                      = True
+|flavour_text                     = Those killed in battle do not rest peacefully.
+}}

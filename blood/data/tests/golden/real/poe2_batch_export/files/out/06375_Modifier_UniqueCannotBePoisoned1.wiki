@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCannotBePoisoned1
+|mod_groups                       = CannotBePoisoned
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotBePoisoned
+|tags                             = poison, chaos, ailment
+|stat1_id                         = cannot_be_poisoned
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Cannot be [[Poison]]ed
+}}

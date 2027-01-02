@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyHuntress2Notable4
+|name                                = The Mórrigan's Balance
+|ascendancy_class                    = Spirit Walker
+|is_notable                          = True
+|icon                                = WildspeakerCompanionDmgWeapon (Wildspeaker)
+|stat1_id                            = weapon_damage_%_granted_to_companions
+|stat1_value                         = 60
+|stat_text                           = [[Companion]]s gain added [[Attack]] damage equal to 60% of your main hand Weapon's damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress2Small4
+|connections                         = AscendancyHuntress2Small4
+}}

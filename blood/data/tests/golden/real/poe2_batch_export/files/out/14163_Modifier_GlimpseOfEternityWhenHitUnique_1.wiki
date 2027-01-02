@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GlimpseOfEternityWhenHitUnique__1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlimpseOfEternityWhenHit
+|tags                             = skill
+|stat1_id                         = local_display_trigger_temporal_anomaly_when_hit_%_chance
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Trigger Level 20 Glimpse of Eternity when Hit
+}}

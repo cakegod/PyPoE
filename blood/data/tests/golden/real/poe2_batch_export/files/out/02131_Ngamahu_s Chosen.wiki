@@ -1,0 +1,10 @@
+{{Item
+|name = Ngamahu's Chosen
+|class_id = UtilityFlask
+|rarity_id = unique
+|base_item = Ruby Charm
+|implicit1_text = Used when you take Fire damage from a Hit
+|explicit1_text = (30-40)% increased maximum Charges
+|explicit2_text = Grants up to your maximum Rage on use
+|flavour_text = Kaom was not known for his restraint.
+}}

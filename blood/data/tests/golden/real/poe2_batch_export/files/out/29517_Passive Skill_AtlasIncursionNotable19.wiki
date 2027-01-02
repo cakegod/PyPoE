@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable19
+|name                                = The Lost Architect
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DisablingMasterAlva (AtlasTrees)
+|stat1_id                            = map_incursion_can_find_map_mod_medallion
+|stat1_value                         = 1
+|stat_text                           = [[IncursionMedallionAddTempleModifier|Zantipi's Medallion]] can be found from [[Unique]] Monsters in the Temple
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall7_
+|connections                         = AtlasIncursionSmall7_
+}}

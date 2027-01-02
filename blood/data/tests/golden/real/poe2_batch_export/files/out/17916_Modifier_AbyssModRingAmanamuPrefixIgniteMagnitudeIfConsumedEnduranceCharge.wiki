@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModRingAmanamuPrefixIgniteMagnitudeIfConsumedEnduranceCharge
+|mod_groups                       = ElementalAilmentEffect
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = IgniteMagnitudeIfConsumedEnduranceChargeRecently
+|tags                             = endurance_charge, unveiled_mod, amanamu_mod, ailment
+|stat1_id                         = ignite_effect_+%_if_consumed_endurance_charge_recently
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Magnitude]] of [[Ignite]] if you've consumed an [[Endurance Charge]] [[Recently]]
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

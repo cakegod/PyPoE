@@ -1,0 +1,18 @@
+{{Mod
+|id                               = BerserkInfluenceWarcrySpeed1
+|mod_groups                       = WarcrySpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of the Berserker
+|mod_type                         = WarcrySpeed
+|tags                             = speed
+|stat1_id                         = warcry_speed_+%
+|stat1_min                        = 23
+|stat1_max                        = 36
+|stat_text                        = (23-36)% increased [[Warcry]] Speed
+|spawn_weight1_tag                = berserking
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanDruid6
+|mod_groups                       = MaximumRage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = MaximumRage
+|tags                             = soul_entrapment_soul
+|stat1_id                         = maximum_rage
+|stat1_min                        = -5
+|stat1_max                        = -5
+|stat_text                        = -5 to Maximum [[Rage]]
+}}

@@ -1,0 +1,21 @@
+{{Mod
+|id                               = HeistNPCGlobalAddedFireDamage3___
+|mod_groups                       = AddedFireDamage
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Smoking
+|mod_type                         = HeistNPCGlobalAddedFireDamage
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = player_and_minion_global_minimum_added_fire_damage
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat2_id                         = player_and_minion_global_maximum_added_fire_damage
+|stat2_min                        = 26
+|stat2_max                        = 35
+|stat_text                        = (20-25) to (26-35) added Fire Damage<br>Players and their Minions have (20-25) to (26-35) added Fire Damage
+|spawn_weight1_tag                = heist_equipment_weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

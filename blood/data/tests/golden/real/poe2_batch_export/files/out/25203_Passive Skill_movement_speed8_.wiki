@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = movement_speed8_
+|name                                = Movement Speed
+|icon                                = increasedrunspeeddex
+|stat1_id                            = movement_speed_+%_if_enemy_killed_recently
+|stat1_value                         = 3
+|stat_text                           = 3% increased Movement Speed if you've Killed [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity13,movement_speed11
+|connections                         = dexterity13,movement_speed11
+}}

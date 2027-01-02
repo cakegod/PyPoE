@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_attack21
+|name                                = Attack Mastery
+|is_icon_only                        = True
+|icon                                = AttackBlindMastery
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = aftershock1
+|connections                         = aftershock1
+}}

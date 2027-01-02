@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_regeneration10
+|name                                = Life Regeneration
+|icon                                = lifepercentage
+|stat1_id                            = life_regeneration_rate_per_minute_%
+|stat1_value                         = 12
+|stat_text                           = Regenerate 0.2% of maximum Life per second
+|tree1_id                            = Default
+|tree1_connections                   = life_regeneration15_,life_regeneration11,life_regeneration12
+|connections                         = life_regeneration15_,life_regeneration11,life_regeneration12
+}}

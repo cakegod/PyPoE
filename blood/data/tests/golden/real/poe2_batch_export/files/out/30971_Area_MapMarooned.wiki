@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapMarooned
+|name                             = Sandspit
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/GreatWhiteOne/GreatWhiteOneMAP_
+|is_map_area                      = True
+|flavour_text                     = A haven for seabirds. A hazard for sailors.
+}}

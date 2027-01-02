@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TotemDamageUnique__1_
+|mod_groups                       = TotemDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TotemDamageForJewel
+|tags                             = damage
+|stat1_id                         = totem_damage_+%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% increased [[Totem]] Damage
+}}

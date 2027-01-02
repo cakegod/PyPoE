@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = life_flasks58_
+|name                                = Forager
+|is_notable                          = True
+|icon                                = flaskdex
+|stat1_id                            = generate_x_charges_for_life_flasks_per_minute
+|stat1_value                         = 15
+|stat2_id                            = generate_x_charges_for_mana_flasks_per_minute
+|stat2_value                         = 15
+|stat3_id                            = accuracy_rating_+%_if_used_life_flask_in_past_8_seconds
+|stat3_value                         = 50
+|stat_text                           = Life [[Flask]]s gain 0.25 charges per Second<br>Mana [[Flask]]s gain 0.25 charges per Second<br>50% increased [[Accuracy]] Rating if you've used a Life [[Flask]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = life_flasks31,mastery_accuracy3
+|connections                         = life_flasks31,mastery_accuracy3
+}}

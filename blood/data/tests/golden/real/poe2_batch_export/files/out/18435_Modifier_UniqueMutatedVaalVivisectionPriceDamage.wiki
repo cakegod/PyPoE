@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalVivisectionPriceDamage
+|mod_groups                       = VivisectionPriceDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueVivisectionPriceDamage
+|tags                             = mutatedunique_vaal, damage
+|stat1_id                         = vivisection_damage_+%_final
+|stat1_min                        = -20
+|stat1_max                        = -10
+|stat_text                        = (10-20)% less Damage
+}}

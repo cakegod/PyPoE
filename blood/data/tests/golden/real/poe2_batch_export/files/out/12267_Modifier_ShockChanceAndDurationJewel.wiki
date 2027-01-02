@@ -1,0 +1,21 @@
+{{Mod
+|id                               = ShockChanceAndDurationJewel
+|mod_groups                       = AilmentChanceAndDuration
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Shocking
+|mod_type                         = ShockChanceAndDurationForJewel
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = base_chance_to_shock_%
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat2_id                         = shock_duration_+%
+|stat2_min                        = 12
+|stat2_max                        = 16
+|stat_text                        = (3-5)% chance to Shock<br>(12-16)% increased [[Shock]] Duration
+|spawn_weight1_tag                = not_int
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

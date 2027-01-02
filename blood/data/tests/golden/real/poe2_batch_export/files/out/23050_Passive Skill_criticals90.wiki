@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = criticals90
+|name                                = Throatseeker
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = base_critical_strike_multiplier_+
+|stat1_value                         = 50
+|stat2_id                            = critical_strike_chance_+%
+|stat2_value                         = -20
+|stat_text                           = 50% increased [[CriticalDamageBonus|Critical Damage Bonus]]<br>20% reduced [[Critical Hit Chance]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_critical_6408,criticals88_,criticals89
+|connections                         = mastery_critical_6408,criticals88_,criticals89
+}}

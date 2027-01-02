@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = RedDivinityNotable
+|name                                = Divine Power
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ItemQuantityandRarity (AtlasTrees)
+|stat1_id                            = map_chance_to_not_consume_tablet_charges_%
+|stat1_value                         = 8
+|stat2_id                            = dummy_display_tablets_can_be_rare_and_have_+1_mod
+|stat2_value                         = 1
+|stat3_id                            = map_deadly_boss_%_chance_extra_other_deadly_boss_lineage
+|stat3_value                         = 1500
+|stat_text                           = 8% chance to not consume [[Tablet]] uses when opening Maps<br>Your [[Precursor tablet|Tablets]] may be upgraded to Rare and have +1 Maximum Modifier<br>15% chance [[HiddenMaps|Anomaly Map]] Bosses drop an extra [[LineageSupports|Lineage Support]] found in a different [[HiddenMaps|Anomaly Map]]
+|tree1_id                            = Atlas
+|tree1_connections                   = RedMatriarchNotable,RedPatriarchNotable__
+|connections                         = RedMatriarchNotable,RedPatriarchNotable__
+}}

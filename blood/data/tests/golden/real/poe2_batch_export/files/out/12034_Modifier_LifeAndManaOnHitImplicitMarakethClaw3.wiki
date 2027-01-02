@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeAndManaOnHitImplicitMarakethClaw3
+|mod_groups                       = LifeAndManaOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeAndManaOnHitLocal
+|tags                             = resource, life, mana, attack
+|stat1_id                         = local_life_and_mana_gain_per_target
+|stat1_min                        = 14
+|stat1_max                        = 14
+|stat_text                        = Grants 14 Life and Mana per Enemy Hit
+}}

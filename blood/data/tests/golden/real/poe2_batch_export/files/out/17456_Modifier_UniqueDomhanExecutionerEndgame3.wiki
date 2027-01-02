@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanExecutionerEndgame3
+|mod_groups                       = CullingStrike
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = CullingStrike
+|tags                             = soul_entrapment_soul
+|stat1_id                         = kill_enemy_on_hit_if_under_10%_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Culling Strike]]
+}}

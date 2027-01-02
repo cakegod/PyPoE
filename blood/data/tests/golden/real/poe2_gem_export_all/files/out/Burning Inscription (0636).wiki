@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Burning Inscription
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemBurningInscription
+|gem_effect_id                           = BurningRunesSupport
+|skill_id                                = SupportBurningRunesPlayer
+|additional_skill_ids                    = TriggeredBurningRunesPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Trigger, AoE, Fire, Duration
+|gem_tier                                = 4
+|support_item_level                      = 45
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Burning Inscription
+|gem_description                         = Supports any Skill which creates [[Runic Inscriptions]] when Cast, causing those [[Runic Inscriptions]] to trigger Burning Inscription when they expire. Burning Inscription is a [[Spell]] which creates [[Ignited Ground]] based off of your Maximum Mana.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Burning Inscription}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Create [[Ignited Ground]] [[Igniting]] Enemies based on a percentage of your Maximum Mana.<br>[[Ignited Ground]] radius is 2 metres<br>[[Ignited Ground]] duration is 4 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = triggers_burning_runes_on_placing_ground_rune
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable11
+|name                                = Face the Past
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionSpawnMissingLife (AtlasTrees)
+|stat1_id                            = map_expedition_black_knight_boss_enabled
+|stat1_value                         = 1
+|stat_text                           = The Tomb of the Fallen Knight can be found in [[ContainsExpedition|Expeditions]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasExpeditionSmall10
+|connections                         = AtlasExpeditionSmall10
+}}

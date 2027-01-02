@@ -1,0 +1,11 @@
+{{Area
+|id                               = Conquerors_Castle_Vampire
+|name                             = Frozen Lake
+|act                              = 10
+|area_level                       = 80
+|loading_screen                   = CastleLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapOneChestContainsWaystone
+|is_map_area                      = True
+|flavour_text                     = Beneath the ice, the flowing scarlet churns in anticipation.
+}}

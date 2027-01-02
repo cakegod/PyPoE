@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = all_attributes6
+|name                                = Polymathy
+|is_notable                          = True
+|icon                                = SkillPoint (Ascendants)
+|stat1_id                            = all_attributes_+%
+|stat1_value                         = 7
+|stat_text                           = 7% increased [[Attributes]]
+|tree1_id                            = Default
+|tree1_connections                   = all_attributes9,mastery_attributes255,all_attributes1
+|connections                         = all_attributes9,mastery_attributes255,all_attributes1
+}}

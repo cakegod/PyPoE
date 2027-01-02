@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ChanceToBlockProjectileAttacks1_
+|mod_groups                       = BlockVsProjectiles
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 8
+|name                             = of Deflection
+|mod_type                         = BlockVsProjectiles
+|tags                             = block
+|stat1_id                         = additional_block_chance_against_projectiles_%
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = +(1-2)% chance to Block Projectile [[Attack]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

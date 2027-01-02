@@ -1,0 +1,7 @@
+{{Area
+|id                               = Conquerors_TownMapMaraketh
+|name                             = Maraketh Town
+|act                              = 12
+|area_level                       = 1
+|loading_screen                   = OldForest
+}}

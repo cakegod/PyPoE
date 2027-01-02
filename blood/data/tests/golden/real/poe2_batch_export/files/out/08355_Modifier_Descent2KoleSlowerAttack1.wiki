@@ -1,0 +1,13 @@
+{{Mod
+|id                               = Descent2KoleSlowerAttack1
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterIncreasedAttackSpeed
+|tags                             = attack, speed
+|stat1_id                         = attack_speed_+%
+|stat1_min                        = -10
+|stat1_max                        = -10
+|stat_text                        = 10% reduced [[Attack]] Speed (Hidden)
+}}

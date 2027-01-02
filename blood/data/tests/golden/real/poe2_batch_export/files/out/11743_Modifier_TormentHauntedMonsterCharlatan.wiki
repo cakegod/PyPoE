@@ -1,0 +1,16 @@
+{{Mod
+|id                               = TormentHauntedMonsterCharlatan
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Charlatan's Grip
+|mod_type                         = TormentHauntedMonsterCharlatan
+|tags                             = bleed, physical, attack, ailment
+|stat1_id                         = attacks_inflict_bleeding_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Attack]]s inflict [[Bleeding]] (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

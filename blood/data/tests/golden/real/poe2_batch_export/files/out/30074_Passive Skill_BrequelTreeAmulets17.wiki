@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets17
+|name                                = Chaos Resistance Modifier Level
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_minimum_chaos_resistance_modifier_levelb
+|stat1_value                         = 59
+|stat_text                           = [[Chaos Resistance]] Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 59
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets15
+|connections                         = BrequelTreeAmulets15
+}}

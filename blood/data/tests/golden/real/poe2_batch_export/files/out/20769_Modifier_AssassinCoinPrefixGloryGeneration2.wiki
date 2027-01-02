@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinPrefixGloryGeneration2
+|mod_groups                       = GloryGeneration
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = GloryGeneration
+|domain_name                      = Assassin Coin
+|stat1_id                         = glory_generation_+%
+|stat1_min                        = 20
+|stat1_max                        = 35
+|stat_text                        = (20-35)% increased [[Glory]] generation
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

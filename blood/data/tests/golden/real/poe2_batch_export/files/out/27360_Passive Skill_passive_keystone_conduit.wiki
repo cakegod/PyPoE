@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_conduit
+|name                                = Conduit
+|flavour_text                        = To me, brave companions! Feel my radiance flow through you!
+|is_keystone                         = True
+|icon                                = KeystoneConduit
+|stat1_id                            = keystone_conduit
+|stat1_value                         = 1
+|stat_text                           = If you would gain a [[Charge]], [[Allies]] in your [[Presence]] gain that [[Charge]] instead
+|tree1_id                            = Default
+|tree1_connections                   = intelligence2
+|connections                         = intelligence2
+}}

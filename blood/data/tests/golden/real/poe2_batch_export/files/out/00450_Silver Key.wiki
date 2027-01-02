@@ -1,0 +1,12 @@
+{{Item
+|name = Silver Key
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Sanctum/SanctumSilverKey
+|size_x = 1
+|size_y = 1
+|tags = not_for_sale, currency, default
+|drop_level = 1
+|description = Used to open Silver Caches within the Trials
+|stack_size = 1
+}}

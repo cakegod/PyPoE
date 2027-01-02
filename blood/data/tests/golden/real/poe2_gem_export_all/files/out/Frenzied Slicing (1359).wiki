@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Frenzied Slicing
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFrenzyOnDismember
+|gem_effect_id                           = FrenzyOnDismemberSupport
+|skill_id                                = SupportFrenzyOnDismemberPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Physical
+|gem_tier                                = 0
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Frenzied Slicing
+|gem_description                         = Supports [[Melee]] [[Attack]]s that [[Hit]] and are made with [[Bladed]] weapons. When Supported Skills [[Dismember]] a target, you gain a [[Frenzy Charge]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Grants a [[Frenzy Charge]] on [[Dismember]]ing with supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_gain_X_frenzy_charges_on_dismembering_killing_blow
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

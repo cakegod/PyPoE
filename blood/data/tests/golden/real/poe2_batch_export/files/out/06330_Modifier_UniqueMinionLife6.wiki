@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMinionLife6
+|mod_groups                       = MinionLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionLife
+|tags                             = resource, life, minion
+|stat1_id                         = minion_maximum_life_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Minion]]s have (20-30)% increased maximum Life
+}}

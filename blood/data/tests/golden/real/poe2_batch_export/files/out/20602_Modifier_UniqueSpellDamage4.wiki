@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSpellDamage4
+|mod_groups                       = SpellDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamage
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%
+|stat1_min                        = 60
+|stat1_max                        = 60
+|stat_text                        = 60% increased [[Spell]] Damage
+}}

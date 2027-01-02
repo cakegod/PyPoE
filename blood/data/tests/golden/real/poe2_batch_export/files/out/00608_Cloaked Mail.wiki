@@ -1,0 +1,19 @@
+{{Item
+|name = Cloaked Mail
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrDex4
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, maraketh_basetype, body_armour, armour, default
+|drop_level = 26
+|required_level = 26
+|required_strength = 25
+|required_dexterity = 25
+|armour_max = 121
+|armour_min = 121
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 107
+|evasion_min = 107
+|movement_speed = -4
+}}

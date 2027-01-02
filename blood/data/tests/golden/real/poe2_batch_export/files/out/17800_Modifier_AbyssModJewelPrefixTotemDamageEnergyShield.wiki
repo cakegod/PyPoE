@@ -1,0 +1,25 @@
+{{Mod
+|id                               = AbyssModJewelPrefixTotemDamageEnergyShield
+|mod_groups                       = AbyssJewelMod
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Lightless
+|mod_type                         = HybridAbyssModJewelTotemDamageEnergyShield
+|tags                             = defences, unveiled_mod, energy_shield, damage
+|stat1_id                         = maximum_energy_shield_+%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat2_id                         = totem_damage_+%
+|stat2_min                        = 4
+|stat2_max                        = 8
+|stat_text                        = (5-10)% increased maximum [[Energy Shield]]<br>(4-8)% increased [[Totem]] Damage
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = intjewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = dexjewel
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

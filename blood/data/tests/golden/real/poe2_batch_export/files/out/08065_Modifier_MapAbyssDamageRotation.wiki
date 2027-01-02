@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapAbyssDamageRotation
+|mod_groups                       = MapAbyssDamageCycle
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Cycling
+|mod_type                         = MapAbyssDamageCycle
+|tags                             = unveiled_mod
+|stat1_id                         = map_uber_map_player_damage_cycle
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_number_of_rare_packs_+%
+|stat2_min                        = 50
+|stat2_max                        = 50
+|stat3_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat3_min                        = 40
+|stat3_max                        = 40
+|stat_text                        = Players and their [[Minion]]s deal no damage for 3 out of every 10 seconds<br>50% increased number of [[Rare]] Monsters<br>40% more [[Waystone]]s found in Area
+|spawn_weight1_tag                = map
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Dialla's Desire
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDiallasDesire
+|gem_effect_id                           = DiallasDesireSupport
+|skill_id                                = SupportDiallasDesirePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Dialla's Desire
+|gem_description                         = Supports any Skill which has levels, increasing the level and [[Quality]], while reducing the cost and [[Reservation]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|reservation_multiplier                  = 90
+|flavour_text                            = "I will become your Gemling Queen, my love, but not<br>with such dull stones. I want to give myself to you<br>for eternity. Surely we can seek perfection together?"
+|stat_text                               = +5% to [[Quality]] of Supported Skills<br>+1 to Level of Supported Skill Gems
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 90
+|static_damage_multiplier                = 100
+|static_stat1_id                         = supported_active_skill_gem_quality_%
+|static_stat1_value                      = 5
+|static_stat2_id                         = supported_active_skill_gem_level_+
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

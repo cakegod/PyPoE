@@ -1,0 +1,12 @@
+{{Mod
+|id                               = QuarterstaffImplicitTailwindPerCombo1
+|mod_groups                       = TailwindPerComboSpent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TailwindPerComboSpent
+|stat1_id                         = gain_tailwind_per_x_combo_lost_using_skills_with_global_persistent_remainder
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Gain 1 [[Tailwind]] after expending a total of 10 [[Combo]]
+}}

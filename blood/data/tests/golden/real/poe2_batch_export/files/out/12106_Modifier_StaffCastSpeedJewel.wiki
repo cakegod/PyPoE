@@ -1,0 +1,28 @@
+{{Mod
+|id                               = StaffCastSpeedJewel
+|mod_groups                       = MeleeTypeSpeed
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Wright's
+|mod_type                         = CastSpeedWithAStaffForJewel
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = cast_speed_+%_while_holding_staff
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = (3-5)% increased Cast Speed while wielding a Staff
+|spawn_weight1_tag                = one_handed_mod
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = dual_wielding_mod
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = shield_mod
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = staff
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = specific_weapon
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = not_int
+|spawn_weight6_value              = 0
+|spawn_weight7_tag                = default
+|spawn_weight7_value              = 1
+}}

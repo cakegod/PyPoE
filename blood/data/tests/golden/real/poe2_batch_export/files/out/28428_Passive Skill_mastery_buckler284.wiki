@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_buckler284
+|name                                = Buckler Mastery
+|is_icon_only                        = True
+|icon                                = AttackBlindMastery
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals24_
+|connections                         = azmerianimals24_
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = AscendancyAltWitch3Small7_
+|name                                = Energy Shield
+|icon                                = AbyssalLichNode (Lich)
+|stat1_id                            = maximum_energy_shield_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased maximum [[EnergyShield|Energy Shield]]
+}}

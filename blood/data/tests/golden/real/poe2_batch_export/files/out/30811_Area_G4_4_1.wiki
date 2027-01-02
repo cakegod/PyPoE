@@ -1,0 +1,12 @@
+{{Area
+|id                               = G4_4_1
+|name                             = Eye of Hinekora
+|act                              = 4
+|area_level                       = 46
+|tags                             = area_with_water
+|loading_screen                   = Act4Sailing
+|parent_area_id                   = G4_town
+|has_waypoint                     = True
+|connection_ids                   = G4_town, G4_4_2
+|flavour_text                     = Where the worthy may earn passage to the Halls of the Dead.
+}}

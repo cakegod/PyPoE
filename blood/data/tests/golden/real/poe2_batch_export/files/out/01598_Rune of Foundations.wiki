@@ -1,0 +1,19 @@
+{{Item
+|name = Rune of Foundations
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneOfTheAncients20
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 15
+|required_level = 15
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = Body Armours: +30 to [[Armour]]<br>+30 to [[Evasion]] Rating<br>+10 to maximum [[EnergyShield|Energy Shield]]
+|augment_stat_text_bonded = Body Armours: +20 to maximum Life<br>+20 to maximum Mana
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

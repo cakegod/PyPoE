@@ -1,0 +1,1 @@
+return {["fields"]={"Id","MultiPartAchievementsKey1","MultiPartAchievementsKey2","Unknown0","Unknown1"},["types"]={"ref|string","ref|out","ref|out","int","int"},["key"]="Id",["count"]=0,["links"]={["MultiPartAchievementsKey1"]={"MultiPartAchievements",0,""},["MultiPartAchievementsKey2"]={"MultiPartAchievements",0,""}},["rows"]={},["ids"]={}}

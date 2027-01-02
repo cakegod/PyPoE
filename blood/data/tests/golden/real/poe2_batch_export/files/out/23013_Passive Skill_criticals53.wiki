@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = criticals53
+|name                                = Heartstopping
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = fishing_line_strength_+%
+|stat1_value                         = 20
+|stat2_id                            = base_intelligence
+|stat2_value                         = 10
+|stat_text                           = 20% increased Fishing Line [[Strength]]<br>+10 to [[Intelligence]]
+}}

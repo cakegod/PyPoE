@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = marks14
+|name                                = Mark Use Speed
+|icon                                = MarkNode
+|stat1_id                            = mark_use_speed_+%
+|stat1_value                         = 10
+|stat_text                           = [[Mark]] Skills have 10% increased Use Speed
+|tree1_id                            = Default
+|tree1_connections                   = marks15,marks5_,marks12
+|connections                         = marks15,marks5_,marks12
+}}

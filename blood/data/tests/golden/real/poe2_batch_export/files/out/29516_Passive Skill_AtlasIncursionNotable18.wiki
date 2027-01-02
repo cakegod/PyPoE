@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable18
+|name                                = Patrolling Legions
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable1 (AtlasTrees)
+|stat1_id                            = map_incursion_vaal_beacons_also_add_boss_to_area_chance_%
+|stat1_value                         = 20
+|stat_text                           = 20% chance each [[ContainsIncursion|Vaal Beacon]] adds a Vaal [[Unique]] Monster to the Area
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall15,AtlasIncursionSmall11__
+|connections                         = AtlasIncursionSmall15,AtlasIncursionSmall11__
+}}

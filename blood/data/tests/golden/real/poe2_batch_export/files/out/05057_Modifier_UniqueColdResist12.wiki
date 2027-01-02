@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueColdResist12
+|mod_groups                       = ColdResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ColdResistance
+|tags                             = cold_resistance, elemental_resistance, elemental, cold, resistance
+|stat1_id                         = base_cold_damage_resistance_%
+|stat1_min                        = 30
+|stat1_max                        = 45
+|stat_text                        = +(30-45)% to [[Cold Resistance]]
+}}

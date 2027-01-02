@@ -1,0 +1,12 @@
+{{Item
+|name = Grip of Winter
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Firm Bracers
+|explicit1_text = (30-50)% increased Evasion Rating
+|explicit2_text = Adds (3-5) to (6-8) Cold damage to Attacks
+|explicit3_text = +(20-30)% to Cold Resistance
+|explicit4_text = (40-50)% increased Freeze Buildup
+|explicit5_text = (20-30)% increased Magnitude of Chill you inflict
+|flavour_text = After the eruption, the skies turned grey,<br>ash began to fall, and a chill set in...
+}}

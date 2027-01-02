@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueChanceToBleedOnCritWithSpells1
+|mod_groups                       = CausesBleedingOnCrit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToBleedOnSpellCritical
+|tags                             = bleed, physical, caster, ailment
+|stat1_id                         = bleed_on_crit_%_with_spells
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = (25-50)% chance to inflict [[Bleeding]] on [[Critical Hit]] with [[Spell]]s
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MaximumSpiritChargesPerAbyssJewelEquippedUnique__2
+|mod_groups                       = MaximumSpiritChargesPerAbyssJewelEquipped
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumSpiritChargesPerAbyssJewelEquipped
+|stat1_id                         = maximum_spirit_charges_per_abyss_jewel_equipped
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to Maximum Spirit Charges per Abyss Jewel affecting you
+}}

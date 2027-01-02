@@ -1,0 +1,14 @@
+{{Mod
+|id                               = AfflictionUniqueSplitDespair
+|mod_groups                       = MonsterAfflictionUnique
+|domain                           = 3
+|generation_type                  = 20
+|required_level                   = 1
+|name                             = Despair
+|mod_type                         = MonsterAfflictionUnique
+|granted_skill                    = AfflictionUniqueSplitPhysicalPizzaSlam
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyRanger1Small6
+|name                                = Frenzy Charge Duration
+|ascendancy_class                    = Deadeye
+|icon                                = DeadeyeNode (DeadEye)
+|stat1_id                            = base_frenzy_charge_duration_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[Frenzy Charge]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger1Notable6,AscendancyRanger1Notable5_
+|connections                         = AscendancyRanger1Notable6,AscendancyRanger1Notable5_
+}}

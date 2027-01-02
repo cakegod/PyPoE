@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = totems59
+|name                                = Ancestral Boon
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = skills_used_by_totem_mana_cost_efficiency_+%
+|stat1_value                         = 30
+|stat2_id                            = base_maximum_mana
+|stat2_value                         = 30
+|stat_text                           = 30% increased Mana Cost [[Efficiency]] of Skills used by [[Totem]]s<br>+30 to maximum Mana
+|tree1_id                            = Default
+|tree1_connections                   = mastery_totem232,totems60
+|connections                         = mastery_totem232,totems60
+}}

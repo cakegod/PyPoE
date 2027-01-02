@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinRunningAssault1
+|mod_groups                       = MovementVelocityPenalty
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Running Assault
+|mod_type                         = MovementVelocityPenaltyWhilePerformingAction
+|tags                             = speed
+|domain_name                      = Assassin Coin
+|stat1_id                         = movement_speed_penalty_+%_while_performing_action
+|stat1_min                        = -20
+|stat1_max                        = -15
+|stat_text                        = (15-20)% reduced Movement Speed Penalty from using Skills while moving
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

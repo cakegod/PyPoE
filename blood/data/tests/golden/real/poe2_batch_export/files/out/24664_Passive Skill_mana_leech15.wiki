@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = mana_leech15
+|name                                = Mana Leech
+|icon                                = ManaLeechThemedNode
+|stat_text                           = 
+}}

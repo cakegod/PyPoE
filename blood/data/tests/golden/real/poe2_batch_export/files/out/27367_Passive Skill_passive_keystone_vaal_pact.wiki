@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_vaal_pact
+|name                                = Vaal Pact
+|flavour_text                        = My ancestral pact was sealed. Forevermore, I would gain sustenance<br>only from the ravaged flesh of my enemies.
+|is_keystone                         = True
+|icon                                = vaalpact
+|stat1_id                            = keystone_vaal_pact
+|stat1_value                         = 1
+|stat_text                           = 50% more amount of [[LifeLeech|Life Leeched]]<br>[[Leech Life]] 67% less quickly<br>Cannot Recover Life other than from [[Leech]]<br>[[LifeLeech|Life Leech]] effects are not removed when [[Reservation|Unreserved]] Life is Filled
+|tree1_id                            = Default
+|tree1_connections                   = strength80
+|connections                         = strength80
+}}

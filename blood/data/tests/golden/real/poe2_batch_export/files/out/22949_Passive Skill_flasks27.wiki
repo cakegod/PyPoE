@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = flasks27
+|name                                = Flask Charges
+|icon                                = PlantPassiveNode1
+|stat1_id                            = flask_charges_gained_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Flask]] Charges gained
+|tree1_id                            = Default
+|tree1_connections                   = flasks11,dexterity54
+|connections                         = flasks11,dexterity54
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ChanceToAvoidElementalStatusAilmentsEssence1
+|mod_groups                       = AvoidElementalStatusAilments
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 42
+|name                             = of the Essence
+|mod_type                         = AvoidElementalStatusAilments
+|tags                             = elemental, fire, cold, lightning, ailment
+|stat1_id                         = avoid_all_elemental_status_%
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = (16-20)% chance to Avoid Elemental Ailments
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

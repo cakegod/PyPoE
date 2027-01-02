@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModWandKurgalSuffixHinderedEnemiesTakeIncreasedChaos
+|mod_groups                       = HinderedEnemyTakeIncreasedDamage
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = HinderedEnemiesTakeIncreasedChaosDamage
+|tags                             = unveiled_mod, kurgal_mod
+|stat1_id                         = hinder_enemy_chaos_damage_taken_+%
+|stat1_min                        = 4
+|stat1_max                        = 7
+|stat_text                        = Enemies Hindered by you take (4-7)% increased Chaos Damage
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

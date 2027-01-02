@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinTheLesserHarmDamage1
+|mod_groups                       = CritChanceAgainstYouUnlucky
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - The Lesser Harm
+|mod_type                         = CritChanceAgainstYouUnlucky
+|domain_name                      = Assassin Coin
+|stat1_id                         = critical_chance_vs_self_is_unlucky
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Enemy [[Critical Hit Chance]] against you is [[Unlucky]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

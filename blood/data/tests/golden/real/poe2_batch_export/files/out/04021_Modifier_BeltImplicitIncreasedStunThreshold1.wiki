@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BeltImplicitIncreasedStunThreshold1
+|mod_groups                       = IncreasedStunThreshold
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 63
+|mod_type                         = IncreasedStunThreshold
+|stat1_id                         = stun_threshold_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Stun Threshold]]
+}}

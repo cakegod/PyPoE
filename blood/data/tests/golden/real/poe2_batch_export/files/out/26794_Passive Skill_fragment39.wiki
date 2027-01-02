@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = fragment39
+|name                                = Fragment Skill Damage
+|is_notable                          = True
+|icon                                = RangerShearingBolts
+|stat1_id                            = fragment_skill_damage_+%
+|stat1_value                         = 12
+|stat_text                           = [[Fragment]] Skills deal 12% increased Damage
+}}

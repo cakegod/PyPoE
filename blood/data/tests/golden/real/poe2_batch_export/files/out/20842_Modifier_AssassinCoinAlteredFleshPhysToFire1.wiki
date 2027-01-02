@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinAlteredFleshPhysToFire1
+|mod_groups                       = PhysicalDamageTakenAsElement
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Altered Flesh
+|mod_type                         = PhysicalDamageTakenAsFirePercent
+|tags                             = physical, elemental, fire
+|domain_name                      = Assassin Coin
+|stat1_id                         = physical_damage_taken_%_as_fire
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = (8-10)% of [[Physical]] Damage from [[Hit Damage|Hits]] taken as [[Fire]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

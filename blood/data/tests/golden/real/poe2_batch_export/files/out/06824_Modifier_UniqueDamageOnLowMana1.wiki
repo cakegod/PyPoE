@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDamageOnLowMana1
+|mod_groups                       = DamagePercentWhileOnLowMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamagePercentWhileOnLowMana
+|tags                             = resource, mana
+|stat1_id                         = damage_+%_while_on_low_mana
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased Damage while on [[Low Mana]]
+}}

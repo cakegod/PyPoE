@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFlaskTakeDamageWhenEnds1
+|mod_groups                       = FlaskEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskTakeDamageWhenEnds
+|tags                             = flask
+|stat1_id                         = local_unique_flask_take_chaos_damage_equal_to_current_mana_%_when_flask_effect_ends
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = Deals 25% of current Mana as [[Chaos Damage]] to you when Effect ends
+}}

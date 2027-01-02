@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets60a
+|name                                = Evolved Hide: Armour
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_guarantee_armour_modifier
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have an [[Armour]] Modifier
+}}

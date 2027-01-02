@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable6_
+|name                                = Secrets of the Ancients
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable4 (AtlasTrees)
+|stat1_id                            = map_incursion_biome_reward_rooms_unlocked
+|stat1_value                         = 1
+|stat2_id                            = map_incursion_reward_room_extra_for_each_biome_room
+|stat2_value                         = 1
+|stat_text                           = Adds Terraforming Research [[IncursionRestrictedRoom|Restricted Rooms]] which add [[Biome]] Bonuses to the Temple<br>Each Terraforming Research Room from defeating the Architect allows placement of an additional [[IncursionRestrictedRoom|Restricted Room]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall6,AtlasIncursionSmall4
+|connections                         = AtlasIncursionSmall6,AtlasIncursionSmall4
+}}

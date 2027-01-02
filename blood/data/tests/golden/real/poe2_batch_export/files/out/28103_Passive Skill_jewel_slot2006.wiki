@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = jewel_slot2006
+|name                                = Jewel Socket
+|is_jewel_socket                     = True
+|icon                                = MasteryBlank
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = area_spells28,minion_offence21_
+|connections                         = area_spells28,minion_offence21_
+}}

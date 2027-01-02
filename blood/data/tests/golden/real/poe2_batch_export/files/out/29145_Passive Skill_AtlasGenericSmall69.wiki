@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall69
+|name                                = Energetic Resonance
+|is_multiple_choice_option           = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_physical_chance_+%
+|stat1_value                         = 100
+|stat2_id                            = map_essence_chaos_chance_+%
+|stat2_value                         = 100
+|stat3_id                            = map_essence_speed_chance_+%
+|stat3_value                         = 100
+|stat4_id                            = map_essence_attack_chance_+%
+|stat4_value                         = 100
+|stat5_id                            = map_essence_critical_chance_+%
+|stat5_value                         = 100
+|stat_text                           = 100% increased chance for [[Essence (encounter)|Essences]] found in your Maps to add [[Physical]] modifiers<br>100% increased chance for [[Essence (encounter)|Essences]] found in your Maps to add [[Chaos]] modifiers<br>100% increased chance for [[Essence (encounter)|Essences]] found in your Maps to add Speed modifiers<br>100% increased chance for [[Essence (encounter)|Essences]] found in your Maps to add [[Attack]] modifiers<br>100% increased chance for [[Essence (encounter)|Essences]] found in your Maps to add [[Critical]] modifiers
+}}

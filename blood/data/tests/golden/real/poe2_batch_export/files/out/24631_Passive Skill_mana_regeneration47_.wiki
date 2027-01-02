@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana_regeneration47_
+|name                                = Mana on Kill
+|icon                                = mana
+|stat1_id                            = recover_%_maximum_mana_on_kill
+|stat1_value                         = 1
+|stat_text                           = Recover 1% of maximum Mana on Kill
+|tree1_id                            = Default
+|tree1_connections                   = mana_regeneration49,mana_regeneration48
+|connections                         = mana_regeneration49,mana_regeneration48
+}}

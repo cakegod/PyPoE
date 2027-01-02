@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals56
+|name                                = Presence Area
+|icon                                = AzmeriPrimalMonkey
+|stat1_id                            = presence_area_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Presence]] Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals60_,azmerianimals59
+|connections                         = azmerianimals60_,azmerianimals59
+}}

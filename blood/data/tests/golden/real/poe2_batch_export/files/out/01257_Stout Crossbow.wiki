@@ -1,0 +1,20 @@
+{{Item
+|name = Stout Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow3Endgame
+|size_x = 2
+|size_y = 4
+|tags = crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 67
+|required_level = 67
+|required_strength = 74
+|required_dexterity = 74
+|attack_speed = 1.45
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 121
+|physical_damage_min = 30
+|reload_time = 0.75
+|weapon_range = 12
+}}

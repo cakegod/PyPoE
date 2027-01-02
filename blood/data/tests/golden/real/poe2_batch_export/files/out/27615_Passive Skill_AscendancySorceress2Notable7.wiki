@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancySorceress2Notable7
+|name                                = Apex of the Moment
+|ascendancy_class                    = Chronomancer
+|is_notable                          = True
+|icon                                = TemporalistNearbyEnemiesProjectilesSlowed (Temporalist)
+|stat1_id                            = ascendancy_chronomancer_apex_of_the_moment_base_slow_aura_value
+|stat1_value                         = -20
+|stat_text                           = Enemies in your [[Presence]] are [[Slow]]ed by 20%
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress2Small7
+|connections                         = AscendancySorceress2Small7
+}}

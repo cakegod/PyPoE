@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = duelist_class_start9
+|name                                = Effortless Grace
+|is_notable                          = True
+|icon                                = newnewattackspeed
+|stat1_id                            = evasion_rating_+%_if_you_have_hit_an_enemy_recently
+|stat1_value                         = 20
+|stat2_id                            = stun_threshold_+%
+|stat2_value                         = 20
+|stat3_id                            = base_attack_skill_cost_efficiency_+%
+|stat3_value                         = 10
+|stat_text                           = 20% increased [[Evasion Rating]] if you have Hit an Enemy [[Recently]]<br>20% increased [[Stun Threshold]]<br>10% increased Cost [[Efficiency]] of [[Attack]]s
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = Crystalline Core of Knowledge I
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookGeneric1
+|size_x = 2
+|size_y = 2
+|tags = quest_item, default
+|inventory_icon = Crystalline Core of Knowledge
+|drop_level = 1
+|description = Grants five Atlas Passive Skill Points
+|help_text = A Core of Skill. Right-click to gain five Atlas Passive Skill Points.
+}}

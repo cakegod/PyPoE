@@ -1,0 +1,14 @@
+{{Item
+|name = Hysseg's Claw
+|class_id = Talisman
+|rarity_id = unique
+|base_item = Familial Talisman
+|implicit1_text = Grants Skill: Level 5 Cackling Companions
+|implicit2_text = Minions deal (30-50)% increased Damage
+|explicit1_text = (70-100)% increased Physical Damage
+|explicit2_text = 5% increased Movement Speed
+|explicit3_text = +(8-15) to Strength
+|explicit4_text = +(8-15) to Intelligence
+|explicit5_text = (5-8)% increased Damage per Minion
+|flavour_text = In a time of great need, surrounded by Abyssals,<br>the Wayward Druid came to the Sun Clan's aid.<br>It is a debt they have never forgotten.
+}}

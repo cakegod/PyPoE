@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MapSimulacrumCastSpeedAndHinder1_
+|mod_groups                       = MapSimulacrumMonsterSpeedPlus
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumCastSpeedAndHinder
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = map_monsters_cast_speed_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_monsters_spells_chance_to_hinder_on_hit_%_chance
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat_text                        = Monsters have 10% chance to Hinder on Hit with Spells
+}}

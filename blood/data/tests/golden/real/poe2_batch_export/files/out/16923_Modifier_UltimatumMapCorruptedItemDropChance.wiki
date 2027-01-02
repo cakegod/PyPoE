@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UltimatumMapCorruptedItemDropChance
+|mod_groups                       = MapItemsDropCorrupted
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapItemsDropCorrupted
+|stat1_id                         = map_items_drop_corrupted_%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Found Items have 10% chance to drop Corrupted in Area
+}}

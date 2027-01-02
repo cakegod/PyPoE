@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_life_corruption5
+|name                                = Life Regeneration Rate
+|icon                                = lifepercentage
+|stat1_id                            = life_regeneration_rate_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased Life Regeneration rate
+|tree1_id                            = Default
+|tree1_connections                   = oracle_life_corruption6,oracle_life_corruption1
+|connections                         = oracle_life_corruption6,oracle_life_corruption1
+}}

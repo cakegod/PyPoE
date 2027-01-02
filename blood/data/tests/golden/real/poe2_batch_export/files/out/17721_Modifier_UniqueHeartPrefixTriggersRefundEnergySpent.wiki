@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartPrefixTriggersRefundEnergySpent
+|mod_groups                       = EnergyGain
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TriggersRefundEnergySpent
+|tags                             = unveiled_mod, heart_unique_jewel_prefix
+|stat1_id                         = trigger_skills_refund_half_energy_spent_chance_%
+|stat1_min                        = 6
+|stat1_max                        = 12
+|stat_text                        = (6-12)% chance for [[Trigger]] skills to refund half of [[Energy]] Spent
+|spawn_weight1_tag                = heart_unique_jewel_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueManaCostPerManaSpent1
+|mod_groups                       = ManaCostReduction
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaCostPerManaSpent
+|tags                             = resource, mana
+|stat1_id                         = mana_cost_+%_per_200_mana_spent_recently
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = (5-10)% increased Cost of Skills for each 200 total Mana Spent [[Recently]]
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsMarksmanInfluenceMarkSkillLevels1
+|mod_groups                       = MarkDamage
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Hunt
+|mod_type                         = MarkedEnemyTakesIncreasedDamage
+|stat1_id                         = marked_enemy_damage_taken_+%
+|stat1_min                        = 1
+|stat1_max                        = 5
+|stat_text                        = Enemies you [[Mark]] take (1-5)% increased Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

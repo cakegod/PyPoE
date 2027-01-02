@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = mastery_spirit_6719
+|name                                = Spirit Mastery
+|is_icon_only                        = True
+|icon                                = MasteryBrand
+|stat_text                           = 
+}}

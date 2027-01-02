@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Notable5
+|name                                = Prospero's Blade
+|flavour_text                        = As I lay at death's door, I reached for the coin.<br>Prospero's deal bound my life to his will, for a price.
+|ascendancy_class                    = Assassin
+|is_notable                          = True
+|icon                                = AssassinAssassinationContracts (Assassin)
+|stat1_id                            = has_ascendancy_assassin_contracts
+|stat1_value                         = 1
+|stat_text                           = Unlocks: Soul Contracts<br>[[Unique]] Bosses drop Prospero's Coins when slain<br>You can equip up to 2 Prospero's Coins
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Small6_
+|connections                         = AscendancyShadow1Small6_
+}}

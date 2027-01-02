@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeRegenerationPercentPerEnduranceChargeUnique__1
+|mod_groups                       = LifeRegenerationPercentPerEnduranceCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 40
+|mod_type                         = LifeRegenerationPercentPerEnduranceCharge
+|tags                             = resource, life
+|stat1_id                         = life_regeneration_rate_per_minute_%_per_endurance_charge
+|stat1_min                        = 12
+|stat1_max                        = 12
+|stat_text                        = Regenerate 0.2% of maximum Life per second per Endurance Charge
+}}

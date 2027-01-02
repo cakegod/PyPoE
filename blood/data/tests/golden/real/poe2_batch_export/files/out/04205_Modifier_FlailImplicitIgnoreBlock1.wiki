@@ -1,0 +1,12 @@
+{{Mod
+|id                               = FlailImplicitIgnoreBlock1
+|mod_groups                       = IgnoreBlock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalIgnoreBlock
+|stat1_id                         = local_attacks_cannot_be_blocked
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Unblockable
+}}

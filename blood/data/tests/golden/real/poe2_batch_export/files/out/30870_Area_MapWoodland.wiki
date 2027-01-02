@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapWoodland
+|name                             = Woodland
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/SwollenMiller/SwollenMillerBossMAPDuo_, Metadata/Monsters/SwollenMiller/SwollenMillerBossMAPDuo2_
+|is_map_area                      = True
+|flavour_text                     = The woods give their leaves to the seasons. Man takes the rest.
+}}

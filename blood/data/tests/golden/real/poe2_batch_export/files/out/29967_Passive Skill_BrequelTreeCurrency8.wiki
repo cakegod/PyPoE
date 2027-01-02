@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency8
+|name                                = Wild Growth
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_5_additional_items_same_type_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance to Birth 5 additional Items of the same type
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency5_
+|connections                         = BrequelTreeCurrency5_
+}}

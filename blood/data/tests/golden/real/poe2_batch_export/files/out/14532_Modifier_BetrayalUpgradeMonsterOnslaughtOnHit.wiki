@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BetrayalUpgradeMonsterOnslaughtOnHit
+|mod_groups                       = GainOnslaughtWhenHit
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterOnslaughtWhenHit
+|stat1_id                         = unique_gain_onslaught_when_hit_duration_ms
+|stat1_min                        = 5000
+|stat1_max                        = 5000
+|stat_text                        = You gain Onslaught for 5 seconds when Hit (Hidden)
+}}

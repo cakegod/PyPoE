@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueBuildDamageAgainstRareAndUnique1
+|mod_groups                       = AllDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BuildDamageAgainstRareAndUnique
+|stat1_id                         = unique_damage_+%_vs_rare_or_unique_enemy_per_second_ever_in_presence_up_to_max
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = Deal 4% increased [[Hit Damage|Damage with Hits]] to [[Rarity|Rare or Unique]] Enemies for each second they've ever been in your [[Presence]], up to a maximum of 200%
+}}

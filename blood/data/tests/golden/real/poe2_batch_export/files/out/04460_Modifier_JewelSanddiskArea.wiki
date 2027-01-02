@@ -1,0 +1,20 @@
+{{Mod
+|id                               = JewelSanddiskArea
+|mod_groups                       = SanddiskArea
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Kinesis
+|mod_type                         = SanddiskArea
+|tags                             = physical
+|stat1_id                         = sand_disk_area_of_effect_+%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = Sand Disks have (4-6)% increased Area of Effect
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = strjewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

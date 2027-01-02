@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanHuntress5
+|mod_groups                       = ParriedDebuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = ParriedDebuffMagnitude
+|tags                             = block, soul_entrapment_soul
+|stat1_id                         = parried_magnitude_+%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% increased [[Parried Debuff]] [[Magnitude]]
+}}

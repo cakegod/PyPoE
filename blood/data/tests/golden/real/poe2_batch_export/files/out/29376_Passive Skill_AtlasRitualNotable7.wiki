@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable7
+|name                                = Between Two Worlds
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RitualNotable1 (AtlasTrees)
+|stat1_id                            = map_ritual_contains_wildwood_wisp
+|stat1_value                         = 1
+|stat_text                           = [[ContainsRitual|Ritual Altars]] spawn a [[WildwoodWisp|Wildwood Wisp]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall14,AtlasRitualSmall11
+|connections                         = AtlasRitualSmall14,AtlasRitualSmall11
+}}

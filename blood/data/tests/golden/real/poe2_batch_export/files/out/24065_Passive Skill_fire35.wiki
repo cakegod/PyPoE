@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = fire35
+|name                                = Intense Flames
+|is_notable                          = True
+|icon                                = firedamageint
+|stat1_id                            = damage_+%_vs_burning_enemies
+|stat1_value                         = 35
+|stat_text                           = 35% increased Damage with [[Hit]]s against [[Burning]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = mastery_fire116,fire6
+|connections                         = mastery_fire116,fire6
+}}

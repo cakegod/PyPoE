@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LocalIncreaseSocketedHeraldLevelUnique__2
+|mod_groups                       = LocalIncreaseSocketedHeraldLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalIncreaseSocketedHeraldLevel
+|tags                             = skill, gem
+|stat1_id                         = local_socketed_herald_gem_level_+
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = +4 to Level of Socketed [[Herald]] Gems
+}}

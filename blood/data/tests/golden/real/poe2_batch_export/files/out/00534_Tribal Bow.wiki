@@ -1,0 +1,19 @@
+{{Item
+|name = Tribal Bow
+|class_id = Bow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow10
+|size_x = 2
+|size_y = 4
+|tags = karui_basetype, bow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 50
+|required_level = 50
+|required_dexterity = 89
+|attack_speed = 1.15
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = BowImplicitMaximumPoisonStacks1
+|physical_damage_max = 55
+|physical_damage_min = 37
+|weapon_range = 12
+}}

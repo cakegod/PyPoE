@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumKeyUpgradeChance3
+|mod_groups                       = SanctumKeyUpgradeChance
+|domain                           = 8
+|generation_type                  = 1
+|required_level                   = 77
+|name                             = Upgrading
+|mod_type                         = SanctumKeyUpgradeChance
+|stat1_id                         = sanctum_chance_to_upgrade_key_on_floor_completed_%
+|stat1_min                        = 7
+|stat1_max                        = 9
+|stat_text                        = (7-9)% chance for each of your [[Trial of the Sekhema Keys|Keys]] to upgrade on completing a Floor
+|spawn_weight1_tag                = large_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

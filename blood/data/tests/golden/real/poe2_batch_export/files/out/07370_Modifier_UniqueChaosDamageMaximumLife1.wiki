@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueChaosDamageMaximumLife1
+|mod_groups                       = ChaosDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 75
+|mod_type                         = ChaosDamageMaximumLife
+|tags                             = chaos
+|stat1_id                         = attack_added_chaos_damage_%_of_maximum_life
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = [[Attack]]s have added [[Chaos]] damage equal to 3% of maximum Life
+}}

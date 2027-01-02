@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancySorceress2Notable5
+|name                                = Now and Again
+|ascendancy_class                    = Chronomancer
+|is_notable                          = True
+|icon                                = TemporalistChanceSkillNoCooldownSkill (Temporalist)
+|stat1_id                            = ascendancy_spell_deja_vu_spell_%_chance_to_reoccur_an_additional_time
+|stat1_value                         = 20
+|stat2_id                            = ascendancy_spell_deja_vu_skill_echo_chance_%
+|stat2_value                         = 20
+|stat_text                           = [[Repeat]]able [[Spell]]s have 20% chance to [[Repeat]] an additional time<br>[[Cascadable]] [[Spell]]s have 20% chance to [[Cascadable|Echo]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress2Small4
+|connections                         = AscendancySorceress2Small4
+}}

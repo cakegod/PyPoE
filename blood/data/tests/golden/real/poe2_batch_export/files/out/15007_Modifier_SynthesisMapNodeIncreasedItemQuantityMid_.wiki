@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SynthesisMapNodeIncreasedItemQuantityMid__
+|mod_groups                       = SynthesisMapCellMod
+|domain                           = 21
+|generation_type                  = 17
+|required_level                   = 1
+|mod_type                         = SynthesisMapNodeIncreasedItemQuantity
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased Quantity of Items found in this Area
+}}

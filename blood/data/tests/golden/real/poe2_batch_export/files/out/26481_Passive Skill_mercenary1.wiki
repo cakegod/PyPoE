@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mercenary1
+|name                                = Damage
+|icon                                = WitchunterNode (Witchhunter)
+|stat1_id                            = damage_+%_vs_demons
+|stat1_value                         = 20
+|stat_text                           = 20% increased damage against Demons
+|tree1_id                            = Default
+|tree1_connections                   = mercenary11,mercenary5
+|connections                         = mercenary11,mercenary5
+}}

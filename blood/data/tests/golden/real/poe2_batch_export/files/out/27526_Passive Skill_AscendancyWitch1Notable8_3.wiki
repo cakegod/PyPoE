@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Notable8_3
+|name                                = Surrender to K'Tash
+|ascendancy_class                    = Infernalist
+|granted_skill                       = CovenantOfKtashPlayer
+|is_notable                          = True
+|icon                                = FuryManifest (Infernalist)
+|stat_text                           = Grants Skill: [[Covenant of K'Tash]]
+}}

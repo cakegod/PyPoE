@@ -1,0 +1,10 @@
+return {["fields"]={"BaseItemType","Tier","MinimumModLevel","LowerTierBaseItemType"},["types"]={"ref|out","int","int","ref|out"},["key"]="BaseItemType",["count"]=10,["links"]={["BaseItemType"]={"BaseItemTypes",0,""},["LowerTierBaseItemType"]={"BaseItemTypes",0,""}},["rows"]={{4,2,35,3},
+{5,3,50,4},
+{14,2,44,13},
+{15,3,70,14},
+{25,2,44,24},
+{26,3,70,25},
+{19,2,35,18},
+{20,3,50,19},
+{22,2,35,21},
+{23,3,50,22}},["ids"]={["4"]=1,["5"]=2,["14"]=3,["15"]=4,["25"]=5,["26"]=6,["19"]=7,["20"]=8,["22"]=9,["23"]=10}}

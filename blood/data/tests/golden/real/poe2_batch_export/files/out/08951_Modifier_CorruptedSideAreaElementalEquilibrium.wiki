@@ -1,0 +1,22 @@
+{{Mod
+|id                               = CorruptedSideAreaElementalEquilibrium
+|mod_groups                       = MapPlayerElementalEquilibrium
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|max_level                        = 68
+|name                             = of Balance
+|mod_type                         = MapPlayerElementalEquilibrium
+|tags                             = elemental_damage, damage, elemental
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = map_player_cannot_expose
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 10% increased Quantity of Items found in this Area<br>Players cannot inflict Exposure
+|spawn_weight1_tag                = secret_area
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

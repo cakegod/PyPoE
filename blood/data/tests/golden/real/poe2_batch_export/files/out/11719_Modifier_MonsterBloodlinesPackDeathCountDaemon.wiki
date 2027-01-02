@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterBloodlinesPackDeathCountDaemon
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Unnamed Bloodline Mod
+|mod_type                         = MonsterBloodlinesFirestorm
+|stat1_id                         = bloodline_daemon_update_count_on_death
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

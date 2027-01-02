@@ -1,0 +1,14 @@
+{{Mod
+|id                               = UniqueTriggerEmberFusilladeOnSpellCast1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsTriggeredEmberFusillade
+|tags                             = skill
+|granted_skill                    = UniqueDuskVigilTriggeredBlazingClusterPlayer
+|stat1_id                         = local_display_triggers_level_x_ember_fusillade_on_spell_cast
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Trigger]] Ember Fusillade Skill on casting a [[Spell]]
+}}

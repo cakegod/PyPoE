@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasStoneCircle3
+|name                                = Corruption Areas: Summoning Circle Chance
+|is_atlas_passive                    = True
+|icon                                = StoneCirclesNode (AtlasTrees)
+|stat1_id                            = map_corrupted_stone_circle_chance_%
+|stat1_value                         = 50
+|stat_text                           = [[ContainsCorruption|Corruption]] Areas have 50% increased chance of [[StoneSummoningCircle|Summoning Circles]]
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DamageTakenOnFullESUnique__1
+|mod_groups                       = DamageTakenOnFullES
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageTakenOnFullES
+|stat1_id                         = damage_taken_+%_while_es_full
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% increased Damage taken while on Full [[Energy Shield]]
+}}

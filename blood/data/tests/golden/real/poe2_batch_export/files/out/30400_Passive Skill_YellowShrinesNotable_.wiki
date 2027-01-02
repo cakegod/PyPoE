@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = YellowShrinesNotable_
+|name                                = Curious Spirits
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = map_shrine_%_chance_to_release_spirit_refresh_on_possess
+|stat1_value                         = 10
+|stat2_id                            = map_shrines_additional_packs_+
+|stat2_value                         = 1
+|stat3_id                            = map_shrines_have_x%_chance_for_an_additional_effect
+|stat3_value                         = 25
+|stat_text                           = [[Shrine]]s have a 10% chance to manifest an [[Azmeri Spirit]], the Shrine Buff is reapplied when it [[SpiritPossessed|Possesses]] a monster<br>Shrines are [[ShrineMonster|Worshipped]] by an additional Pack of Monsters<br>25% chance for [[Shrine]]s to have an additional Effect
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowShrinesMultichoice,YellowPowerfulBossesLeagueMultichoice1,YellowMagicMultichoice_
+|connections                         = YellowShrinesMultichoice,YellowPowerfulBossesLeagueMultichoice1,YellowMagicMultichoice_
+}}

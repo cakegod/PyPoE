@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HandWrapsMarksmanInfluenceSurpassingChanceAdditionalProjectiles3
+|mod_groups                       = ProjectileSpeedModifiersApplyToProjectileDamageAndIncreasedProjectileSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Hunt
+|mod_type                         = ProjectileSpeedModifiersApplyToProjectileDamageAndIncreasedProjectileSpeed
+|stat1_id                         = projectile_speed_additive_modifiers_also_apply_to_projectile_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = base_projectile_speed_+%
+|stat2_min                        = 17
+|stat2_max                        = 23
+|stat_text                        = Increases and reductions to [[Projectile]] speed also apply to [[Projectile]] Damage<br>(17-23)% increased [[Projectile]] Speed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

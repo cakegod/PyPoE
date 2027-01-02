@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable12
+|name                                = I see your true nature now!
+|atlas_sub_tree                      = Delirium
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable8 (AtlasTrees)
+|stat1_id                            = map_delirium_enable_bonus_mirror_shards
+|stat1_value                         = 1
+|stat_text                           = [[ContainsDelirium|Delirium Fog]] may now manifest [[FracturingMirrorShard|Shards]] which add an additional Boss to the [[MapBoss|Map Boss]] arena or a guaranteed [[DeliriumGigaMirror|Grand Mirror]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasDeliriumSmall1,AtlasDeliriumSmall2_
+|connections                         = AtlasDeliriumSmall1,AtlasDeliriumSmall2_
+}}

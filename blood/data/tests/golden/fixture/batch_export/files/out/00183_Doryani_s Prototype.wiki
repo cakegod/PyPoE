@@ -1,0 +1,12 @@
+{{Item
+|name = Doryani's Prototype
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Scale Mail
+|explicit1_text = (50-100)% increased Armour and Evasion
+|explicit2_text = +(60-80) to maximum Life
+|explicit3_text = +100% of Armour also applies to Lightning Damage
+|explicit4_text = Enemies in your Presence have Lightning Resistance equal to yours
+|explicit5_text = Lightning Resistance does not affect Lightning damage taken
+|flavour_text = "This was the first step in some grand design,<br>lost to the ages, now ours to decipher."<br>- Dominus, High Templar
+}}

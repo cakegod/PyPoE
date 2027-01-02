@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = two_handed2
+|name                                = Two Handed Damage
+|icon                                = 2handeddamage
+|stat1_id                            = damage_+%_with_two_handed_weapons
+|stat1_value                         = 10
+|stat_text                           = 10% increased Damage with Two Handed Weapons
+|tree1_id                            = Default
+|tree1_connections                   = two_handed3,two_handed1
+|connections                         = two_handed3,two_handed1
+}}

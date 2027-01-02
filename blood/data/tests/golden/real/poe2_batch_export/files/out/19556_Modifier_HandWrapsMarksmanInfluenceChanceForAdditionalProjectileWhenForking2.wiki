@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsMarksmanInfluenceChanceForAdditionalProjectileWhenForking2
+|mod_groups                       = ProjectilesFork
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Hunt
+|mod_type                         = ProjectileForkChanceIfMeleeRecently
+|stat1_id                         = projectiles_fork_chance_%_if_youve_dealt_melee_hit_recently
+|stat1_min                        = 45
+|stat1_max                        = 55
+|stat_text                        = [[Projectile]]s have (45-55)% chance to [[Fork]] if you've dealt a [[Melee]] [[Hit]] in the past eight seconds
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

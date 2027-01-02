@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = physical39
+|name                                = Splinters
+|is_notable                          = True
+|icon                                = ArmourBreak2BuffIcon
+|stat1_id                            = armour_break_amount_+%_vs_enemies_affected_by_ailments
+|stat1_value                         = 50
+|stat2_id                            = hit_damage_stun_multiplier_+%
+|stat2_value                         = 30
+|stat_text                           = [[Hit]]s [[Break]] 50% increased [[Armour]] on targets with [[Ailments]]<br>30% increased [[Stun]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack10_,physical38
+|connections                         = mastery_attack10_,physical38
+}}

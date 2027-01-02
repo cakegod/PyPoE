@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ChaosDegenerationAuraNonPlayersUnique__1Royale__
+|mod_groups                       = ChaosDegen
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosDegen
+|tags                             = chaos_damage, damage, chaos
+|granted_buff_id                  = monster_aura_chaos_degen
+|granted_buff_value               = 30
+|stat1_id                         = base_chaos_damage_taken_per_minute
+|stat1_min                        = 1200
+|stat1_max                        = 1200
+|stat_text                        = 
+}}

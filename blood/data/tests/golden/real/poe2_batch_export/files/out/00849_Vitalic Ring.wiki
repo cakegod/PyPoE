@@ -1,0 +1,14 @@
+{{Item
+|name = Vitalic Ring
+|class_id = Ring
+|rarity_id = normal
+|metadata_id = Metadata/Items/Rings/FourRingB2
+|size_x = 1
+|size_y = 1
+|tags = ring, default
+|drop_level = 40
+|required_level = 40
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = RingImplicitPercentLife
+|flavour_text = Grow the flesh, so that it may endure.
+}}

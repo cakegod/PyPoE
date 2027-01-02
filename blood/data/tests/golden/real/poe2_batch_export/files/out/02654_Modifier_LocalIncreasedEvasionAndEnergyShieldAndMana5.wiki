@@ -1,0 +1,29 @@
+{{Mod
+|id                               = LocalIncreasedEvasionAndEnergyShieldAndMana5
+|mod_groups                       = BaseLocalDefencesAndMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 60
+|name                             = Eagle's
+|mod_type                         = LocalIncreasedEvasionAndEnergyShieldAndMana
+|tags                             = defences, resource, mana, evasion, energy_shield
+|stat1_id                         = local_evasion_and_energy_shield_+%
+|stat1_min                        = 33
+|stat1_max                        = 38
+|stat2_id                         = base_maximum_mana
+|stat2_min                        = 27
+|stat2_max                        = 32
+|stat_text                        = (33-38)% increased [[Evasion]] and [[Energy Shield]]<br>+(27-32) to maximum Mana
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = shield
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = gloves
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = boots
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = dex_int_armour
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

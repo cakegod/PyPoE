@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueReducedMaximumDivinityPerCorruptedItem1
+|mod_groups                       = DivinityResource
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedMaximumDivinityPerCorruptedItem
+|stat1_id                         = maximum_divinity_+%_per_equipped_corrupted_item
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = 50% reduced maximum [[Divinity]] per [[Corrupted]] Item [[Equipped]]
+}}

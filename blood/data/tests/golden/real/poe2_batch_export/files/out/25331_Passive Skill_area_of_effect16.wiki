@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = area_of_effect16
+|name                                = Encompassing Domain
+|is_notable                          = True
+|icon                                = areaofeffect
+|stat1_id                            = area_damage_+%
+|stat1_value                         = 10
+|stat2_id                            = area_of_effect_+%_if_have_stunned_an_enemy_recently
+|stat2_value                         = 12
+|stat_text                           = 10% increased Area Damage<br>12% increased Area of Effect if you have [[Stun]]ned an Enemy [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = area_of_effect18,area_of_effect20
+|connections                         = area_of_effect18,area_of_effect20
+}}

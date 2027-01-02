@@ -1,0 +1,29 @@
+{{Mod
+|id                               = CorruptionUpgradeLocalWeaponRangeIncrease1
+|mod_groups                       = MeleeWeaponAndUnarmedRange
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalWeaponRangeIncrease
+|tags                             = upgraded_corruption_mod, attack
+|stat1_id                         = local_+%_weapon_range
+|stat1_min                        = 20
+|stat1_max                        = 40
+|stat_text                        = (20-40)% increased [[Melee]] [[Strike]] Range with this weapon
+|spawn_weight1_tag                = mace
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = sword
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = axe
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = flail
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = warstaff
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = dagger
+|spawn_weight6_value              = 1
+|spawn_weight7_tag                = spear
+|spawn_weight7_value              = 1
+|spawn_weight8_tag                = default
+|spawn_weight8_value              = 0
+}}

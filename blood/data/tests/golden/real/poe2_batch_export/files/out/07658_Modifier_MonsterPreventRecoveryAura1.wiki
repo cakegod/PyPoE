@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterPreventRecoveryAura1
+|mod_groups                       = MonsterModSpecialAura
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 14
+|mod_type                         = MonsterModPreventRecoveryAura
+|granted_buff_id                  = monster_aura_executioner
+|granted_buff_value               = 42
+|stat1_id                         = cannot_recover_life_or_energy_shield_above_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 
+|spawn_weight1_tag                = magic
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

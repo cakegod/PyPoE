@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FlammabilityOnHitUnique__1
+|mod_groups                       = CurseOnHitLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlammabilityOnHitLevel
+|tags                             = caster, curse
+|stat1_id                         = curse_on_hit_level_flammability
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = [[Curse]] Enemies with Flammability on Hit
+}}

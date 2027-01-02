@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCIncreasedRarity2_
+|mod_groups                       = HeistNPCIncreasedRarity
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 45
+|name                             = Tasteful
+|mod_type                         = HeistNPCIncreasedRarity
+|stat1_id                         = heist_item_rarity_+%
+|stat1_min                        = 27
+|stat1_max                        = 30
+|stat_text                        = (27-30)% increased Rarity of Items dropped in Heists
+|spawn_weight1_tag                = heist_equipment_reward
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

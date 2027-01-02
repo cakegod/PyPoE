@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = cold59
+|name                                = Flurry
+|is_notable                          = True
+|icon                                = colddamage
+|stat1_id                            = cold_damage_+%
+|stat1_value                         = 20
+|stat2_id                            = cast_speed_+%_while_chilled
+|stat2_value                         = 10
+|stat3_id                            = movement_speed_penalty_+%_while_performing_cold_skills
+|stat3_value                         = -5
+|stat_text                           = 20% increased [[Cold]] Damage<br>10% increased Cast Speed while Chilled<br>5% reduced Movement Speed Penalty from using Cold Skills while moving
+|tree1_id                            = Default
+|tree1_connections                   = mastery_cold_6393,cold55
+|connections                         = mastery_cold_6393,cold55
+}}

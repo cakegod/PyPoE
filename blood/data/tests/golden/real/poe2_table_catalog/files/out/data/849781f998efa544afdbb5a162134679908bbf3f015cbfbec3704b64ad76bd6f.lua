@@ -1,0 +1,11 @@
+return {["fields"]={"Id","Unknown0"},["types"]={"ref|string","int"},["key"]="Id",["count"]=11,["links"]={},["rows"]={{"EnteringTownOrHideout",5},
+{"LeavingTownOrHideout",5},
+{"PlayerDied",10},
+{"PlayerLoggedIn",-1},
+{"DefeatedBoss",10},
+{"GeneralCheers",0},
+{"TradeInHideout",5},
+{"VendonInHideout",5},
+{"StashInHideout",5},
+{"FleeFromBoss",10},
+{"Opened",-1}},["ids"]={["EnteringTownOrHideout"]=1,["LeavingTownOrHideout"]=2,["PlayerDied"]=3,["PlayerLoggedIn"]=4,["DefeatedBoss"]=5,["GeneralCheers"]=6,["TradeInHideout"]=7,["VendonInHideout"]=8,["StashInHideout"]=9,["FleeFromBoss"]=10,["Opened"]=11}}

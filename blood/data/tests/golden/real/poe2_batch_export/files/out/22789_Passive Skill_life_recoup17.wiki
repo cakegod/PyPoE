@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = life_recoup17
+|name                                = Pliable Flesh
+|is_notable                          = True
+|icon                                = LifeRecoupNotable
+|stat1_id                            = damage_taken_goes_to_life_over_4_seconds_%
+|stat1_value                         = 8
+|stat2_id                            = recoup_speed_+%
+|stat2_value                         = 25
+|stat_text                           = 8% of Damage taken [[Recoup]]ed as Life<br>25% increased speed of [[Recoup]] Effects
+|tree1_id                            = Default
+|tree1_connections                   = mastery_life131,life_recoup20
+|connections                         = mastery_life131,life_recoup20
+}}

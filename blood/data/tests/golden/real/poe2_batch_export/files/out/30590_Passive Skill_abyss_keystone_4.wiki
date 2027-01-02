@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = abyss_keystone_4
+|name                                = Sacrifice of Blood
+|flavour_text                        = I pledge my soul to you, Hated Slave, and vow to exact revenge upon your kind!
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_keystone                         = True
+|icon                                = TecrodsBrutality
+|stat1_id                            = keystone_tecrods_brutality
+|stat1_min                           = 1
+|stat1_max                           = 1
+|stat_text                           = Regenerate 1 Life per second per 16 Life spent in the past 4 seconds<br>20% more Life Cost of Skills
+}}

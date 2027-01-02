@@ -1,0 +1,19 @@
+{{Mod
+|id                               = IncreasedSpirit3
+|mod_groups                       = BaseSpirit
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 33
+|name                             = Viscountess'
+|mod_type                         = BaseSpirit
+|stat1_id                         = base_spirit_from_equipment
+|stat1_min                        = 38
+|stat1_max                        = 42
+|stat_text                        = +(38-42) to [[Spirit]]
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

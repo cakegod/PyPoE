@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_rust_king2
+|name                                = Physical Damage
+|icon                                = PhysicalDamageNode
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = oracle_rust_king8,oracle_rust_king3
+|connections                         = oracle_rust_king8,oracle_rust_king3
+}}

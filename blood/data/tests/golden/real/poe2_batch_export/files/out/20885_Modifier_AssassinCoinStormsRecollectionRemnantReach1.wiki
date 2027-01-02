@@ -1,0 +1,19 @@
+{{Mod
+|id                               = AssassinCoinStormsRecollectionRemnantReach1
+|mod_groups                       = RemnantEffect
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Storm's Recollection
+|mod_type                         = RemnantPickRangeAndEffect
+|domain_name                      = Assassin Coin
+|stat1_id                         = remnant_pickup_range_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat2_id                         = remnant_effect_+%
+|stat2_min                        = 20
+|stat2_max                        = 30
+|stat_text                        = [[Remnant]]s can be collected from 50% further away<br>[[Remnant]]s you create have (20-30)% increased effect
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

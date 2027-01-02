@@ -1,0 +1,6 @@
+{{Area
+|id                               = PersonalHideout
+|name                             = Your Hideout
+|act                              = 1
+|area_level                       = 1
+}}

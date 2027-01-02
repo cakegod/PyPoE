@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Deathmarch
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDeathmarch
+|gem_effect_id                           = DeathmarchSupport
+|skill_id                                = SupportDeathmarchPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Minion, Persistent
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Deathmarch
+|gem_description                         = Supports Skills which summon [[Reviving]] [[Minion]]s. Supported [[Minion]]s will restore Life to nearby [[Allied]] [[Minion]]s on death, as well as removing [[Ailments]] from those [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Minion]]s from Supported Skills heal [[Allied]] [[Minion]]s within 3 metres for 25% of Supported [[Minion|Minions']] life on death, as well as removing all [[Ailments]] from those [[Minion]]s
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = minion_on_death_heal_nearby_minions_for_%_of_life_and_remove_ailments
+|static_stat1_value                      = 25
+|static_stat2_id                         = minion_on_death_heal_radius
+|static_stat2_value                      = 30
+|level1                                  = 1
+}}

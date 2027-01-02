@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFlaskChargeGainFromLifeCosts1
+|mod_groups                       = FlaskChargeGeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 76
+|mod_type                         = UniqueFlaskChargeGainFromLifeCosts
+|tags                             = flask
+|stat1_id                         = unique_local_flask_gain_x_charges_for_each_%_of_maximum_life_spent_on_upfront_skill_costs
+|stat1_min                        = 2
+|stat1_max                        = 5
+|stat_text                        = Gains (2-5) Charges when you use a skill per 1% of maximum Life in that Skill's Upfront Cost
+}}

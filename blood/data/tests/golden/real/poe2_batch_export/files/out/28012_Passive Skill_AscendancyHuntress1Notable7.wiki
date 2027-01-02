@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyHuntress1Notable7
+|name                                = Azmeri Brew
+|ascendancy_class                    = Amazon
+|is_notable                          = True
+|icon                                = AmazonLifeFlasksRecoverManaViceVersa (Amazon)
+|stat1_id                            = life_mana_flasks_restore_mana_life
+|stat1_value                         = 1
+|stat_text                           = Life [[Flask]]s also recover Mana<br>Mana [[Flask]]s also recover Life
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress1Small7
+|connections                         = AscendancyHuntress1Small7
+}}

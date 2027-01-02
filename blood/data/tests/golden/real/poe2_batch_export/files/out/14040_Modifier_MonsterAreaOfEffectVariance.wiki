@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterAreaOfEffectVariance
+|mod_groups                       = Nothing
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterAreaOfEffectVariance
+|stat1_id                         = active_skill_area_of_effect_radius_+%_final
+|stat1_min                        = -20
+|stat1_max                        = 20
+|stat_text                        = 
+}}

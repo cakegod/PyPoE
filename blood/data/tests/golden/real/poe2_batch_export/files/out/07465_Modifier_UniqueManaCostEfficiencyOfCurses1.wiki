@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueManaCostEfficiencyOfCurses1
+|mod_groups                       = ManaCostEfficiency
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 69
+|mod_type                         = CurseManaCostEfficiency
+|tags                             = resource, mana, curse
+|stat1_id                         = base_mana_cost_efficiency_+%_of_curse_skills
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = (40-60)% increased Mana Cost [[Efficiency]] of [[Curse]]s
+}}

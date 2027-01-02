@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueGainChargesOnMaximumRage1
+|mod_groups                       = RecoverPercentWardOnReachingMaximumRage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RecoverPercentWardOnReachingMaximumRage
+|tags                             = runic_ward
+|stat1_id                         = ward_%_to_recover_on_reaching_maximum_rage
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = Recover (3-5)% of maximum [[Runic Ward]] on reaching Maximum [[Rage]]
+}}

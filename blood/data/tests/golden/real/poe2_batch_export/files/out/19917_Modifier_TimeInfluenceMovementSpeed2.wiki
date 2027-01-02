@@ -1,0 +1,21 @@
+{{Mod
+|id                               = TimeInfluenceMovementSpeed2
+|mod_groups                       = MovementVelocity
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 70
+|name                             = Uhtred's
+|mod_type                         = MovementVelocitySlowPotencyHybrid
+|tags                             = speed
+|stat1_id                         = base_movement_velocity_+%
+|stat1_min                        = 27
+|stat1_max                        = 29
+|stat2_id                         = base_slow_potency_+%
+|stat2_min                        = -20
+|stat2_max                        = -16
+|stat_text                        = (27-29)% increased Movement Speed<br>(16-20)% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|spawn_weight1_tag                = chronomancy
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

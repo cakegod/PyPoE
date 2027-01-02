@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = ignite10
+|name                                = Firestarter
+|is_notable                          = True
+|icon                                = firedamagestr
+|stat1_id                            = ignite_chance_+%
+|stat1_value                         = 80
+|stat2_id                            = ignites_apply_fire_resistance_+
+|stat2_value                         = -15
+|stat_text                           = 80% increased [[Flammability]] [[Magnitude]]<br>Enemies [[Ignite]]d by you have -15% to Fire [[Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_fire116,ignite7_,jewel_slot2011
+|connections                         = mastery_fire116,ignite7_,jewel_slot2011
+}}

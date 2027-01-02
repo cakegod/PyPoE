@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MaximumGolemsUnique__3
+|mod_groups                       = MaximumGolems
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 43
+|mod_type                         = MaximumGolems
+|tags                             = minion
+|stat1_id                         = base_number_of_golems_allowed
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = +3 to maximum number of Summoned Golems
+}}

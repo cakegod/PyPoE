@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dexterity67_
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity21,frenzy_charges5,ranged19_,dexterity68,spell_suppression30
+|connections                         = dexterity21,frenzy_charges5,ranged19_,dexterity68,spell_suppression30
+}}

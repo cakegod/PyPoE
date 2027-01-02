@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = remnant4
+|name                                = Empowering Remnants
+|is_notable                          = True
+|icon                                = RemnantNotable
+|stat1_id                            = created_remnants_have_%_chance_to_duplicate_pick_up_results
+|stat1_value                         = 15
+|stat_text                           = 15% chance for [[Remnant]]s you create to grant their effects twice
+|tree1_id                            = Default
+|tree1_connections                   = remnant5,remnant3
+|connections                         = remnant5,remnant3
+}}

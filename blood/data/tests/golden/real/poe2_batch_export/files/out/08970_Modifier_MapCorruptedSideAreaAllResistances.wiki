@@ -1,0 +1,30 @@
+{{Mod
+|id                               = MapCorruptedSideAreaAllResistances
+|mod_groups                       = MapMonstersAllResistances
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 69
+|name                             = Resistant
+|mod_type                         = MapCorruptedSideAreaMonstersAllResistances
+|tags                             = chaos_resistance, elemental_resistance, elemental, chaos, resistance
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 12
+|stat1_max                        = 12
+|stat2_id                         = map_items_drop_corrupted_%
+|stat2_min                        = 1
+|stat2_max                        = 3
+|stat3_id                         = map_contains_additional_packs_of_vaal_monsters
+|stat3_min                        = 1
+|stat3_max                        = 1
+|stat4_id                         = map_monsters_additional_chaos_resistance
+|stat4_min                        = 20
+|stat4_max                        = 20
+|stat5_id                         = map_monsters_additional_elemental_resistance
+|stat5_min                        = 30
+|stat5_max                        = 30
+|stat_text                        = 12% increased Quantity of Items found in this Area<br>Found Items have (1-3)% chance to drop Corrupted in Area<br>Area contains 1 additional pack of Corrupted Vaal Monsters<br>+20% Monster Chaos Resistance<br>+30% Monster Elemental Resistances
+|spawn_weight1_tag                = secret_area
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

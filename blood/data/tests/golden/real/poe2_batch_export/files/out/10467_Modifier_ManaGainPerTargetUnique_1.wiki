@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ManaGainPerTargetUnique__1
+|mod_groups                       = ManaGainPerTarget
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaGainPerTargetLocal
+|tags                             = resource, mana, attack
+|stat1_id                         = local_mana_gain_per_target
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = Grants (2-3) Mana per Enemy Hit
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = AscendancyAltWitch3Small8
+|name                                = Energy Shield if Consumed Power Charge
+|icon                                = AbyssalLichNode (Lich)
+|stat1_id                            = energy_shield_+%_if_consumed_power_charge_recently
+|stat1_value                         = 30
+|stat_text                           = 30% increased maximum [[EnergyShield|Energy Shield]] if you've consumed a [[Power Charge]] [[Recently]]
+}}

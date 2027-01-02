@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanOlroth5
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = AttacksSpendPercentRunicWardAddedPhysicalDamage
+|tags                             = soul_entrapment_soul, physical, attack
+|stat1_id                         = attack_spend_x%_maximum_ward_for_added_physical_damage
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = [[Attack]]s spend 5% of your maximum [[Runic Ward]] if possible to gain that much added [[Physical]] damage
+}}

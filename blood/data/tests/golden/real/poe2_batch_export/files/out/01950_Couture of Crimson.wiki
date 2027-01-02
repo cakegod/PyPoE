@@ -1,0 +1,11 @@
+{{Item
+|name = Couture of Crimson
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Gilded Vestments
+|explicit1_text = (50-100)% increased Armour and Energy Shield
+|explicit2_text = (10-15)% increased maximum Life
+|explicit3_text = (40-60)% reduced Duration of Bleeding on You
+|explicit4_text = Life Leech can Overflow maximum Life
+|flavour_text = It is often said of nobles that they live off their<br>peasants... sometimes, it's truer than any suspect.
+}}

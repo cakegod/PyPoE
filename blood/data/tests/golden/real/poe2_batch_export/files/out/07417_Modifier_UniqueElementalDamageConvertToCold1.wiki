@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueElementalDamageConvertToCold1
+|mod_groups                       = BaseElementalConversion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalDamageConvertToCold
+|stat1_id                         = non_skill_base_elemental_damage_%_to_convert_to_cold
+|stat1_min                        = 33
+|stat1_max                        = 33
+|stat_text                        = 33% of [[Elemental Damage]] [[Damage conversion|Converted]] to [[Cold]] Damage
+}}

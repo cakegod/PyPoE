@@ -1,0 +1,12 @@
+{{Area
+|id                               = G1_13_2
+|name                             = Ogham Village
+|act                              = 1
+|area_level                       = 13
+|loading_screen                   = TownFire
+|parent_area_id                   = G1_town
+|boss_monster_ids                 = Metadata/Monsters/GuillotineExecutioner/GuillotineExecutioner
+|has_waypoint                     = True
+|connection_ids                   = G1_13_1, G1_14
+|flavour_text                     = Madness boils over into fire and death.
+}}

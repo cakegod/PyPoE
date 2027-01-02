@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ReducedLifeLeechRateUniqueJewel19
+|mod_groups                       = IncreasedLifeLeechRate
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedLifeLeechRate
+|tags                             = resource, life
+|stat1_id                         = base_life_leech_rate_+%
+|stat1_min                        = -20
+|stat1_max                        = -10
+|stat_text                        = [[Leech]] Life (10-20)% slower
+}}

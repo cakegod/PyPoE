@@ -1,0 +1,32 @@
+{{Mod
+|id                               = MapMonsterChaosDamage3MapWorldsExpedition
+|mod_groups                       = MapMonsterChaosDamage
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 78
+|name                             = Profane
+|mod_type                         = MapMonsterChaosDamage2MapWorlds
+|tags                             = chaos_damage, physical_damage, damage, physical, chaos
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 16
+|stat1_max                        = 16
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 9
+|stat2_max                        = 9
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 6
+|stat3_max                        = 6
+|stat4_id                         = map_monsters_%_physical_damage_to_gain_as_chaos
+|stat4_min                        = 31
+|stat4_max                        = 35
+|stat5_id                         = map_monsters_withered_on_hit_for_2_seconds_%_chance
+|stat5_min                        = 100
+|stat5_max                        = 100
+|stat_text                        = 16% increased Quantity of Items found in this Area<br>9% increased [[Rarity]] of Items found in this Area<br>6% increased Pack size<br>Monsters deal (31-35)% of Physical Damage as Extra Chaos<br>Monsters Inflict Withered for 2 seconds on Hit
+|spawn_weight1_tag                = top_tier_map
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = expedition_logbook
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

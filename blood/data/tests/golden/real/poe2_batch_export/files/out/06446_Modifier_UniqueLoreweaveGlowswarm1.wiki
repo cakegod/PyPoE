@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveGlowswarm1
+|mod_groups                       = GrantsGuardBuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GuardOnManaFlaskUse
+|stat1_id                         = using_mana_flask_grants_%_recovery_amount_as_guard_for_4s
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Using a Mana [[Flask]] grants [[Guard]] equal to 100% of Flask's recovery amount for 4 seconds
+}}

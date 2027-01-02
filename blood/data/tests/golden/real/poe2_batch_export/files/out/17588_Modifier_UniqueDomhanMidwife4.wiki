@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanMidwife4
+|mod_groups                       = AllDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 54
+|mod_type                         = DamagePerMinion
+|tags                             = minion_damage, soul_entrapment_soul, damage, minion
+|stat1_id                         = damage_+%_per_active_minion
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Damage per [[Minion]]
+}}

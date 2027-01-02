@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = freeze_and_chill_mitigation3
+|name                                = Freeze and Chill Resistance
+|icon                                = avoidchilling
+|stat1_id                            = freeze_threshold_+%
+|stat1_value                         = 10
+|stat2_id                            = chill_effectiveness_on_self_+%
+|stat2_value                         = -5
+|stat_text                           = 10% increased [[FreezeThreshold|Freeze Threshold]]<br>5% reduced Effect of [[Chill]] on you
+}}

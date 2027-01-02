@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = remnant6
+|name                                = Remnant Pickup Range
+|icon                                = Remnant
+|stat1_id                            = remnant_pickup_range_+%
+|stat1_value                         = 20
+|stat_text                           = [[Remnant]]s can be collected from 20% further away
+|tree1_id                            = Default
+|tree1_connections                   = remnant7,intelligence86
+|connections                         = remnant7,intelligence86
+}}

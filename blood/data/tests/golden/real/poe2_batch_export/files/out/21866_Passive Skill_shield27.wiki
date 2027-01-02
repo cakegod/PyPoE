@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shield27
+|name                                = Shield Attack Speed
+|icon                                = blockstr
+|stat1_id                            = attack_speed_+%_while_holding_shield
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed while holding a Shield
+|tree1_id                            = Default
+|tree1_connections                   = block3,block14
+|connections                         = block3,block14
+}}

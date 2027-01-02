@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AdditionalPierceWhilePhasingUnique__1
+|mod_groups                       = PrrojectilesPierceWhilePhasing
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalPierceWhilePhasing
+|stat1_id                         = projectiles_pierce_x_additional_targets_while_you_have_phasing
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Projectiles Pierce 5 additional Targets while you have Phasing
+}}

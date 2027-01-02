@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_elemental_equilibrium
+|name                                = Elemental Equilibrium
+|flavour_text                        = Balance is good in all things, but especially in the realm of magic.
+|is_keystone                         = True
+|icon                                = KeystoneElementalEquilibrium
+|stat1_id                            = keystone_elemental_equilibrium
+|stat1_value                         = 1
+|stat_text                           = Create [[Lightning]] [[Infusion]] [[Remnant]]s instead of [[Fire]]<br>Create [[Cold]] [[Infusion]] [[Remnant]]s instead of [[Lightning]]<br>Create [[Fire]] [[Infusion]] [[Remnant]]s instead of [[Cold]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence51
+|connections                         = intelligence51
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBossNotable13
+|name                                = Radiant Waystones
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableDropMoreWaystone (AtlasTrees)
+|stat1_id                            = map_map_boss_bonus_map_drop_chance_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Quantity of [[Waystone]]s dropped by [[MapBoss|Map Bosses]]
+}}

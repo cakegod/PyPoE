@@ -1,0 +1,10 @@
+{{Area
+|id                               = ChayulaLeague
+|name                             = Monastery of the Keepers
+|act                              = 10
+|area_level                       = 65
+|loading_screen                   = BreachHub
+|parent_area_id                   = G_Endgame_Town
+|is_map_area                      = True
+|flavour_text                     = Through the Dreamer they see their path.
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_defence25
+|name                                = Minion Physical Damage Reduction
+|icon                                = minionlife
+|stat1_id                            = minion_additional_physical_damage_reduction_%
+|stat1_value                         = 12
+|stat_text                           = [[Minion]]s have 12% additional [[Physical]] Damage Reduction
+|tree1_id                            = Default
+|tree1_connections                   = minion_defence24,minion_defence40_
+|connections                         = minion_defence24,minion_defence40_
+}}

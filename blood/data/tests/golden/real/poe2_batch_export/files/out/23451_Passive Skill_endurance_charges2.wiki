@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = endurance_charges2
+|name                                = Endurance Charge Duration
+|icon                                = chargestr
+|stat1_id                            = endurance_charge_duration_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Endurance Charge]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = endurance_charges1_,endurance_charges7,endurance_charges3
+|connections                         = endurance_charges1_,endurance_charges7,endurance_charges3
+}}

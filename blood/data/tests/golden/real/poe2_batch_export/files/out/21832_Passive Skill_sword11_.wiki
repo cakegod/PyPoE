@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = sword11_
+|name                                = Sword Damage
+|icon                                = damagesword
+|stat1_id                            = sword_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased Damage with Swords
+|tree1_id                            = Default
+|tree1_connections                   = sword13,jewel_slot1974,sword14,sword8
+|connections                         = sword13,jewel_slot1974,sword14,sword8
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable9
+|name                                = I'm not alone anymore!
+|atlas_sub_tree                      = Delirium
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable5 (AtlasTrees)
+|stat1_id                            = map_azmeri_spirits_spawn_fractured_mirrors_in_fog_while_chased_every_X_ms
+|stat1_value                         = 10000
+|stat_text                           = [[Azmeri Spirit]]s within [[ContainsDelirium|Delirium Fog]] manifest a [[FracturingMirror|Fracturing Mirror]] every 10 seconds
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasDeliriumSmall9
+|connections                         = AtlasDeliriumSmall9
+}}

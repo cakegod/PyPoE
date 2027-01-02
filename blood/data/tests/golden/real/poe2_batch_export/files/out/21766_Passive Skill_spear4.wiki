@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = spear4
+|name                                = Javelin
+|is_notable                          = True
+|icon                                = SpearsNotable1
+|stat1_id                            = spear_critical_strike_multiplier_+
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[CriticalDamageBonus|Critical Damage Bonus]] with [[Spear]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_spear_6704,spear2
+|connections                         = mastery_spear_6704,spear2
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = poison4
+|name                                = Poison Damage
+|icon                                = Poison
+|stat1_id                            = base_poison_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Magnitude]] of [[Poison]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = poison2,poison9,poison8
+|connections                         = poison2,poison9,poison8
+}}

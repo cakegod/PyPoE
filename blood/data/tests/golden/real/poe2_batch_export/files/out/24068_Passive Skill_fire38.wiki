@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = fire38
+|name                                = Burning Strikes
+|is_notable                          = True
+|icon                                = firedamagestr
+|stat1_id                            = non_skill_base_physical_damage_%_to_gain_as_fire
+|stat1_value                         = 12
+|stat_text                           = [[Gain]] 12% of [[Physical]] Damage as Extra [[Fire]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = fire16,mastery_fire_6517,ignite18
+|connections                         = fire16,mastery_fire_6517,ignite18
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = cold49
+|name                                = Empowered Attack Freeze Buildup
+|icon                                = colddamage
+|stat1_id                            = hit_damage_freeze_multiplier_+%_with_empowered_attacks
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Freeze]] Buildup with [[Empowered]] [[Attack]]s
+|tree1_id                            = Default
+|tree1_connections                   = cold51,cold50
+|connections                         = cold51,cold50
+}}

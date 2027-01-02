@@ -1,0 +1,12 @@
+{{Mod
+|id                               = KeeperOfTheArcVerisiumImplicitIntelligenceRequirement1
+|mod_groups                       = IntelligenceRequirements
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IntelligenceRequirements
+|stat1_id                         = local_intelligence_requirement_+
+|stat1_min                        = 250
+|stat1_max                        = 250
+|stat_text                        = +250 [[Intelligence]] Requirement
+}}

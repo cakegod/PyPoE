@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapReducedCurseEffectUniqueMap15
+|mod_groups                       = CurseEffectMap
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CurseEffectMap
+|tags                             = caster, curse
+|stat1_id                         = map_monsters_curse_effect_+%
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = 50% reduced [[Buff|effect]] of [[Curse]]s on Monsters
+}}

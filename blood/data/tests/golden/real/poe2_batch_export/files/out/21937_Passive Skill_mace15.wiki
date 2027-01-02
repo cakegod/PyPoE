@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = mace15
+|name                                = Split the Earth
+|is_notable                          = True
+|icon                                = macedmg
+|stat1_id                            = your_mace_slam_aftershock_chance_%
+|stat1_value                         = 20
+|stat_text                           = 20% [[Surpassing]] chance for [[Mace]] [[Slam]] Skills you use yourself to cause an [[Aftershock]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_mace153,mace12,mace11
+|connections                         = mastery_mace153,mace12,mace11
+}}

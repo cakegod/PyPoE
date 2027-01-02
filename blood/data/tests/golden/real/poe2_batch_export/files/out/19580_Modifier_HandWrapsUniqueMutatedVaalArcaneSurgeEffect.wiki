@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsUniqueMutatedVaalArcaneSurgeEffect
+|mod_groups                       = LifeGainPerTarget
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = LifeOnHitIfCritRecently
+|tags                             = resource, mutatedunique_vaal, life
+|stat1_id                         = life_gained_on_attack_hit_if_crit_recently
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = Gain (16-24) Life per Enemy Hit with [[Attack]]s if you have dealt a [[Critical Hit]] [[Recently]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

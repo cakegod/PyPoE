@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ChanceToBlockProjectileAttacks3
+|mod_groups                       = BlockVsProjectiles
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 30
+|name                             = of Cover
+|mod_type                         = BlockVsProjectiles
+|tags                             = block
+|stat1_id                         = additional_block_chance_against_projectiles_%
+|stat1_min                        = 5
+|stat1_max                        = 6
+|stat_text                        = +(5-6)% chance to Block Projectile [[Attack]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

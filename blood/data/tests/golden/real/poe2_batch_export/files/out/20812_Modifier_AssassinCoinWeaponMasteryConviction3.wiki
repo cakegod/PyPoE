@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinWeaponMasteryConviction3
+|mod_groups                       = FinalStrikesRepeat
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Weapon Mastery: Conviction
+|mod_type                         = FinalStrikesRepeat
+|domain_name                      = Assassin Coin
+|stat1_id                         = repeat_last_step_of_combo_attack
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Final Strike]]s can be performed twice in succession
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

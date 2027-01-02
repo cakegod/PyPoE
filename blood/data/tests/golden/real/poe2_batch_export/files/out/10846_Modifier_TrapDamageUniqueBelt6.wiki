@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TrapDamageUniqueBelt6
+|mod_groups                       = TrapDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TrapDamage
+|tags                             = damage
+|stat1_id                         = trap_damage_+%
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% increased [[Trap]] Damage
+}}

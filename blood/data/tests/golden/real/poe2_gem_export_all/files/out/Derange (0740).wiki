@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Derange
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDerange
+|gem_effect_id                           = DerangeSupport
+|skill_id                                = SupportDerangePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell
+|gem_tier                                = 4
+|support_item_level                      = 45
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Derange
+|gem_description                         = Supports Skills which you use yourself which can deal damage. Supported Skills gain an [[Energy Shield]] cost equal to their Mana cost, while also dealing more non-[[Damaging Ailments|Ailment]] damage over time.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Gain]] 100% of Mana Cost as [[Gain|Extra]] [[Energy Shield]] Cost<br>Supported Skills deal 30% more non-[[Damaging Ailments|Ailment]] Damage over time
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_skill_gain_es_cost_%_of_mana_cost
+|static_stat1_value                      = 100
+|static_stat2_id                         = support_derange_damage_over_time_+%_final
+|static_stat2_value                      = 30
+|level1                                  = 1
+}}

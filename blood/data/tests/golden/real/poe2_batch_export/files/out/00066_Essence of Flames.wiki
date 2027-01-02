@@ -1,0 +1,15 @@
+{{Item
+|name = Essence of Flames
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyEssenceFire
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 40
+|description = Upgrades a [[Magic]] item to a [[Rare]] item, adding a guaranteed modifier<br>One Handed [[Melee]] [[MartialWeapon|Weapon]] or [[Bow]]: Adds (20-24) to (32-37) [[Fire]] Damage<br>Two Handed [[Melee]] [[MartialWeapon|Weapon]], [[Trap]] or [[Crossbow]]: Adds (27-34) to (41-52) [[Fire]] Damage
+|help_text = Right click this item then left click a Magic item to apply it.
+|essence_monster_modifier_ids = MonsterEssenceModFire1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

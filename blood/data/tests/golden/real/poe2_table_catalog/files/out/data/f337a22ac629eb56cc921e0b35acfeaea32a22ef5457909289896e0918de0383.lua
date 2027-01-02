@@ -1,0 +1,3 @@
+return {["fields"]={"Id","Stat","MonsterVariety","Unknown0","Unknown1","Unknown2","Unknown3","Unknown4","Unknown5"},["types"]={"int","ref|out","ref|list|ref|out","float","int","int","int","int","float"},["key"]="Id",["count"]=3,["links"]={["Stat"]={"Stats",0,""},["MonsterVariety"]={"MonsterVarieties",0,""}},["rows"]={{1,22251,{2625},8.0,30,60,1,0,1.0},
+{2,22252,{2623},8.0,30,60,1,0,1.0},
+{3,22253,{2624},8.0,30,60,1,0,1.0}},["ids"]={["1"]=1,["2"]=2,["3"]=3}}

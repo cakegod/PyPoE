@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChaosDamageDoesNotBypassESNotLowLifeOrManaUnique__1
+|mod_groups                       = ChaosDamageDoesNotBypassESNotLowLifeOrMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosDamageDoesNotBypassESNotLowLifeOrMana
+|tags                             = chaos
+|stat1_id                         = chaos_damage_does_not_damage_energy_shield_extra_hard_while_not_low_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Chaos]] Damage taken does not cause double loss of [[Energy Shield]] while not on [[Low Life]]
+}}

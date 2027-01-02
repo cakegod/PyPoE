@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets39a_
+|name                                = Potential Ignored: Amber Amulet
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_no_amber_amulets
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot be Amber Amulets
+}}

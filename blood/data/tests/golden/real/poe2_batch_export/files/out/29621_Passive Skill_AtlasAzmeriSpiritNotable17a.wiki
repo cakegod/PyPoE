@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable17a
+|name                                = On the Wind: Speed
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_wisps_need_for_speed
+|stat1_value                         = 1
+|stat_text                           = [[Azmeri Spirit]]s have 50% increased Movement Speed
+}}

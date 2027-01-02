@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets40d
+|name                                = Bloodstone Amulet
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_no_bloodstone_amulets
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot be Bloodstone Amulets
+}}

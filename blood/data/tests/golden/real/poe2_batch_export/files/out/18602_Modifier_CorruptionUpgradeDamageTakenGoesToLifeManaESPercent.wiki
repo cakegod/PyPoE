@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeDamageTakenGoesToLifeManaESPercent
+|mod_groups                       = DamageTakenGoesToLifeManaESPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageTakenGoesToLifeManaESPercent
+|tags                             = upgraded_corruption_mod
+|stat1_id                         = damage_taken_goes_to_life_mana_es_over_4_seconds_%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% of Damage Taken [[Recoup]]ed as Life, Mana and [[Energy Shield]]
+}}

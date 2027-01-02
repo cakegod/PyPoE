@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasExceptionalGloves
+|name                                = Exceptional Handiwork
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExceptionalItemsGloves (AtlasTrees)
+|stat1_id                            = map_gloves_can_be_exceptional
+|stat1_value                         = 1
+|stat_text                           = Gloves may be found as [[ExceptionalItem|Exceptional Items]]
+}}

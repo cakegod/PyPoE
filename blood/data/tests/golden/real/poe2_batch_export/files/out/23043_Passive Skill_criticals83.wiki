@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = criticals83
+|name                                = Critical Chance
+|icon                                = criticalstrikechance
+|stat1_id                            = fishing_line_strength_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Fishing Line [[Strength]]
+}}

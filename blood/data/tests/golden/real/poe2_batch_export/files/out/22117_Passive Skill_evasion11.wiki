@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = evasion11
+|name                                = Evasion
+|icon                                = evade
+|stat1_id                            = base_evasion_rating
+|stat1_value                         = 16
+|stat_text                           = +16 to [[Evasion]] Rating
+|tree1_id                            = Default
+|tree1_connections                   = dexterity25,ranger596,evasion12
+|connections                         = dexterity25,ranger596,evasion12
+}}

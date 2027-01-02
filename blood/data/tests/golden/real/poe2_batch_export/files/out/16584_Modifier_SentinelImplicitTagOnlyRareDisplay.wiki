@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SentinelImplicitTagOnlyRareDisplay
+|mod_groups                       = SentinelDisplayImplicit
+|domain                           = 33
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SentinelTagOnlyRare
+|domain_name                      = Sentinel
+|stat1_id                         = local_sentinel_only_tag_rare
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Can only empower Rare enemies
+}}

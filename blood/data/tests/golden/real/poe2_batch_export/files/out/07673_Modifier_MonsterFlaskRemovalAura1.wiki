@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterFlaskRemovalAura1
+|mod_groups                       = MonsterModSpecialAura
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 16
+|mod_type                         = MonsterModRemoveFlaskChargeAura
+|granted_buff_id                  = monster_flask_drain_aura
+|granted_buff_value               = 36
+|stat1_id                         = generate_x_charges_for_any_flask_per_minute
+|stat1_min                        = -3
+|stat1_max                        = -3
+|stat_text                        = 
+|spawn_weight1_tag                = magic
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

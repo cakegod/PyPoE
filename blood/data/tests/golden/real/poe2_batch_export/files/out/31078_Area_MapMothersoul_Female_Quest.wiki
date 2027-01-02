@@ -1,0 +1,13 @@
+{{Area
+|id                               = MapMothersoul_Female_Quest
+|name                             = The Matriarch Halls
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapIsQuestArea
+|boss_monster_ids                 = Metadata/Monsters/PrecursorReactorGuardians/GeneticsScientists/GeneticsScientistFemale
+|is_map_area                      = True
+|flavour_text                     = One cannot take life without the power to create it.
+}}

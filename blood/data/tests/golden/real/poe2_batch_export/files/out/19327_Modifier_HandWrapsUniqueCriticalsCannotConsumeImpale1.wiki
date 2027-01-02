@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueCriticalsCannotConsumeImpale1
+|mod_groups                       = Thorns
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ThornsCriticalDamage
+|tags                             = critical
+|stat1_id                         = base_thorns_critical_strike_multiplier_+
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = (25-35)% increased [[Thorns]] [[Critical Damage Bonus]]
+}}

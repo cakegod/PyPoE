@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RitualRiteOtherMapsAdditionalPacks
+|mod_groups                       = RitualRiteOtherMapsAdditionalPacks
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualRiteOtherMapsAdditionalPacks
+|stat1_id                         = other_rite_maps_gain_ritual_additional_wildwood_packs
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Foretold Proliferation]]: [[Ritual]]s contain an additional pack of Wildwood Monsters
+}}

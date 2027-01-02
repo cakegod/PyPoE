@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyHuntress2Notable2
+|name                                = The Catha's Guidance
+|ascendancy_class                    = Spirit Walker
+|is_notable                          = True
+|icon                                = WildspeakerVividWisps (Wildspeaker)
+|stat1_id                            = ascendancy_vivid_stag_gain_wisps_on_end
+|stat1_value                         = 1
+|stat2_id                            = vivid_stag_damage_%_final_per_cascade
+|stat2_value                         = 20
+|stat3_id                            = vivid_stag_shock_effect_%_final_per_cascade
+|stat3_value                         = 20
+|stat_text                           = Gain a Vivid Wisp when Vivid Stampede ends<br>Stags deal 20% more damage per leap<br>Stags have 20% more [[Shock]] [[Magnitude]] per leap
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress2Small2_
+|connections                         = AscendancyHuntress2Small2_
+}}

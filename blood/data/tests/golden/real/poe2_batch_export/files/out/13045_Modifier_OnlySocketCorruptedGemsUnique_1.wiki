@@ -1,0 +1,13 @@
+{{Mod
+|id                               = OnlySocketCorruptedGemsUnique__1
+|mod_groups                       = OnlySocketCorruptedGems
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OnlySocketCorruptedGems
+|tags                             = gem
+|stat1_id                         = local_can_only_socket_corrupted_gems
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You can only Socket Corrupted Gems in this item
+}}

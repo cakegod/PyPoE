@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyMercenary3Notable1_
+|name                                = Essence of Virtue
+|ascendancy_class                    = Gemling Legionnaire
+|granted_skill                       = VirtuousBarrierPlayer
+|is_notable                          = True
+|icon                                = GemlingBarrier (Gemling)
+|stat1_id                            = base_maximum_number_of_gemling_barrier_stacks
+|stat1_value                         = 3
+|stat_text                           = Grants Skill: [[Virtuous Barrier]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary3Small4,AscendancyMercenary3Small2,AscendancyMercenary3Small1
+|connections                         = AscendancyMercenary3Small4,AscendancyMercenary3Small2,AscendancyMercenary3Small1
+}}

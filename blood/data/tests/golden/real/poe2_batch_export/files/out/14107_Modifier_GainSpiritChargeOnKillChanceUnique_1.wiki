@@ -1,0 +1,12 @@
+{{Mod
+|id                               = GainSpiritChargeOnKillChanceUnique__1
+|mod_groups                       = GainSpiritChargeOnKillChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainSpiritChargeOnKillChance
+|stat1_id                         = gain_spirit_charge_on_kill_%_chance
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Gain a Spirit Charge on Kill
+}}

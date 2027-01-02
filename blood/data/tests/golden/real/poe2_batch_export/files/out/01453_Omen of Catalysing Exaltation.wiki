@@ -1,0 +1,14 @@
+{{Item
+|name = Omen of Catalysing Exaltation
+|class_id = Omen
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/OmenOnExaltConsumeQuality
+|size_x = 1
+|size_y = 1
+|tags = default
+|drop_level = 75
+|description = While this item is active in your inventory your next<br>Exalted Orb will consume all [[Catalyst]] [[Quality]] to increase<br>the chance of the corresponding type of Modifier
+|help_text = Right click this item in your inventory to set it to be active. This item is consumed when triggered.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

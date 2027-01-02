@@ -1,0 +1,14 @@
+{{Item
+|name = Cryptic Key
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/StrongboxKey
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 1
+|description = Opens an unopened [[Strongbox]] allowing it to be opened an additional time
+|help_text = Right click this item then left click a Strongbox to open it. May only be used once per Strongbox.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+}}

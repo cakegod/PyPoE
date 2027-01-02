@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSpeedPerDodgeRoll20Seconds1
+|mod_groups                       = IncreasedSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpeedPerDodgeRoll20Seconds
+|tags                             = speed
+|stat1_id                         = unique_movement_speed_and_skill_speed_-%_final_per_number_of_times_dodge_rolled_in_past_20_seconds
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% less Movement and [[Skill Speed]] per Dodge Roll in the past 20 seconds
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueWindBladesDoNotExpire1
+|mod_groups                       = WindBlades
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WindBladesDoNotExpire
+|stat1_id                         = windblade_stacks_do_not_expire_on_targets_you_have_applied_windblades_to
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Wind Blades]] you inflict cause all [[Wind Blades]] on targets to not expire
+}}

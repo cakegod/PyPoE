@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapSlash
+|name                             = Slash
+|act                              = 10
+|area_level                       = 65
+|tags                             = map, has_forest_biome_monsters
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/CrowBell/CrowBellBossEnragedMap_
+|is_map_area                      = True
+|flavour_text                     = Calm, bleak twilight holds only despair.
+}}

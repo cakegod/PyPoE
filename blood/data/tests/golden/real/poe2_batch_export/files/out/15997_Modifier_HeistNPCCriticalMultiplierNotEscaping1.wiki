@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCCriticalMultiplierNotEscaping1
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Advantage
+|mod_type                         = HeistNPCCriticalMultiplierNotEscaping
+|tags                             = damage, critical
+|stat1_id                         = critical_strike_multiplier_+_while_not_escaping_heist
+|stat1_min                        = 14
+|stat1_max                        = 16
+|stat_text                        = +(14-16)% to [[Critical Damage Bonus]] while area is not in Lockdown<br>Players have +(14-16)% to [[Critical Damage Bonus]] while area is not in Lockdown
+|spawn_weight1_tag                = heist_equipment_utility
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,22 @@
+{{Mod
+|id                               = PlayerExpeditionMonsterModRuneCyclonic
+|mod_groups                       = PlayerExpeditionMonsterModRuneCyclonic
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Cyclonic Rune
+|mod_type                         = PlayerExpeditionMonsterModRuneCyclonic
+|tags                             = expedition_monster_mod_rune
+|stat1_id                         = inflict_exposure_on_hit_%_chance
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = withered_on_hit_for_4_seconds_%_chance
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat3_id                         = apply_X_armour_break_on_hit
+|stat3_min                        = 100
+|stat3_max                        = 100
+|stat_text                        = 10% chance to inflict [[Withered]] for 4 seconds on [[Hit]] (Hidden)<br>Hits [[Break]] 100 [[Armour]] (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

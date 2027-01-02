@@ -1,0 +1,20 @@
+{{Mod
+|id                               = OfferingDuration3
+|mod_groups                       = OfferingDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 47
+|name                             = of the Rite
+|mod_type                         = OfferingDuration
+|tags                             = minion
+|stat1_id                         = offering_duration_+%
+|stat1_min                        = 26
+|stat1_max                        = 35
+|stat_text                        = [[Offering]] Skills have (26-35)% increased Duration
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_minion
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = unarmed5
+|name                                = Chakra of Impact
+|is_notable                          = True
+|icon                                = MonkStrengthChakra
+|stat1_id                            = combo_finisher_damage_+%_up_to_40%
+|stat1_value                         = 8
+|stat2_id                            = attack_damage_+%
+|stat2_value                         = 20
+|stat_text                           = Skills deal 8% increased Damage per [[Combo]] consumed, up to 40%<br>20% increased [[Attack]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack6,jewel_slot2002_,unarmed4_
+|connections                         = mastery_attack6,jewel_slot2002_,unarmed4_
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyMonk1Notable4
+|name                                = Hollow Resonance Technique
+|ascendancy_class                    = Martial Artist
+|buff_id                             = carried_spectral_bell
+|granted_skill                       = HollowResonancePlayer
+|is_notable                          = True
+|icon                                = MartialArtistCarrySoectralBell (MartialArtist)
+|stat_text                           = Grants Skill: [[Hollow Resonance]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk1Small5
+|connections                         = AscendancyMonk1Small5
+}}

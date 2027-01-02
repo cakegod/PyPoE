@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FlaskElementalPenetrationOfHighestResistUnique__1
+|mod_groups                       = FlaskElementalPenetrationOfHighestResist
+|domain                           = 2
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskElementalPenetrationOfHighestResist
+|tags                             = elemental_damage, flask, damage, elemental
+|stat1_id                         = local_unique_flask_elemental_penetration_%_of_highest_uncapped_resistance_type
+|stat1_min                        = 5
+|stat1_max                        = 8
+|stat_text                        = During Effect, Damage Penetrates (5-8)% Resistance of each Element for which your Uncapped Elemental Resistance is highest
+}}

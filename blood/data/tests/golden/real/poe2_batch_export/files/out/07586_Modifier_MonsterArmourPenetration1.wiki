@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MonsterArmourPenetration1
+|mod_groups                       = ArmourPenetration
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Shattering
+|mod_type                         = ArmourPenetration
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = armour_break_physical_damage_%_dealt_as_armour_break
+|stat1_min                        = 1000
+|stat1_max                        = 1000
+|stat_text                        = [[Break Armour]] equal to 1000% of [[Physical Damage]] dealt (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

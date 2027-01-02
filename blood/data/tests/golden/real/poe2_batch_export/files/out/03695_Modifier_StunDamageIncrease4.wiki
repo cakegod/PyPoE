@@ -1,0 +1,19 @@
+{{Mod
+|id                               = StunDamageIncrease4
+|mod_groups                       = StunDamageIncrease
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 44
+|name                             = of the Combatant
+|mod_type                         = LocalStunDamageIncrease
+|stat1_id                         = local_hit_damage_stun_multiplier_+%
+|stat1_min                        = 51
+|stat1_max                        = 60
+|stat_text                        = Causes (51-60)% increased [[Stun]] Buildup
+|spawn_weight1_tag                = ranged
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = weapon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

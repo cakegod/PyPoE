@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = totems78
+|name                                = Damage Redirection to Totem
+|icon                                = totemandbrandlife
+|stat1_id                            = damage_removed_from_your_nearest_totem_before_life_or_es_%
+|stat1_value                         = 5
+|stat_text                           = 5% of Damage from [[Hit]]s is taken from your nearest [[Totem|Totem's]] Life before you
+|tree1_id                            = Default
+|tree1_connections                   = totems76,totems77_
+|connections                         = totems76,totems77_
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes15
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes84,area_attacks37,passive_keystone_blood_magic,attributes16
+|connections                         = attributes84,area_attacks37,passive_keystone_blood_magic,attributes16
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = all_attributes10
+|name                                = Jack of all Trades
+|is_notable                          = True
+|icon                                = SkillPoint (Ascendants)
+|stat1_id                            = damage_+%_per_5_of_your_lowest_attribute
+|stat1_value                         = 2
+|stat_text                           = 2% increased Damage per 5 of your lowest [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = all_attributes15,mastery_attributes255,all_attributes7
+|connections                         = all_attributes15,mastery_attributes255,all_attributes7
+}}

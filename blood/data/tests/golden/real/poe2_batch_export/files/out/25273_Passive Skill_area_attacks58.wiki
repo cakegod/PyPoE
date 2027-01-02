@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = area_attacks58
+|name                                = Dizzying Sweep
+|is_notable                          = True
+|icon                                = DexterityAttackAreaofEffectNotable
+|stat1_id                            = attack_area_damage_+%
+|stat1_value                         = 20
+|stat2_id                            = attack_area_of_effect_+%
+|stat2_value                         = 10
+|stat_text                           = 20% increased [[Attack]] Area Damage<br>10% increased Area of Effect for [[Attack]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack_area1,area_attacks48,area_attacks52
+|connections                         = mastery_attack_area1,area_attacks48,area_attacks52
+}}

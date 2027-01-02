@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency16
+|name                                = Increased Jeweller's Orb Chance
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_jewellers_orb_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance to Birth Jeweller's Orbs
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency17,BrequelTreeCurrency15
+|connections                         = BrequelTreeCurrency17,BrequelTreeCurrency15
+}}

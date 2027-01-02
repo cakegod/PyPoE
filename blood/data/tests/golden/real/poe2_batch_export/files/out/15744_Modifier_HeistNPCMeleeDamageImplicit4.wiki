@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HeistNPCMeleeDamageImplicit4
+|mod_groups                       = MeleeDamage
+|domain                           = 24
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MeleeDamage
+|tags                             = damage, attack
+|stat1_id                         = melee_damage_+%
+|stat1_min                        = 26
+|stat1_max                        = 30
+|stat_text                        = (26-30)% increased [[Melee]] Damage
+}}

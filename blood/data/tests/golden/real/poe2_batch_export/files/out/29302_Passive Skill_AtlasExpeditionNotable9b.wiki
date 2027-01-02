@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable9b
+|name                                = Expanding Territory: Expeditions
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable3 (AtlasTrees)
+|stat1_id                            = map_expedition_encounter_chance_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased chance of [[ContainsExpedition|Expedition Encounters]]
+}}

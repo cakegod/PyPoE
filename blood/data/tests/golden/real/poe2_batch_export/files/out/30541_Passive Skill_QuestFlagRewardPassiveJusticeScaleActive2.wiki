@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveJusticeScaleActive2
+|name                                = Goddess of Justice
+|is_free                             = True
+|stat1_id                            = flask_mana_to_recover_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased Mana Recovery from [[Flask]]s
+}}

@@ -1,0 +1,11 @@
+{{Area
+|id                               = ExpeditionLogBook_Digsite
+|name                             = Exhumed Ruins
+|act                              = 10
+|area_level                       = 65
+|tags                             = area_with_water
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|is_map_area                      = True
+|flavour_text                     = You will find what they did not.
+}}

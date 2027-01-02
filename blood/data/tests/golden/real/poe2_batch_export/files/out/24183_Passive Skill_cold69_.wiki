@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cold69_
+|name                                = Brain Freeze
+|is_notable                          = True
+|icon                                = colddamage
+|stat1_id                            = cold_damage_+%
+|stat1_value                         = 20
+|stat2_id                            = freeze_applies_cold_resistance_+
+|stat2_value                         = -8
+|stat_text                           = 20% increased [[Cold]] Damage<br>Enemies [[Freeze|Frozen]] by you have -8% to Cold Resistance
+|tree1_id                            = Default
+|tree1_connections                   = mastery_cold_6392,cold64__
+|connections                         = mastery_cold_6392,cold64__
+}}

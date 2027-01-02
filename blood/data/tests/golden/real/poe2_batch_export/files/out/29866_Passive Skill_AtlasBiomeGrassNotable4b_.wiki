@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeGrassNotable4b__
+|name                                = Grass Mastery: Perfect Currency
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = GrassBiome (AtlasTrees)
+|stat1_id                            = map_grass_currency_upgrade_greater_to_perfect_chance_%
+|stat1_value                         = 5
+|stat_text                           = 5% chance Greater Currencies are upgraded to Perfect Currencies in [[Biome|Grass]] Areas
+}}

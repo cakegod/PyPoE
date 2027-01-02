@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueChanceToNotConsumeCorpse1
+|mod_groups                       = CorpseConsumption
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToNotConsumeCorpse
+|stat1_id                         = base_chance_to_not_consume_corpse_%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% chance to not destroy [[Corpse]]s when Consuming them
+}}

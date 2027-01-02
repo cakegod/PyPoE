@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_two_companions
+|name                                = Trusted Kinship
+|flavour_text                        = Bonds forged in battle surpass ties of blood.
+|is_keystone                         = True
+|icon                                = MultipleBeastCompanionsKeystone
+|stat1_id                            = keystone_2_companions
+|stat1_value                         = 1
+|stat_text                           = You can have two [[Companion]]s of different types<br>30% more [[Reservation]] [[Efficiency]] of [[Companion]] Skills<br>20% less [[Reservation]] [[Efficiency]] of non-[[Companion]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = dexterity51
+|connections                         = dexterity51
+}}

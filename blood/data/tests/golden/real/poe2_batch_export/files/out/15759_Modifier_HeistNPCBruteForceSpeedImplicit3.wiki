@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HeistNPCBruteForceSpeedImplicit3
+|mod_groups                       = HeistNPCJobSpeed
+|domain                           = 24
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeistNPCBruteForceSpeed
+|tags                             = speed
+|stat1_id                         = heist_job_brute_force_speed_+%
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = (10-12)% increased Brute Force speed
+}}

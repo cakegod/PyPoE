@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = crossbow28
+|name                                = Bolt Speed
+|icon                                = CrossbowNode
+|stat1_id                            = projectile_speed_+%_with_crossbow_skills
+|stat1_value                         = 8
+|stat_text                           = 8% increased Bolt Speed
+|tree1_id                            = Default
+|tree1_connections                   = crossbow29,attributes30_
+|connections                         = crossbow29,attributes30_
+}}

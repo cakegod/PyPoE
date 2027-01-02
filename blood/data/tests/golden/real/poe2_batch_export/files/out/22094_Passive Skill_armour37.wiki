@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = armour37
+|name                                = General's Bindings
+|is_notable                          = True
+|icon                                = ArmourAndEvasionNode
+|stat1_id                            = evasion_rating_%_to_gain_as_armour
+|stat1_value                         = 8
+|stat_text                           = [[Gain]] 8% of [[Evasion]] Rating as extra [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = armour_and_evasion24,mastery_evasion115,armour_and_evasion23
+|connections                         = armour_and_evasion24,mastery_evasion115,armour_and_evasion23
+}}

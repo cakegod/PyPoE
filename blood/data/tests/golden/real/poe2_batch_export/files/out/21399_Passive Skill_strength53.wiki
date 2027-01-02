@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength53
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes55,warcries3,oracle_movement_cooldown1,minion_attack1,oracle_channelling1,strength54,elemental9
+|connections                         = attributes55,warcries3,oracle_movement_cooldown1,minion_attack1,oracle_channelling1,strength54,elemental9
+}}

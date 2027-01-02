@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = life_recoup34
+|name                                = Left Ventricle
+|is_notable                          = True
+|icon                                = LifeRecoupNotable
+|stat1_id                            = recoup_speed_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased speed of [[Recoup]] Effects
+|tree1_id                            = Default
+|tree1_connections                   = mastery_life146,life_recoup32,life_recoup6
+|connections                         = mastery_life146,life_recoup32,life_recoup6
+}}

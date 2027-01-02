@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_indominatable_will
+|name                                = Indomitable Will
+|flavour_text                        = The power of will is unflinching, unyielding.
+|is_keystone                         = True
+|icon                                = EnergyShieldManaThreshold
+|stat1_id                            = keystone_add_mana_to_thresholds_instead_of_energy_shield
+|stat1_value                         = 1
+|stat_text                           = Modifiers which add a percentage of maximum [[EnergyShield|Energy Shield]] to your [[Stun Threshold|Stun]] or [[Ailment Threshold]] add a percentage of maximum Mana to your [[Stun Threshold|Stun]] or [[Ailment Threshold]] instead
+|tree1_id                            = Default
+|tree1_connections                   = attributes33
+|connections                         = attributes33
+}}

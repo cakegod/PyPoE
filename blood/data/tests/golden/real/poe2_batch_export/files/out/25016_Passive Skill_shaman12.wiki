@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shaman12
+|name                                = Adaptive Skin
+|is_notable                          = True
+|icon                                = ElementalDominion2
+|stat1_id                            = maximum_elemental_resistance_+%_of_each_elemental_damage_type_youve_been_hit_with_recently
+|stat1_value                         = 2
+|stat_text                           = +2% to [[Maximum Resistance]]s of each [[Elemental]] Damage Type you have been [[Hit]] with [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = shaman2,shaman3,shaman5,energy_shield_and_armour47
+|connections                         = shaman2,shaman3,shaman5,energy_shield_and_armour47
+}}

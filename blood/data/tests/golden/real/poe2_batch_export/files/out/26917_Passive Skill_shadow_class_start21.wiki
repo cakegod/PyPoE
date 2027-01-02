@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = shadow_class_start21
+|name                                = Skill Speed
+|icon                                = Harrier
+|stat1_id                            = skill_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[SkillSpeed|Skill Speed]]
+}}

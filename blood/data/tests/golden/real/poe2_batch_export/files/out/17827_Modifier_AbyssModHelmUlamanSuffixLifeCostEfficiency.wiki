@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModHelmUlamanSuffixLifeCostEfficiency
+|mod_groups                       = LifeCostEfficiency
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = LifeCostEfficiency
+|tags                             = resource, unveiled_mod, ulaman_mod, life
+|stat1_id                         = base_life_cost_efficiency_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased Life Cost [[Efficiency]]
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

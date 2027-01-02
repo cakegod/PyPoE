@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapMonsterPacksGoatmen
+|mod_groups                       = MapMonsterPacks
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Capricious
+|mod_type                         = MapMonsterPacksGoatmen
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 16
+|stat1_max                        = 16
+|stat2_id                         = map_packs_are_goatmen
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 16% increased Quantity of Items found in this Area<br>Area is inhabited by Goatmen
+|spawn_weight1_tag                = secret_area
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = unique_map
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = old_map
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

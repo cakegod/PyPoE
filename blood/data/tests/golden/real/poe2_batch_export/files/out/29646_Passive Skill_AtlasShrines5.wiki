@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasShrines5
+|name                                = Cleansed Areas: Shrine Chance
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = map_cleansed_shrine_chance_+%
+|stat1_value                         = 60
+|stat_text                           = [[Cleansed]] Areas have 60% increased chance of [[Shrine]]s
+}}

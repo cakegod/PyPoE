@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = block5
+|name                                = Block
+|icon                                = blockstr
+|stat1_id                            = block_chance_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased [[Block]] chance
+|tree1_id                            = Default
+|tree1_connections                   = block2,block13
+|connections                         = block2,block13
+}}

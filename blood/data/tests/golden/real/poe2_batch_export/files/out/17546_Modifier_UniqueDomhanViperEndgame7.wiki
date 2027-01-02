@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanViperEndgame7
+|mod_groups                       = PoisonEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = PoisonEffect
+|tags                             = soul_entrapment_soul, damage, ailment
+|stat1_id                         = base_poison_effect_+%
+|stat1_min                        = -30
+|stat1_max                        = -20
+|stat_text                        = (20-30)% reduced [[Magnitude]] of [[Poison]] you inflict
+}}

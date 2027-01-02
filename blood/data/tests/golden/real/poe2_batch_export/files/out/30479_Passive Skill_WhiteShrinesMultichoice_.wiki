@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = WhiteShrinesMultichoice_
+|name                                = Divined Blessing
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = dummy_display_shrine_type_selector
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance to encounter certain [[Shrine]]s<br>The selected [[Shrine]] will also provide a bonus to all [[ShrineMonster|Shrine Worshippers]]
+|tree1_id                            = Atlas
+|tree1_connections                   = WhiteShrinesNotable
+|connections                         = WhiteShrinesNotable
+}}

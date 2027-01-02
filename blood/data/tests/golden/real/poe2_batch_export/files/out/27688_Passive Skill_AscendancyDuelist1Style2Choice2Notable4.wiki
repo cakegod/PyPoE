@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice2Notable4
+|name                                = Mountain's Favour
+|flavour_text                        = Those who survive thirty days upon the glacial peaks<br>earn their name, and the mountain's favour.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasterAtArmsMutewind4 (MasterAtArms)
+|stat1_id                            = weaponmaster_added_attack_damage_%_of_sacrificed_weapon_cold_damage
+|stat1_value                         = 30
+|stat_text                           = Gain added [[Cold]] [[Attack]] damage equal to 30% of thrown weapon's [[Cold]] damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection2
+|connections                         = AscendancyDuelist1StyleSelection2
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = criticals96
+|name                                = Critical Damage against Enemies exited your Presence Recently
+|icon                                = criticalstrikechance
+|stat1_id                            = critical_hit_damage_+%_against_enemies_exited_your_presence_recently
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[CriticalDamageBonus|Critical Damage Bonus]] against Enemies that have exited your [[Presence]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = criticals98,attributes74
+|connections                         = criticals98,attributes74
+}}

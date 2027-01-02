@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = power_charges9
+|name                                = The Power Within
+|is_notable                          = True
+|icon                                = chargeint
+|stat1_id                            = critical_strike_multiplier_+_if_gained_power_charge_recently
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[CriticalDamageBonus|Critical Damage Bonus]] if you've gained a [[Power Charge]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = power_charges3
+|connections                         = power_charges3
+}}

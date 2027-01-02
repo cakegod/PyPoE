@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncursionMonsterDensity1_
+|mod_groups                       = IncursionMonsterDensity
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionMonsterDensity
+|stat1_id                         = map_pack_size_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Pack size
+}}

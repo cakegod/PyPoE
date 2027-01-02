@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = hazards18
+|name                                = Pefected Priming
+|is_notable                          = True
+|icon                                = trapsmax
+|stat1_id                            = hazard_critical_damage_bonus_+_per_second_while_armed_up_to_100%
+|stat1_value                         = 25
+|stat_text                           = [[Hazard]]s gain 25% [[CriticalDamageBonus|Critical Damage Bonus]] per second while armed, up to 100%
+|tree1_id                            = Default
+|tree1_connections                   = hazards19,mastery_trap_6764,hazards17
+|connections                         = hazards19,mastery_trap_6764,hazards17
+}}

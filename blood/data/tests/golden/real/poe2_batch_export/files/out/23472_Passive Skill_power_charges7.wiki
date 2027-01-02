@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = power_charges7
+|name                                = Lust for Power
+|is_notable                          = True
+|icon                                = chargeint
+|stat1_id                            = chance_to_gain_1_more_power_charge_%
+|stat1_value                         = 20
+|stat_text                           = 20% chance when you gain a [[Power Charge]] to gain an additional [[Power Charge]]
+|tree1_id                            = Default
+|tree1_connections                   = power_charges12
+|connections                         = power_charges12
+}}

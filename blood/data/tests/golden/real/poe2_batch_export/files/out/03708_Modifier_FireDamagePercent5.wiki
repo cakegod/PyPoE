@@ -1,0 +1,18 @@
+{{Mod
+|id                               = FireDamagePercent5
+|mod_groups                       = FireDamagePercentage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Volcanic
+|mod_type                         = FireDamagePercentage
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = fire_damage_+%
+|stat1_min                        = 29
+|stat1_max                        = 34
+|stat_text                        = (29-34)% increased [[Fire]] Damage
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

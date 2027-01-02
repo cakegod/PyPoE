@@ -1,0 +1,18 @@
+{{Mod
+|id                               = GenesisTreeRingTemporaryMinionLimitCrafted
+|mod_groups                       = TemporaryMinionLimit
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Multitudes
+|mod_type                         = TemporaryMinionLimit
+|tags                             = minion
+|stat1_id                         = temporary_minion_limit_+
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Temporary Minion]] Skills have +1 to [[Limit]] of [[Minion]]s summoned
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 0
+}}

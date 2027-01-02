@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinVitalitySiphon1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Vitality Siphon
+|mod_type                         = AssassinCoinVitalitySiphon
+|domain_name                      = Assassin Coin
+|stat1_id                         = base_life_leech_from_all_spell_damage_permyriad
+|stat1_min                        = 700
+|stat1_max                        = 800
+|stat_text                        = (7-8)% of [[Spell]] Damage [[Life Leech|Leeched as Life]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

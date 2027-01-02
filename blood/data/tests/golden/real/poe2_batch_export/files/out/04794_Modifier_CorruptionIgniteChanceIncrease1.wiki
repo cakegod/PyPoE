@@ -1,0 +1,19 @@
+{{Mod
+|id                               = CorruptionIgniteChanceIncrease1
+|mod_groups                       = IgniteChanceIncrease
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = IgniteChanceIncrease
+|tags                             = elemental, fire, ailment
+|stat1_id                         = ignite_chance_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Flammability]] [[Magnitude]]
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = staff
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

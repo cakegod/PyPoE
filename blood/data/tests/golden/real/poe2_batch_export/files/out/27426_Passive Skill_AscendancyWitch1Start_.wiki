@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Start__
+|name                                = Infernalist
+|ascendancy_class                    = Infernalist
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Small4,AscendancyWitch1Small7,AscendancyWitch1Small8,AscendancyWitch1Small9,AscendancyWitch1Small5,AscendancyWitch1Small10,witch595
+|connections                         = AscendancyWitch1Small4,AscendancyWitch1Small7,AscendancyWitch1Small8,AscendancyWitch1Small9,AscendancyWitch1Small5,AscendancyWitch1Small10,witch595
+}}

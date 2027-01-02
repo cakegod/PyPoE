@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsBodyArmourImmuneToCorruptedBlood1
+|mod_groups                       = CorruptedBlood
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = CorruptedBloodImmunity
+|tags                             = bleed, conquerors_ezomyte_mod, physical, ailment
+|domain_name                      = Conquerors
+|stat1_id                         = cannot_be_inflicted_by_corrupted_blood
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Corrupted Blood]] cannot be inflicted on you
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

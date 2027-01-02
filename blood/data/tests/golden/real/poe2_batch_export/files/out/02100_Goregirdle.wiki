@@ -1,0 +1,13 @@
+{{Item
+|name = Goregirdle
+|class_id = Belt
+|rarity_id = unique
+|base_item = Plate Belt
+|implicit1_text = Has (1-3) Charm Slots
+|implicit2_text = +(140-180) to Armour
+|explicit1_text = +(20-30) to Strength
+|explicit2_text = (10-20) Life Regeneration per second
+|explicit3_text = Defend with 200% of Armour
+|explicit4_text = Maximum Physical Damage Reduction is 50%
+|flavour_text = Bleeding just means you're still alive.
+}}

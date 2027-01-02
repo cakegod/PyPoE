@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRareMonsterModifiersMin1
+|name                                = No Simple Battles
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnotable (AtlasTrees)
+|stat1_id                            = map_rare_monster_modifier_min_+
+|stat1_value                         = 1
+|stat_text                           = [[Rare]] Monsters have at least 3 [[Monster Modifier]]s<br>Each [[Monster Modifier]] grants at least 100% increased Rarity of Items Dropped
+}}

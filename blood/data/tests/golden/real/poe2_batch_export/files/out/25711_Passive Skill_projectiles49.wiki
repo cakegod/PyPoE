@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = projectiles49
+|name                                = Physical Damage and Ailment Chance
+|icon                                = ProjectileDmgNode
+|stat1_id                            = projectile_damage_+%_per_pierced_enemy
+|stat1_value                         = 5
+|stat_text                           = [[Projectile]]s deal 5% increased Damage with [[Hit]]s for each time they have [[Pierce]]d
+|tree1_id                            = Default
+|tree1_connections                   = projectiles50,projectiles45
+|connections                         = projectiles50,projectiles45
+}}

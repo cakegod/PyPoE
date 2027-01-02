@@ -1,0 +1,19 @@
+{{Mod
+|id                               = SocketedGemsDealAdditionalFireDamageEssence1
+|mod_groups                       = Supported
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = SocketedGemsDealAdditionalFireDamage
+|tags                             = elemental_damage, skill, damage, elemental, fire, gem
+|stat1_id                         = local_display_socketed_gems_minimum_added_fire_damage
+|stat1_min                        = 175
+|stat1_max                        = 175
+|stat2_id                         = local_display_socketed_gems_maximum_added_fire_damage
+|stat2_min                        = 225
+|stat2_max                        = 225
+|stat_text                        = Socketed Gems deal 175 to 225 Added Fire Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

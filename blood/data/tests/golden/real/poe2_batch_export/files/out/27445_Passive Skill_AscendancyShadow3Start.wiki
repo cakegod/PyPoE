@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyShadow3Start
+|name                                = Saboteur
+|ascendancy_class                    = [DNT-UNUSED] Dredger
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow3Small1,AscendancyShadow3Small3,AscendancyShadow3Small4,AscendancyShadow3Small5_,AscendancyShadow3Small7,six704
+|connections                         = AscendancyShadow3Small1,AscendancyShadow3Small3,AscendancyShadow3Small4,AscendancyShadow3Small5_,AscendancyShadow3Small7,six704
+}}

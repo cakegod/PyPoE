@@ -1,0 +1,10 @@
+return {["fields"]={"Id","Mods","Unknown0","Unknown1","Unknown2","Unknown3","Area","Unknown4","Data0","ModFamily"},["types"]={"ref|string","ref|list|ref|out","ref|string","ref|string","int","int","ref|list|ref|out","int","ref|list|int","ref|list|ref|out"},["key"]="Id",["count"]=10,["links"]={["Mods"]={"Mods",0,""},["Area"]={"WorldAreas",0,""},["ModFamily"]={"ModFamily",0,""}},["rows"]={{"ProphecySignature",{},"","",0,0,{},0,{},{}},
+{"BLAMTEasyBrutus",{},"","",0,0,{},0,{},{}},
+{"PathOfEndurance",{},"Path of Endurance","http://poe.qq.com/redirect/g25.htm",60,0,{},0,{},{}},
+{"EverythingEverywhere",{11533,11537,11541,11545,11549,11568,11572,11574,11578,11579,11580,11581,11582,11583,11584,11585,11586,11587,11588,11589},"","",0,60,{},0,{1,2},{2698,2699}},
+{"EverythingSomewhere",{11534,11538,11542,11546,11550,11554,11558,11561,11563},"","",0,60,{},1,{},{}},
+{"EverythingSomewhereSingle",{11535,11539,11543,11547,11551,11555,11559,11562,11564,11565,11567,11569,11570,11571,11573},"","",0,60,{},3,{},{}},
+{"EverythingSomewhereSingleTencent",{11535,11543,11547,11551,11559,11565,11567,11569,11570,11571,11573},"","",0,60,{},3,{},{}},
+{"PerandusSingleTencent",{11555},"","",0,0,{},0,{},{}},
+{"EverythingSomewhereSingleNoDelirium",{11535,11539,11543,11547,11551,11555,11559,11562,11564,11565,11567,11569,11570,11571},"","",0,60,{},3,{},{}},
+{"DeliriumSingleTencent",{11573},"","",0,0,{},0,{},{}}},["ids"]={["ProphecySignature"]=1,["BLAMTEasyBrutus"]=2,["PathOfEndurance"]=3,["EverythingEverywhere"]=4,["EverythingSomewhere"]=5,["EverythingSomewhereSingle"]=6,["EverythingSomewhereSingleTencent"]=7,["PerandusSingleTencent"]=8,["EverythingSomewhereSingleNoDelirium"]=9,["DeliriumSingleTencent"]=10}}

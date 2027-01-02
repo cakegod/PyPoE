@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice1Notable4_
+|name                                = Molten Offering
+|flavour_text                        = The Redblade throw sacrifices into the caldera.<br>The Molten One answers.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasterAtArmsRedblade4 (MasterAtArms)
+|stat1_id                            = weaponmaster_added_attack_damage_%_of_sacrificed_weapon_fire_damage
+|stat1_value                         = 30
+|stat_text                           = Gain added [[Fire]] [[Attack]] damage equal to 30% of thrown weapon's [[Fire]] damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection2
+|connections                         = AscendancyDuelist1StyleSelection2
+}}

@@ -1,0 +1,16 @@
+{{Item
+|name = Riding Coat
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyDex5Cruel
+|size_x = 2
+|size_y = 3
+|tags = dex_armour, body_armour, armour, default
+|drop_level = 51
+|required_level = 51
+|required_dexterity = 82
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 359
+|evasion_min = 359
+|movement_speed = -3
+}}

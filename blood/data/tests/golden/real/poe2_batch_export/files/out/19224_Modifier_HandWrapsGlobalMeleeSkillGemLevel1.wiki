@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsGlobalMeleeSkillGemLevel1
+|mod_groups                       = GlobalSkillGemQuality
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Combat
+|mod_type                         = GlobalSkillGemQuality
+|tags                             = gem
+|stat1_id                         = all_skill_gem_quality_+
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = +(10-12)% to [[Quality]] of all Skills
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

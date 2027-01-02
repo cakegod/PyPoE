@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SocketedGemsProjectilesNovaUniqueStaff10
+|mod_groups                       = DisplaySocketedGemsNova
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedGemsNova
+|tags                             = gem
+|stat1_id                         = local_display_socketed_gems_projectiles_nova
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Socketed Gems fire Projectiles in a circle
+}}

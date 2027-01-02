@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PlayerMonsterExtraEvasion1
+|mod_groups                       = IncreasedEvasionRating
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Blur
+|mod_type                         = MonsterExtraEvasion
+|tags                             = defences, evasion
+|stat1_id                         = monster_additional_dexterity_ratio_%_for_evasion
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

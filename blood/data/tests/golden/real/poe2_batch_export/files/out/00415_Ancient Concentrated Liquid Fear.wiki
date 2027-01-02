@@ -1,0 +1,14 @@
+{{Item
+|name = Ancient Concentrated Liquid Fear
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/DistilledEmotionTimeLost8
+|size_x = 1
+|size_y = 1
+|tags = mushrune, currency, default
+|drop_level = 69
+|description = Removes a random modifer and Augments a [[Rare]] Time-Lost [[Jewel]] with a<br>new guaranteed [[Crafted]] modifier<br><br>Ruby Suffix: Notable Passive Skills in Radius also grant (6-9)% increased Critical Damage Bonus<br>Sapphire Suffix: Notable Passive Skills in Radius also grant (6-9)% increased Critical Damage Bonus<br>Emerald Suffix: Notable Passive Skills in Radius also grant (6-9)% increased Critical Damage Bonus
+|help_text = Right click this item then left click a Rare Time-Lost Jewel to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

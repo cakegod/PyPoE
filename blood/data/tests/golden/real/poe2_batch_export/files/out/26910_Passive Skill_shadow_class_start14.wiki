@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shadow_class_start14
+|name                                = Shadewalk
+|icon                                = MineManaReservationNotable
+|stat1_id                            = mana_regeneration_rate_+%
+|stat1_value                         = 15
+|stat2_id                            = base_movement_velocity_+%
+|stat2_value                         = 4
+|stat3_id                            = base_dexterity_and_intelligence
+|stat3_value                         = 5
+|stat_text                           = 15% increased Mana Regeneration Rate<br>4% increased Movement Speed<br>+5 to [[Dexterity]] and [[Intelligence]]
+}}

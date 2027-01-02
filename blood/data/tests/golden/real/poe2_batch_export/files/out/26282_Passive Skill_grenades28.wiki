@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = grenades28
+|name                                = Demolitionist
+|is_notable                          = True
+|icon                                = GrenadeNotable
+|stat1_id                            = non_skill_base_all_damage_%_to_gain_as_fire_per_different_grenade_type_fired_in_past_8_seconds
+|stat1_value                         = 4
+|stat_text                           = [[Gain]] 4% of Damage as Extra [[Fire]] Damage for<br>every different [[Grenade]] fired in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = grenades24,mastery_grenade_6808,grenades21
+|connections                         = grenades24,mastery_grenade_6808,grenades21
+}}

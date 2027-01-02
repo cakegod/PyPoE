@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = corpses17
+|name                                = Lust for Sacrifice
+|is_notable                          = True
+|icon                                = CorpseDamage
+|stat1_id                            = minion_damage_+%_while_you_have_at_least_two_different_active_offerings
+|stat1_value                         = 50
+|stat_text                           = 50% increased [[Minion]] Damage while you have at least two different active [[Offering]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minion_offence_6616,corpses14
+|connections                         = mastery_minion_offence_6616,corpses14
+}}

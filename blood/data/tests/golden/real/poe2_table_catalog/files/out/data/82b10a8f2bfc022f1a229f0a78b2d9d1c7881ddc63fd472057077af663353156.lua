@@ -1,0 +1,1 @@
+return {["fields"]={"ActiveSkill1","ActiveSkill2","BuffDefinitions"},["types"]={"ref|out","ref|out","ref|list|ref|out"},["key"]="",["count"]=1,["links"]={["ActiveSkill1"]={"ActiveSkills",0,""},["ActiveSkill2"]={"ActiveSkills",0,""},["BuffDefinitions"]={"BuffDefinitions",0,""}},["rows"]={{1176,1177,{3136}}},["ids"]={}}

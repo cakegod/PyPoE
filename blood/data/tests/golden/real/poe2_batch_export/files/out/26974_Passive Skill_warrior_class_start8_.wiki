@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = warrior_class_start8_
+|name                                = Defender's Resolve
+|is_notable                          = True
+|icon                                = steelspan
+|stat1_id                            = block_chance_+%
+|stat1_value                         = 12
+|stat2_id                            = heavy_stun_poise_decay_rate_+%
+|stat2_value                         = 50
+|stat_text                           = 12% increased [[Block]] chance<br>Your [[Heavy Stun]] buildup empties 50% faster
+}}

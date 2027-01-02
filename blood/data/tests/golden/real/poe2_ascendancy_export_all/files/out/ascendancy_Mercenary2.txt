@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Witchhunter
+|flavour_text = ''There's something very wrong with this world... and you're going to fix it.''
+}}

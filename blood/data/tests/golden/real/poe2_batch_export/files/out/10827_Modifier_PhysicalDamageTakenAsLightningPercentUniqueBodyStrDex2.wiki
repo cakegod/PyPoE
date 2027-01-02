@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PhysicalDamageTakenAsLightningPercentUniqueBodyStrDex2
+|mod_groups                       = PhysicalDamageTakenAsElement
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageTakenAsLightningPercent
+|tags                             = physical, elemental, lightning
+|stat1_id                         = physical_damage_taken_%_as_lightning
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% of [[Physical]] damage from [[Hit Damage|Hits]] taken as [[Lightning]] damage
+}}

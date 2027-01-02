@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AviansFlightDurationUnique__1
+|mod_groups                       = AvianModifiers
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AviansFlightDuration
+|stat1_id                         = avians_flight_duration_ms_+
+|stat1_min                        = -2000
+|stat1_max                        = 2000
+|stat_text                        = +(-2.00-2.00) seconds to Avian's Flight Duration
+}}

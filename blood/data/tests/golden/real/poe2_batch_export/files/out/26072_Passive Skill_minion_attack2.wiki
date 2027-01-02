@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = minion_attack2
+|name                                = Attack and Minion Damage
+|icon                                = minionstr
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = minion_damage_+%
+|stat2_value                         = 8
+|stat_text                           = 8% increased [[Attack]] Damage<br>[[Minion]]s deal 8% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = minion_attack5,minion_attack1
+|connections                         = minion_attack5,minion_attack1
+}}

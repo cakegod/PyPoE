@@ -1,0 +1,1 @@
+return {["fields"]={"Result","Recipe","Unknown0"},["types"]={"ref|out","ref|list|ref|out","int"},["key"]="",["count"]=0,["links"]={["Result"]={"ArchnemesisMods",0,""},["Recipe"]={"ArchnemesisMods",0,""}},["rows"]={},["ids"]={}}

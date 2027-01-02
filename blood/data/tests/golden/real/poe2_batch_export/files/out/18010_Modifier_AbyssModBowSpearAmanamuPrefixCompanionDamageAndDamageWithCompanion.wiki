@@ -1,0 +1,27 @@
+{{Mod
+|id                               = AbyssModBowSpearAmanamuPrefixCompanionDamageAndDamageWithCompanion
+|mod_groups                       = CompanionDamage
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = CompanionDamageAndDamageWithCompanion
+|tags                             = unveiled_mod, amanamu_mod
+|stat1_id                         = companion_damage_+%
+|stat1_min                        = 40
+|stat1_max                        = 59
+|stat2_id                         = damage_+%_while_in_presence_of_companion
+|stat2_min                        = 40
+|stat2_max                        = 59
+|stat_text                        = [[Companion]]s deal (40-59)% increased Damage<br>(40-59)% increased Damage while your [[Companion]] is in your [[Presence]]
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = spear
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = talisman
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = amanamu_mod
+|spawn_weight5_value              = 1
+}}

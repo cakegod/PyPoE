@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Small9
+|name                                = Minion Damage
+|ascendancy_class                    = Tactician
+|icon                                = TacticianNode (Tactician)
+|stat1_id                            = minion_damage_+%
+|stat1_value                         = 20
+|stat_text                           = [[Minion]]s deal 20% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Notable9_,AscendancyMercenary1Start
+|connections                         = AscendancyMercenary1Notable9_,AscendancyMercenary1Start
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLoreweaveAndvarius1BigRange
+|mod_groups                       = ItemFoundRarityIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LoreweaveAndvariusRarityWithExclusion
+|tags                             = drop
+|stat1_id                         = unique_body_armour_item_rarity_only_+%
+|stat1_min                        = -100
+|stat1_max                        = 100
+|stat_text                        = (-100-100)% increased [[Rarity|Rarity of Items]] found<br>Your other Modifiers to [[Rarity|Rarity of Items]] found do not apply
+}}

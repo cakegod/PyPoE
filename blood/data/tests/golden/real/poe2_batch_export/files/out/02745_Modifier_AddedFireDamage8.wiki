@@ -1,0 +1,25 @@
+{{Mod
+|id                               = AddedFireDamage8
+|mod_groups                       = FireDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Blasting
+|mod_type                         = FireDamage
+|tags                             = elemental_damage, damage, elemental, fire, attack
+|stat1_id                         = attack_minimum_added_fire_damage
+|stat1_min                        = 20
+|stat1_max                        = 24
+|stat2_id                         = attack_maximum_added_fire_damage
+|stat2_min                        = 33
+|stat2_max                        = 36
+|stat_text                        = Adds (20-24) to (33-36) [[Fire]] damage to [[Attack]]s
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = gloves
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = quiver
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

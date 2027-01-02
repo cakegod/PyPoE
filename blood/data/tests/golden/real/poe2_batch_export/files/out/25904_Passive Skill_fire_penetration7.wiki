@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = fire_penetration7
+|name                                = Faster Ignites
+|icon                                = firedamagestr
+|stat1_id                            = faster_burn_%
+|stat1_value                         = 6
+|stat_text                           = [[Ignite]]s you inflict deal Damage 6% faster
+|tree1_id                            = Default
+|tree1_connections                   = fire39,fire_penetration25
+|connections                         = fire39,fire_penetration25
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = UniqueTabletConquerorsSpecialVampireStoneCircle1
+|mod_groups                       = HuntingGroundsMod
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ConquerorsSpecialVampireStoneCircle
+|stat1_id                         = map_stone_circle_are_vampiric_chance_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = map_num_extra_stone_circles
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Summoning Circle]]s are bent to the will of Romira<br>Area contains a [[Summoning Circle]]
+}}

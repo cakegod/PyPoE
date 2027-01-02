@@ -1,0 +1,8 @@
+{{Area
+|id                               = Conquerors_Ziggurat
+|name                             = Imperilled Encampment
+|act                              = 3
+|area_level                       = 35
+|loading_screen                   = CarverVillageLoadingScreen
+|parent_area_id                   = G3_town
+}}

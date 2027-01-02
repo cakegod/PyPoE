@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_regeneration13_
+|name                                = Life Regeneration while Stationary
+|icon                                = lifepercentage
+|stat1_id                            = life_regeneration_rate_+%_while_stationary
+|stat1_value                         = 15
+|stat_text                           = 15% increased Life Regeneration Rate while stationary
+|tree1_id                            = Default
+|tree1_connections                   = life_regeneration9,intelligence74
+|connections                         = life_regeneration9,intelligence74
+}}

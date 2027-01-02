@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterMultipleProjectilesImplicit1
+|mod_groups                       = MonsterMultipleProjectile
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterMultipleProjectile
+|stat1_id                         = number_of_additional_projectiles
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Skills fire 2 additional [[Projectile]]s (Hidden)
+}}

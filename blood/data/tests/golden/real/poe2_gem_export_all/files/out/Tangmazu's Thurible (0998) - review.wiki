@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Tangmazu's Thurible
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemTangmazusThurible
+|gem_effect_id                           = TangmazusThuribleSupport
+|skill_id                                = SupportTangMazusThuriblePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Minion, Persistent
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Hulking Minions
+|gem_description                         = Supports Skills which summon [[Companion]]s, causing them to be [[Gigantic]] and gain [[Evasion]] and [[Deflect]]ion based on your own.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = In his roiling fog, their fear becomes form.<br>Dark truths unveiled by a shroud. They see only<br>their perception of him, and thus, he is remade.
+|stat_text                               = [[Companion]]s from Supported Skills are [[Gigantic]]<br>[[Companion]]s from Supported Skills have +4 to [[Evasion Rating]] per 10 [[Evasion Rating]] you have<br>[[Companion]]s from Supported Skills have +4 to [[Deflect|Deflection Rating]] per 10 [[Deflect|Deflection Rating]] you have
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 30
+|static_stat1_id                         = companion_tangmazu_thurible_visual_effect
+|static_stat1_value                      = 1
+|static_stat2_id                         = companions_are_gigantic
+|static_stat2_value                      = 1
+|static_stat3_id                         = companion_evasion_rating_+_per_10_summoner_evasion_rating
+|static_stat3_value                      = 4
+|static_stat4_id                         = companion_deflection_rating_+_per_10_summoner_deflection_rating
+|static_stat4_value                      = 4
+|level1                                  = 1
+}}

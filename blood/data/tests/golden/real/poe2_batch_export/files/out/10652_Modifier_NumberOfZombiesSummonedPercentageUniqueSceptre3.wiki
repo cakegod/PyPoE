@@ -1,0 +1,13 @@
+{{Mod
+|id                               = NumberOfZombiesSummonedPercentageUniqueSceptre3
+|mod_groups                       = NumberOfZombiesSummonedPercentage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = NumberOfZombiesSummonedPercentage
+|tags                             = minion
+|stat1_id                         = number_of_zombies_allowed_+%
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = 50% reduced maximum number of Raised Zombies
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = area_attacks27
+|name                                = Impact Area
+|is_notable                          = True
+|icon                                = AreaDmgNode
+|stat1_id                            = attack_area_of_effect_+%
+|stat1_value                         = 12
+|stat2_id                            = area_of_effect_+%_if_have_stunned_an_enemy_recently
+|stat2_value                         = 12
+|stat_text                           = 12% increased Area of Effect for [[Attack]]s<br>12% increased Area of Effect if you have [[Stun]]ned an Enemy [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks13,mastery_attack12,area_attacks9
+|connections                         = area_attacks13,mastery_attack12,area_attacks9
+}}

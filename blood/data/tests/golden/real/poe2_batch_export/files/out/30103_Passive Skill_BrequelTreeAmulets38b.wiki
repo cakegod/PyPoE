@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets38b
+|name                                = The Greatest Cost: Gold Amulet
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_no_gold_amulets
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot be Gold Amulets
+}}

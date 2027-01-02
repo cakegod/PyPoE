@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePoisonOnCrit1
+|mod_groups                       = PoisonChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PoisonOnAmbushingHit
+|tags                             = poison, chaos, ailment
+|stat1_id                         = poison_on_ambushing_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Ambushing]] [[Hit Damage|Hits]] inflict [[Poison]]
+}}

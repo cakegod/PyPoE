@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LocalAfflictionJewelDisplaySmallNodesGrantNothingUnique_1
+|mod_groups                       = LocalAfflictionJewelDisplaySmallNodesGrantNothing
+|domain                           = 22
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalAfflictionJewelDisplaySmallNodesGrantNothing
+|stat1_id                         = local_affliction_jewel_display_small_nodes_grant_nothing
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

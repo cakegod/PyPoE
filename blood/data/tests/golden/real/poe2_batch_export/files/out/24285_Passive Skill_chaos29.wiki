@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = chaos29
+|name                                = Withered Effect
+|icon                                = ChaosDamagenode
+|stat1_id                            = withered_magnitude_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Withered]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = chaos22,chaos19
+|connections                         = chaos22,chaos19
+}}

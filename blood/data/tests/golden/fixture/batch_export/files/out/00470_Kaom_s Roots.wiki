@@ -1,0 +1,13 @@
+{{Item
+|name = Kaom's Roots
+|class_id = Boots
+|rarity_id = unique
+|base_item = Monument Greaves
+|implicit1_text = Grants Skill: Level 13 Mountain's Wake
+|explicit1_text = +(200-350) to maximum Life
+|explicit2_text = Cannot be Knocked Back
+|explicit3_text = Cannot be Light Stunned
+|explicit4_text = Your speed is unaffected by Slows
+|explicit5_text = Gain 1 Crushing Pressure every 0.25 seconds while stationary, up to a maximum of 15
+|explicit6_text = Consume 1 Crushing Pressure to Trigger Mountain's Wake every 0.2 seconds while moving
+}}

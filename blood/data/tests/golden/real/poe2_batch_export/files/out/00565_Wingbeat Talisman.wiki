@@ -1,0 +1,19 @@
+{{Item
+|name = Wingbeat Talisman
+|class_id = Talisman
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Talismans/Talisman12
+|size_x = 2
+|size_y = 2
+|tags = oriath_basetype, talisman, two_hand_weapon, twohand, weapon, default
+|drop_level = 58
+|required_level = 58
+|required_strength = 66
+|required_intelligence = 47
+|attack_speed = 1.25
+|critical_strike_chance = 7
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 93
+|physical_damage_min = 50
+|weapon_range = 1.2
+}}

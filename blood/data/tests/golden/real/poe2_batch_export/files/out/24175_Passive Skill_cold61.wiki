@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = cold61
+|name                                = Cold Damage
+|icon                                = colddamage
+|stat1_id                            = cold_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Cold]] Damage
+}}

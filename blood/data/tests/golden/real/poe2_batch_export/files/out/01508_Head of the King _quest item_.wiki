@@ -1,0 +1,13 @@
+{{Item
+|name = Head of the King
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Endgame/RitualPinnacleKeyQuest
+|size_x = 2
+|size_y = 1
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|description = Bring this proof of your victory to Aoife in Caer Tarth.
+|help_text = Bring this proof of your victory to Aoife in Caer Tarth.
+|flavour_text = To bear the head of a king is to send a<br>message both concise and profound.
+}}

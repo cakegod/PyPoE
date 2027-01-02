@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SanctumUniqueRelicLevelRequirement80
+|mod_groups                       = SanctumUniqueRelic
+|domain                           = 8
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SanctumUniqueRelicLevelRequirement
+|stat1_id                         = local_unique_relic_sanctum_level_restriction
+|stat1_min                        = 80
+|stat1_max                        = 80
+|stat_text                        = Cannot be used with Trials below level 80
+}}

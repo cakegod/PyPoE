@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Garukhan's Resolve
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemGarukhansResolve
+|gem_effect_id                           = GarukhansResolveSupport
+|skill_id                                = SupportGarukhansResolvePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Attack, Conditional
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Combo Finisher
+|gem_description                         = Supports [[Attack]]s you use yourself that [[Hit]] and do not have a [[Conditional|Usage Condition]]. Supported Skills cannot be used until enough [[Combo]] has been built up, have a maximum [[Critical hit|Critical Hit chance]], and will [[Bifurcated Critical Hits|Bifurcate Critical Hit Chance]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = At the last, her hope gone - but not her resolve - she threw her<br>beloved Tangletongue. That was the day a god bled. For this, the<br>Great Roc graced a Maraketh warrior with a feather for the first time.
+|stat_text                               = Maximum [[Critical hit|Critical Hit chance]] with Supported Skills is 50%<br>[[Critical hit|Attack Critical Hit Chance]] with Supported Skills [[Bifurcated Critical Hits|Bifurcates]]<br>Supported Skills require 12 [[Combo]] to use
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = maximum_critical_strike_chance_is_%_from_support_garukhans_resolve
+|static_stat1_value                      = 50
+|static_stat2_id                         = attacks_roll_crits_twice
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_combo_finisher_required_number_of_combo_stacks
+|static_stat3_value                      = 12
+|level1                                  = 1
+}}

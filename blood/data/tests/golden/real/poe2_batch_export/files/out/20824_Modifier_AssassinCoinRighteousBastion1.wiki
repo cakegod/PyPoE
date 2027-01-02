@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinRighteousBastion1
+|mod_groups                       = GrantsGuardBuff
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Righteous Bastion
+|mod_type                         = GuardOnBlockBasedOnDamagePrevention
+|domain_name                      = Assassin Coin
+|stat1_id                         = gain_guard_equal_to_%_of_damage_blocked_on_block
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = Gain [[Guard]] for 4 seconds equal to (10-12)% of Damage [[Block]]ed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,26 @@
+{{Mod
+|id                               = DamagingAilmentMagnitude1
+|mod_groups                       = AilmentEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 55
+|name                             = of Slow Demise
+|mod_type                         = DamagingAilmentEffect
+|tags                             = ailment
+|stat1_id                         = base_damaging_ailment_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Magnitude]] of [[Damaging Ailment]]s you inflict
+|spawn_weight1_tag                = spear
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = sword
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = bow
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = crossbow
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = dagger
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

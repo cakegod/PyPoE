@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Small3
+|name                                = Skill Speed
+|ascendancy_class                    = Pathfinder
+|icon                                = PathfinderNode (PathFinder)
+|stat1_id                            = skill_speed_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased [[SkillSpeed|Skill Speed]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger3Notable1_,AscendancyRanger3Notable2
+|connections                         = AscendancyRanger3Notable1_,AscendancyRanger3Notable2
+}}

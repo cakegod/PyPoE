@@ -1,0 +1,25 @@
+{{Mod
+|id                               = MapMonsterFireDamageSynthesis3_
+|mod_groups                       = MapMonsterFireDamage
+|domain                           = 19
+|generation_type                  = 15
+|required_level                   = 68
+|max_level                        = 72
+|mod_type                         = MapMonsterFireDamage2MapWorlds
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, fire
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 16
+|stat1_max                        = 16
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 9
+|stat2_max                        = 9
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 6
+|stat3_max                        = 6
+|stat4_id                         = map_monsters_%_physical_damage_to_gain_as_fire
+|stat4_min                        = 50
+|stat4_max                        = 69
+|stat_text                        = 16% increased Quantity of Items found in this Area<br>9% increased [[Rarity]] of Items found in this Area<br>6% increased Pack size<br>Monsters deal (50-69)% of Physical Damage as Extra Fire
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartPrefixRecoupSpeed
+|mod_groups                       = RecoupEffect
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RecoupSpeed
+|tags                             = unveiled_mod, heart_unique_jewel_prefix
+|stat1_id                         = recoup_speed_+%
+|stat1_min                        = 8
+|stat1_max                        = 14
+|stat_text                        = (8-14)% increased speed of [[Recoup]] Effects
+|spawn_weight1_tag                = heart_unique_jewel_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

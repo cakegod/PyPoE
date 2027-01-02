@@ -1,0 +1,12 @@
+{{Area
+|id                               = BreachDomain_01
+|name                             = Twisted Domain
+|act                              = 10
+|area_level                       = 79
+|tags                             = pinnacle_boss
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = BreachDomainTiming, BreachDomainSplinterDecrease, BreachDomainIncreasedCatalystsRings, MapPinnacleNoExperienceGainOrLoss, MapDropNoLeagueTablets
+|boss_monster_ids                 = Metadata/Monsters/Breach/BreachOverseerBoss/ItThatReturned
+|is_map_area                      = True
+}}

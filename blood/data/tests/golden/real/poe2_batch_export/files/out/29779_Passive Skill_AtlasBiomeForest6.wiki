@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeForest6
+|name                                = Forest Biome: Gold Found
+|is_atlas_passive                    = True
+|icon                                = ForestBiomeNode (AtlasTrees)
+|stat1_id                            = map_forest_gold_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased Gold found in [[Biome|Forest]] Areas
+}}

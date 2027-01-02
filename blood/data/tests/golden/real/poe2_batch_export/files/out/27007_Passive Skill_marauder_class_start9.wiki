@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = marauder_class_start9
+|name                                = Stun Threshold
+|icon                                = life1
+|stat1_id                            = stun_threshold_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Stun Threshold]]
+}}

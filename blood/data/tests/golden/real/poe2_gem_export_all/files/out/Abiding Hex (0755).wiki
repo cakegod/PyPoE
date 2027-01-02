@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Abiding Hex
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemAbidingHex
+|gem_effect_id                           = AbidingHexSupport
+|skill_id                                = SupportAbidingHexPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Curse
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Abiding Hex
+|gem_description                         = Supports [[Curse]] Skills you cast yourself. Supported Skills will consume a [[Power Charge]] on use, gaining significant [[Curse]] duration if they do. Cannot Support Skills which already consume [[Power Charge]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills consume a [[Power Charge]] on use<br>Supported Skills have 80% more duration when consuming a [[Power Charge]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_consume_power_charge_to_gain_curse_duration_+%_final
+|static_stat1_value                      = 80
+|level1                                  = 1
+}}

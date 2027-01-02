@@ -1,0 +1,10 @@
+{{Item
+|name = Forsaken Bangle
+|class_id = UtilityFlask
+|rarity_id = unique
+|base_item = Amethyst Charm
+|implicit1_text = Used when you take Chaos damage from a Hit
+|explicit1_text = (15-25)% increased Duration
+|explicit2_text = 50% of Chaos damage you prevent when Hit Recouped as Life and Mana during effect
+|flavour_text = Among the Templars, a secret few ate the sins of others.<br>They bore this burden to empower their hidden Order.
+}}

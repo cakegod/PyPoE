@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = rage25
+|name                                = Primal Rage
+|is_notable                          = True
+|icon                                = Rage
+|stat1_id                            = maximum_rage_+_while_shapeshifted
+|stat1_value                         = 12
+|stat_text                           = +12 to maximum [[Rage]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot2017,mastery_rage_6669,rage29
+|connections                         = jewel_slot2017,mastery_rage_6669,rage29
+}}

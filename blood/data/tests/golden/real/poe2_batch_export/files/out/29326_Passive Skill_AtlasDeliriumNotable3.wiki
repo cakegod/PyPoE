@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable3
+|name                                = You can't just wake up from this one.
+|atlas_sub_tree                      = Delirium
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable4 (AtlasTrees)
+|stat1_id                            = map_affliction_secondary_wave_acceleration_+%
+|stat1_value                         = -30
+|stat2_id                            = map_simulacrum_choices_enabled
+|stat2_value                         = 1
+|stat_text                           = [[ContainsDelirium|Delirium Fog]] dissipates 30% slower<br>Simulacrums now spawn Shards between Waves, allowing a single selection:<br>- [[DeliriumEscalatingThreats|Escalating Threats]]<br>- [[DeliriumApexPredators|Apex Predators]]<br>- [[DeliriumPureEmotions|Pure Emotions]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasDeliriumSmall10,AtlasDeliriumSmall13,AtlasDeliriumSmall5
+|connections                         = AtlasDeliriumSmall10,AtlasDeliriumSmall13,AtlasDeliriumSmall5
+}}

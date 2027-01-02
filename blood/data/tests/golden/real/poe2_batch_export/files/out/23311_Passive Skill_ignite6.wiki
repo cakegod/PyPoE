@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = ignite6
+|name                                = Slow Burn
+|is_notable                          = True
+|icon                                = firedamagestr
+|stat1_id                            = base_ignite_effect_+%
+|stat1_value                         = 20
+|stat2_id                            = ignite_duration_+%
+|stat2_value                         = 20
+|stat_text                           = 20% increased [[Ignite]] [[Magnitude]]<br>20% increased Ignite Duration on Enemies
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot2011,mastery_fire116,ignite7_
+|connections                         = jewel_slot2011,mastery_fire116,ignite7_
+}}

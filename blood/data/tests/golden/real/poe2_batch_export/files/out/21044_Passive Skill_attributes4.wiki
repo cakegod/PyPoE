@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes4
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = strength46,intelligence8,energy_shield_and_armour8,oracle_big_family1,passive_keystone_lord_of_the_wilds,flail2,energy_shield_and_armour52,attacks_and_spells11
+|connections                         = strength46,intelligence8,energy_shield_and_armour8,oracle_big_family1,passive_keystone_lord_of_the_wilds,flail2,energy_shield_and_armour52,attacks_and_spells11
+}}

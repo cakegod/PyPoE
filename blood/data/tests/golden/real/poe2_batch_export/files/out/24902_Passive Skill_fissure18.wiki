@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = fissure18
+|name                                = Despoliation
+|is_notable                          = True
+|icon                                = UpheavalSupport
+|stat1_id                            = empowered_attack_fissures_create_jagged_ground_base_radius
+|stat1_value                         = 20
+|stat_text                           = Fissures created by [[Empowered]] Attacks create [[JaggedGround|Jagged Ground]] with a radius of 2 metres at the end of the Fissures
+|tree1_id                            = Default
+|tree1_connections                   = fissure5,jewel_slot1989
+|connections                         = fissure5,jewel_slot1989
+}}

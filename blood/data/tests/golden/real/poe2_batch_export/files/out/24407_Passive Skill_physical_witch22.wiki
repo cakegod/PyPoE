@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = physical_witch22
+|name                                = Might of the Ossuary
+|is_notable                          = True
+|icon                                = WitchBoneStorm
+|stat1_id                            = hits_ignore_enemy_monster_physical_damage_reduction_against_pinned_enemies
+|stat1_value                         = 1
+|stat_text                           = [[Hit]]s ignore [[Physical]] Damage Reduction of [[Pinned]] Enemy Monsters
+|tree1_id                            = Default
+|tree1_connections                   = physical_witch31_,mastery_minion_offence_6617,physical_witch21
+|connections                         = physical_witch31_,mastery_minion_offence_6617,physical_witch21
+}}

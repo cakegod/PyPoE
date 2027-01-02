@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets40
+|name                                = Burn the Harvest
+|is_notable                          = True
+|icon                                = KeepersEquipmentNotable
+|stat1_id                            = brequel_display_item_cannot_be_base_type
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot be
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets27
+|connections                         = BrequelTreeAmulets27
+}}

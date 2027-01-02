@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ExpeditionMonsterModRuneMoon
+|mod_groups                       = ExpeditionMonsterModRuneMoon
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Moon Rune
+|mod_type                         = ExpeditionMonsterModRuneMoon
+|tags                             = expedition_monster_mod_rune
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

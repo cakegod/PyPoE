@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsAmuletBlindOnWarcry1
+|mod_groups                       = Blind
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = BlindOnWarcry
+|tags                             = conquerors_maraketh_mod
+|domain_name                      = Conquerors
+|stat1_id                         = warcries_inflict_blind
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Warcries]] inflict [[Blind]]
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

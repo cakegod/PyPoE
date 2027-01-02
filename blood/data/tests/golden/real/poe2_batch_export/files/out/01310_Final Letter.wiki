@@ -1,0 +1,11 @@
+{{Item
+|name = Final Letter
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act2/SuicideNote
+|size_x = 2
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|flavour_text = Extremely personal words of love, honour,<br>and hopelessness scrawled by a shaking hand...<br>It appears to have been carefully written to<br>avoid revealing who it was intended for.
+}}

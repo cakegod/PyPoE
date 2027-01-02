@@ -1,0 +1,9 @@
+{{Item
+|name = Mastered Domain
+|class_id = TowerAugmentation
+|rarity_id = unique
+|base_item = Irradiated Tablet
+|implicit1_text = Adds Irradiated to a Map 1 uses remaining
+|explicit1_text = Map also counts as a Water Map
+|flavour_text = For a brief shining time, the Precursors<br>could resculpt the world as they saw fit.
+}}

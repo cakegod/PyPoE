@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = totems32
+|name                                = Totem Cast Speed
+|icon                                = totemandbranddamage
+|stat1_id                            = totem_skill_cast_speed_+%
+|stat1_value                         = 4
+|stat_text                           = [[Spell]]s Cast by [[Totem]]s have 4% increased Cast Speed
+|tree1_id                            = Default
+|tree1_connections                   = totems31,totems37
+|connections                         = totems31,totems37
+}}

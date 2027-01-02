@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ChestExtraVaalFragmentsLabyrinth
+|mod_groups                       = ChestExtraVaalFragments
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestExtraVaalFragments
+|stat1_id                         = chest_drops_extra_vaal_fragments
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = Contains (1-2) extra Vaal Fragments
+}}

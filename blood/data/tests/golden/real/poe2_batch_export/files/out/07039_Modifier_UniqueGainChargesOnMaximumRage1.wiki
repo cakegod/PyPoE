@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainChargesOnMaximumRage1
+|mod_groups                       = ChargeGeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainChargesOnMaximumRage
+|stat1_id                         = gain_1_random_charge_on_reaching_maximum_rage_no_more_than_once_every_X_ms
+|stat1_min                        = 3000
+|stat1_max                        = 6000
+|stat_text                        = Gain a random [[Charge]] on reaching Maximum [[Rage]], no more than once every (3-6) seconds
+}}

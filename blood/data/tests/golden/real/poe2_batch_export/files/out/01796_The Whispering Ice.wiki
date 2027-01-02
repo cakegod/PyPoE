@@ -1,0 +1,14 @@
+{{Item
+|name = The Whispering Ice
+|class_id = Staff
+|rarity_id = unique
+|base_item = Permafrost Staff
+|implicit1_text = Grants Skill: Heart of Ice
+|implicit2_text = Grants Skill: Level 17 Icestorm
+|explicit1_text = +(5-7) to Level of all Cold Spell Skills
+|explicit2_text = (10-20)% reduced Cast Speed
+|explicit3_text = (5-10)% increased Intelligence
+|explicit4_text = 2% increased Spell Damage per 10 Intelligence
+|explicit5_text = Inflict Elemental Exposure on Hit, lowering Total Elemental Resistances by (50-60)%
+|flavour_text = "From what beast you derived, we can only fathom.<br>Aye, you of living ice, rotting gill, and untold nightmare!<br>We Brinerot return ye to the sea."<br>- Weylam Roth
+}}

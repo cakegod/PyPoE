@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelChillDuration
+|mod_groups                       = IncreasedChillDuration
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Frost
+|mod_type                         = IncreasedChillDuration
+|tags                             = elemental, cold, ailment
+|stat1_id                         = chill_duration_+%
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = (16-24)% increased [[Chill]] Duration on Enemies
+|spawn_weight1_tag                = intjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

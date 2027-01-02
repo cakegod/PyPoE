@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = criticals40
+|name                                = Desensitisation
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = base_critical_strike_multiplier_+
+|stat1_value                         = 25
+|stat2_id                            = base_self_critical_strike_multiplier_-%
+|stat2_value                         = 25
+|stat_text                           = 25% increased [[CriticalDamageBonus|Critical Damage Bonus]]<br>[[Hit]]s against you have 25% reduced [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = criticals32_,mastery_criticals66,criticals31,jewel_slot2014
+|connections                         = criticals32_,mastery_criticals66,criticals31,jewel_slot2014
+}}

@@ -1,0 +1,24 @@
+{{Mod
+|id                               = ChaosResist4
+|mod_groups                       = ChaosResistance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 56
+|name                             = of Expulsion
+|mod_type                         = ChaosResistance
+|tags                             = chaos_resistance, chaos, resistance
+|stat1_id                         = base_chaos_damage_resistance_%
+|stat1_min                        = 16
+|stat1_max                        = 19
+|stat_text                        = +(16-19)% to [[Chaos Resistance]]
+|spawn_weight1_tag                = armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = amulet
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = belt
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+}}

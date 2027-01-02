@@ -1,0 +1,12 @@
+{{Item
+|name = Flesh Crucible
+|class_id = Jewel
+|rarity_id = unique
+|base_item = Diamond
+|drop_text = Dropped by Fate of the Vaal
+|is_corrupted = true
+|jewel_limit = 1
+|explicit1_text = Random 1 Keystone Passive Skill [1,38]
+|explicit2_text = (20-10)% less [random stat]
+|flavour_text = "Never mind the pain, it's only... making room. Unrelated fact,<br>a person can live a normal life with just one kidney. Or just one<br>lung. You never know what Vaal technology will cost you..."
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = glory7
+|name                                = Everlasting Glory
+|is_notable                          = True
+|icon                                = IncreasedPhysicalDamage
+|stat1_id                            = chance_to_not_consume_glory_%
+|stat1_value                         = 15
+|stat_text                           = Skills have a 15% chance to not consume [[Glory]]
+|tree1_id                            = Default
+|tree1_connections                   = glory1,mastery_attack8
+|connections                         = glory1,mastery_attack8
+}}

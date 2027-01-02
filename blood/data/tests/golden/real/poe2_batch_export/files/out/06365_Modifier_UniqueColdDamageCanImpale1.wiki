@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueColdDamageCanImpale1
+|mod_groups                       = ColdDamageCanImpale
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ColdDamageCanImpale
+|tags                             = physical, elemental, cold
+|stat1_id                         = base_cold_damage_can_impale
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Treat [[Cold]] [[Hit Damage|Damage]] as though it was [[Physical]] for determining [[Impale]] [[Magnitude]]
+}}

@@ -1,0 +1,11 @@
+{{Item
+|name = Freedom of Faith
+|class_id = TowerAugmentation
+|rarity_id = unique
+|base_item = Ritual Tablet
+|drop_text = Dropped by Ritual
+|implicit1_text = Adds Ritual Altars to a Map 10 uses remaining
+|explicit1_text = Favours at Ritual Altars in Area costs (10-15)% increased Tribute
+|explicit2_text = Can Reroll Favours at Ritual Altars in your Maps twice as many times
+|flavour_text = When darkness comes, we pray for light.<br>When darkness is all that there is,<br>we pray for death.
+}}

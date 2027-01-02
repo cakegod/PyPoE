@@ -1,0 +1,14 @@
+{{Mod
+|id                               = IncursionArm2
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 39
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = IncreasedAttackSpeed
+|tags                             = attack, speed
+|domain_name                      = Incursion Limb
+|stat1_id                         = attack_speed_+%
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = (6-10)% increased [[Attack]] Speed
+}}

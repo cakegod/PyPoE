@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModBeltUlamanPrefixChanceToNotConsumeFlaskConsumeCharges
+|mod_groups                       = FlaskChargesUsed
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Ulaman's
+|mod_type                         = FlaskChanceToNotConsumeCharges
+|tags                             = flask, unveiled_mod, ulaman_mod
+|stat1_id                         = flasks_%_chance_to_not_consume_charges
+|stat1_min                        = 10
+|stat1_max                        = 18
+|stat_text                        = (10-18)% chance for [[Flask]]s you use to not consume Charges
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

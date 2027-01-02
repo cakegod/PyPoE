@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = charms7
+|name                                = Woodland Aspect
+|is_notable                          = True
+|icon                                = CharmNotable1
+|stat1_id                            = charm_effect_+%
+|stat1_value                         = 25
+|stat_text                           = [[Charm]]s applied to you have 25% increased Effect
+|tree1_id                            = Default
+|tree1_connections                   = mastery_charms_1,charms12,charms14
+|connections                         = mastery_charms_1,charms12,charms14
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = TormentTouchedMonsterNecromancer
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Necromancer's Touch
+|mod_type                         = TormentTouchedMonsterNecromancer
+|stat1_id                         = tormented_necromancer_spawn_monster_on_death_variation
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

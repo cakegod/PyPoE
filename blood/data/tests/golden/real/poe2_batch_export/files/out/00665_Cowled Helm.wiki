@@ -1,0 +1,18 @@
+{{Item
+|name = Cowled Helm
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStrDex4
+|size_x = 2
+|size_y = 2
+|tags = str_dex_armour, maraketh_basetype, helmet, armour, default
+|drop_level = 26
+|required_level = 26
+|required_strength = 22
+|required_dexterity = 22
+|armour_max = 80
+|armour_min = 80
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 70
+|evasion_min = 70
+}}

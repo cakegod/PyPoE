@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueBlockPercentWithFocus1
+|mod_groups                       = BlockPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlockPercentWithFocus
+|tags                             = block
+|stat1_id                         = additional_block_chance_%_while_holding_focus
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = +(15-25)% to [[Block]] Chance while holding a [[Focus]]
+}}

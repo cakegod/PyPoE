@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable1
+|name                                = Reactive Hiveseeding
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachNotable4 (AtlasTrees)
+|stat1_id                            = map_breach_chance_to_add_hive_to_nearby_map_on_completion
+|stat1_value                         = 10
+|stat_text                           = Completing [[ContainsBreach|Breaches]] has a 10% chance to add a Hive to a nearby map
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall11
+|connections                         = AtlasBreachSmall11
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueWerewolfArtVariation1
+|mod_groups                       = ShapeshiftArtVariation
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WerewolfArtVariation
+|stat1_id                         = werewolf_art_variation_from_unique
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 
+}}

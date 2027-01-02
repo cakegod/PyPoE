@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalHitsInflictXImpales1
+|mod_groups                       = ImpaleOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalInflictXImpalesOnHit
+|tags                             = physical, attack
+|stat1_id                         = local_hits_with_this_weapon_inflict_X_impales
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = [[Hit Damage|Hits]] with this [[Martial Weapons|Weapon]] [[Impale]] 5 times
+}}

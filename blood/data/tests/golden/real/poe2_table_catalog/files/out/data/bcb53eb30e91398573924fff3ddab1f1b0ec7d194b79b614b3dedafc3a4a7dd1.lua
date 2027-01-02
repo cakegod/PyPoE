@@ -1,0 +1,1 @@
+return {["fields"]={"Unknown0","Unknown1"},["types"]={"int","ref|string"},["key"]="Unknown1",["count"]=1,["links"]={},["rows"]={{0,"Art/Models/Items/Quivers/Basetypes/QuiverDefault/Arrow.fmt"}},["ids"]={["Art/Models/Items/Quivers/Basetypes/QuiverDefault/Arrow.fmt"]=1}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = KeeperOfTheArcVerisiumImplicitVerisiumCharges1
+|mod_groups                       = VerisiumChargeGeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = VerisiumChargeGeneration
+|stat1_id                         = gain_1_verisium_infusion_every_X_seconds
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Every 5 seconds, gain a [[Verisium Infusion]]
+}}

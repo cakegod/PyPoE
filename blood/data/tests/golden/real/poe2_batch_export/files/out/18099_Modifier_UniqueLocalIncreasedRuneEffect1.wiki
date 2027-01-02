@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLocalIncreasedRuneEffect1
+|mod_groups                       = LocalIncreasedRuneEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalIncreasedRuneEffect
+|stat1_id                         = local_rune_effect_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased effect of Socketed [[Rune]]s
+}}

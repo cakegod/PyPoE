@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketAdditionalUniquesRewardsFromRewardChests3
+|mod_groups                       = HeistTrinketAdditionalUniquesRewardsFromRewardChests
+|domain                           = 25
+|generation_type                  = 2
+|required_level                   = 70
+|name                             = of Superstition
+|mod_type                         = HeistTrinketAdditionalUniquesRewardsFromRewardChests
+|stat1_id                         = heist_additional_uniques_rewards_from_reward_chests_%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

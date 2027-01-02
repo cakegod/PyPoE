@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsCrossbowMergingProjectiles1
+|mod_groups                       = AdditionalProjectiles
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = MergingDoubleProjectiles
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|stat1_id                         = merging_skills_%_chance_to_fire_doubled_amount_of_projectiles
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% chance to double [[Projectile]]s of [[Merging]] Skills
+|spawn_weight1_tag                = crossbow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

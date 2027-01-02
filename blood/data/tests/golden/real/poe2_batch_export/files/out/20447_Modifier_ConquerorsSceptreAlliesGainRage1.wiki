@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsSceptreAlliesGainRage1
+|mod_groups                       = RageOnHit
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = AlliesGainRage
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|stat1_id                         = allies_in_presence_regenerate_X_rage_per_minute_if_you_gained_rage_recently
+|stat1_min                        = 180
+|stat1_max                        = 180
+|stat_text                        = [[Allies]] in your [[Presence]] Regenerate 3 [[Rage]] per second if you have gained [[Rage]] [[Recently]]
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

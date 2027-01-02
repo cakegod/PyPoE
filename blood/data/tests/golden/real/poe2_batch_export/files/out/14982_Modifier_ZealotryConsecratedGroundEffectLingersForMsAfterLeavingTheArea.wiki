@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ZealotryConsecratedGroundEffectLingersForMsAfterLeavingTheArea
+|mod_groups                       = AuraBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ZealotryConsecratedGroundEffectLingersForMsAfterLeavingTheArea
+|stat1_id                         = consecrated_ground_effect_lingers_for_ms_after_leaving_the_area_while_affected_by_zealotry
+|stat1_min                        = 2000
+|stat1_max                        = 2000
+|stat_text                        = Effects of Consecrated Ground you create while affected by Zealotry Linger for 2 seconds
+}}

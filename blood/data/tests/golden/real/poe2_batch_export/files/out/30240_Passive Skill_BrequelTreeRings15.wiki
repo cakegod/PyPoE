@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeRings15
+|name                                = Beaten to a Pulp
+|is_notable                          = True
+|icon                                = KeepersMiscellaneousNotable
+|stat1_id                            = brequel_display_base_type_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance for Birthed Items to be
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings12_
+|connections                         = BrequelTreeRings12_
+}}

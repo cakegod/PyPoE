@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = projectile_spells4
+|name                                = Additional Spell Projectiles
+|icon                                = spellcritical
+|stat1_id                            = spell_skills_fire_2_additional_projectiles_final_chance_%
+|stat1_value                         = 4
+|stat_text                           = 4% chance for [[Spell]] Skills to fire 2 additional [[Projectile]]s
+|tree1_id                            = Default
+|tree1_connections                   = projectile_spells5,attributes68
+|connections                         = projectile_spells5,attributes68
+}}

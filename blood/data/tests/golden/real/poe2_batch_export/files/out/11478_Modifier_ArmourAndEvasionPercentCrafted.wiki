@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ArmourAndEvasionPercentCrafted
+|mod_groups                       = DefencesPercent
+|domain                           = 10
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalArmourAndEvasion
+|tags                             = defences, armour, evasion
+|stat1_id                         = local_armour_and_evasion_+%
+|stat1_min                        = 70
+|stat1_max                        = 78
+|stat_text                        = (70-78)% increased [[Armour]] and [[Evasion]]
+}}

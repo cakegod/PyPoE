@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = melee38
+|name                                = Reaching Strike
+|is_notable                          = True
+|icon                                = SpearsNotable1
+|stat1_id                            = melee_damage_+%
+|stat1_value                         = 25
+|stat2_id                            = melee_range_+
+|stat2_value                         = 2
+|stat_text                           = 25% increased [[Melee]] Damage<br>+0.2 metres to [[Melee]] [[Strike]] Range
+|tree1_id                            = Default
+|tree1_connections                   = melee15,mastery_attack_6301,melee14_
+|connections                         = melee15,mastery_attack_6301,melee14_
+}}

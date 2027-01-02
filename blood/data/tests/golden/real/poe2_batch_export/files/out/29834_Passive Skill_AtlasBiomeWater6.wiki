@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeWater6
+|name                                = Water Biome: Gold Found
+|is_atlas_passive                    = True
+|icon                                = WaterBiomeNode (AtlasTrees)
+|stat1_id                            = map_water_gold_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased Gold found in [[Biome|Water]] Areas
+}}

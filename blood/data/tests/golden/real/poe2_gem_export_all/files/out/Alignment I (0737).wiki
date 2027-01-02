@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Alignment I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemAlignment
+|gem_effect_id                           = AlignmentSupport
+|skill_id                                = SupportAlignmentPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Projectile
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Alignment
+|gem_description                         = Supports [[Bow]] [[Attack]]s that [[Hit]]. Supported Skills indicate one of four directions, changing indicated direction when an [[Attack]] with Supported Skill matches that direction. [[Attack]]s from Supported Skills which match the indicated direction deal much more damage. Cannot Support [[Channelled]] Skills.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills indicate one of four directions<br>Indicated direction changes when an [[Attack]] with Supported Skill matches indicated direction<br>Supported Skills deal 30% more [[Projectile]] Damage when [[Attack]]ing in indicated direction
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = called_shot_aiming_delay_ms
+|static_stat1_value                      = 1000
+|static_stat2_id                         = called_shot_angle_allowance_degs
+|static_stat2_value                      = 40
+|static_stat3_id                         = support_called_shots_enable_directional_buff
+|static_stat3_value                      = 1
+|static_stat4_id                         = support_called_shots_projectile_damage_+%_final_when_matching_direction
+|static_stat4_value                      = 30
+|level1                                  = 1
+}}

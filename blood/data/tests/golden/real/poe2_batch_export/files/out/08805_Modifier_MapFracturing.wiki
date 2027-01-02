@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapFracturing
+|mod_groups                       = MapFracturing
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapFracturing
+|stat1_id                         = map_non_unique_monsters_spawn_X_monsters_on_death
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Monsters Fracture
+}}

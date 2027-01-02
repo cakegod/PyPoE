@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = spirit22
+|name                                = Spirit
+|icon                                = WordsOfGlory
+|stat1_id                            = spirit_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased [[Spirit]]
+}}

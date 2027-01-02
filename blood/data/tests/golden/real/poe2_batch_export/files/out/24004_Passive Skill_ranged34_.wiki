@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = ranged34_
+|name                                = Piercing Shot
+|is_notable                          = True
+|icon                                = projectilespeed
+|stat1_id                            = base_chance_to_pierce_%
+|stat1_value                         = 50
+|stat_text                           = +50% [[Surpassing]] chance to [[Pierce]] a target
+|tree1_id                            = Default
+|tree1_connections                   = ranged9
+|connections                         = ranged9
+}}

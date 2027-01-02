@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PlayerMonsterIncreasedAccuracy1
+|mod_groups                       = IncreasedAccuracyPercent
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Precision
+|mod_type                         = IncreasedAccuracyPercent
+|tags                             = attack
+|stat1_id                         = accuracy_rating_+%
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat_text                        = 200% increased [[Accuracy]] Rating (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePhysicalMaximumDamageModifier1
+|mod_groups                       = RyuslathaMaximumDamageModifier
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RyuslathaMaximumDamageModifier
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = unique_ryslathas_coil_maximum_physical_attack_damage_+%_final
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% more maximum [[Physical]] [[Attack]] Damage
+}}

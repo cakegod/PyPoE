@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = duelist4
+|name                                = Damage with Swords
+|icon                                = damagesword
+|stat1_id                            = sword_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Damage with Swords
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = deflect3
+|name                                = Parry Damage
+|icon                                = BucklerNode1
+|stat1_id                            = parry_damage_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Parry]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = deflect2_,attributes74,deflect4
+|connections                         = deflect2_,attributes74,deflect4
+}}

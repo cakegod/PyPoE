@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BodyArmourImplicitIncreasedAilmentThreshold1
+|mod_groups                       = AilmentThreshold
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedAilmentThreshold
+|tags                             = ailment
+|stat1_id                         = ailment_threshold_+%
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% increased [[Ailment|Elemental Ailment Threshold]]
+}}

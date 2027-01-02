@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoseDaressosDance1
+|mod_groups                       = UniqueDaressosDance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueLoseDaressosDance
+|stat1_id                         = lose_x_daressos_dance_stacks_when_you_take_damage_from_a_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Lose 1 [[Daresso's Dance]] when you take damage from a [[Hit]]
+}}

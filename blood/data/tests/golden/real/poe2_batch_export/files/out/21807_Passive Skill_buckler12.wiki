@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = buckler12
+|name                                = Reprisal
+|is_notable                          = True
+|icon                                = BucklersNotable1
+|stat1_id                            = parried_magnitude_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[Parried Debuff]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = buckler7,buckler10,mastery_buckler281
+|connections                         = buckler7,buckler10,mastery_buckler281
+}}

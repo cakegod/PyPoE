@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancySorceress1Notable9
+|name                                = Storm's Recollection
+|ascendancy_class                    = Stormweaver
+|is_notable                          = True
+|icon                                = StormweaverRemnant2 (Stormweaver)
+|stat1_id                            = remnants_you_create_reappear_X_ms_after_being_collected
+|stat1_value                         = 3000
+|stat2_id                            = remnant_pickup_range_+%
+|stat2_value                         = 50
+|stat_text                           = [[Remnant]]s you create reappear once, 3 seconds after being collected<br>[[Remnant]]s can be collected from 50% further away
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress1Small9
+|connections                         = AscendancySorceress1Small9
+}}

@@ -1,0 +1,9 @@
+{{Area
+|id                               = HideoutBeaconOfSalvation
+|name                             = Beacon of Salvation Hideout
+|act                              = 1
+|area_level                       = 65
+|loading_screen                   = AtlasLoadingScreen
+|modifier_ids                     = MapRowBoatEnabled
+|is_hideout_area                  = True
+}}

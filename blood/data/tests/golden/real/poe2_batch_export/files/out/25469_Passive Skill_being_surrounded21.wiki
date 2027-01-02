@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = being_surrounded21
+|name                                = Tactical Retreat
+|is_notable                          = True
+|icon                                = PhysicalDamageOverTimeNode
+|stat1_id                            = movement_speed_+%_while_surrounded
+|stat1_value                         = 10
+|stat2_id                            = dodge_roll_travel_distance_+_while_surrounded
+|stat2_value                         = 5
+|stat_text                           = 10% increased Movement Speed while [[Surrounded]]<br>+0.5 metres to Dodge Roll distance while [[Surrounded]]
+|tree1_id                            = Default
+|tree1_connections                   = being_surrounded17_,being_surrounded15,mastery_fortify_6546_
+|connections                         = being_surrounded17_,being_surrounded15,mastery_fortify_6546_
+}}

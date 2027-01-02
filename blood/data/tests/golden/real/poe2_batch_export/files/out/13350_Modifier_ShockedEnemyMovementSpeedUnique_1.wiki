@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ShockedEnemyMovementSpeedUnique__1
+|mod_groups                       = ShockedEnemyMovementSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ShockedEnemyMovementSpeed
+|stat1_id                         = enemies_you_shock_movement_speed_+%
+|stat1_min                        = -20
+|stat1_max                        = -20
+|stat_text                        = Enemies you Shock have 20% reduced Movement Speed
+}}

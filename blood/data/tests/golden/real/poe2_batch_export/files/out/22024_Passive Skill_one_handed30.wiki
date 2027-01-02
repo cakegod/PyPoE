@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = one_handed30
+|name                                = One Handed Damage
+|icon                                = onehanddamage
+|stat1_id                            = damage_+%_with_one_handed_weapons
+|stat1_value                         = 10
+|stat_text                           = 10% increased Damage with One Handed Weapons
+}}

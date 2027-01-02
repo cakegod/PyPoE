@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AlloyReducedSlowPotency1
+|mod_groups                       = SlowPotency
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of the Stars
+|mod_type                         = SlowPotency
+|stat1_id                         = base_slow_potency_+%
+|stat1_min                        = -30
+|stat1_max                        = -15
+|stat_text                        = (15-30)% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

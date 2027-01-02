@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanWarrior4
+|mod_groups                       = AttackSpeedIfBlockedRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = AttackSpeedIfBlockedRecently
+|tags                             = soul_entrapment_soul, attack, speed
+|stat1_id                         = attack_speed_+%_if_have_blocked_recently
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% increased [[Attack]] Speed if you have Blocked [[Recently]]
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = DamageTakenGainedAsLife1___
+|mod_groups                       = DamageTakenGainedAsLife
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 30
+|name                             = of Mending
+|mod_type                         = DamageTakenGainedAsLife
+|tags                             = resource, life
+|stat1_id                         = damage_taken_goes_to_life_over_4_seconds_%
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = (10-12)% of Damage taken [[Recoup]]ed as Life
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shield35
+|name                                = Steadfast Resolve
+|is_notable                          = True
+|icon                                = shieldblock
+|stat1_id                            = cannot_be_light_stunned_if_you_have_been_stunned_recently
+|stat1_value                         = 1
+|stat_text                           = You cannot be [[LightStun|Light Stunned]] if you've been [[Stun]]ned [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = shield33,mastery_shield_6694_,jewel_slot1990
+|connections                         = shield33,mastery_shield_6694_,jewel_slot1990
+}}

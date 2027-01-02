@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanMercenary6
+|mod_groups                       = Keystone
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = TrarthanIngenuity
+|tags                             = soul_entrapment_soul
+|stat1_id                         = keystone_trarthan_rebellion_technique
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Trarthan Rebellion Technique]]
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FlaskConsecratedGroundEffectCriticalStrikeUnique__1
+|mod_groups                       = FlaskConsecratedGroundEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskConsecratedGroundEffectCriticalStrike
+|tags                             = flask, critical
+|stat1_id                         = local_unique_flask_critical_strike_chance_+%_vs_enemies_on_consecrated_ground_during_flask_effect
+|stat1_min                        = 100
+|stat1_max                        = 150
+|stat_text                        = (100-150)% increased [[Critical Hit]] Chance against Enemies on Consecrated Ground during Effect
+}}

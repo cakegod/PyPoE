@@ -1,0 +1,12 @@
+{{Item
+|name = Bones of Ullr
+|class_id = Boots
+|rarity_id = unique
+|base_item = Lattice Sandals
+|explicit1_text = (5-15)% increased Movement Speed
+|explicit2_text = (40-60)% increased Energy Shield
+|explicit3_text = +(20-40) to maximum Life
+|explicit4_text = +(20-40) to maximum Mana
+|explicit5_text = (20-30)% increased Reservation Efficiency of Skills which create Undead Minions
+|flavour_text = The dead man walks where<br>the living fear to tread.
+}}

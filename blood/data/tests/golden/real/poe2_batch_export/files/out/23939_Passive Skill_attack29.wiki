@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = attack29
+|name                                = Presence Present
+|is_notable                          = True
+|icon                                = damage
+|stat1_id                            = attack_damage_+%_while_ally_in_presence
+|stat1_value                         = 35
+|stat2_id                            = allies_in_presence_accuracy_rating
+|stat2_value                         = 100
+|stat_text                           = 35% increased [[Attack]] Damage while you have an [[Ally]] in your [[Presence]]<br>[[Allies]] in your [[Presence]] have +100 to [[Accuracy]] Rating
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack13,attack30,auras2
+|connections                         = mastery_attack13,attack30,auras2
+}}

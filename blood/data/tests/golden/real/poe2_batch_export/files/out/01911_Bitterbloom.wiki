@@ -1,0 +1,11 @@
+{{Item
+|name = Bitterbloom
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Feathered Robe
+|explicit1_text = (50-100)% increased Energy Shield
+|explicit2_text = +(50-100) to maximum Mana
+|explicit3_text = 50% increased Energy Shield Recharge Rate
+|explicit4_text = Energy Shield Recharge starts when you use a Mana Flask
+|flavour_text = The soul cannot flourish in a doubting mind.
+}}

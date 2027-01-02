@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ConvertFireToChaosUniqueDagger10Updated
+|mod_groups                       = ConvertFireToChaos
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ConvertFireToChaos
+|tags                             = chaos_damage, elemental_damage, damage, elemental, fire, chaos
+|stat1_id                         = non_skill_base_fire_damage_%_to_convert_to_chaos
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% of Fire Damage Converted to Chaos Damage
+}}

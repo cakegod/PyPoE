@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CannonBowImplicitCannotUseAmmoSkills1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotUseAmmoSkillsGrantsAlternateDefaultAttack
+|tags                             = skill
+|stat1_id                         = local_crossbow_no_ammo_skills_and_give_alternate_grenade_default_attack
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Cannot load or fire [[Ammunition]]
+}}

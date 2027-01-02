@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSiren6
+|mod_groups                       = RecoverPercentMaxLifeOnKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 46
+|mod_type                         = RecoverPercentMaxLifeOnKillingChilledEnemies
+|tags                             = soul_entrapment_soul, elemental, cold, ailment
+|stat1_id                         = recover_%_maximum_life_on_killing_chilled_enemy
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Recover 2% of maximum Life on Killing a [[Chill]]ed Enemy
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana20
+|name                                = Mental Toughness
+|is_notable                          = True
+|icon                                = mana
+|stat1_id                            = mana_regeneration_rate_+%
+|stat1_value                         = 18
+|stat2_id                            = base_mana_cost_efficiency_+%_while_on_low_mana
+|stat2_value                         = 25
+|stat_text                           = 18% increased Mana Regeneration Rate<br>25% increased Mana Cost [[Efficiency]] while on [[LowMana|Low Mana]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_mana164,mana33,mana36
+|connections                         = mastery_mana164,mana33,mana36
+}}

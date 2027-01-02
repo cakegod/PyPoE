@@ -1,0 +1,19 @@
+{{Item
+|name = Primal Markings
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyDexIntUnique1
+|size_x = 2
+|size_y = 3
+|tags = dex_int_armour, body_armour, armour, default
+|drop_level = 70
+|required_level = 70
+|required_dexterity = 67
+|required_intelligence = 67
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 82
+|energy_shield_min = 82
+|evasion_max = 268
+|evasion_min = 268
+|movement_speed = -3
+}}

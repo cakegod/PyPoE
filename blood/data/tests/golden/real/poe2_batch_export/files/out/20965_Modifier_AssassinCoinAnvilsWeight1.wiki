@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinAnvilsWeight1
+|mod_groups                       = ArmourBreak
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Anvil's Weight
+|mod_type                         = ArmourBreak
+|domain_name                      = Assassin Coin
+|stat1_id                         = armour_break_amount_+%
+|stat1_min                        = 50
+|stat1_max                        = 60
+|stat_text                        = [[Break]] (50-60)% increased [[Armour]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

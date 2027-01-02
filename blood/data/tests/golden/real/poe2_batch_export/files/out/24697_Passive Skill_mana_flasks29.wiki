@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = mana_flasks29
+|name                                = Mana Flask Recovery
+|icon                                = flaskint
+|stat1_id                            = flask_mana_to_recover_+%
+|stat1_value                         = 30
+|stat2_id                            = spell_damage_+%_if_have_consumed_infusion_recently
+|stat2_value                         = 10
+|stat_text                           = 30% increased Mana Recovery from [[Flask]]s<br>10% increased [[Spell]] Damage if you have consumed an [[Elemental Infusion]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = mana_flasks34,infusion5
+|connections                         = mana_flasks34,infusion5
+}}

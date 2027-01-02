@@ -1,0 +1,13 @@
+{{Area
+|id                               = G3_3
+|name                             = Jungle Ruins
+|act                              = 3
+|area_level                       = 34
+|tags                             = area_with_water
+|loading_screen                   = Act3ForestExpedition
+|parent_area_id                   = G3_town
+|boss_monster_ids                 = Metadata/Monsters/Quadrilla/QuadrillaBoss
+|has_waypoint                     = True
+|connection_ids                   = G3_town, G3_2_1, G3_2_2, G3_4
+|flavour_text                     = The bountiful fields of the city of Utzaal are now nothing but tangled jungle.
+}}

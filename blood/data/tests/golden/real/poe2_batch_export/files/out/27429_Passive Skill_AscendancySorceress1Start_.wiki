@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancySorceress1Start_
+|name                                = Stormweaver
+|ascendancy_class                    = Stormweaver
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress1Small1,AscendancySorceress1Small3,AscendancySorceress1Small5,AscendancySorceress1Small7,AscendancySorceress1Small9,AscendancySorceress1Small10,witch595
+|connections                         = AscendancySorceress1Small1,AscendancySorceress1Small3,AscendancySorceress1Small5,AscendancySorceress1Small7,AscendancySorceress1Small9,AscendancySorceress1Small10,witch595
+}}

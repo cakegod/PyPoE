@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LoseEnduranceChargesOnMaxEnduranceChargesUnique__1_
+|mod_groups                       = LoseEnduranceChargesOnMaxEnduranceCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LoseEnduranceChargesOnMaxEnduranceCharges
+|tags                             = endurance_charge
+|stat1_id                         = lose_all_endurance_charges_when_reaching_maximum
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You lose all Endurance Charges on reaching maximum Endurance Charges
+}}

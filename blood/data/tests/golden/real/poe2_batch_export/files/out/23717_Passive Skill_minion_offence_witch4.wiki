@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_offence_witch4
+|name                                = Power of the Dead
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_damage_+%
+|stat1_value                         = 20
+|stat2_id                            = minion_attack_and_cast_speed_+%
+|stat2_value                         = 4
+|stat_text                           = [[Minion]]s deal 20% increased Damage<br>[[Minion]]s have 4% increased [[Attack]] and Cast Speed
+}}

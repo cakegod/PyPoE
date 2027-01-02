@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = banners23__
+|name                                = Banner Glory Gained
+|icon                                = BannerResourceAreaNode
+|stat1_id                            = glory_generation_+%_for_banners
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Glory]] generation for [[Banner]] Skills
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = WbChaos2SkeletonThrowTrapsInCircle
+|mod_groups                       = ThrowTrapsInCircle
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ThrowTrapsInCircleSunblast
+|stat1_id                         = unique_sunblast_throw_traps_in_circle_radius
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = Traps from Skills are thrown randomly around targeted location (Hidden)
+}}

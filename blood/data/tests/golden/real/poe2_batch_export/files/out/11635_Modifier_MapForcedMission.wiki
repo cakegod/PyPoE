@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MapForcedMission
+|mod_groups                       = MapMissionMods, MapMission
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapForcedMission
+|stat1_id                         = map_mission_id
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_mission_variation
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_mission_variation2
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat_text                        = 
+}}

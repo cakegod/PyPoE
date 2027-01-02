@@ -1,0 +1,13 @@
+{{Item
+|name = Book of Unique Knowledge I
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookUniqueMaps1
+|size_x = 2
+|size_y = 2
+|tags = quest_item, default
+|inventory_icon = Book of Unique Knowledge
+|drop_level = 1
+|description = Grants two Atlas Passive Skill Points
+|help_text = A Book of Skill. Right-click to gain two Atlas Passive Skill Points.
+}}

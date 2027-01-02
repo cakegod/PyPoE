@@ -1,0 +1,12 @@
+return {["fields"]={"Area","Unknown0","Unknown1","Unknown2","Unknown3","Unknown4","QuestFlag","Unknown5","Unknown6","Key0","Key1","Keys0","Key2","Key3","Key4"},["types"]={"ref|out","ref|string","float","int","int","int","ref|out","ref|string","ref|string","ref|out","ref|out","ref|list|ref|out","ref|out","ref|out","ref|out"},["key"]="",["count"]=12,["links"]={["Area"]={"WorldAreas",0,""},["QuestFlag"]={"QuestFlags",0,""},["Key0"]={"MapPins",0,""},["Keys0"]={"WorldAreas",0,""},["Key2"]={"MapPins",0,""},["Key4"]={"MapPins",0,""}},["rows"]={{146,"Metadata/Terrain/Gallows/Act2/2_town/master_intro.tsi",-3.0,1000,750,5000,nil,"","",139,nil,{},140,nil,153},
+{147,"Metadata/Terrain/Gallows/Act2/2_town/master_2_intro.tsi",3.0,1000,750,5000,nil,"","",145,nil,{148},141,nil,157},
+{149,"Metadata/Terrain/Gallows/Act2/2_town/master_3_intro.tsi",0.0,1000,750,5000,nil,"","",144,nil,{},141,nil,168},
+{150,"Metadata/Terrain/Gallows/Act2/2_town/master_Sandstorm.tsi",0.0,1000,750,5000,4566,"globals.clearsandstorm.CallOnClient( ClearTheSand );","",145,nil,{},141,nil,163},
+{151,"Metadata/Terrain/Gallows/Act2/2_town/master_4_intro.tsi",-3.0,1000,750,5000,nil,"","",146,nil,{152,153},140,nil,169},
+{154,"Metadata/Terrain/Gallows/Act2/2_town/master_5_intro.tsi",-6.0,1000,750,5000,nil,"","",147,nil,{155},140,nil,192},
+{156,"Metadata/Terrain/Gallows/Act2/2_town/master_6_intro.tsi",-9.0,1000,750,5000,nil,"","",148,nil,{157},141,nil,208},
+{158,"Metadata/Terrain/Gallows/Act2/2_town/master_8_intro.tsi",-9.0,1000,750,5000,nil,"","",149,nil,{160,161},142,nil,227},
+{162,"Metadata/Terrain/Gallows/Act2/2_town/master_10_intro.tsi",-9.0,1000,750,5000,4567,"","",143,nil,{163},140,nil,246},
+{165,"Metadata/Terrain/Gallows/Act2/2_town/master_12_intro.tsi",0.0,1000,750,5000,nil,"","",150,nil,{},142,nil,261},
+{166,"Metadata/Terrain/Gallows/Act2/2_town/master_13_intro.tsi",-6.0,1000,750,5000,nil,"","",151,nil,{},141,nil,264},
+{439,"Metadata/Terrain/Gallows/Act2/2_town/master_11_intro.tsi",-3.0,1000,750,5000,nil,"","",152,nil,{},140,nil,268}},["ids"]={}}

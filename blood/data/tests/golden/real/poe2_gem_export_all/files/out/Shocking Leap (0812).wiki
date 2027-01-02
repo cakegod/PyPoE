@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Shocking Leap
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemShockingLeap
+|gem_effect_id                           = ShockingLeapSupport
+|skill_id                                = SupportShockingLeapPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, AoE, Duration
+|gem_tier                                = 2
+|support_item_level                      = 16
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Shocking Leap
+|gem_description                         = Supports Skills you use yourself that leap into the air, causing them to create [[Shocked Ground]] the first time they [[Critically Hit]] a target.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills create [[Shocked Ground]] for 4 seconds when they [[Critically Hit]], no more than once per Skill use<br>[[Shocked Ground]] created this way has a radius of 2 metres
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_shocking_leap_create_shocked_ground_on_leap
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_shocking_leap_shocked_ground_duration_ms
+|static_stat2_value                      = 4000
+|static_stat3_id                         = support_shocking_leap_shocked_ground_radius
+|static_stat3_value                      = 20
+|level1                                  = 1
+}}

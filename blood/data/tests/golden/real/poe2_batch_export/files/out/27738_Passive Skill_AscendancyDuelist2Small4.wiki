@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Small4
+|name                                = Glory Generation
+|ascendancy_class                    = Knight
+|icon                                = KnightMasterNode (Knight)
+|stat1_id                            = skill_glory_gain_per_2_seconds
+|stat1_value                         = 1
+|stat_text                           = Skills which require [[Glory]] generate 1 [[Glory]] every 2 seconds
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist2Notable9,AscendancyDuelist2Notable5
+|connections                         = AscendancyDuelist2Notable9,AscendancyDuelist2Notable5
+}}

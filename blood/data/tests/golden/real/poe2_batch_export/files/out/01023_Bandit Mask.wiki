@@ -1,0 +1,18 @@
+{{Item
+|name = Bandit Mask
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetDexInt2Cruel
+|size_x = 2
+|size_y = 2
+|tags = dex_int_armour, helmet, armour, default
+|drop_level = 48
+|required_level = 48
+|required_dexterity = 38
+|required_intelligence = 38
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 39
+|energy_shield_min = 39
+|evasion_max = 122
+|evasion_min = 122
+}}

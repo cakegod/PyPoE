@@ -1,0 +1,19 @@
+{{Mod
+|id                               = AlloySpellLevelManaHybrid1
+|mod_groups                       = IncreasedMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Verisium
+|mod_type                         = ManaSpellLevelHybrid
+|tags                             = resource, mana
+|stat1_id                         = base_maximum_mana
+|stat1_min                        = 142
+|stat1_max                        = 188
+|stat2_id                         = spell_skill_gem_level_+
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = +(142-188) to maximum Mana<br>+1 to Level of all [[Spell]] Skills
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

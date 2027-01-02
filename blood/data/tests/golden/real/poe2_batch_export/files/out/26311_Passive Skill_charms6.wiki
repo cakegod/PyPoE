@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = charms6
+|name                                = Lucky Rabbit Foot
+|is_notable                          = True
+|icon                                = CharmNotable1
+|stat1_id                            = damage_+%_while_using_charm
+|stat1_value                         = 30
+|stat2_id                            = movement_speed_+%_while_using_charm
+|stat2_value                         = 6
+|stat_text                           = 30% increased Damage while you have an active [[Charm]]<br>6% increased Movement Speed while you have an active [[Charm]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_charms_1,charms13,charms17_
+|connections                         = mastery_charms_1,charms13,charms17_
+}}

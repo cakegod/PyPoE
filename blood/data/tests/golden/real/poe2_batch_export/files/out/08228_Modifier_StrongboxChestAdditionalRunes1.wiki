@@ -1,0 +1,19 @@
+{{Mod
+|id                               = StrongboxChestAdditionalRunes1
+|mod_groups                       = ChestAdditionalRunes
+|domain                           = 5
+|generation_type                  = 2
+|required_level                   = 5
+|name                             = of Runic Power
+|mod_type                         = ChestAdditionalRunes
+|stat1_id                         = drop_additional_runes
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = Contains (1-2) additional Runes
+|spawn_weight1_tag                = strongbox_robot_rare_guard
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = currency_strongbox
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

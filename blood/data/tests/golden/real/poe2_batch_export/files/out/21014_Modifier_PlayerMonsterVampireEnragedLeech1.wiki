@@ -1,0 +1,11 @@
+{{Mod
+|id                               = PlayerMonsterVampireEnragedLeech1
+|mod_groups                       = MonsterVampireEnragedLeech
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 0
+|mod_type                         = MonsterVampireEnragedLeech
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,19 @@
+{{Mod
+|id                               = EnergyShieldAndManaJewel
+|mod_groups                       = IncreasedEnergyShieldAndMana
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Wise
+|mod_type                         = EnergyShieldAndManaForJewel
+|tags                             = defences, resource, mana, energy_shield
+|stat1_id                         = maximum_energy_shield_+%
+|stat1_min                        = 2
+|stat1_max                        = 4
+|stat2_id                         = maximum_mana_+%
+|stat2_min                        = 4
+|stat2_max                        = 6
+|stat_text                        = (2-4)% increased maximum [[Energy Shield]]<br>(4-6)% increased maximum Mana
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

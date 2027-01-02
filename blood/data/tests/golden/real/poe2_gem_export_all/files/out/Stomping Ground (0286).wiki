@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Stomping Ground
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemStompingGround
+|gem_effect_id                           = StompingGroundSupport
+|skill_id                                = SupportStompingGroundPlayer
+|additional_skill_ids                    = StompingGroundShockwavePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Trigger, AoE
+|gem_tier                                = 1
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Stomping Ground
+|gem_description                         = Supports [[Travel]] Skills, causing your footsteps to crack the earth and emit damaging shockwaves while using the Skill.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Triggers a Shockwave when you take a step while using Supported Skills<br><br><big>{{c|gem|Shockwave}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Attack Damage: (50-156)% of base<br>Attack Damage: (50-156)%<br>Shockwave radius is 2 metres
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_stomping_ground
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

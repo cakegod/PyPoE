@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AvoidStunJewel
+|mod_groups                       = AvoidStun
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = FIX ME
+|mod_type                         = AvoidStunForJewel
+|stat1_id                         = base_avoid_stun_%
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = (6-8)% chance to Avoid being Stunned
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

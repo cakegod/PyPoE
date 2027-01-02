@@ -1,0 +1,11 @@
+{{Item
+|name = Serpent's Lesson
+|class_id = Focus
+|rarity_id = unique
+|base_item = Tonal Focus
+|explicit1_text = +(60-100) to maximum Life
+|explicit2_text = +(60-100) to maximum Mana
+|explicit3_text = You count as on Low Life while at 35% of maximum Mana or below
+|explicit4_text = You count as on Low Mana while at 35% of maximum Life or below
+|flavour_text = Sinuous, entwined... inextricable.
+}}

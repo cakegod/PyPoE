@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapNoArrowAttachment
+|mod_groups                       = Nothing
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapNoArrowAttachment
+|stat1_id                         = map_no_arrow_terrain_attachment_in_area
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

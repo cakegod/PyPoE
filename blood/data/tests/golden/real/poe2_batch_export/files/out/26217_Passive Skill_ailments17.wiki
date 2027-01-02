@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = ailments17
+|name                                = Deterioration
+|is_notable                          = True
+|icon                                = PhysicalDamageChaosNode
+|stat1_id                            = base_damaging_ailment_effect_+%
+|stat1_value                         = 20
+|stat2_id                            = cannot_have_more_than_1_damaging_ailment
+|stat2_value                         = 1
+|stat_text                           = 20% increased [[Magnitude]] of [[Damaging Ailment]]s you inflict<br>[[Damaging Ailment]]s Cannot Be inflicted on you while you already have one
+|tree1_id                            = Default
+|tree1_connections                   = ailments16
+|connections                         = ailments16
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = DamageWithBows6
+|mod_groups                       = DamageWithWeaponTypeSkill
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 81
+|name                             = Impaling
+|mod_type                         = DamageWithBowSkills
+|tags                             = damage
+|stat1_id                         = damage_+%_with_bow_skills
+|stat1_min                        = 41
+|stat1_max                        = 45
+|stat_text                        = (41-45)% increased Damage with Bow Skills
+|spawn_weight1_tag                = quiver
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

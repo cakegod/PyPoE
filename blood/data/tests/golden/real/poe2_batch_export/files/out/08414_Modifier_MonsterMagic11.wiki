@@ -1,0 +1,17 @@
+{{Mod
+|id                               = MonsterMagic11
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterBonusesPerAdditionalPlayer
+|stat1_id                         = maximum_life_+%_final_per_additional_player
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = maximum_energy_shield_+%_final_per_additional_player
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat3_id                         = poise_threshold_+%_final_per_additional_player
+|stat3_min                        = 10
+|stat3_max                        = 10
+|stat_text                        = 
+}}

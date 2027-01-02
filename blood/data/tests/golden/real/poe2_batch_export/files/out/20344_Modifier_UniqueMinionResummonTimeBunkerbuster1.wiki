@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMinionResummonTimeBunkerbuster1
+|mod_groups                       = MinionReviveSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 63
+|mod_type                         = MinionResummonTimeRemovedOnBunkerbusterUse
+|tags                             = minion
+|stat1_id                         = minion_resummon_time_ms_removed_on_bunkerbuster_use
+|stat1_min                        = 1500
+|stat1_max                        = 1500
+|stat_text                        = -1.5 seconds to [[Minion]] [[Reviving Minions|Revival]] timer when you cast Bunkerbuster
+}}

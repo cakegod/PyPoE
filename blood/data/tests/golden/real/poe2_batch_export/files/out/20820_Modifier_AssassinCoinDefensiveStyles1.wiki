@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinDefensiveStyles1
+|mod_groups                       = DeflectGrantsFrenzyCharge
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Defensive Styles
+|mod_type                         = DeflectGrantsFrenzyCharge
+|domain_name                      = Assassin Coin
+|stat1_id                         = gain_a_frenzy_charge_when_you_deflect_if_you_havent_gained_a_frenzy_charge_recently
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Deflect]]ing grants a Frenzy [[Charge]] if you haven't [[Deflect]]ed [[Recently]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,1 @@
+return {["fields"]={"BetrayalTargetsKey","BetrayalJobsKey","AchievementItemsKey"},["types"]={"ref|out","ref|out","ref|out"},["key"]="",["count"]=0,["links"]={["BetrayalTargetsKey"]={"BetrayalTargets",0,""},["BetrayalJobsKey"]={"BetrayalJobs",0,""},["AchievementItemsKey"]={"AchievementItems",0,""}},["rows"]={},["ids"]={}}

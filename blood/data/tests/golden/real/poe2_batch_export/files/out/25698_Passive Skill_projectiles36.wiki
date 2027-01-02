@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = projectiles36
+|name                                = Headshot
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = critical_hit_damage_bonus_+%_vs_enemies_further_than_6m_distance
+|stat1_value                         = 50
+|stat2_id                            = accuracy_rating_+%
+|stat2_value                         = 30
+|stat_text                           = [[Projectile]]s have 50% increased [[CriticalDamageBonus|Critical Damage Bonus]] against Enemies further than 6m<br>30% increased [[Accuracy]] Rating
+|tree1_id                            = Default
+|tree1_connections                   = mastery_projectile_6653,projectiles31
+|connections                         = mastery_projectile_6653,projectiles31
+}}

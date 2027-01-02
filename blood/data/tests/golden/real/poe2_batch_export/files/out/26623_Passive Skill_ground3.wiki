@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ground3
+|name                                = Ignite Effect on You
+|icon                                = firedamage
+|stat1_id                            = ignite_effect_on_self_+%
+|stat1_value                         = -10
+|stat_text                           = 10% reduced [[Magnitude]] of [[Ignite]] on you
+|tree1_id                            = Default
+|tree1_connections                   = ground5,ground1
+|connections                         = ground5,ground1
+}}

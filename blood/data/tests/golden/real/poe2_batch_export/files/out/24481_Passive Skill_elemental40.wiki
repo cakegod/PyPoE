@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = elemental40
+|name                                = Stormbreaker
+|is_notable                          = True
+|icon                                = elementaldamage
+|stat1_id                            = damage_+%_per_enemy_elemental_ailment
+|stat1_value                         = 20
+|stat_text                           = 20% increased Damage for each type of [[Elemental Ailment]] on Enemy
+|tree1_id                            = Default
+|tree1_connections                   = elemental52,elemental51
+|connections                         = elemental52,elemental51
+}}

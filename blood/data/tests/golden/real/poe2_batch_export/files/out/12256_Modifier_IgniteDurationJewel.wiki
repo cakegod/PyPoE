@@ -1,0 +1,16 @@
+{{Mod
+|id                               = IgniteDurationJewel
+|mod_groups                       = BurnDuration
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Immolation
+|mod_type                         = BurnDurationForJewel
+|tags                             = elemental, fire, ailment
+|stat1_id                         = ignite_duration_+%
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = (3-5)% increased Ignite Duration on Enemies
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

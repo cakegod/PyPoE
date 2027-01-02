@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeForestNotable2
+|name                                = Call of the Spirit
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ForestBiome (AtlasTrees)
+|stat1_id                            = map_forest_additional_rogue_exiles_and_extra_rare_beasts_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance for [[Biome|Forest]] Areas to be a [[RogueExileHuntingGrounds|Rogue Exile Hunting Ground]]
+}}

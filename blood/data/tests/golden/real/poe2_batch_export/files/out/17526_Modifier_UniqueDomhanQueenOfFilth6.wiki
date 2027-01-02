@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanQueenOfFilth6
+|mod_groups                       = CrushOnHitChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 41
+|mod_type                         = LocalCrushOnHit
+|tags                             = soul_entrapment_soul, physical
+|stat1_id                         = local_crush_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Crushed|Crushes]] Enemies on Hit
+}}

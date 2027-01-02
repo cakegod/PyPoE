@@ -1,0 +1,10 @@
+return {["fields"]={"Id","Tag","Unknown0"},["types"]={"ref|string","ref|string","int"},["key"]="Id",["count"]=10,["links"]={},["rows"]={{"Str","[Str|Str]",1},
+{"Dex","[Dex|Dex]",1},
+{"Int","[Int|Int]",1},
+{"StrDex","[StrDex|Str/Dex]",1},
+{"StrInt","[StrInt|Str/Int]",1},
+{"DexInt","[DexInt|Dex/Int]",1},
+{"StrDexInt","[StrDexInt|Str/Dex/Int]",1},
+{"OneHanded","[OneHanded|One-Handed]",2},
+{"TwoHanded","[TwoHanded|Two-Handed]",2},
+{"AttackWeapons","[AttackWeapons|Attack Weapons]",0}},["ids"]={["Str"]=1,["Dex"]=2,["Int"]=3,["StrDex"]=4,["StrInt"]=5,["DexInt"]=6,["StrDexInt"]=7,["OneHanded"]=8,["TwoHanded"]=9,["AttackWeapons"]=10}}

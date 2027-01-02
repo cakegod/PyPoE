@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SpearImplicitLocalProjectileSpeed1
+|mod_groups                       = ProjectileSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalIncreasedProjectileSpeed
+|stat1_id                         = local_projectile_speed_+%
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = (25-35)% increased [[Projectile]] Speed with this Weapon
+}}

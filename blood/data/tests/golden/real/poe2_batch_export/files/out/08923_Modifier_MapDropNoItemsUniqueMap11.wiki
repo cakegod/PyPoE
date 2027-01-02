@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapDropNoItemsUniqueMap11
+|mod_groups                       = MapDropNoItems
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapDropNoItems
+|stat1_id                         = map_monster_no_drops
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Monsters drop no items
+}}

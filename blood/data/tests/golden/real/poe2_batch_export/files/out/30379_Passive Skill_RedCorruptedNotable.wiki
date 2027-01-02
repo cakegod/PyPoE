@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = RedCorruptedNotable
+|name                                = Cataclysm's Wake
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = Blood2
+|stat1_id                            = map_corrupted_rare_monster_modifiers_chance_%
+|stat1_value                         = 65
+|stat2_id                            = map_corrupted_nexus_rare_monster_modifiers_chance_%
+|stat2_value                         = 35
+|stat3_id                            = map_boss_area_chance_to_be_corrupted_%
+|stat3_value                         = 20
+|stat_text                           = [[Rare]] Monsters in [[ContainsCorruption|Corruption]] Areas have a 65% increased chance of [[Monster Modifier]]s<br>[[Rare]] Monsters in [[CorruptedNexus|Corrupted Nexuses]] have a 35% increased chance of [[Monster Modifier]]s<br>Areas with [[PowerfulMapBoss|Powerful Map Bosses]] have 20% chance to contain [[ContainsCorruption|Corruption]] when entered
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowBiomeMultichoice1,YellowBiomeMultichoice5,YellowBiomeMultichoice6,YellowExceptionalNotable,RedCorruptedMultichoice_,YellowPowerfulBossesLeagueMultichoice2
+|connections                         = YellowBiomeMultichoice1,YellowBiomeMultichoice5,YellowBiomeMultichoice6,YellowExceptionalNotable,RedCorruptedMultichoice_,YellowPowerfulBossesLeagueMultichoice2
+}}

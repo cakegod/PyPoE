@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ScarabMaps2
+|mod_groups                       = ScarabMod
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ScarabModMaps
+|stat1_id                         = map_map_item_drop_chance_+%
+|stat1_min                        = 35
+|stat1_max                        = 35
+|stat_text                        = 35% increased [[Waystone]]s found in Area
+}}

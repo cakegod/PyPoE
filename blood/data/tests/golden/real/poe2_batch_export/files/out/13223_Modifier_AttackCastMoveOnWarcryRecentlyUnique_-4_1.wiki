@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AttackCastMoveOnWarcryRecentlyUnique____1
+|mod_groups                       = AttackCastMoveOnWarcryRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackCastMoveOnWarcryRecently
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = guardian_warcry_grant_attack_cast_and_movement_speed_to_you_and_nearby_allies_+%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = If you've Warcried Recently, you and nearby allies have 20% increased Attack, Cast and Movement Speed
+}}

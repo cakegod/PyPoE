@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Thrill of the Kill II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemThrillOfTheKillTwo
+|gem_effect_id                           = ThrillOfTheKillSupportTwo
+|skill_id                                = SupportThrillOfTheKillPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lightning, Duration
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Thrill of the Kill
+|gem_description                         = Supports any Skill you use yourself that [[Hit Damage|Hits]]. [[Cull]]ing a [[Shock]]ed or [[Electrocute]]d target with Supported Skills grants you [[Lightning]] damage and increased chance to [[Shock]] for a short time.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Gain]] Thrill of the Kill [[Buff]] for 8 seconds on [[Cull]]ing a [[Shock]]ed or [[Electrocute]]d target with Supported Skills<br>Thrill of the Kill [[Buff]] grants 25% of Damage [[Damage Gained as extra X|Gained]] as extra [[Lightning]] Damage<br>Thrill of the Kill [[Buff]] grants 40% increased [[Shock]] chance
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_thrill_of_the_kill_buff_base_duration_ms
+|static_stat1_value                      = 8000
+|static_stat2_id                         = support_thrill_of_the_kill_buff_grant_%_added_lightning_damage
+|static_stat2_value                      = 25
+|static_stat3_id                         = support_thrill_of_the_kill_buff_shock_chance_+%
+|static_stat3_value                      = 40
+|level1                                  = 1
+}}

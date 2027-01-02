@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = triggers20
+|name                                = Invocated Echoes
+|is_notable                          = True
+|icon                                = auraeffect
+|stat1_id                            = invocation_spell_chance_to_cost_half_energy_%
+|stat1_value                         = 40
+|stat_text                           = [[Invocation|Invocated]] [[Spell]]s have 40% chance to consume half as much [[Energy]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_caster_6362,triggers22
+|connections                         = mastery_caster_6362,triggers22
+}}

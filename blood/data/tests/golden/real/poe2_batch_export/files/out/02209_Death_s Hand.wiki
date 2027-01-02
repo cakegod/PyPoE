@@ -1,0 +1,13 @@
+{{Item
+|name = Death's Hand
+|class_id = Sceptre
+|rarity_id = unique
+|base_item = Clasped Sceptre
+|implicit1_text = Grants Skill: Heart of Ice
+|explicit1_text = (30-50)% increased Spirit
+|explicit2_text = Minions have (15-30)% reduced maximum Life
+|explicit3_text = Gain Unholy Might for 10 seconds when your Minions Revive
+|explicit4_text = Your Minions Gain Unholy Might for 10 seconds when they Revive
+|explicit5_text = Minions Revive (15-25)% faster
+|explicit6_text = All Damage dealt by Minions Contributes to Freeze Buildup
+}}

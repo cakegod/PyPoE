@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedSpellDamageWhileShockedUnique__1
+|mod_groups                       = IncreasedSpellDamageWhileShocked
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedSpellDamageWhileShocked
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%_while_shocked
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased Spell Damage while Shocked
+}}

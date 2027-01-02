@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLifeRecoupPerRage1
+|mod_groups                       = AllDamageTakenRecoupedAsLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRecoupPerRage
+|tags                             = resource, life
+|stat1_id                         = x%_damage_taken_recouped_as_life_per_5_rage
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Every 5 [[Rage]] also grants 5% of Damage taken [[Recoup]]ed as Life
+}}

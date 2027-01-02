@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeRings55b
+|name                                = Master of One: Fire Breather's
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_spell_damage_as_extra_fire_crafted_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have 5% chance to be crafted with [[GenesisTreeRingSpellDamageAsExtraFireCrafted|''Fire Breather's'']]
+}}

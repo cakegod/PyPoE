@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = totems33_
+|name                                = Arohongui's Crescent
+|is_notable                          = True
+|icon                                = totemandbranddamage
+|stat1_id                            = totems_action_speed_cannot_be_modified_below_base
+|stat1_value                         = 1
+|stat2_id                            = slow_potency_+%_while_totem_active
+|stat2_value                         = -50
+|stat_text                           = Totems' Action Speed cannot be modified to below base value<br>50% reduced [[Slow]]ing Potency of [[Debuff]]s on You while you have a [[Totem]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_totem_6748,totems31,totems35,totems52_
+|connections                         = mastery_totem_6748,totems31,totems35,totems52_
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasRareMonsterModifiersChance7
+|name                                = Rare Monster Modifiers Chance
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = map_rare_monster_modifiers_chance_%
+|stat1_value                         = 5
+|stat_text                           = [[Rare]] Monsters have 5% increased chance of [[Monster Modifier]]s
+}}

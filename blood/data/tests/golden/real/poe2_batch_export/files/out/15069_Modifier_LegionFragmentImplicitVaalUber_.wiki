@@ -1,0 +1,30 @@
+{{Mod
+|id                               = LegionFragmentImplicitVaalUber__
+|mod_groups                       = LegionMapFragment
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LegionMapFragmentVaalUber
+|stat1_id                         = map_legion_fragment_faction_vaal
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_legion_endless_mode_+_s
+|stat2_min                        = 60
+|stat2_max                        = 60
+|stat3_id                         = map_legion_endless_pack_size_+%
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = map_item_drop_quantity_+%
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat5_id                         = map_item_drop_rarity_+%
+|stat5_min                        = 0
+|stat5_max                        = 0
+|stat6_id                         = map_experience_gain_+%
+|stat6_min                        = 20
+|stat6_max                        = 20
+|stat7_id                         = is_legion_uber_fragment_vaal
+|stat7_min                        = 1
+|stat7_max                        = 1
+|stat_text                        = 20% increased Experience gain
+}}

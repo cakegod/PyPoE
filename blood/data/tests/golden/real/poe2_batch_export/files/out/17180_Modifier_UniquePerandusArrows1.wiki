@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePerandusArrows1
+|mod_groups                       = PerandusArrows
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 83
+|mod_type                         = PerandusArrows
+|tags                             = attack
+|stat1_id                         = each_arrow_fired_gains_random_perdandus_prefix
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Each Arrow fired is a [[Crescendo Arrows|Crescendo]], [[Splinter Arrows|Splinter]], [[Reversing Arrows|Reversing]], [[Diamond Arrows|Diamond]], [[Covetous Arrows|Covetous]], or [[Blunt Arrows|Blunt]] Arrow
+}}

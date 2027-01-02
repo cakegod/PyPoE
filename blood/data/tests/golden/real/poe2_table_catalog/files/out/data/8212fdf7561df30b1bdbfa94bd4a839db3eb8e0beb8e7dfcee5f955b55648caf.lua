@@ -1,0 +1,12 @@
+return {["fields"]={"BaseItemType","Difficulty","Cost","DestinationArea","Unknown0","Key0","Data0","Data1","Unknown1","Unknown2"},["types"]={"ref|out","int","int","ref|out","int","ref|out","ref|list|byte","ref|list|byte","int","int"},["key"]="",["count"]=12,["links"]={["BaseItemType"]={"BaseItemTypes",0,""},["DestinationArea"]={"WorldAreas",0,""}},["rows"]={{195,0,50,459,0,nil,{},{},5031,24},
+{195,1,100,459,0,nil,{},{},617,24},
+{195,2,150,459,0,nil,{},{},618,24},
+{179,0,50,464,0,nil,{},{},5031,22},
+{179,1,100,464,0,nil,{},{},427,22},
+{179,2,150,464,0,nil,{},{},428,22},
+{196,0,50,468,0,nil,{},{},5031,23},
+{196,1,100,468,0,nil,{},{},421,23},
+{196,2,150,468,0,nil,{},{},422,23},
+{197,0,50,457,0,nil,{},{},5031,183},
+{197,1,100,457,0,nil,{},{},609,183},
+{197,2,150,457,0,nil,{},{},610,183}},["ids"]={}}

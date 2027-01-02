@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FlasksApplyToMinionsUnique__1
+|mod_groups                       = FlasksApplyToMinions
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlasksApplyToMinions
+|tags                             = flask, minion
+|stat1_id                         = flasks_apply_to_your_zombies_and_spectres
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Flask]]s you Use apply to your Raised Zombies and Spectres
+}}

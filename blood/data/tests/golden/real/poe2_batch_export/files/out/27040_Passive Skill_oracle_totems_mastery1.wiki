@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = oracle_totems_mastery1
+|name                                = Totem Mastery
+|is_icon_only                        = True
+|icon                                = MasteryTotem
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = oracle_totems7,oracle_totems8
+|connections                         = oracle_totems7,oracle_totems8
+}}

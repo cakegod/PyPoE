@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedMagicMonsterAdditionalElderItemDrops1_
+|mod_groups                       = MapSynthesisedMonsterAdditionalElderItemDrops
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 68
+|mod_type                         = MapSynthesisedMagicMonsterAdditionalElderItemDrops
+|stat1_id                         = map_synthesised_magic_monster_additional_elder_item_drop_chance_%
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Synthesised Magic Monsters have 2% chance to drop an Elder Item
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

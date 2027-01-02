@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_beast_corruption15_
+|name                                = Corruption Endures
+|is_notable                          = True
+|icon                                = life1
+|stat1_id                            = chance_to_avoid_death_%
+|stat1_value                         = 7
+|stat_text                           = 7% chance to Avoid Death from [[Hit]]s
+|tree1_id                            = Default
+|tree1_connections                   = oracle_beast_corruption_mastery1,oracle_beast_corruption3_,oracle_beast_corruption8
+|connections                         = oracle_beast_corruption_mastery1,oracle_beast_corruption3_,oracle_beast_corruption8
+}}

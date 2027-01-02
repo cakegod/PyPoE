@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDruid2Small7
+|name                                = Flask Recovery
+|ascendancy_class                    = Shaman
+|icon                                = ShamanNode (Shaman)
+|stat1_id                            = flask_life_and_mana_to_recover_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased Life and Mana Recovery from [[Flask]]s
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid2Notable7,AscendancyDruid2Start
+|connections                         = AscendancyDruid2Notable7,AscendancyDruid2Start
+}}

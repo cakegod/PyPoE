@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterImplicitEnfeebleOnHit
+|mod_groups                       = MonsterNemesis
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterNemesisEnfeebleOnHit
+|tags                             = caster, curse
+|stat1_id                         = curse_on_hit_%_enfeeble
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Curse]] Enemies with Enfeeble on Hit (Hidden)
+}}

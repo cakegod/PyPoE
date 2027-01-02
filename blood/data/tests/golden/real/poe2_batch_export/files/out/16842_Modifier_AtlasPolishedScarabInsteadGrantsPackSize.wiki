@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AtlasPolishedScarabInsteadGrantsPackSize
+|mod_groups                       = AtlasPolishedScarabInsteadGrantsPackSize
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AtlasPolishedScarabInsteadGrantsPackSize
+|stat1_id                         = map_pack_size_+%
+|stat1_min                        = 7
+|stat1_max                        = 7
+|stat_text                        = 7% increased Pack size
+}}

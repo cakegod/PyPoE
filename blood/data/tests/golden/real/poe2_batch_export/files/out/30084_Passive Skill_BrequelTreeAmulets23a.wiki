@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets23a
+|name                                = Inherited Talents: Strength
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_guarantee_strength_modifier
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have a [[Strength]] Modifier
+}}

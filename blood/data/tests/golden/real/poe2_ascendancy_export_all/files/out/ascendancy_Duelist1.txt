@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Master at Arms
+|flavour_text = ''You've travelled far and wide to hone your craft: in your hands, all the world is a weapon.''
+}}

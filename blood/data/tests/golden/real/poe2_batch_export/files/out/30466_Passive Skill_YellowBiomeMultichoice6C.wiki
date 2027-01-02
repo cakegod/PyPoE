@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowBiomeMultichoice6C
+|name                                = Forest Mastery: Rare Monsters
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ForestBiome (AtlasTrees)
+|stat1_id                            = map_forest_number_of_rare_packs_+%
+|stat1_value                         = 18
+|stat_text                           = 18% increased [[Rare]] Monsters in [[Biome|Forest]] Areas
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PassageUniqueAmanamuThornsFromConsumingEndurance
+|mod_groups                       = Thorns
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ThornsFromConsumingEndurance
+|stat1_id                         = thorns_damage_+%_if_consumed_endurance_charge_recently
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = (80-100)% increased [[Thorns]] damage if you've consumed an [[Endurance Charge]] [[Recently]]
+}}

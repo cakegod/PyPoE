@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Beguiling Shades
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemBeguilingShades
+|gem_effect_id                           = BeguilingShadesSupport
+|skill_id                                = SupportBeguilingShadesPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Beguiling Shades
+|gem_description                         = Supports Skills which can put you into [[Stealth]], causing them to sacrifice your nearest [[Shade]] when you are about to be detected to avoid detection for a short time. This can occur multiple times.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Sacrificing a [[Shade]] avoids detection for 1 second
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_sacrificial_shades_detection_immunity_ms
+|static_stat1_value                      = 1000
+|level1                                  = 1
+}}

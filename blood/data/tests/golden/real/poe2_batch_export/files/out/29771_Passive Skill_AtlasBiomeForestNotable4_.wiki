@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeForestNotable4_
+|name                                = Forest Mastery
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ForestBiome (AtlasTrees)
+|stat1_id                            = dummy_display_forest_mastery_choice
+|stat1_value                         = 1
+|stat_text                           = Select a bonus within [[Biome|Forest]] Areas
+}}

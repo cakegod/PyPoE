@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncreasedIntelligenceRequirementsUniqueSceptre1
+|mod_groups                       = IncreasedIntelligenceRequirements
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedIntelligenceRequirements
+|stat1_id                         = local_intelligence_requirement_+%
+|stat1_min                        = 60
+|stat1_max                        = 60
+|stat_text                        = 60% increased [[Intelligence]] Requirement
+}}

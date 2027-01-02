@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinWeaponMasteryConviction1
+|mod_groups                       = LeechBloodLossOnKill
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Weapon Mastery: Conviction
+|mod_type                         = LeechBloodLossOnKill
+|domain_name                      = Assassin Coin
+|stat1_id                         = leech_%_blood_loss_of_target_on_kill
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% of [[Blood Loss]] on enemies [[Leech]]ed as Life on [[Killing Blow]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

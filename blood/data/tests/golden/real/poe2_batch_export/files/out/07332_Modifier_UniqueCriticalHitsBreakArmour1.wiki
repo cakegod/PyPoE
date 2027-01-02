@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueCriticalHitsBreakArmour1
+|mod_groups                       = ArmourBreak
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueCriticalHitsBreakArmour
+|tags                             = attack
+|stat1_id                         = global_apply_X_armour_break_on_crit
+|stat1_min                        = 500
+|stat1_max                        = 750
+|stat2_id                         = banished_knight_armour_break_art_variation
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Critical Hit]]s Break (500-750) [[Armour]]
+}}

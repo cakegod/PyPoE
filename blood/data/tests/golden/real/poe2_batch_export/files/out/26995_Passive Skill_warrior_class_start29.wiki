@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = warrior_class_start29
+|name                                = Area Damage
+|icon                                = AreaDmgNode
+|stat1_id                            = attack_area_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Attack]] Area Damage
+}}

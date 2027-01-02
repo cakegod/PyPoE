@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterNoDropsOrExperience
+|mod_groups                       = MonsterNoDropsOrExperience
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterNoDropsOrExperience
+|stat1_id                         = monster_no_drops_or_experience
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

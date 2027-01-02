@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency37a
+|name                                = Rejection of One: Xoph's Catalysts
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_fire_catalysts
+|stat1_value                         = 1
+|stat_text                           = Cannot Birth Xoph's [[Catalyst]]s
+}}

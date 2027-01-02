@@ -1,0 +1,17 @@
+{{Mod
+|id                               = TrapGlobalLimit2
+|mod_groups                       = TrapGlobalLimit
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 70
+|name                             = of Scheming
+|mod_type                         = TrapGlobalLimit
+|stat1_id                         = base_number_of_traps_allowed
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2 to [[Trap]] [[Limit]]
+|spawn_weight1_tag                = trap
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

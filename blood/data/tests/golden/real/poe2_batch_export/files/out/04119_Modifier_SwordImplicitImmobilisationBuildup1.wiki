@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SwordImplicitImmobilisationBuildup1
+|mod_groups                       = Immobilise
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ImmobilisationBuildup
+|stat1_id                         = hit_damage_immobilisation_multiplier_+%
+|stat1_min                        = 8
+|stat1_max                        = 16
+|stat_text                        = (8-16)% increased [[Immobilised|Immobilisation]] Buildup
+}}

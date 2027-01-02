@@ -1,0 +1,27 @@
+{{Mod
+|id                               = LocalBaseEvasionRatingAndEnergyShield5_
+|mod_groups                       = BaseLocalDefences
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 54
+|name                             = Spirit's
+|mod_type                         = LocalBaseEvasionRatingAndEnergyShield
+|tags                             = defences, evasion, energy_shield
+|stat1_id                         = local_base_evasion_rating
+|stat1_min                        = 79
+|stat1_max                        = 94
+|stat2_id                         = local_energy_shield
+|stat2_min                        = 26
+|stat2_max                        = 29
+|stat_text                        = +(79-94) to [[Evasion]] Rating<br>+(26-29) to maximum [[Energy Shield]]
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = gloves
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = dex_int_armour
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = str_dex_int_armour
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+}}

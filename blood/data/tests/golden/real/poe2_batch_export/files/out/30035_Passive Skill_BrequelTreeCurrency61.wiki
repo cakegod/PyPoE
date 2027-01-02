@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency61
+|name                                = Become Hollow
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_orb_of_anunulment_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance to Birth [[AnnulmentOrb|Orbs of Annulment]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency60_
+|connections                         = BrequelTreeCurrency60_
+}}

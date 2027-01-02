@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MinionFireResistUnique__1
+|mod_groups                       = MinionFireResist
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionFireResist
+|tags                             = elemental_resistance, fire_resistance, minion_resistance, elemental, fire, resistance, minion
+|stat1_id                         = minion_fire_damage_resistance_%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = [[Minion]]s have +40% to Fire [[Resistance]]
+}}

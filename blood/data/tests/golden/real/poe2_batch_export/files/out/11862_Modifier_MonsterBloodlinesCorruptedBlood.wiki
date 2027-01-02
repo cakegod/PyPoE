@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MonsterBloodlinesCorruptedBlood
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Corrupted Bloodline
+|mod_type                         = MonsterBloodlinesCorruptedBlood
+|tags                             = damage
+|stat1_id                         = bloodlines_corrupted_blood_%_average_damage_to_deal_per_minute_per_stack_for_20_pack_members
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 
+}}

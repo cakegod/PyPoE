@@ -1,0 +1,13 @@
+{{Item
+|name = The Deepest Tower
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Spiritbone Crown
+|drop_enabled = false
+|explicit1_text = (70-130)% increased Armour and Energy Shield
+|explicit2_text = +(70-100) to maximum Life
+|explicit3_text = 50% reduced Presence Area of Effect
+|explicit4_text = +(17-23)% to Chaos Resistance
+|explicit5_text = 10% reduced Light Radius
+|explicit6_text = Enemies in your Presence count as being on Low Life
+}}

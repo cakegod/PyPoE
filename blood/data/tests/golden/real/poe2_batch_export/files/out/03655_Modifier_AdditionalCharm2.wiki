@@ -1,0 +1,18 @@
+{{Mod
+|id                               = AdditionalCharm2
+|mod_groups                       = AdditionalCharm
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Inscription
+|mod_type                         = AdditionalCharm
+|tags                             = charm
+|stat1_id                         = local_additional_charm_slots
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Has +2 [[Charm]] Slots
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

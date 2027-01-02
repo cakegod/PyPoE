@@ -1,0 +1,17 @@
+{{Mod
+|id                               = MonsterNemesisVinesLarge
+|mod_groups                       = MonsterNemesis
+|domain                           = 3
+|generation_type                  = 4
+|required_level                   = 15
+|name                             = Vine Snare
+|mod_type                         = MonsterNemesisVines
+|granted_buff_id                  = nemesis_vines_large
+|granted_buff_value               = 0
+|stat1_id                         = attach_vines_to_defender_on_hit_%_chance
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

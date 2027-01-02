@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FlaskConsecratedGroundAreaOfEffectUnique__1_
+|mod_groups                       = FlaskConsecratedGroundAreaOfEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskConsecratedGroundAreaOfEffect
+|tags                             = flask
+|stat1_id                         = local_flask_area_of_consecrated_ground_+%
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat_text                        = Consecrated Ground created by this [[Flask]] has Tripled Radius
+}}

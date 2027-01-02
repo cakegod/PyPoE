@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SwordImplicitReadiedMovementSpeedPenalty1
+|mod_groups                       = ReadiedMovementPenalty
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReadiedMovementPenalty
+|stat1_id                         = local_readied_stance_movement_speed_penalty_+%_final
+|stat1_min                        = -25
+|stat1_max                        = -25
+|stat_text                        = [[Ready Stance]] has 25% less Movement Speed Penalty
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = crossbow1
+|name                                = Crossbow Damage
+|icon                                = CrossbowNode
+|stat1_id                            = crossbow_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased Damage with [[Crossbow]]s
+|tree1_id                            = Default
+|tree1_connections                   = crossbow2,crossbow9,dexterity77
+|connections                         = crossbow2,crossbow9,dexterity77
+}}

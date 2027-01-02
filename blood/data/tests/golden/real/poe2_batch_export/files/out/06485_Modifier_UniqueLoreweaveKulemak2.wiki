@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveKulemak2
+|mod_groups                       = GainArcaneSurgeOnMinionDeath
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainArcaneSurgeOnMinionDeath
+|stat1_id                         = gain_arcane_surge_for_4_seconds_on_minion_death
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain [[Arcane Surge]] when a [[Minion]] Dies
+}}

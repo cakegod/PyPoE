@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Notable2
+|name                                = Unfurled Finger
+|ascendancy_class                    = Ritualist
+|is_notable                          = True
+|icon                                = PrimalistPlusOneRingSlot (Primalist)
+|stat1_id                            = enable_ring_slot_3
+|stat1_value                         = 1
+|stat_text                           = +1 Ring Slot
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Small1_1,AscendancyHuntress3Small1_2_,AscendancyHuntress3Small1_3,AscendancyHuntress3Small2
+|connections                         = AscendancyHuntress3Small1_1,AscendancyHuntress3Small1_2_,AscendancyHuntress3Small1_3,AscendancyHuntress3Small2
+}}

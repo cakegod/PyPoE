@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniquePlaceAllTotems1
+|mod_groups                       = UniquePlaceAllTotems
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniquePlaceAllTotems
+|stat1_id                         = when_placing_a_ballista_totem_place_totems_equal_to_your_max_totem_count
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Place up to your [[Totem]] [[Limit]] when placing a [[Ballista]] [[Totem]]
+}}

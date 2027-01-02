@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsUniqueMutatedVaalSkillCostEfficiency
+|mod_groups                       = IncreaseFlatManaCost
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ManaCostBaseNonChannelled
+|tags                             = resource, mutatedunique_vaal, mana
+|stat1_id                         = base_mana_cost_+_with_non_channelling_skills
+|stat1_min                        = -8
+|stat1_max                        = -3
+|stat_text                        = Non-Channelling Skills Cost -(8-3) Mana
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

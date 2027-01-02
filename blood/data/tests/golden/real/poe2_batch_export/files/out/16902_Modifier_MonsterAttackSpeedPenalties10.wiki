@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterAttackSpeedPenalties10
+|mod_groups                       = MonsterAttackSpeedPenalties
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterAttackSpeedPenalties
+|stat1_id                         = active_skill_attack_speed_+%_final
+|stat1_min                        = -10
+|stat1_max                        = -10
+|stat_text                        = 10% less [[Attack]] Speed (Hidden)
+}}

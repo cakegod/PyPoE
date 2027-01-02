@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Warm Blooded
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemWarmBlooded
+|gem_effect_id                           = WarmBloodedSupport
+|skill_id                                = SupportWarmbloodedPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Buff, Persistent
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Warm Blooded
+|gem_description                         = Supports [[Persistent]] [[Buff]] Skills, causing [[Freeze]] applied to you to last for a shorter duration while the Supported Skill is active.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = 50% less [[Freeze]] duration on you while a Supported Skill is active
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 15
+|static_stat1_id                         = support_freeze_protection_spirit_cost_freeze_duration_on_self_+%_final
+|static_stat1_value                      = -50
+|level1                                  = 1
+}}

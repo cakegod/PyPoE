@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = heralds16_
+|name                                = Coming Calamity
+|is_notable                          = True
+|icon                                = HeraldBuffEffectNode2
+|stat1_id                            = lightning_damage_+%_while_affected_by_herald_of_thunder
+|stat1_value                         = 40
+|stat2_id                            = cold_damage_+%_while_affected_by_herald_of_ice
+|stat2_value                         = 40
+|stat3_id                            = fire_damage_+%_while_affected_by_herald_of_ash
+|stat3_value                         = 40
+|stat_text                           = 40% increased [[Lightning]] Damage while affected by [[Herald]] of Thunder<br>40% increased [[Cold]] Damage while affected by [[Herald]] of Ice<br>40% increased [[Fire]] Damage while affected by [[Herald]] of Ash
+|tree1_id                            = Default
+|tree1_connections                   = heralds10,heralds14,mastery_herald_6560
+|connections                         = heralds10,heralds14,mastery_herald_6560
+}}

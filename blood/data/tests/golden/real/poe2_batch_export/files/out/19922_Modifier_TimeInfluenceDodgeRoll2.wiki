@@ -1,0 +1,17 @@
+{{Mod
+|id                               = TimeInfluenceDodgeRoll2
+|mod_groups                       = DodgeRoll
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 78
+|name                             = Uhtred's
+|mod_type                         = DodgeRollDistance
+|stat1_id                         = dodge_roll_base_travel_distance
+|stat1_min                        = 4
+|stat1_max                        = 5
+|stat_text                        = +(0.4-0.5) metres to Dodge Roll distance
+|spawn_weight1_tag                = chronomancy
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

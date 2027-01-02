@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency23b
+|name                                = Cut Off the Lesser: Improved Orbs of Augmentation
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_disable_base_augmentation_orb
+|stat1_value                         = 1
+|stat_text                           = Birthed Orbs of Augmentation are always Greater or Perfect
+}}

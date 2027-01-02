@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ElementalPenetrationMarakethSceptreImplicit1
+|mod_groups                       = ElementalPenetration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalPenetration
+|tags                             = elemental_damage, damage, elemental
+|stat1_id                         = reduce_enemy_elemental_resistance_%
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = Damage [[Resistance Penetration|Penetrates]] 4% [[Elemental]] [[Resistances]]
+}}

@@ -1,0 +1,11 @@
+{{Item
+|name = Draven's Memorial Key Piece
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act1/GraveyardKey2
+|size_x = 2
+|size_y = 1
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|flavour_text = ... shall never be forgotten.
+}}

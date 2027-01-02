@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = criticals27
+|name                                = Direct Approach
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = critical_strike_multiplier_+_vs_unique_enemies
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[CriticalDamageBonus|Critical Damage Bonus]] against [[MonsterRarity|Unique]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = criticals4,mastery_critical_271_
+|connections                         = criticals4,mastery_critical_271_
+}}

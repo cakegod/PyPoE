@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStoneCircleNotable10
+|name                                = Distant Origins
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StoneCircles (AtlasTrees)
+|stat1_id                            = map_stone_circle_chance_to_reveal_megaliths_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance to reveal a distant [[ContainsUniqueMap|The Ezomyte Megaliths]] Map when completing [[StoneSummoningCircle|Summoning Circles]]
+}}

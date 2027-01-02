@@ -1,0 +1,25 @@
+{{Mod
+|id                               = CorruptedSideAreaDangerousBoss
+|mod_groups                       = MapDangerousBoss
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|max_level                        = 68
+|name                             = Overlord's
+|mod_type                         = MapDangerousBoss
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 12
+|stat1_max                        = 12
+|stat2_id                         = map_boss_damage_+%
+|stat2_min                        = 15
+|stat2_max                        = 15
+|stat3_id                         = map_boss_attack_and_cast_speed_+%
+|stat3_min                        = 10
+|stat3_max                        = 10
+|stat_text                        = 12% increased Quantity of Items found in this Area<br>Unique Boss deals 15% increased Damage<br>Unique Boss has 10% increased [[Attack]] and Cast Speed
+|spawn_weight1_tag                = secret_area
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

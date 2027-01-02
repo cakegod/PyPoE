@@ -1,0 +1,14 @@
+{{Mod
+|id                               = IncursionArm4
+|mod_groups                       = CurseEffectiveness
+|domain                           = 39
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = CurseEffectiveness
+|tags                             = caster, curse
+|domain_name                      = Incursion Limb
+|stat1_id                         = curse_effect_+%
+|stat1_min                        = 12
+|stat1_max                        = 16
+|stat_text                        = (12-16)% increased [[Curse]] [[Magnitude]]s
+}}

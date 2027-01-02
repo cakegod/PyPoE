@@ -1,0 +1,1 @@
+return {["fields"]={"Id","ItemVisualIdentity","ItemClass","MinLevelReq"},["types"]={"ref|string","ref|out","ref|out","int"},["key"]="Id",["count"]=0,["links"]={["ItemVisualIdentity"]={"ItemVisualIdentity",0,""},["ItemClass"]={"ItemClasses",0,""}},["rows"]={},["ids"]={}}

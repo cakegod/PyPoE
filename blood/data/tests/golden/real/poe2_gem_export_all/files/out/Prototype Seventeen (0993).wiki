@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Prototype Seventeen
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemPrototypeSeventeen
+|gem_effect_id                           = PrototypeSeventeenSupport
+|skill_id                                = SupportPrototypeSeventeenPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Prototype Seventeen
+|gem_description                         = Supports non-[[Channelling]] Skills you use yourself that [[Hit]], causing them to gain [[Critical Hit]] chance based on your [[Rage]], but also remove all [[Rage]] upon [[Critically Hit]]ting.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "The murals tell a story of creation, of design... the Precursors<br>delved into the secrets of life itself. In their war with the Abyssals,<br>they sought to breed warriors, grown in legions, to fight back..."
+|stat_text                               = Supported Skills get 20% increased [[Critical Hit]] chance per 5 [[Rage]]<br>Lose all [[Rage]] when you deal a Critical Hit with Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = critical_strike_chance_+%_per_5_rage
+|static_stat1_value                      = 20
+|static_stat2_id                         = lose_%_of_maximum_rage_on_dealing_critical_strike
+|static_stat2_value                      = 100
+|level1                                  = 1
+}}

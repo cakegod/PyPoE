@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Notable8
+|name                                = Infernal Covenant
+|ascendancy_class                    = Infernalist
+|is_notable                          = True
+|icon                                = ScorchTheEarth (Infernalist)
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Small8
+|connections                         = AscendancyWitch1Small8
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = spells7
+|name                                = Spell Hinder
+|icon                                = damagespells
+|stat1_id                            = spells_chance_to_hinder_on_hit_%
+|stat1_value                         = 8
+|stat_text                           = 8% chance to [[Hinder]] Enemies on Hit with [[Spell]]s
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PassageUniqueAmanamuIncreasedSpiritPercent
+|mod_groups                       = BaseSpirit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumSpiritPercentage
+|stat1_id                         = spirit_+%
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = (6-10)% increased [[Spirit]]
+}}

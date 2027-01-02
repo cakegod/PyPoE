@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapSpiderWoods
+|name                             = Spider Woods
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/CarnivorousPlantEater/OldForest/CarnivorousPlantEaterOldForestMap
+|is_map_area                      = True
+|flavour_text                     = Vast lairs of silk span the treetops.
+}}

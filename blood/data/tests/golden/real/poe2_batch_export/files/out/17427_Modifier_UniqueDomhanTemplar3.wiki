@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanTemplar3
+|mod_groups                       = DummyStatDisplayNothing
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = DummyStatDisplayNothing
+|tags                             = soul_entrapment_soul
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

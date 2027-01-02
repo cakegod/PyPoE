@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasUniqueMonsterDropRarity14
+|name                                = Unique Monster Item Rarity
+|is_atlas_passive                    = True
+|icon                                = BossMapDrops (AtlasTrees)
+|stat1_id                            = map_unique_monster_item_rarity_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Rarity]] of Items Dropped by Unique Monsters
+}}

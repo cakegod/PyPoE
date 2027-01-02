@@ -1,0 +1,12 @@
+{{Item
+|name = Crest of Ardura
+|class_id = CrestShield
+|rarity_id = unique
+|base_item = Jingling Crest Shield
+|implicit1_text = Grants Skill: Raise Shield
+|explicit1_text = (60-100)% increased Armour and Energy Shield
+|explicit2_text = +(10-20) to Intelligence
+|explicit3_text = (30-50)% increased Mana Regeneration Rate
+|explicit4_text = (30-50)% increased Cooldown Recovery Rate
+|flavour_text = When the Red Sekhema called,<br>the Ardura were the first to answer.
+}}

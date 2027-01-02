@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanWitch3
+|mod_groups                       = MinionLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = MinionLife
+|tags                             = resource, soul_entrapment_soul, life, minion
+|stat1_id                         = minion_maximum_life_+%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = [[Minion]]s have 40% increased maximum Life
+}}

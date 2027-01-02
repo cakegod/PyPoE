@@ -1,0 +1,18 @@
+{{Mod
+|id                               = IncreasedManaTwoHandWeapon8_
+|mod_groups                       = IncreasedMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 54
+|name                             = Gentian
+|mod_type                         = IncreasedMana
+|tags                             = resource, mana
+|stat1_id                         = base_maximum_mana
+|stat1_min                        = 179
+|stat1_max                        = 208
+|stat_text                        = +(179-208) to maximum Mana
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

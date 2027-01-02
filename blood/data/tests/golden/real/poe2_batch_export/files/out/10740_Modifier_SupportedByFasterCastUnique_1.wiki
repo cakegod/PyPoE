@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SupportedByFasterCastUnique__1
+|mod_groups                       = DisplaySocketedGemsGetFasterCast
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedGemsGetFasterCast
+|tags                             = support, gem
+|stat1_id                         = local_display_socketed_gems_get_faster_cast_level
+|stat1_min                        = 18
+|stat1_max                        = 18
+|stat_text                        = Socketed Gems are Supported by Level 18 Faster Casting
+}}

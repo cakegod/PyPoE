@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyMaximumElementalInfusions1
+|mod_groups                       = ElementalInfusion
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of the Stars
+|mod_type                         = MaximumElementalInfusion
+|tags                             = elemental
+|stat1_id                         = additional_maximum_infusion_stacks
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to maximum number of [[Elemental Infusion]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

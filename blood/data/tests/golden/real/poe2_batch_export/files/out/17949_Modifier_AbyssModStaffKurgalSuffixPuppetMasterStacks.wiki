@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModStaffKurgalSuffixPuppetMasterStacks
+|mod_groups                       = MaximumPuppeteerStacks
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = MaximumPuppeteerStacks
+|tags                             = unveiled_mod, kurgal_mod, minion
+|stat1_id                         = max_puppet_master_stacks_+
+|stat1_min                        = 3
+|stat1_max                        = 4
+|stat_text                        = +(3-4) maximum stacks of [[Puppet Master]]
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

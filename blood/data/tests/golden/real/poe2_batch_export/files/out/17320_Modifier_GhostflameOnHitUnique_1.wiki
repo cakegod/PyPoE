@@ -1,0 +1,12 @@
+{{Mod
+|id                               = GhostflameOnHitUnique__1
+|mod_groups                       = GhostflameOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GhostflameOnHit
+|stat1_id                         = ghostflame_on_hit_duration_ms
+|stat1_min                        = 8000
+|stat1_max                        = 8000
+|stat_text                        = Attack [[Hit Damage|Hits]] inflict [[Spectral Fire]] for 8 seconds
+}}

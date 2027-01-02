@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = projectiles32
+|name                                = Projectile Damage against Enemies at Distance
+|icon                                = projectilespeed
+|stat1_id                            = projectile_damage_+%_vs_enemies_further_than_6m_distance
+|stat1_value                         = 15
+|stat_text                           = [[Projectile]]s deal 15% increased Damage with Hits against Enemies further than 6m
+|tree1_id                            = Default
+|tree1_connections                   = projectiles31,projectiles33
+|connections                         = projectiles31,projectiles33
+}}

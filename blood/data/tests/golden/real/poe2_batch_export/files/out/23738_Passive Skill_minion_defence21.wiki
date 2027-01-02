@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = minion_defence21
+|name                                = Crystalline Flesh
+|is_notable                          = True
+|icon                                = minionlife
+|stat1_id                            = minion_elemental_resistance_%
+|stat1_value                         = 20
+|stat2_id                            = minion_maximum_all_elemental_resistances_%
+|stat2_value                         = 5
+|stat_text                           = [[Minion]]s have +20% to all Elemental [[Resistances]]<br>[[Minion]]s have +5% to all [[Maximum Resistance|Maximum Elemental Resistances]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minionoffence186,minion_defence5,minion_offence19
+|connections                         = mastery_minionoffence186,minion_defence5,minion_offence19
+}}

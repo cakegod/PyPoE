@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeCityNotable8
+|name                                = Bring Me Your Leader
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_stone_circle_city_citadel_boss_chance_%
+|stat1_value                         = 5
+|stat_text                           = [[StoneSummoningCircle|Summoning Circles]] in [[Biome|City]] Areas have 5% chance to instead summon a random [[Citadel]] Boss
+}}

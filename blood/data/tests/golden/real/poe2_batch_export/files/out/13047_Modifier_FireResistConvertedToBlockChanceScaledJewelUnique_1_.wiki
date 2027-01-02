@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FireResistConvertedToBlockChanceScaledJewelUnique__1_
+|mod_groups                       = FireResistConvertedToBlockChanceScaledJewel
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FireResistConvertedToBlockChanceScaledJewel
+|tags                             = block
+|stat1_id                         = local_unique_jewel_fire_resistance_also_grants_block_chance_scaled_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = Passives granting Fire Resistance or all Elemental Resistances in Radius<br>also grant Chance to Block [[Attack]] Damage at 50% of its value
+}}

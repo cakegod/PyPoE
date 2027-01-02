@@ -1,0 +1,15 @@
+{{Item
+|name = Ancestral Arbalest
+|class_id = Crossbow
+|rarity_id = unique
+|base_item = Piercing Crossbow
+|implicit1_text = Bolts Pierce 1 additional targets
+|explicit1_text = (75-110)% increased Physical Damage
+|explicit2_text = +(30-50) to Spirit
+|explicit3_text = (25-50)% increased Totem Life
+|explicit4_text = Hits with this weapon have (1-2) to (3-4) Added Physical Damage per 10 Spirit
+|explicit5_text = 100% increased Reservation Efficiency of Totem Skills
+|explicit6_text = Place up to your Totem Limit when placing a Ballista Totem
+|explicit7_text = Ancestral Bond
+|explicit8_text = totem art variation from ancestral commander unique [10]
+}}

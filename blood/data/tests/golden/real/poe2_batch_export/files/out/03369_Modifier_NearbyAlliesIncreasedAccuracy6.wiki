@@ -1,0 +1,18 @@
+{{Mod
+|id                               = NearbyAlliesIncreasedAccuracy6
+|mod_groups                       = IncreasedAccuracy
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 48
+|name                             = Steady
+|mod_type                         = AlliesInPresenceIncreasedAccuracy
+|tags                             = attack
+|stat1_id                         = allies_in_presence_accuracy_rating
+|stat1_min                        = 168
+|stat1_max                        = 236
+|stat_text                        = [[Allies]] in your [[Presence]] have +(168-236) to [[Accuracy]] Rating
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

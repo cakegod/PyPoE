@@ -1,0 +1,11 @@
+{{Item
+|name = The Rat Cage
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Scout's Vest
+|explicit1_text = (100-150)% increased Evasion Rating
+|explicit2_text = +300 to maximum Life
+|explicit3_text = 25% reduced Attribute Requirements
+|explicit4_text = 100% of Fire Damage from Hits taken as Physical Damage
+|flavour_text = The truth lies inside every man, if you dig around.<br>Many a confession was found in the bowels of Axiom.
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_attack1
+|name                                = Attack Mastery
+|is_icon_only                        = True
+|icon                                = AttackBlindMastery
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = slow_attacks10,slow_attacks11
+|connections                         = slow_attacks10,slow_attacks11
+}}

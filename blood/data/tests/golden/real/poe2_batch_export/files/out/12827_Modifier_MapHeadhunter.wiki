@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapHeadhunter
+|mod_groups                       = MapHeadhunter
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapHeadhunter
+|stat1_id                         = map_players_gain_rare_monster_mods_on_kill_ms
+|stat1_min                        = 15000
+|stat1_max                        = 15000
+|stat_text                        = Players gain [[Monster modifier|Modifiers]] from Slain [[Rare]] Monsters for 15 seconds
+}}

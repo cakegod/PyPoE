@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PossessedChestBoar
+|mod_groups                       = Torment
+|domain                           = 4
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Protected by the Frenzied Boar
+|mod_type                         = SpiritOfTheChestPossessed
+|stat1_id                         = possessed_strongbox_type_id
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = 
+}}

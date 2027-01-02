@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelDamageVsRareOrUnique
+|mod_groups                       = DamageVsRareOrUnique
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Slaying
+|mod_type                         = DamageVsRareOrUnique
+|tags                             = damage
+|stat1_id                         = damage_+%_to_rare_and_unique_enemies
+|stat1_min                        = 12
+|stat1_max                        = 18
+|stat_text                        = (12-18)% increased Damage with [[Hit Damage|Hits]] against [[Rarity|Rare and Unique]] Enemies
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

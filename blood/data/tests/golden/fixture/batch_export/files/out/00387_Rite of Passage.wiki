@@ -1,0 +1,10 @@
+{{Item
+|name = Rite of Passage
+|class_id = UtilityFlask
+|rarity_id = unique
+|base_item = Golden Charm
+|drop_text = Dropped by Azmeri Spirit
+|implicit1_text = Used when you kill a Rare or Unique enemy
+|explicit1_text = Possessed by Spirit Of The [Azmeri Spirit] for (10–20) seconds on use
+|flavour_text = To become a warrior and a hunter, each young<br>Azmeri must prove themselves before the Spirit.
+}}

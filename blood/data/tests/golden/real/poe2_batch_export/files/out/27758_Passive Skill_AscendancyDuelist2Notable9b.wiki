@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable9b
+|name                                = Crusade of Faith
+|ascendancy_class                    = Knight
+|is_notable                          = True
+|icon                                = KnightChariotChargeLessDamageSingleEnemy (Knight)
+|stat1_id                            = knight_damage_+%_final_while_surrounded
+|stat1_value                         = 15
+|stat2_id                            = knight_damage_taken_+%_final_when_there_is_exactly_one_rare_or_unique_enemy_in_your_presence
+|stat2_value                         = -15
+|stat3_id                            = skill_glory_gain_per_2_seconds
+|stat3_value                         = 3
+|stat_text                           = 15% more Damage while [[Surrounded]]<br>15% less Damage taken while a single Rare or Unique enemy is in your [[Presence]]<br>Skills which require [[Glory]] generate 3 [[Glory]] every 2 seconds
+}}

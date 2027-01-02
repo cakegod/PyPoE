@@ -1,0 +1,12 @@
+{{Mod
+|id                               = InevitableAttackCriticalHitsUnique__1
+|mod_groups                       = InevitableAttackCriticalHits
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = InevitableAttackCriticalHits
+|stat1_id                         = attack_hits_eventually_crit_with_critical_strike_multiplier_+%_final_per_failed_roll
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = [[Inevitable Critical Hits|Inevitable Attack Critical Hits]]
+}}

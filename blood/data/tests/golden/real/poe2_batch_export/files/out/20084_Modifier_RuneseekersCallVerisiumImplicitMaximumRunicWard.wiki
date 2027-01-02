@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RuneseekersCallVerisiumImplicitMaximumRunicWard
+|mod_groups                       = BaseRunicWard
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalMaximumRunicWard
+|tags                             = runic_ward
+|stat1_id                         = base_maximum_ward
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat_text                        = +300 to maximum [[Runic Ward]]
+}}

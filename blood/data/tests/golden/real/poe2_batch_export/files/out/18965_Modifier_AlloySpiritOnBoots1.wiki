@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AlloySpiritOnBoots1
+|mod_groups                       = BaseSpirit
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of the Stars
+|mod_type                         = BaseSpirit
+|stat1_id                         = base_spirit_from_equipment
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = +(10-15) to [[Spirit]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

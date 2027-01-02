@@ -1,0 +1,17 @@
+{{Mod
+|id                               = BeltFlaskChargeGeneration3
+|mod_groups                       = FlaskChargeGeneration
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 32
+|name                             = Fecund
+|mod_type                         = AllFlaskChargeGeneration
+|stat1_id                         = generate_x_charges_for_any_flask_per_minute
+|stat1_min                        = 26
+|stat1_max                        = 29
+|stat_text                        = [[Flask]]s gain (0.43-0.48) charges per Second
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

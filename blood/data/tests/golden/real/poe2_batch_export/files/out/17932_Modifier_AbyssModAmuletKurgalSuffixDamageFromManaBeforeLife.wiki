@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModAmuletKurgalSuffixDamageFromManaBeforeLife
+|mod_groups                       = DamageRemovedFromManaBeforeLife
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = DamageRemovedFromManaBeforeLife
+|tags                             = resource, unveiled_mod, kurgal_mod, life, mana
+|stat1_id                         = base_damage_removed_from_mana_before_life_%
+|stat1_min                        = 8
+|stat1_max                        = 16
+|stat_text                        = (8-16)% of Damage is taken from Mana before Life
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = NearbyAlliesAllDamage3
+|mod_groups                       = AllDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 16
+|name                             = Instigative
+|mod_type                         = AlliesInPresenceAllDamage
+|tags                             = damage
+|stat1_id                         = allies_in_presence_damage_+%
+|stat1_min                        = 45
+|stat1_max                        = 54
+|stat_text                        = [[Allies]] in your [[Presence]] deal (45-54)% increased Damage
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = GlobalItemAttributeRequirementsUniqueAmulet10
+|mod_groups                       = GlobalItemAttributeRequirements
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 20
+|mod_type                         = GlobalItemAttributeRequirements
+|stat1_id                         = global_item_attribute_requirements_+%
+|stat1_min                        = -25
+|stat1_max                        = -25
+|stat_text                        = Equipment and Skill Gems have 25% reduced [[Attribute]] Requirements
+}}

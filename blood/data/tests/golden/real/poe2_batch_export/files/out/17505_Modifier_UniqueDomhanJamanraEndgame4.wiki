@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanJamanraEndgame4
+|mod_groups                       = IncreasedStunThreshold
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = IncreasedStunThresholdWhileChannelling
+|tags                             = soul_entrapment_soul
+|stat1_id                         = stun_threshold_+%_while_channelling
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased [[Stun Threshold]] while [[Channelling]]
+}}

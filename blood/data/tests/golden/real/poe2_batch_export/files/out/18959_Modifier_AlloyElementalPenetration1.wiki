@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyElementalPenetration1
+|mod_groups                       = ElementalPenetration
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 45
+|name                             = of the Stars
+|mod_type                         = ElementalPenetration
+|tags                             = elemental_damage, damage, elemental
+|stat1_id                         = reduce_enemy_elemental_resistance_%
+|stat1_min                        = 9
+|stat1_max                        = 15
+|stat_text                        = Damage [[Resistance Penetration|Penetrates]] (9-15)% [[Elemental]] [[Resistances]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

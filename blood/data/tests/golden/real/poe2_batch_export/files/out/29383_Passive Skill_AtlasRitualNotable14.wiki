@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable14
+|name                                = Ongoing Chants
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RitualChanceBloodFilledVessel (AtlasTrees)
+|stat1_id                            = map_ritual_rite_additional_maps
+|stat1_value                         = 1
+|stat_text                           = The [[RitualRiteOfTheNameless|Rite of the Nameless]] lasts 1 additional map
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall6
+|connections                         = AtlasRitualSmall6
+}}

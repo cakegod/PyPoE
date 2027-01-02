@@ -1,0 +1,18 @@
+{{Mod
+|id                               = CharmIncreasedDuration4
+|mod_groups                       = FlaskRecoverySpeed
+|domain                           = 2
+|generation_type                  = 1
+|required_level                   = 61
+|name                             = Clinician's
+|mod_type                         = CharmIncreasedDuration
+|tags                             = charm
+|stat1_id                         = local_charm_duration_+%
+|stat1_min                        = 31
+|stat1_max                        = 35
+|stat_text                        = (31-35)% increased Duration
+|spawn_weight1_tag                = utility_flask
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

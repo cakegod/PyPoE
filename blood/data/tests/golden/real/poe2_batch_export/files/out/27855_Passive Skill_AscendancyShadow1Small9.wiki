@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Small9
+|name                                = Movement Speed while Stealthed
+|ascendancy_class                    = Assassin
+|icon                                = AssassinNode (Assassin)
+|stat1_id                            = movement_speed_+%_while_in_stealth
+|stat1_value                         = 4
+|stat_text                           = 4% increased Movement Speed while in [[Stealth]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Notable7,AscendancyShadow1Notable8
+|connections                         = AscendancyShadow1Notable7,AscendancyShadow1Notable8
+}}

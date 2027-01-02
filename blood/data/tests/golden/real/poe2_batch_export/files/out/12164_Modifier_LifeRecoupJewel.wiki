@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LifeRecoupJewel
+|mod_groups                       = DamageTakenGainedAsLife
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Infusion
+|mod_type                         = LifeRecoupForJewel
+|tags                             = resource, life
+|stat1_id                         = damage_taken_goes_to_life_over_4_seconds_%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% of Damage taken [[Recoup]]ed as Life
+|spawn_weight1_tag                = not_int
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

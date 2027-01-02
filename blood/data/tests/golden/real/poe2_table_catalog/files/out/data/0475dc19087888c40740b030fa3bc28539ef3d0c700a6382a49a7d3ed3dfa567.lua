@@ -1,0 +1,1 @@
+return {["fields"]={"Id","Unknown0","AchievementItemsKey","Threshold","Flag0","Flag1","Unknown1"},["types"]={"ref|string","int","ref|out","int","bool","bool","int"},["key"]="Id",["count"]=1,["links"]={["AchievementItemsKey"]={"AchievementItems",0,""}},["rows"]={{"PlaceholderPleaseDeleteMe",1,nil,0,false,false,0}},["ids"]={["PlaceholderPleaseDeleteMe"]=1}}

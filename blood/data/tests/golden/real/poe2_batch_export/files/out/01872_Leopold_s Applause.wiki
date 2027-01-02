@@ -1,0 +1,12 @@
+{{Item
+|name = Leopold's Applause
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Embroidered Gloves
+|explicit1_text = (60-100)% increased Energy Shield
+|explicit2_text = +(60-100) to maximum Mana
+|explicit3_text = (10-15)% increased Rarity of Items found
+|explicit4_text = Damage Penetrates 10% Elemental Resistances
+|explicit5_text = Your Hits can Penetrate Elemental Resistances down to a minimum of -50%
+|flavour_text = "Keep smiling. The deepest cut comes not from insults, but from false praise."
+}}

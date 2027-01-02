@@ -1,0 +1,11 @@
+{{Item
+|name = Evergrasping Ring
+|class_id = Ring
+|rarity_id = unique
+|base_item = Pearl Ring
+|implicit1_text = (7-10)% increased Cast Speed
+|explicit1_text = +(60-100) to maximum Mana
+|explicit2_text = Allies in your Presence Gain (15-25)% of Damage as Extra Chaos Damage
+|explicit3_text = Enemies in your Presence Gain (6-12)% of Damage as Extra Chaos Damage
+|flavour_text = Power comes to those who seek<br>Death comes to those who reach
+}}

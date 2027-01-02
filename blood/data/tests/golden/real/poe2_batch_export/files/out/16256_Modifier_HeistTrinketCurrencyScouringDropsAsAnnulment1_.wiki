@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketCurrencyScouringDropsAsAnnulment1_
+|mod_groups                       = HeistTrinketCurrencyScouringDropsAsAnnulment
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 82
+|name                             = Lucky
+|mod_type                         = HeistTrinketCurrencyScouringDropsAsAnnulment
+|stat1_id                         = heist_currency_scouring_drops_as_annulment_%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% chance in Heists for Orbs of Scouring to drop as Orbs of Annulment instead
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

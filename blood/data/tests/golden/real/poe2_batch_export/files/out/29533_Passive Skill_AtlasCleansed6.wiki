@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasCleansed6
+|name                                = Additional Cleansed Packs
+|is_atlas_passive                    = True
+|icon                                = ModifierTier (AtlasTrees)
+|stat1_id                            = map_cleansed_monster_additional_sanctified_packs
+|stat1_value                         = 1
+|stat_text                           = [[Cleansed]] Areas contain an additional pack of [[Cleansed]] Monsters
+}}

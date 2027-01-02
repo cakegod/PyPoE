@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = duelist_class_start5
+|name                                = Guts and Glory
+|is_notable                          = True
+|icon                                = recklessabandon
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 15
+|stat2_id                            = damage_+%_if_enemy_killed_recently
+|stat2_value                         = 10
+|stat3_id                            = base_strength_and_dexterity
+|stat3_value                         = 5
+|stat_text                           = 15% increased [[Attack]] Damage<br>10% increased Damage if you've Killed [[Recently]]<br>+5 to [[Strength]] and [[Dexterity]]
+}}

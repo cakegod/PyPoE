@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Start
+|name                                = Disciple of Varashta
+|ascendancy_class                    = Disciple of Varashta
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Small5,AscendancySorceress3Small6_,AscendancySorceress3Notable8,AscendancySorceress3Notable7,AscendancySorceress3Notable9,AscendancySorceress3Small1,AscendancySorceress3Small4,witch595
+|connections                         = AscendancySorceress3Small5,AscendancySorceress3Small6_,AscendancySorceress3Notable8,AscendancySorceress3Notable7,AscendancySorceress3Notable9,AscendancySorceress3Small1,AscendancySorceress3Small4,witch595
+}}

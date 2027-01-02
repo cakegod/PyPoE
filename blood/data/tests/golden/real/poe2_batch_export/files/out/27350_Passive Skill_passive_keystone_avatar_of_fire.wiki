@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_avatar_of_fire
+|name                                = Avatar of Fire
+|flavour_text                        = "In my dreams I see a great warrior, his skin scorched black, his fists aflame."
+|is_keystone                         = True
+|icon                                = KeystoneAvatarOfFire
+|stat1_id                            = keystone_avatar_of_fire
+|stat1_value                         = 1
+|stat_text                           = 75% of Damage Converted to Fire Damage<br>Deal no Non-Fire Damage
+|tree1_id                            = Default
+|tree1_connections                   = strength64
+|connections                         = strength64
+}}

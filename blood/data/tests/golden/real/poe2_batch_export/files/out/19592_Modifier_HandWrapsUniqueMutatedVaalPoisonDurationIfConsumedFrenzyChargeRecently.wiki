@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HandWrapsUniqueMutatedVaalPoisonDurationIfConsumedFrenzyChargeRecently
+|mod_groups                       = DamageIncreasePerPoisonOnSelfAndReflectPoisonToSelf
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = DamageIncreasePerPoisonOnSelfAndReflectPoisonToSelf
+|tags                             = chaos_damage, poison, mutatedunique_vaal, damage, chaos, ailment
+|stat1_id                         = damage_+%_per_poison_up_to_75%
+|stat1_min                        = 20
+|stat1_max                        = 35
+|stat2_id                         = poison_reflected_to_self
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = (20-35)% increased Damage for each [[Poison]] on you up to a maximum of 75%<br>[[Poison]] you inflict is Reflected to you
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

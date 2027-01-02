@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_glory_elemental2_
+|name                                = Elemental Damage
+|icon                                = elementaldamage
+|stat1_id                            = elemental_damage_+%
+|stat1_value                         = 16
+|stat_text                           = 16% increased [[Elemental Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes55,oracle_glory_elemental1
+|connections                         = attributes55,oracle_glory_elemental1
+}}

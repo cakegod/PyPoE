@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = shield36
+|name                                = Maximum Block
+|icon                                = shieldblock
+|stat1_id                            = additional_maximum_block_%
+|stat1_value                         = 1
+|stat_text                           = +1% to maximum [[Block]] chance
+}}

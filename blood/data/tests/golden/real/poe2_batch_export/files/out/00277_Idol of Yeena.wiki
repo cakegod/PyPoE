@@ -1,0 +1,19 @@
+{{Item
+|name = Idol of Yeena
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/IdolSpecial2
+|size_x = 1
+|size_y = 1
+|tags = idol, sacred_idol, default
+|drop_level = 65
+|required_level = 50
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = Boots: 30% increased Skill Effect Duration for [[Plant]] Skills<br>Sceptres: [[Plant]]s have a 25% chance to immediately [[Plant|Overgrow]] when they enter your [[Presence]] for the first time
+|augment_stat_text_bonded = Boots: [[Plant]]s have a 25% chance to immediately [[Plant|Overgrow]] when they enter your [[Presence]] for the first time<br>Sceptres: 30% increased Skill Effect Duration for [[Plant]] Skills
+|augment_type = Idol
+|augment_type_id = Idol
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

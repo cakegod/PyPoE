@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable10c
+|name                                = Atziri's Assets: Wealth
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable3 (AtlasTrees)
+|stat1_id                            = map_incursion_atziri_primary_chest_drop_additional_incursion_currency
+|stat1_value                         = 1
+|stat_text                           = [[IncursionTempleCurrency|Temple Currency]]
+}}

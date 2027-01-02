@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueIncreasedMana53
+|mod_groups                       = IncreasedMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedMana
+|tags                             = resource, mana
+|stat1_id                         = base_maximum_mana
+|stat1_min                        = 300
+|stat1_max                        = 400
+|stat_text                        = +(300-400) to maximum Mana
+}}

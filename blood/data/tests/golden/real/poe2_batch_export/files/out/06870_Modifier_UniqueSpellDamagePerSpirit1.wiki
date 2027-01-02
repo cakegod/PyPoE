@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSpellDamagePerSpirit1
+|mod_groups                       = SpellDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamagePerSpirit
+|stat1_id                         = spell_damage_+%_per_10_spirit
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased [[Spell]] Damage per 10 [[Spirit]]
+}}

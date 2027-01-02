@@ -1,0 +1,12 @@
+{{Item
+|name = Silverthorne
+|class_id = Buckler
+|rarity_id = unique
+|base_item = Spiked Buckler
+|implicit1_text = Grants Skill: Parry
+|explicit1_text = (60-100)% increased Evasion Rating
+|explicit2_text = +(10-15)% to all Elemental Resistances
+|explicit3_text = Parrying applies 10 Stacks of Critical Weakness
+|explicit4_text = 100% increased Parry Damage
+|flavour_text = As a boy, in the arena, Daresso learned to<br>feign weakness to open up a lethal blow.
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeRings6
+|name                                = Damage Modifier Level
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_minimum_damage_modifier_level
+|stat1_value                         = 40
+|stat_text                           = Damage Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 40
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings3
+|connections                         = BrequelTreeRings3
+}}

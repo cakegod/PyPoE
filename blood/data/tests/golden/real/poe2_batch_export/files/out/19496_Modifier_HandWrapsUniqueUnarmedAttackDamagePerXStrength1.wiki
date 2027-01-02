@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueUnarmedAttackDamagePerXStrength1
+|mod_groups                       = UnarmedDamageGainedAsFirePerXIntelligence
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UnarmedDamageGainedAsFirePerXIntelligence
+|tags                             = elemental, fire, attack
+|stat1_id                         = non_skill_unarmed_damage_to_gain_as_fire_1%_per_X_intelligence
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = [[Gain]] 1% of [[Unarmed Damage]] as extra [[Fire]] damage per 5 [[Intelligence]]
+}}

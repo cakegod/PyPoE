@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = chaos31
+|name                                = Dark Entries
+|is_notable                          = True
+|icon                                = ChaosDamagenode
+|stat1_id                            = chaos_skill_gem_level_+
+|stat1_value                         = 1
+|stat_text                           = +1 to Level of all [[Chaos]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = chaos11
+|connections                         = chaos11
+}}

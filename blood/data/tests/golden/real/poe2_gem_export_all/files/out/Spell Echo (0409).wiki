@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Spell Echo
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemSpellEcho
+|gem_effect_id                           = SpellEchoSupport
+|skill_id                                = SupportSpellEchoPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, AoE
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Spell Echo
+|gem_description                         = Supports [[Cascadable]] [[Spell]]s you use yourself. Supported [[Spell]]s [[Cascadable Skills|Echo]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported [[Spell]]s [[Cascadable Skills|Echo]] 1 time<br>Supported Skills have 30% less Cast Speed<br>Echoes from Supported [[Spell]]s have 40% increased Area of Effect
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 150
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_spell_echo_number_of_echo_cascades
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_multicast_cast_speed_+%_final
+|static_stat2_value                      = -30
+|static_stat3_id                         = echoed_spell_area_of_effect_+%
+|static_stat3_value                      = 40
+|level1                                  = 1
+}}

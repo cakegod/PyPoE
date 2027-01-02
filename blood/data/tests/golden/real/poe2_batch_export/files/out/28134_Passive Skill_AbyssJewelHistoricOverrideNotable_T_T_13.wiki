@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_13
+|name                                = Deep Venom
+|is_notable                          = True
+|icon                                = AbyssDexNotableConverted
+|stat1_id                            = number_of_additional_poison_stacks_if_you_have_at_least_100_tribute
+|stat1_value                         = 1
+|stat_text                           = Targets can be affected by +1 of your [[Poison]]s at the same time if you have at least 100 Tribute
+}}

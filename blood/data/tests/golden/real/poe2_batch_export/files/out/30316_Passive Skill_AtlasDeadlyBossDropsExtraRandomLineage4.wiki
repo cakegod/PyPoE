@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasDeadlyBossDropsExtraRandomLineage4
+|name                                = Memories of the Karui
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = GemlingLevelAllSkillGems (4k)
+|stat1_id                            = map_karui_anomaly_%_chance_extra_deadly_boss_lineage
+|stat1_value                         = 1500
+|stat_text                           = 15% chance for the Jade Isles Boss to drop an extra [[HiddenMaps|Anomaly Map]] [[LineageSupports|Lineage Support]]
+}}

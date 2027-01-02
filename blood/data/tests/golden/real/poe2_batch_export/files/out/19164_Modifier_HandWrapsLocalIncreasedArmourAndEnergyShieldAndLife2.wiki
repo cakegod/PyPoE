@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsLocalIncreasedArmourAndEnergyShieldAndLife2
+|mod_groups                       = AllDamageTakenRecoupedAsLife
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Auspex's
+|mod_type                         = RecoupLifeAndEnergyShield
+|stat1_id                         = damage_taken_goes_to_life_mana_es_over_4_seconds_%
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = 4% of Damage Taken [[Recoup]]ed as Life, Mana and [[Energy Shield]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

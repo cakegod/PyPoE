@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = minion_offence15
+|name                                = Armed Force
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_physical_damage_+%
+|stat1_value                         = 30
+|stat_text                           = [[Minion]]s deal 30% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = minion_offence23,mastery_miniondefence180
+|connections                         = minion_offence23,mastery_miniondefence180
+}}

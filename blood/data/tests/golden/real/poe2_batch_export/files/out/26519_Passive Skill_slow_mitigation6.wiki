@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = slow_mitigation6
+|name                                = Damage
+|icon                                = legstrength
+|stat1_id                            = damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Damage
+}}

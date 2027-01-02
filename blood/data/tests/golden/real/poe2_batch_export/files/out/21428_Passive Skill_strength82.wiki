@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength82
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity79,duelist91,shock_mitigation10,fire14,attributes42,slowed_enemies28,cooldowns18
+|connections                         = dexterity79,duelist91,shock_mitigation10,fire14,attributes42,slowed_enemies28,cooldowns18
+}}

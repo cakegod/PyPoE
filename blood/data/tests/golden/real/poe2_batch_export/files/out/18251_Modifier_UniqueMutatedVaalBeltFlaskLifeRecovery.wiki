@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalBeltFlaskLifeRecovery
+|mod_groups                       = BeltFlaskRecovery
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BeltFlaskLifeRecovery
+|tags                             = flask, resource, mutatedunique_vaal, life
+|stat1_id                         = flask_life_to_recover_+%
+|stat1_min                        = 10
+|stat1_max                        = 30
+|stat_text                        = (10-30)% increased Life Recovery from [[Flask]]s
+}}

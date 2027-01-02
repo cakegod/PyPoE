@@ -1,0 +1,17 @@
+{{Mod
+|id                               = TormentHauntedMonsterDrops
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|mod_type                         = TormentSlainMonsterLootBonus
+|stat1_id                         = monster_dropped_item_quantity_+%
+|stat1_min                        = 1850
+|stat1_max                        = 1850
+|stat2_id                         = monster_dropped_item_rarity_+%
+|stat2_min                        = 4500
+|stat2_max                        = 4500
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

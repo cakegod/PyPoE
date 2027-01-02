@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CriticalStrikesDealNoDamageUnique__1
+|mod_groups                       = CriticalStrikesDealNoDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalStrikesDealNoDamage
+|tags                             = damage, critical
+|stat1_id                         = critical_strikes_deal_no_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Critical Hit]]s deal no Damage
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLifeLossReservesLife1
+|mod_groups                       = LifeLossReservesLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeLossReservesLife
+|stat1_id                         = reserve_life_instead_of_loss_from_damage_for_x_ms
+|stat1_min                        = 3000
+|stat1_max                        = 3000
+|stat_text                        = Life that would be lost by taking Damage is instead [[Reservation|Reserved]]<br>until you take no Damage to Life for 3 seconds
+}}

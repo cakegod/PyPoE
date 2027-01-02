@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterUnique5
+|mod_groups                       = MonsterDamage
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterDamageFromRarity
+|stat1_id                         = monster_rarity_damage_+%_final
+|stat1_min                        = -35
+|stat1_max                        = -35
+|stat_text                        = 
+}}

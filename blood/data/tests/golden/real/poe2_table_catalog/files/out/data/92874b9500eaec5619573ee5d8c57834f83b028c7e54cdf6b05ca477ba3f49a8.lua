@@ -1,0 +1,4 @@
+return {["fields"]={"Unknown0","ProjectilesKey","Key0","Dynamite_MiscObjectsKey","Unknown1","Unknown2","Unknown3","Unknown4","Unknown5","Unknown6","Unknown7","MiscAnimatedKey","Unknown8"},["types"]={"int","ref|out","ref|out","ref|out","int","int","int","int","int","int","int","ref|out","int"},["key"]="",["count"]=4,["links"]={["ProjectilesKey"]={"Projectiles",0,""},["Dynamite_MiscObjectsKey"]={"MiscObjects",0,""},["MiscAnimatedKey"]={"MiscAnimated",0,""}},["rows"]={{0,513,nil,nil,100,30,15,3,100,500,25,2296,20},
+{1,513,nil,nil,100,30,15,3,100,500,25,2297,20},
+{2,513,nil,nil,100,30,15,3,100,500,25,2298,20},
+{3,513,nil,nil,100,30,15,3,100,500,25,2299,20}},["ids"]={}}

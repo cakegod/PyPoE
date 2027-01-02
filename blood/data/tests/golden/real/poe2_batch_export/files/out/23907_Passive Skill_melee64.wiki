@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = melee64
+|name                                = Channelled Heritage
+|is_notable                          = True
+|icon                                = MeleeAoENode
+|stat1_id                            = ancestral_boosted_area_of_effect_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased Area of Effect of [[Ancestrally Boosted]] [[Attack]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack9,jewel_slot1971,melee60
+|connections                         = mastery_attack9,jewel_slot1971,melee60
+}}

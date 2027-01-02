@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRareNotable5a
+|name                                = Nemesis Rising: Effectiveness
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = map_rare_monster_potency_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[MonsterEffectiveness|Effectiveness]] of [[Rare]] Monsters in your Maps
+}}

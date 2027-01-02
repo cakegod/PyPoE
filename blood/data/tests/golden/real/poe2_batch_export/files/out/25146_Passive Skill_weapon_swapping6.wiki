@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = weapon_swapping6
+|name                                = Weapon Swap Speed
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = weapon_swap_speed_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased Weapon Swap Speed
+}}

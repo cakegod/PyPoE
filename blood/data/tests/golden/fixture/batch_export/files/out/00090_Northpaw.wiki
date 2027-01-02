@@ -1,0 +1,11 @@
+{{Item
+|name = Northpaw
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Suede Bracers
+|explicit1_text = +(15-25) to Evasion Rating
+|explicit2_text = Adds (3-5) to (8-10) Physical Damage to Attacks
+|explicit3_text = (10-15)% increased Critical Damage Bonus
+|explicit4_text = Base Critical Hit Chance for Attacks with Weapons is 7%
+|flavour_text = Fight with the ferocity of the First Ones.
+}}

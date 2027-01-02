@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueIncreasedAttackSpeedPerDexterity1
+|mod_groups                       = AreaOfEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AreaOfEffectPer20Intelligence
+|stat1_id                         = area_of_effect_+%_per_20_int
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% increased Area of Effect per 20 [[Intelligence]]
+}}

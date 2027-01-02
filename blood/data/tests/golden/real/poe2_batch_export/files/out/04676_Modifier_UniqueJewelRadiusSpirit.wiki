@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueJewelRadiusSpirit
+|mod_groups                       = BaseSpirit
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = JewelSpirit
+|stat1_id                         = base_spirit
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = +(6-8) to [[Spirit]]
+}}

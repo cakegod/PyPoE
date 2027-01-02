@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsIncreasedAccuracy5
+|mod_groups                       = BlindOnHit
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Consistent
+|mod_type                         = AttacksBlindOnHitChance
+|tags                             = attack
+|stat1_id                         = attacks_chance_to_blind_on_hit_%
+|stat1_min                        = 24
+|stat1_max                        = 26
+|stat_text                        = (24-26)% chance to [[Blind]] Enemies on [[Hit]] with [[Attack]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

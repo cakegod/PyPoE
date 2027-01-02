@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreaseSocketedCurseGemLevelUniqueShieldDex4
+|mod_groups                       = IncreaseSpecificSocketedGemLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreaseSocketedCurseGemLevel
+|tags                             = caster, gem, curse
+|stat1_id                         = local_socketed_curse_gem_level_+
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = +3 to Level of Socketed [[Curse]] Gems
+}}

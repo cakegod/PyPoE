@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueJewelRadiusFreezeDurationOnSelf
+|mod_groups                       = ReducedAilmentDuration
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedFreezeDuration
+|tags                             = elemental, cold, ailment
+|stat1_id                         = base_self_freeze_duration_-%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% reduced [[Freeze]] Duration on you
+}}

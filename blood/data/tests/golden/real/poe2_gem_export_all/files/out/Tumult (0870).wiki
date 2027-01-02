@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Tumult
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemTumult
+|gem_effect_id                           = TumultSupport
+|skill_id                                = SupportTumultPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Physical
+|gem_tier                                = 0
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Tumult
+|gem_description                         = Supports Skills you use yourself which [[Hit]]. Supported Skills consume a [[Frenzy Charge]] on use to powerfully [[Break Armour]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Consume]] a [[Frenzy Charge]] on use to [[Break Armour]] equal to 50% of [[Physical Damage]] dealt
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = skill_consume_frenzy_charge_to_armour_break_for_%_of_physical_damage
+|static_stat1_value                      = 50
+|level1                                  = 1
+}}

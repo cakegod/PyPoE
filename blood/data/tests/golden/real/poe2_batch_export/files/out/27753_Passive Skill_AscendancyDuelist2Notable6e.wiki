@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable6e
+|name                                = Bannerlord of the Kalguur
+|ascendancy_class                    = Knight
+|granted_skill                       = CulturalBannerKalguurPlayer
+|is_notable                          = True
+|icon                                = KnightBannerKalguur (Knight)
+|stat_text                           = Grants Skill: [[Kalguuran Standard]]
+}}

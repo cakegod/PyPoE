@@ -1,0 +1,12 @@
+{{Area
+|id                               = G2_2
+|name                             = Traitor's Passage
+|act                              = 2
+|area_level                       = 19
+|loading_screen                   = CaravanLandscape
+|parent_area_id                   = G2_town
+|boss_monster_ids                 = Metadata/Monsters/Balbala/Balbala
+|has_waypoint                     = True
+|connection_ids                   = G2_town, G2_3
+|flavour_text                     = The fatal weakness of a great bastion is usually one of its supposed defenders.
+}}

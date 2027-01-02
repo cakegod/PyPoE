@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = ranger_huntress_notable1
+|name                                = Blur
+|is_notable                          = True
+|icon                                = finesse
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 20
+|stat2_id                            = base_movement_velocity_+%
+|stat2_value                         = 4
+|stat3_id                            = base_dexterity
+|stat3_value                         = 10
+|stat_text                           = 20% increased [[Evasion Rating]]<br>4% increased Movement Speed<br>+10 to [[Dexterity]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_evasion_6502,flasks19_,flasks22,dexterity23_,evasion14,movement_speed3,accuracy8,evasion4
+|connections                         = mastery_evasion_6502,flasks19_,flasks22,dexterity23_,evasion14,movement_speed3,accuracy8,evasion4
+}}

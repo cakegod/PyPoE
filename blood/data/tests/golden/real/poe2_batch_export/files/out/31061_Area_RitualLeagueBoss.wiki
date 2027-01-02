@@ -1,0 +1,14 @@
+{{Area
+|id                               = RitualLeagueBoss
+|name                             = Crux of Nothingness
+|act                              = 10
+|area_level                       = 80
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapPinnacleNoExperienceGainOrLoss
+|boss_monster_ids                 = Metadata/Monsters/VoodooKing/VoodooKingBoss2MAP, Metadata/Monsters/VoodooKing/VoodooKingBoss3MAP
+|is_map_area                      = True
+|is_unique_map_area               = True
+|flavour_text                     = On the crumbling edge of meaning, He awaits.
+}}

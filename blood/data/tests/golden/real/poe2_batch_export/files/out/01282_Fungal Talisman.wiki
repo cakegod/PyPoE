@@ -1,0 +1,19 @@
+{{Item
+|name = Fungal Talisman
+|class_id = Talisman
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Talismans/Talisman5Endgame
+|size_x = 2
+|size_y = 2
+|tags = maraketh_basetype, talisman, two_hand_weapon, twohand, weapon, default
+|drop_level = 78
+|required_level = 78
+|required_strength = 96
+|required_intelligence = 70
+|attack_speed = 1.3
+|critical_strike_chance = 8
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 117
+|physical_damage_min = 70
+|weapon_range = 1.2
+}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = GlobalMeleeSkillGemLevel2
+|mod_groups                       = IncreaseSocketedGemLevel
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 41
+|name                             = of Dueling
+|mod_type                         = GlobalIncreaseMeleeSkillGemLevel
+|tags                             = attack
+|stat1_id                         = melee_skill_gem_level_+
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2 to Level of all [[Melee]] Skills
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

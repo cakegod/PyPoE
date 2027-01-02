@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CreateSmokeCloudWhenTrapTriggeredUnique__1
+|mod_groups                       = CreateSmokeCloudWhenTrapTriggered
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CreateSmokeCloudWhenTrapTriggered
+|tags                             = skill
+|stat1_id                         = local_display_trigger_level_x_smoke_cloud_on_trap_triggered
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Trigger Level 20 Fog of War when your Trap is triggered
+}}

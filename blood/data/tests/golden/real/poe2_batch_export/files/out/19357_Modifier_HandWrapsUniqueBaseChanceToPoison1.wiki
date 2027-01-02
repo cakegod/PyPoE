@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueBaseChanceToPoison1
+|mod_groups                       = ChillEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChillEffect
+|tags                             = elemental, cold, ailment
+|stat1_id                         = chill_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Magnitude]] of [[Chill]] you inflict
+}}

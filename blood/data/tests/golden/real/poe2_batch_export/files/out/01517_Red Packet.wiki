@@ -1,0 +1,12 @@
+{{Item
+|name = Red Packet
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/MicrotransactionCurrency/MicrotransactionTencentEventCoin4
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 1
+|description = Grants an Event Point.
+|stack_size = 99
+}}

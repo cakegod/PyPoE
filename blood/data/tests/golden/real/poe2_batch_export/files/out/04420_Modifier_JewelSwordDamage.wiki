@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelSwordDamage
+|mod_groups                       = SpecificWeaponDamage
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Vicious
+|mod_type                         = IncreasedSwordDamageForJewel
+|tags                             = damage, attack
+|stat1_id                         = sword_damage_+%
+|stat1_min                        = 9
+|stat1_max                        = 12
+|stat_text                        = (9-12)% increased Damage with Swords
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

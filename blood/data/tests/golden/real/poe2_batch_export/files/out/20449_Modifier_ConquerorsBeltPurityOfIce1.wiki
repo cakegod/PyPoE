@@ -1,0 +1,20 @@
+{{Mod
+|id                               = ConquerorsBeltPurityOfIce1
+|mod_groups                       = GrantedSkill
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = ConquerorsPurityOfice
+|tags                             = conquerors_vampire_mod
+|domain_name                      = Conquerors
+|granted_skill                    = PurityOfIcePlayer
+|stat1_id                         = dummy_display_conquerors_purity_of_ice
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Grants Skill: Purity of Ice
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

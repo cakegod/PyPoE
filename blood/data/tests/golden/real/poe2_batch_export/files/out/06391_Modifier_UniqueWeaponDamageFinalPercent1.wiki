@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueWeaponDamageFinalPercent1
+|mod_groups                       = QuillRainWeaponDamageFinalPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = QuillRainWeaponDamageFinalPercent
+|tags                             = damage
+|stat1_id                         = unique_quill_rain_damage_+%_final
+|stat1_min                        = -40
+|stat1_max                        = -40
+|stat_text                        = 40% less [[Attack]] Damage
+}}

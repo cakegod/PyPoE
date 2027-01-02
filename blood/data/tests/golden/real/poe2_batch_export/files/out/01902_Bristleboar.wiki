@@ -1,0 +1,13 @@
+{{Item
+|name = Bristleboar
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Leather Vest
+|explicit1_text = 50% reduced Evasion Rating
+|explicit2_text = +(40-60) to maximum Life
+|explicit3_text = Every Rage also grants 1 Life Regeneration per second
+|explicit4_text = Gain 5 Rage when Hit by an Enemy
+|explicit5_text = Gain 30 Rage when Critically Hit by an Enemy
+|explicit6_text = +(15-20) to Maximum Rage
+|flavour_text = When cornered and desperate, look within for the rage to break loose.
+}}

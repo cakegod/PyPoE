@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = monk_class_start27
+|name                                = Essence of the Storm
+|is_notable                          = True
+|icon                                = Storm Weaver
+|stat1_id                            = non_skill_base_all_damage_%_to_gain_as_lightning
+|stat1_value                         = 5
+|stat2_id                            = shock_chance_+%
+|stat2_value                         = 30
+|stat_text                           = [[Gain]] 5% of Damage as Extra [[Lightning]] Damage<br>30% increased chance to [[Shock]]
+}}

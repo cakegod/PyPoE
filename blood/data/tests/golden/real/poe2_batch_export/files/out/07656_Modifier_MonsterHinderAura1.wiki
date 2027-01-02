@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterHinderAura1
+|mod_groups                       = MonsterModSpecialAura
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 5
+|mod_type                         = MonsterModHinderAura
+|granted_buff_id                  = generic_buff_aura
+|granted_buff_value               = 36
+|stat_text                        = 
+|spawn_weight1_tag                = magic
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

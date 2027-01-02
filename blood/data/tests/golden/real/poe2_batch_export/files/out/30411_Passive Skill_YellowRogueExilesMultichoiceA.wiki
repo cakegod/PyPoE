@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = YellowRogueExilesMultichoiceA
+|name                                = Legendary Duels: Renowned Weapons
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_unique_weapon_chance_+%
+|stat1_value                         = 200
+|stat_text                           = [[Rogue Exiles]] have 200% increased chance to have equipped [[Unique]] Weapons
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_elemental93
+|name                                = Elemental Mastery
+|is_icon_only                        = True
+|icon                                = MasteryElementalDamage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = lightning31,cold31,fire31
+|connections                         = lightning31,cold31,fire31
+}}

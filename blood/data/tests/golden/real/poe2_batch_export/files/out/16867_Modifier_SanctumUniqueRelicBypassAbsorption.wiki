@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SanctumUniqueRelicBypassAbsorption
+|mod_groups                       = SanctumUniqueRelic
+|domain                           = 8
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SanctumUniqueRelicBypassAbsorption
+|stat1_id                         = sanctum_incoming_damage_bypasses_damage_absorption
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Damage taken cannot be [[Damage Absorption|Absorbed]]
+}}

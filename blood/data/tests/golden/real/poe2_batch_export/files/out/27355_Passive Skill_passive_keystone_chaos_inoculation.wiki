@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_chaos_inoculation
+|name                                = Chaos Inoculation
+|flavour_text                        = Give up everything in pursuit of greatness - even life itself.
+|is_keystone                         = True
+|icon                                = KeystoneChaosInoculation
+|stat1_id                            = keystone_chaos_inoculation
+|stat1_value                         = 1
+|stat_text                           = Maximum Life is 1<br>Immune to [[Chaos]] Damage and [[Bleeding]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence69
+|connections                         = intelligence69
+}}

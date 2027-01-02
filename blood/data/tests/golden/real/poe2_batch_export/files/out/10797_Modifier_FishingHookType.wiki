@@ -1,0 +1,17 @@
+{{Mod
+|id                               = FishingHookType
+|mod_groups                       = FishingHookType
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Snaring
+|mod_type                         = FishingHookType
+|stat1_id                         = fishing_hook_type
+|stat1_min                        = 1
+|stat1_max                        = 4
+|stat_text                        = Eternal Iron Hook
+|spawn_weight1_tag                = fishing_rod
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

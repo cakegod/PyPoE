@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasTabletNotable3
+|name                                = Archaeological Interest
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = Watchstonenotable1 (AtlasTrees)
+|stat1_id                            = map_tower_augment_quantity_+%
+|stat1_value                         = 15
+|stat2_id                            = map_map_boss_bonus_map_drop_chance_+%
+|stat2_value                         = 10
+|stat_text                           = 15% increased Quantity of [[Precursor tablet|Tablets]] found<br>10% increased Quantity of [[Waystone]]s dropped by [[MapBoss|Map Bosses]]
+}}

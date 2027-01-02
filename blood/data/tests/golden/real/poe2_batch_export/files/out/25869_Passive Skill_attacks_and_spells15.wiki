@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = attacks_and_spells15
+|name                                = Attack and Spell Damage
+|icon                                = IncreasedElementalDamageAttackCasteSpeed (Inquistitor)
+|stat_text                           = 
+}}

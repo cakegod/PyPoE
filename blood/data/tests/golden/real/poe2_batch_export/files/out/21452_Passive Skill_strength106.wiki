@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = strength106
+|name                                = Strength
+|icon                                = plusstrength
+|stat1_id                            = base_strength
+|stat1_value                         = 8
+|stat_text                           = +8 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = armour22,strength102
+|connections                         = armour22,strength102
+}}

@@ -1,0 +1,12 @@
+{{Item
+|name = Plaguefinger
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Gauze Wraps
+|explicit1_text = (30-50)% increased Evasion and Energy Shield
+|explicit2_text = (4-6)% increased Attack Speed
+|explicit3_text = Cannot inflict Elemental Ailments
+|explicit4_text = All Damage from Hits Contributes to Poison Magnitude
+|explicit5_text = (20-30)% chance to Poison on Hit
+|flavour_text = Ulcers, scabs, and pocks, the third army makes its claim.
+}}

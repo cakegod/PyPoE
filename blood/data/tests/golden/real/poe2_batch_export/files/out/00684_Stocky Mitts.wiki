@@ -1,0 +1,14 @@
+{{Item
+|name = Stocky Mitts
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesStr1
+|size_x = 2
+|size_y = 2
+|tags = str_armour, ezomyte_basetype, gloves, armour, default
+|drop_level = 1
+|required_level = 1
+|armour_max = 15
+|armour_min = 15
+|drop_rarities_ids = normal, magic, rare, unique
+}}

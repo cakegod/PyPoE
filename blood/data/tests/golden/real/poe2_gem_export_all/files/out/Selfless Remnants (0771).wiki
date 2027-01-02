@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Selfless Remnants
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemFigurehead
+|gem_effect_id                           = SelflessRemnantsSupport
+|skill_id                                = SupportSelflessRemnantsPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Remnant
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Selfless Remnants
+|gem_description                         = Supports Skills that generate [[Remnant]]s, causing those [[Remnant]]s to affect [[Allies]] in your [[Presence]] when collected instead of you.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Remnant]]s from Supported Skills affect [[Allies]] in your [[Presence]] instead of you when collected
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = remnants_affect_allies_in_presence_instead
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = GainManaOnBlock3
+|mod_groups                       = GainManaOnBlock
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 58
+|name                             = of Conservation
+|mod_type                         = GainManaOnBlock
+|tags                             = block, resource, mana
+|stat1_id                         = mana_gained_on_block
+|stat1_min                        = 22
+|stat1_max                        = 30
+|stat_text                        = (22-30) Mana gained when you [[Block]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

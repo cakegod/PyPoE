@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BodyArmourImplicitArcaneSurgeEffect1
+|mod_groups                       = ArcaneSurgeEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArcaneSurgeEffect
+|tags                             = resource, mana, caster
+|stat1_id                         = arcane_surge_effect_on_self_+%
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = (25-35)% increased [[Buff|effect]] of [[Arcane Surge]] on you
+}}

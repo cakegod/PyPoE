@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable7
+|name                                = Bountiful Bloodlines
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNode (AtlasTrees)
+|stat1_id                            = map_number_of_magic_packs_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Magic]] Monsters
+}}

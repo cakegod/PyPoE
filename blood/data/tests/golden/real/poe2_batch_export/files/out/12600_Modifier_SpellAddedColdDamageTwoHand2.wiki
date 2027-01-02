@@ -1,0 +1,19 @@
+{{Mod
+|id                               = SpellAddedColdDamageTwoHand2
+|mod_groups                       = SpellAddedElementalDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 11
+|name                             = Chilled
+|mod_type                         = SpellAddedColdDamageTwoHand
+|tags                             = caster_damage, elemental_damage, damage, elemental, cold, caster
+|stat1_id                         = spell_minimum_added_cold_damage
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat2_id                         = spell_maximum_added_cold_damage
+|stat2_min                        = 15
+|stat2_max                        = 18
+|stat_text                        = Adds (8-10) to (15-18) Cold Damage to Spells
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

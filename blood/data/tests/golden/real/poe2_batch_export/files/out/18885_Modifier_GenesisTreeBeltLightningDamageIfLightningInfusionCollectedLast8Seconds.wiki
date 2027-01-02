@@ -1,0 +1,22 @@
+{{Mod
+|id                               = GenesisTreeBeltLightningDamageIfLightningInfusionCollectedLast8Seconds
+|mod_groups                       = LightningDamageIfLightningInfusionCollectedLast8Seconds
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Energising
+|mod_type                         = LightningDamageIfLightningInfusionCollectedLast8Seconds
+|tags                             = elemental, lightning
+|stat1_id                         = lightning_damage_+%_if_lightning_infusion_collected_last_8_seconds
+|stat1_min                        = 41
+|stat1_max                        = 59
+|stat_text                        = (41-59)% increased [[Lightning]] Damage if you've collected a [[Infusion|Lightning Infusion]] in the past 8 seconds
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = breach_desecration
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChaosResistancePerEnduranceChargeUnique__1_
+|mod_groups                       = ChaosResistancePerEnduranceCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosResistancePerEnduranceCharge
+|tags                             = chaos_resistance, chaos, resistance
+|stat1_id                         = chaos_damage_resistance_%_per_endurance_charge
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = +4% to Chaos Resistance per Endurance Charge
+}}

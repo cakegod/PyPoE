@@ -1,0 +1,11 @@
+{{Item
+|name = Edge of Confluence
+|class_id = Two Hand Sword
+|rarity_id = unique
+|base_item = Arced Blade
+|explicit1_text = (80-120)% increased Physical Damage
+|explicit2_text = (10-20)% increased Attack Speed
+|explicit3_text = Hits from your Sand Disks inflict 1 Wind Blades
+|explicit4_text = Hits which inflict Wind Blades on Unique targets inflict +1 Wind Blades
+|explicit5_text = Gain Sand-Ingrained after inflicting a total of 50 Wind Blades
+}}

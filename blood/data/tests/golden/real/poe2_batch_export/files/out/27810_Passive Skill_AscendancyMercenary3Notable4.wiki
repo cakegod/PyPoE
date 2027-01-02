@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyMercenary3Notable4
+|name                                = Advanced Thaumaturgy
+|ascendancy_class                    = Gemling Legionnaire
+|is_notable                          = True
+|icon                                = GemlingSkillsAdditionalSupport (Gemling)
+|stat1_id                            = ascendancy_gemling_enable_thaumaturgy_quality_stats
+|stat1_value                         = 1
+|stat_text                           = Gem [[Quality]] grants Socketed Skills an additional effect
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary3Small4
+|connections                         = AscendancyMercenary3Small4
+}}

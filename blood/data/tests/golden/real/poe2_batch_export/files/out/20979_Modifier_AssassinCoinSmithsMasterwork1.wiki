@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinSmithsMasterwork1
+|mod_groups                       = BodyArmourFromBodyArmour
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Smith's Masterwork
+|mod_type                         = BodyArmourFromBodyArmour
+|tags                             = defences, armour
+|domain_name                      = Assassin Coin
+|stat1_id                         = body_armour_+%
+|stat1_min                        = 60
+|stat1_max                        = 80
+|stat_text                        = (60-80)% increased [[Armour]] from Equipped Body Armour
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

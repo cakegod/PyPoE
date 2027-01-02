@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = oracle_damage_and_minions2
+|name                                = Damage and Minion Damage
+|icon                                = miniondamageBlue
+|stat1_id                            = damage_+%
+|stat1_value                         = 15
+|stat2_id                            = minion_damage_+%
+|stat2_value                         = 15
+|stat_text                           = 15% increased Damage<br>[[Minion]]s deal 15% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = oracle_damage_and_minions1,oracle_damage_and_minions3
+|connections                         = oracle_damage_and_minions1,oracle_damage_and_minions3
+}}

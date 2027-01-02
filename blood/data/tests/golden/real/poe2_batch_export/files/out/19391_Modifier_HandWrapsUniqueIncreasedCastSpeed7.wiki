@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueIncreasedCastSpeed7
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedAttackSpeed
+|tags                             = attack, speed
+|stat1_id                         = attack_speed_+%
+|stat1_min                        = 9
+|stat1_max                        = 15
+|stat_text                        = (9-15)% increased [[Attack]] Speed
+}}

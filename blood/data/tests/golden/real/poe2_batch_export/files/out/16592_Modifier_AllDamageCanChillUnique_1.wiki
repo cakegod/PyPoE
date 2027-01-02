@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AllDamageCanChillUnique__1
+|mod_groups                       = AllDamageCanChill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 21
+|mod_type                         = AllDamageCanChill
+|stat1_id                         = all_damage_can_chill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Damage type|All Damage]] from [[Hit Damage|Hits]] [[Contributes]] to [[Chill]] Magnitude
+}}

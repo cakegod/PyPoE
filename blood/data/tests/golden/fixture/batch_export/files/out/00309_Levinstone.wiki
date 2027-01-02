@@ -1,0 +1,12 @@
+{{Item
+|name = Levinstone
+|class_id = Ring
+|rarity_id = unique
+|base_item = Topaz Ring
+|implicit1_text = +(20-30)% to Lightning Resistance
+|explicit1_text = +(40-60) to maximum Mana
+|explicit2_text = (10-20)% increased chance to Shock
+|explicit3_text = Lightning Skills Chain +1 times
+|explicit4_text = (10-20)% increased Magnitude of Shock you inflict
+|flavour_text = Highgate held other secrets.
+}}

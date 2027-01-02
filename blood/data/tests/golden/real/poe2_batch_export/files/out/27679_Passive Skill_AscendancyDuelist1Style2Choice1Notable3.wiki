@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice1Notable3
+|name                                = From the Ashes
+|flavour_text                        = Weakness is a disease to be cleansed by your fire.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasterAtArmsRedblade2 (MasterAtArms)
+|stat1_id                            = ignite_proliferation_radius_15
+|stat1_value                         = 1
+|stat_text                           = [[Ignite]]s you inflict [[Spread|spread]] to other Enemies that<br>stay within 1.5 metres for 0.5 seconds
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection2
+|connections                         = AscendancyDuelist1StyleSelection2
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_19
+|name                                = Certain Hand
+|is_notable                          = True
+|icon                                = AbyssStrNotableConverted
+|stat1_id                            = block_chance_+%_if_you_have_at_least_100_tribute
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Block]] chance if you have at least 100 Tribute
+}}

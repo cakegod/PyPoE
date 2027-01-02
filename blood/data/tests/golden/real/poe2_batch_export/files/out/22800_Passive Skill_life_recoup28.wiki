@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = life_recoup28
+|name                                = Heartstopping Presence
+|is_notable                          = True
+|icon                                = lifepercentage
+|stat1_id                            = enemies_in_presence_life_regeneration_+%
+|stat1_value                         = -75
+|stat_text                           = Enemies in your [[Presence]] have 75% reduced Life Regeneration rate
+|tree1_id                            = Default
+|tree1_connections                   = mastery_life135,life_recoup27
+|connections                         = mastery_life135,life_recoup27
+}}

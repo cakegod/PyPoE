@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsGlovesApplyHauntedOnBlind1
+|mod_groups                       = ApplyHauntedOnBlind
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = ApplyHauntedOnBlind
+|tags                             = conquerors_ezomyte_mod
+|domain_name                      = Conquerors
+|stat1_id                         = apply_haunted_for_x_ms_on_blind
+|stat1_min                        = 6000
+|stat1_max                        = 6000
+|stat_text                        = Inflict [[Haunted]] for 6 seconds on [[Blind]]ing an enemy
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

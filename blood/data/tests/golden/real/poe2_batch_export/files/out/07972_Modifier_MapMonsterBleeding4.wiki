@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapMonsterBleeding4
+|mod_groups                       = MapBleeding
+|domain                           = 6
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Puncturing
+|mod_type                         = MapMonsterBleeding
+|tags                             = map_monster_potency
+|stat1_id                         = map_monsters_chance_to_inflict_bleeding_%
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat2_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat3_id                         = map_monster_potency_+%_final_from_map
+|stat3_min                        = 13
+|stat3_max                        = 13
+|stat_text                        = Monsters have (20-25)% chance to inflict [[Bleeding]] on [[Hit]]<br>10% more [[Waystone]]s found in Area<br>Monsters have 13% more [[Monster Effectiveness|Effectiveness]]
+|spawn_weight1_tag                = map_key_highest
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = heralds18
+|name                                = Apocalypse
+|is_notable                          = True
+|icon                                = HeraldBuffEffectNode2
+|stat1_id                            = additional_critical_strike_chance_permyriad_with_herald_skills
+|stat1_value                         = 800
+|stat2_id                            = damage_+%
+|stat2_value                         = -30
+|stat_text                           = +8% to [[Critical Hit]] Chance of [[Herald]] Skills<br>30% reduced Damage
+|tree1_id                            = Default
+|tree1_connections                   = heralds8,heralds17,mastery_herald_6556
+|connections                         = heralds8,heralds17,mastery_herald_6556
+}}

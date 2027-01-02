@@ -1,0 +1,11 @@
+{{Item
+|name = Sorrowshroud
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Ascetic Garb
+|explicit1_text = (180-240)% increased Evasion and Energy Shield
+|explicit2_text = +(20-30) to Dexterity
+|explicit3_text = (30-50)% increased Critical Hit chance with Ambushing Skills
+|explicit4_text = Shades cannot be damaged by enemies while you have no Equipped Helmet
+|explicit5_text = Shade duration is infinite
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CowardsTrialExtraRagingSpirits
+|mod_groups                       = CowardsTrial
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CowardsTrialExtraRagingSpirits
+|stat1_id                         = map_cowards_trial_extra_raging_spirits
+|stat1_min                        = 0
+|stat1_max                        = 1
+|stat_text                        = Area contains additional waves of Raging Spirits
+}}

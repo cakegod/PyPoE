@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixLifeRegenerationRate2
+|mod_groups                       = LifeRegenerationRate
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = LifeRegenerationRate
+|tags                             = resource, life
+|domain_name                      = Assassin Coin
+|stat1_id                         = life_regeneration_rate_+%
+|stat1_min                        = 13
+|stat1_max                        = 19
+|stat_text                        = (13-19)% increased Life Regeneration rate
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

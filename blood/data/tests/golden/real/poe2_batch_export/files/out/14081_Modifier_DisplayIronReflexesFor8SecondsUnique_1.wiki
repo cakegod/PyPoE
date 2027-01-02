@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DisplayIronReflexesFor8SecondsUnique__1
+|mod_groups                       = DisplayIronReflexesFor8Seconds
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplayIronReflexesFor8Seconds
+|tags                             = defences, armour, evasion
+|stat1_id                         = iron_reflexes_rotation_active
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Every 16 seconds you gain [[Iron Reflexes]] for 8 seconds
+}}

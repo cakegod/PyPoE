@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shapeshifting31
+|name                                = Shapeshifting Stun Buildup
+|icon                                = DruidGenericShapeshiftNode
+|stat1_id                            = hit_damage_stun_multiplier_+%_if_youve_shapeshifted_to_animal_recently
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Stun]] buildup if you have [[Shapeshift]]ed to an Animal form [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = shapeshifting27,shapeshifting26
+|connections                         = shapeshifting27,shapeshifting26
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = spells33
+|name                                = Potent Incantation
+|is_notable                          = True
+|icon                                = damagespells
+|stat1_id                            = spell_damage_+%
+|stat1_value                         = 25
+|stat2_id                            = base_mana_cost_efficiency_+%_while_on_low_mana
+|stat2_value                         = 25
+|stat_text                           = 25% increased [[Spell]] Damage<br>25% increased Mana Cost [[Efficiency]] while on [[LowMana|Low Mana]]
+|tree1_id                            = Default
+|tree1_connections                   = spells12
+|connections                         = spells12
+}}

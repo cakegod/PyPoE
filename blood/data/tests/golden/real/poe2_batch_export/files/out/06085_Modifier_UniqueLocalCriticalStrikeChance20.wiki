@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalCriticalStrikeChance20
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalCriticalStrikeChance
+|tags                             = attack, critical
+|stat1_id                         = local_critical_strike_chance_+%
+|stat1_min                        = 40
+|stat1_max                        = 75
+|stat_text                        = (40-75)% increased [[Critical Hit]] Chance
+}}

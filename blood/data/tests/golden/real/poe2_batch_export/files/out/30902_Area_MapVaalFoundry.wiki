@@ -1,0 +1,13 @@
+{{Area
+|id                               = MapVaalFoundry
+|name                             = Molten Vault
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapBlockBossRituals
+|boss_monster_ids                 = Metadata/Monsters/VaalForgeMaster/VaalForgemasterMAP
+|is_map_area                      = True
+|flavour_text                     = The cult of Kamasa exploited Utzaal long before its fall.
+}}

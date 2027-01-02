@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = kalguur_notable32
+|name                                = Runic Tattoos
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = KalguuranIntNotable
+|stat1_id                            = mana_regeneration_rate_+%
+|stat1_min                           = 30
+|stat1_max                           = 30
+|stat2_id                            = ailment_threshold_+%
+|stat2_min                           = 15
+|stat2_max                           = 15
+|stat_text                           = 30% increased Mana Regeneration Rate<br>15% increased [[Ailment|Elemental Ailment Threshold]]
+}}

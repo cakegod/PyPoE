@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAreaOfEffect1
+|mod_groups                       = AreaOfEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AreaOfEffect
+|stat1_id                         = base_skill_area_of_effect_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% increased Area of Effect
+}}

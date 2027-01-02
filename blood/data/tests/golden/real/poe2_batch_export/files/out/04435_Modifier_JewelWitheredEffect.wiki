@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelWitheredEffect
+|mod_groups                       = WitheredEffect
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Withering
+|mod_type                         = WitheredEffect
+|tags                             = chaos
+|stat1_id                         = withered_magnitude_+%
+|stat1_min                        = 6
+|stat1_max                        = 9
+|stat_text                        = (6-9)% increased [[Withered]] [[Magnitude]]
+|spawn_weight1_tag                = intjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

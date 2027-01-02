@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HistoricAbyssJewelSmallGrantAttackDamageIncrease
+|mod_groups                       = HistoricAbyssJewelVeiledPrefix2-7
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HistoricAbyssJewelSmallGrantAttackDamageIncrease
+|tags                             = unveiled_mod, historic_abyss_jewel_2, damage, attack
+|stat1_id                         = local_historic_abyss_jewel_conquered_small_passives_grant_attack_damage_+%
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = Conquered Small Passive Skills also grant (3-5)% increased [[Attack]] damage
+|spawn_weight1_tag                = historic_abyss_jewel_2
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

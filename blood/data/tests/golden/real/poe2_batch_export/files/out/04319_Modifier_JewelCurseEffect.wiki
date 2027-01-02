@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelCurseEffect
+|mod_groups                       = CurseEffectiveness
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Hexing
+|mod_type                         = CurseEffectivenessForJewel
+|tags                             = caster, curse
+|stat1_id                         = curse_effect_+%
+|stat1_min                        = 2
+|stat1_max                        = 4
+|stat_text                        = (2-4)% increased [[Curse]] [[Magnitude]]s
+|spawn_weight1_tag                = intjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

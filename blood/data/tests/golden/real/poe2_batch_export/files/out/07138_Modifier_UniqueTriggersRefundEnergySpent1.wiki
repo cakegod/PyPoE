@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueTriggersRefundEnergySpent1
+|mod_groups                       = EnergyGain
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TriggersRefundEnergySpent
+|stat1_id                         = trigger_skills_refund_half_energy_spent_chance_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Trigger]] skills refund half of [[Energy]] spent
+}}

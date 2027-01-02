@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CrossbowImplicitBoltSpeed1
+|mod_groups                       = ProjectileSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BoltSpeed
+|stat1_id                         = projectile_speed_+%_with_crossbow_skills
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Bolt Speed
+}}

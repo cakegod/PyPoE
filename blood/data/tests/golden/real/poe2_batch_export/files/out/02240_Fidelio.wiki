@@ -1,0 +1,13 @@
+{{Item
+|name = Fidelio
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Shaded Mask
+|implicit1_text = Grants Skill: Level 13 Curtain Call
+|explicit1_text = (100-120)% increased Evasion and Energy Shield
+|explicit2_text = +(10-20) to Dexterity and Intelligence
+|explicit3_text = Chance to Deflect Hits is Lucky if Stealth has broken Recently
+|explicit4_text = Surprise enemies in your Presence when you break Stealth
+|explicit5_text = Trigger Curtain Call when your Marks Activate
+|explicit6_text = spotlight marked targets and self while not in stealth [1]
+}}

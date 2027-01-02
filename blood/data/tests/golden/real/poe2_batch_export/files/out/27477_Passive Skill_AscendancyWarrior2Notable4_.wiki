@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyWarrior2Notable4_
+|name                                = Warcaller's Bellow
+|ascendancy_class                    = Warbringer
+|is_notable                          = True
+|icon                                = WarbringerWarcryExplodesCorpses (Warbringer)
+|stat1_id                            = corpses_in_your_area_of_effect_explode_dealing_%_maximum_life_physical_damage_on_warcry
+|stat1_value                         = 25
+|stat2_id                            = warcries_bypass_cooldown
+|stat2_value                         = 1
+|stat_text                           = [[Warcries]] Explode [[Corpse]]s dealing 25% of their Life as [[Physical]] Damage<br>[[Warcries]] do not expend their Cooldown when used
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior2Small5
+|connections                         = AscendancyWarrior2Small5
+}}

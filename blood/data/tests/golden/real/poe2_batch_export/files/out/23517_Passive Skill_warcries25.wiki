@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = warcries25
+|name                                = Warcry Damage
+|icon                                = WarCryEffect
+|stat1_id                            = warcry_damage_+%
+|stat1_value                         = 16
+|stat_text                           = 16% increased Damage with [[Warcries]]
+|tree1_id                            = Default
+|tree1_connections                   = warcries11,warcries10
+|connections                         = warcries11,warcries10
+}}

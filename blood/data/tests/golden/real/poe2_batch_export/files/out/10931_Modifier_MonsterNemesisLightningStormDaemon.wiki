@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MonsterNemesisLightningStormDaemon
+|mod_groups                       = MonsterNemesis
+|domain                           = 3
+|generation_type                  = 4
+|required_level                   = 60
+|name                             = Storm Herald
+|mod_type                         = MonsterNemesisLightningStormDaemon
+|stat_text                        = 
+|spawn_weight1_tag                = rare
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

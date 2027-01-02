@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLoreweaveBlackflameWitherAlsoIncreasesFireDamage1
+|mod_groups                       = WitherAlsoIncreasesFireDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WitherInflictedAlsoIncreasesFireDamageTaken
+|tags                             = elemental, fire, chaos
+|stat1_id                         = wither_inflicted_also_does_fire_hits
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Withered]] you inflict also increases [[Fire]] [[Hit]] Damage Taken
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Small4
+|name                                = Immobilisation Buildup
+|ascendancy_class                    = Oracle
+|icon                                = OracleNode (Oracle)
+|stat1_id                            = hit_damage_immobilisation_multiplier_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Immobilised|Immobilisation]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Notable4,AscendancyDruid1Start
+|connections                         = AscendancyDruid1Notable4,AscendancyDruid1Start
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = TrapThrowSpeedJewel
+|mod_groups                       = TrapThrowSpeed
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Honed
+|mod_type                         = TrapThrowSpeedForJewel
+|tags                             = speed
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = 
+|spawn_weight1_tag                = not_str
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

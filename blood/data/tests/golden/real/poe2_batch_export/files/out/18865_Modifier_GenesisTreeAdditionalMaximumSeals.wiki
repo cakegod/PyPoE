@@ -1,0 +1,21 @@
+{{Mod
+|id                               = GenesisTreeAdditionalMaximumSeals
+|mod_groups                       = AdditionalMaximumSeals
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Esh
+|mod_type                         = AdditionalMaximumSeals
+|stat1_id                         = base_maximum_seals_for_skill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Seals and Sealed Skills|Sealed]] Skills have +1 to maximum [[Seals and Sealed Skills|Seals]]
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = breach_desecration
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

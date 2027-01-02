@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Magnified Area II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemMagnifiedEffectTwo
+|gem_effect_id                           = MagnifiedAreaSupportTwo
+|skill_id                                = SupportMagnifiedAreaPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, AoE
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Increased Area of Effect
+|gem_description                         = Supports any Skill with an area of effect, making it larger.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 45% increased Area of Effect
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 130
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_skill_area_of_effect_+%
+|static_stat1_value                      = 45
+|level1                                  = 1
+}}

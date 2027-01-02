@@ -1,0 +1,32 @@
+{{Mod
+|id                               = FasterStartOfEnergyShieldRecharge4
+|mod_groups                       = EnergyShieldDelay
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 48
+|name                             = of Motivation
+|mod_type                         = EnergyShieldDelay
+|tags                             = defences, energy_shield
+|stat1_id                         = energy_shield_delay_-%
+|stat1_min                        = 41
+|stat1_max                        = 45
+|stat_text                        = (41-45)% [[Energy Shield|faster start of Energy Shield Recharge]]
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = gloves
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = boots
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = shield
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = str_dex_int_armour
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = str_int_armour
+|spawn_weight6_value              = 0
+|spawn_weight7_tag                = dex_int_armour
+|spawn_weight7_value              = 0
+|spawn_weight8_tag                = int_armour
+|spawn_weight8_value              = 0
+|spawn_weight9_tag                = default
+|spawn_weight9_value              = 0
+}}

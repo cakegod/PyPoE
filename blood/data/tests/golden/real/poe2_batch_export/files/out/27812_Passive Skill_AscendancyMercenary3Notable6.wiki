@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyMercenary3Notable6
+|name                                = Adaptive Capability
+|ascendancy_class                    = Gemling Legionnaire
+|is_notable                          = True
+|icon                                = GemlingHighestAttributeSatisfiesGemRequirements (Gemling)
+|stat1_id                            = gem_requirements_can_be_satisfied_by_highest_attribute
+|stat1_value                         = 1
+|stat_text                           = [[Attribute]] Requirements of Gems can be satisified by your highest Attribute
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary3Small5,AscendancyMercenary3Small6
+|connections                         = AscendancyMercenary3Small5,AscendancyMercenary3Small6
+}}

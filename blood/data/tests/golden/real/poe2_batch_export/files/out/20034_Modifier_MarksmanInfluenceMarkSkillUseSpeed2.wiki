@@ -1,0 +1,17 @@
+{{Mod
+|id                               = MarksmanInfluenceMarkSkillUseSpeed2
+|mod_groups                       = MarkUseSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of the Hunt
+|mod_type                         = MarkUseSpeed
+|stat1_id                         = mark_use_speed_+%
+|stat1_min                        = 24
+|stat1_max                        = 39
+|stat_text                        = [[Mark]] Skills have (24-39)% increased Use Speed
+|spawn_weight1_tag                = marksman
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

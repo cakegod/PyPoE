@@ -1,0 +1,12 @@
+return {["fields"]={"Id","Name","Icon","Tags","Data0"},["types"]={"ref|string","ref|string","ref|string","ref|list|ref|out","ref|list|byte"},["key"]="Id",["count"]=12,["links"]={["Tags"]={"Tags",0,""}},["rows"]={{"All","All","Art/2DArt/UIImages/InGame/CraftingBench/CraftingBenchIconAll",{},{}},
+{"Weapon","Weapons","Art/2DArt/UIImages/InGame/CraftingBench/CraftingBenchIconAxe",{8,11,12,15,13,1018,1014,568,5,1016},{}},
+{"Caster","Caster Items","Art/2DArt/UIImages/InGame/CraftingBench/CraftingBenchIconWand",{9,10,37,45},{}},
+{"Shield","Shields","Art/2DArt/UIImages/InGame/CraftingBench/CraftingBenchIconShield",{1,7},{}},
+{"Helmet","Helmets","Art/2DArt/UIImages/InGame/CraftingBench/CraftingBenchIconHelmet",{25,7},{}},
+{"BodyArmour","Body Armour","Art/2DArt/UIImages/InGame/CraftingBench/CraftingBenchIconBodyArmour",{16,7},{}},
+{"Glove","Gloves","Art/2DArt/UIImages/InGame/CraftingBench/CraftingBenchIconGloves",{22,7},{}},
+{"Boot","Boots","Art/2DArt/UIImages/InGame/CraftingBench/CraftingBenchIconBoots",{4,7},{}},
+{"Ring","Rings","Art/2DArt/UIImages/InGame/CraftingBench/CraftingBenchIconRing",{2},{}},
+{"Amulet","Amulets","Art/2DArt/UIImages/InGame/CraftingBench/CraftingBenchIconAmulet",{3},{}},
+{"Belt","Belts","Art/2DArt/UIImages/InGame/CraftingBench/CraftingBenchIconBelt",{26},{}},
+{"Quiver","Quivers","Art/2DArt/UIImages/InGame/CraftingBench/CraftingBenchIconQuiver",{21},{}}},["ids"]={["All"]=1,["Weapon"]=2,["Caster"]=3,["Shield"]=4,["Helmet"]=5,["BodyArmour"]=6,["Glove"]=7,["Boot"]=8,["Ring"]=9,["Amulet"]=10,["Belt"]=11,["Quiver"]=12}}

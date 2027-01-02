@@ -1,0 +1,21 @@
+{{Mod
+|id                               = MapAtlasHeistContractsHaveImplicitModifier
+|mod_groups                       = MapAtlasHeistContractsHaveImplicitModifier
+|domain                           = 12
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = MapAtlasHeistContractsHaveImplicitModifier
+|stat1_id                         = sextant_uses_remaining
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat2_id                         = map_contracts_drop_with_additional_special_implicit_%_chance
+|stat2_min                        = 100
+|stat2_max                        = 100
+|stat_text                        = 3 uses remaining<br>Non-Unique Heist Contracts found in your Maps have an additional Implicit Modifier
+|spawn_weight1_tag                = unique_map
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = no_monster_packs
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 1
+}}

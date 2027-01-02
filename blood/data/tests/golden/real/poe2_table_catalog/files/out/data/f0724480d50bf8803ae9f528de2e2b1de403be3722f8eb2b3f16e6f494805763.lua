@@ -1,0 +1,2 @@
+return {["fields"]={"Id","GrantedEffects"},["types"]={"ref|out","ref|list|ref|out"},["key"]="Id",["count"]=2,["links"]={["Id"]={"GrantedEffects",0,""},["GrantedEffects"]={"GrantedEffects",0,""}},["rows"]={{2292,{7316,7325,7326}},
+{3606,{2419}}},["ids"]={["2292"]=1,["3606"]=2}}

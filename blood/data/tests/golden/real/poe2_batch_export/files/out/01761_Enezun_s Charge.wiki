@@ -1,0 +1,12 @@
+{{Item
+|name = Enezun's Charge
+|class_id = Wand
+|rarity_id = unique
+|base_item = Volatile Wand
+|implicit1_text = Grants Skill: Volatile Dead
+|explicit1_text = (36-45)% more Spell Damage
+|explicit2_text = (30-50)% increased Critical Hit Chance for Spells
+|explicit3_text = Gain (10-15) Mana per enemy killed
+|explicit4_text = 25% chance to not destroy Corpses when Consuming them
+|flavour_text = He alone was welcome in the sacred spaces of the Titans.
+}}

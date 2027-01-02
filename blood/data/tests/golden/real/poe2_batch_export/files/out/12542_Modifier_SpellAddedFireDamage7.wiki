@@ -1,0 +1,19 @@
+{{Mod
+|id                               = SpellAddedFireDamage7
+|mod_groups                       = SpellAddedElementalDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 51
+|name                             = Incinerating
+|mod_type                         = SpellAddedFireDamage
+|tags                             = caster_damage, elemental_damage, damage, elemental, fire, caster
+|stat1_id                         = spell_minimum_added_fire_damage
+|stat1_min                        = 34
+|stat1_max                        = 42
+|stat2_id                         = spell_maximum_added_fire_damage
+|stat2_min                        = 64
+|stat2_max                        = 73
+|stat_text                        = Adds (34-42) to (64-73) Fire Damage to Spells
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

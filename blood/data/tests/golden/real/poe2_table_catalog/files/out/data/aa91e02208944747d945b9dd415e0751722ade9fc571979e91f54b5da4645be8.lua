@@ -1,0 +1,3 @@
+return {["fields"]={"VisualIdentity","ShapeshiftForm","EffectReplacement"},["types"]={"ref|out","ref|out","ref|string"},["key"]="",["count"]=3,["links"]={["VisualIdentity"]={"ItemVisualIdentity",0,""},["ShapeshiftForm"]={"ShapeShiftForms",0,""}},["rows"]={{7128,2,"Metadata/Effects/Microtransactions/Character_FX/verisium/epk/verisium_character_fx_werewolf.epk"},
+{7128,1,"Metadata/Effects/Microtransactions/Character_FX/verisium/epk/verisium_character_fx_werebear.epk"},
+{7128,4,"Metadata/Effects/Microtransactions/Character_FX/verisium/epk/verisium_character_fx_werewyvern.epk"}},["ids"]={}}

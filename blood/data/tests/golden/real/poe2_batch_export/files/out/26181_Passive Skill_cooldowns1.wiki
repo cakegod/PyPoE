@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = cooldowns1
+|name                                = Cooldown Recovery Rate
+|icon                                = GreenAttackSmallPassive
+|stat1_id                            = base_cooldown_speed_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased [[Cooldown Recovery Rate]]
+|tree1_id                            = Default
+|tree1_connections                   = duelist_mercenary_notable2,cooldowns20
+|connections                         = duelist_mercenary_notable2,cooldowns20
+}}

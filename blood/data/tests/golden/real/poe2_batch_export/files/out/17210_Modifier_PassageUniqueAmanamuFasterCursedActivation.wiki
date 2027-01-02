@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PassageUniqueAmanamuFasterCursedActivation
+|mod_groups                       = CurseDelay
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CurseDelay
+|tags                             = caster, curse
+|stat1_id                         = curse_delay_+%
+|stat1_min                        = -20
+|stat1_max                        = -10
+|stat_text                        = (10-20)% faster [[Curse]] Activation
+}}

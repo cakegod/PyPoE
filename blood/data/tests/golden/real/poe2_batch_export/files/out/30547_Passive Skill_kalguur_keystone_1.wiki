@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = kalguur_keystone_1
+|name                                = Black Scythe Training
+|flavour_text                        = The most important lesson the company<br>taught was simple. Be clever, and survive.
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_keystone                         = True
+|icon                                = KalguuranStrKeystone
+|stat1_id                            = keystone_alternate_strength_bonus
+|stat1_min                           = 1
+|stat1_max                           = 1
+|stat_text                           = Gain no inherent bonus from [[Strength]]<br>1% increased [[EnergyShield|Energy Shield]] per 2 Strength
+}}

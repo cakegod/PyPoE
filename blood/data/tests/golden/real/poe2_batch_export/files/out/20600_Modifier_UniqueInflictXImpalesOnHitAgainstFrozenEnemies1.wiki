@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueInflictXImpalesOnHitAgainstFrozenEnemies1
+|mod_groups                       = ImpaleOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = InflictXImpalesOnHitAgainstFrozenEnemies
+|tags                             = physical, elemental, cold, attack
+|stat1_id                         = inflict_impale_X_times_on_hit_against_frozen_enemies
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = [[Hit Damage|Hits]] [[Impale]] [[Frozen]] Enemies 5 times
+}}

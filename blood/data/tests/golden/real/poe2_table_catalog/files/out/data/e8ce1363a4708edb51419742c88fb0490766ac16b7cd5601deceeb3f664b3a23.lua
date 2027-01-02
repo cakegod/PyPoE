@@ -1,0 +1,2 @@
+return {["fields"]={"Id","PanelUpperBackground","UpperBackground"},["types"]={"ref|string","ref|string","ref|string"},["key"]="Id",["count"]=2,["links"]={},["rows"]={{"Player","Art/2DArt/UIImages/InGame/MicrotransactionPanelUpperBackground","Art/2DArt/UIImages/InGame/Console/MicrotransactionsPanelBackground"},
+{"HideoutMannequin","Art/2DArt/UIImages/InGame/MicrotransactionPanelUpperBackground","Art/2DArt/UIImages/InGame/Console/MicrotransactionsPanelBackground"}},["ids"]={["Player"]=1,["HideoutMannequin"]=2}}

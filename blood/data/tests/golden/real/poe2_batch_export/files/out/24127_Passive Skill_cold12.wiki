@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = cold12
+|name                                = Cold Damage
+|icon                                = colddamage
+|stat1_id                            = cold_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Cold]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = cold38,cold13,cold_penetration26
+|connections                         = cold38,cold13,cold_penetration26
+}}

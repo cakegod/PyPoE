@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Notable2_4_
+|name                                = Unravelling
+|ascendancy_class                    = Acolyte of Chayula
+|is_notable                          = True
+|icon                                = AcolyteOfChayulaUnravelling (AcolyteofChayula)
+|stat1_id                            = unravelling_cycling_buff_every_x_ms
+|stat1_value                         = 2000
+|stat_text                           = Grants [[UnravellingBuff|Unravelling]]
+}}

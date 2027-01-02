@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyElementalSkillLimit1
+|mod_groups                       = ElementalSkillLimit
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of the Stars
+|mod_type                         = ElementalSkillLimit
+|tags                             = elemental
+|stat1_id                         = elemental_skill_limit_+
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to [[Limit]] for [[Elemental]] Skills
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

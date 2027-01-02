@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dexterity13
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes42,attributes30_,one_handed23,grenades8,attack23_,armour_and_evasion19,spell_suppression8,movement_speed8_,enemies_on_low_life13
+|connections                         = attributes42,attributes30_,one_handed23,grenades8,attack23_,armour_and_evasion19,spell_suppression8,movement_speed8_,enemies_on_low_life13
+}}

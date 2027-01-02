@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = chill_and_freeze29
+|name                                = Skill Effect Duration
+|icon                                = avoidchilling
+|stat1_id                            = skill_effect_duration_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = chill_and_freeze30,chill_and_freeze26
+|connections                         = chill_and_freeze30,chill_and_freeze26
+}}

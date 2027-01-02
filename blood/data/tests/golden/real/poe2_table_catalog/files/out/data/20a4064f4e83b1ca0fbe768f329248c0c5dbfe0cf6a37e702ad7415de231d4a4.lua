@@ -1,0 +1,1 @@
+return {["fields"]={"Stat","GrantedEffect"},["types"]={"ref|out","ref|out"},["key"]="",["count"]=0,["links"]={["Stat"]={"Stats",0,""},["GrantedEffect"]={"GrantedEffects",0,""}},["rows"]={},["ids"]={}}

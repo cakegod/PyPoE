@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = minion_defence46
+|name                                = Minion Revive Speed
+|icon                                = minionlife
+|stat1_id                            = minion_resummon_speed_+%
+|stat1_value                         = 5
+|stat_text                           = [[Minion]]s [[Reviving|Revive]] 5% faster
+}}

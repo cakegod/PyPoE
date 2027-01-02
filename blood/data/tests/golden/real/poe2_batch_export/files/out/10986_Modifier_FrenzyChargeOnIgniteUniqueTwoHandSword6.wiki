@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FrenzyChargeOnIgniteUniqueTwoHandSword6
+|mod_groups                       = FrenzyChargeOnIgnite
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FrenzyChargeOnIgnite
+|tags                             = frenzy_charge
+|stat1_id                         = gain_frenzy_charge_if_attack_ignites
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Gain a Frenzy Charge if an [[Attack]] Ignites an Enemy
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = Mask of the Sanguimancer
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Face Mask
+|explicit1_text = +(20-25) to Evasion Rating
+|explicit2_text = +(10-15) to maximum Energy Shield
+|explicit3_text = (20-40)% increased Critical Hit Chance for Spells
+|explicit4_text = +(10-20) to Strength
+|explicit5_text = +(10-20) to Intelligence
+|explicit6_text = Blood Magic
+|flavour_text = A terror of ancient times, his identity<br>remains lost... but his power does not.
+}}

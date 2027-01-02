@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinAncestralEmpowerment1
+|mod_groups                       = AncestralBoostDamage
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Ancestral Empowerment
+|mod_type                         = AncestralBoostDamage
+|domain_name                      = Assassin Coin
+|stat1_id                         = ancestral_boosted_attack_damage_+%
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = [[Ancestrally Boosted]] [[Attack]]s deal (40-60)% increased Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

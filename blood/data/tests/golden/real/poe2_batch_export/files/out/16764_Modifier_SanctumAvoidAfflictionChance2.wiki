@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumAvoidAfflictionChance2
+|mod_groups                       = SanctumAvoidAfflictionChance
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 55
+|name                             = of Prestige
+|mod_type                         = SanctumAvoidAfflictionChance
+|stat1_id                         = sanctum_avoid_affliction_chance_%
+|stat1_min                        = 8
+|stat1_max                        = 9
+|stat_text                        = (8-9)% chance to Avoid gaining an [[Afflictions|Affliction]]
+|spawn_weight1_tag                = large_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

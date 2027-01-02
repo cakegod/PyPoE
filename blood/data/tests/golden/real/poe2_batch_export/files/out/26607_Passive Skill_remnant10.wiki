@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = remnant10
+|name                                = Arcane Remnants
+|is_notable                          = True
+|icon                                = RemnantNotable
+|stat1_id                            = recover_%_mana_per_minute_while_you_have_picked_up_a_remnant_recently
+|stat1_value                         = 120
+|stat_text                           = Regenerate 2% of maximum Mana per second if you have collected a [[Remnant]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = remnant7,mastery_caster_6361
+|connections                         = remnant7,mastery_caster_6361
+}}

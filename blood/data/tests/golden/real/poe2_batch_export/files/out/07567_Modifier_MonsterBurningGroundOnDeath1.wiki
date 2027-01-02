@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterBurningGroundOnDeath1
+|mod_groups                       = MonsterModGroundEffect
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 4
+|name                             = Heated
+|mod_type                         = MonsterModBurningGroundOnDeath
+|stat_text                        = 
+|spawn_weight1_tag                = sanctum_monster
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = titan_boss
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = fire_affinity
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 1
+}}

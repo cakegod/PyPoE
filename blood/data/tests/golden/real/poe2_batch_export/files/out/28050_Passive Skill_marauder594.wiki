@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = marauder594
+|name                                = MARAUDER
+|icon                                = blankStr
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMarauder1Start,AscendancyMarauder3Start_,AscendancyMarauder2Start,AscendancyWarrior3Start,AscendancyWarrior2Start,AscendancyWarrior1Start,melee17,armour6
+|connections                         = AscendancyMarauder1Start,AscendancyMarauder3Start_,AscendancyMarauder2Start,AscendancyWarrior3Start,AscendancyWarrior2Start,AscendancyWarrior1Start,melee17,armour6
+}}

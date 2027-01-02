@@ -1,0 +1,1 @@
+return {["fields"]={"Id","MonsterVarietiesKey","Unknown0","MiscAnimated","Unknown1","Flag0"},["types"]={"ref|string","ref|out","int","ref|out","int","bool"},["key"]="Id",["count"]=0,["links"]={["MonsterVarietiesKey"]={"MonsterVarieties",0,""},["MiscAnimated"]={"MiscAnimated",0,""}},["rows"]={},["ids"]={}}

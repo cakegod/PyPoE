@@ -1,0 +1,15 @@
+{{Mod
+|id                               = LightningDegenAuraUnique__1
+|mod_groups                       = LightningDegenAura
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningDegenAura
+|tags                             = elemental_damage, damage, elemental, lightning
+|granted_buff_id                  = borrowed_power_lightning_aura
+|granted_buff_value               = 32
+|stat1_id                         = base_lightning_damage_taken_per_second
+|stat1_min                        = 3000
+|stat1_max                        = 3000
+|stat_text                        = 
+}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = CastSpeedJewellery3
+|mod_groups                       = IncreasedCastSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 35
+|name                             = of Expertise
+|mod_type                         = IncreasedCastSpeed
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = base_cast_speed_+%
+|stat1_min                        = 15
+|stat1_max                        = 16
+|stat_text                        = (15-16)% increased Cast Speed
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

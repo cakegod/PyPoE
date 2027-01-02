@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RaiseZombieStunThreshold
+|mod_groups                       = SelfStunThreshold
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SelfStunThreshold
+|stat1_id                         = stun_threshold_+%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% increased [[Stun Threshold]] (Hidden)
+}}

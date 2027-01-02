@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = quivers3
+|name                                = Quiver Effect
+|icon                                = attackspeedbow
+|stat1_id                            = quiver_mod_effect_+%
+|stat1_value                         = 6
+|stat_text                           = 6% increased bonuses gained from Equipped [[Quiver]]
+|tree1_id                            = Default
+|tree1_connections                   = quivers4,quivers2
+|connections                         = quivers4,quivers2
+}}

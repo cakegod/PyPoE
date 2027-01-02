@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueHitsTreatFireResistance1
+|mod_groups                       = FireResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HitsTreatFireResistance
+|tags                             = elemental, fire
+|stat1_id                         = hits_treat_enemy_fire_resistance_as_x%
+|stat1_min                        = 15
+|stat1_max                        = 30
+|stat_text                        = [[Hit Damage|Hits]] are [[Resistance|Resisted by]] (15-30)% [[Fire Resistance]] instead of target's value
+}}

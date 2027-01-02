@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueExtractingImpalePreventsTargetLifeRecovery1
+|mod_groups                       = ExtractingImpalePreventsTargetLifeRecovery
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ExtractingImpalePreventsTargetLifeRecovery
+|tags                             = physical, attack
+|stat1_id                         = enemies_from_which_you_have_extracted_an_impale_cannot_recover_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Targets you have [[Impale|Extracted]] [[Impale]] from cannot ever recover life
+}}

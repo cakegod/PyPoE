@@ -1,0 +1,10 @@
+{{Item
+|name = Beira's Anguish
+|class_id = UtilityFlask
+|rarity_id = unique
+|base_item = Dousing Charm
+|implicit1_text = Used when you become Ignited
+|explicit1_text = (20-25)% Chance to gain a charge when you kill an enemy
+|explicit2_text = Creates Ignited Ground for 4 seconds when used, Igniting enemies as though dealing Fire damage equal to 500% of your maximum Life
+|flavour_text = They found a crying child tied to a frozen pyre.<br>She was clad in ice, but the village was ash.
+}}

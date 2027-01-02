@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMultipleCompanions1
+|mod_groups                       = MultipleCompanions
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MultipleCompanions
+|stat1_id                         = can_have_2_companions
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You can have two [[Companion]]s of different types
+}}

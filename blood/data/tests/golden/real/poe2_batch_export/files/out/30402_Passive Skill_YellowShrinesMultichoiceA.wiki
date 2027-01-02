@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowShrinesMultichoiceA
+|name                                = Fabled Showdown: Favour the Hero
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = map_shrine_buff_refresh_on_entering_boss_arena_chance_%
+|stat1_value                         = 25
+|stat_text                           = 25% chance [[Shrine]] Buffs are reapplied when entering the [[MapBoss|Boss]] arena
+}}

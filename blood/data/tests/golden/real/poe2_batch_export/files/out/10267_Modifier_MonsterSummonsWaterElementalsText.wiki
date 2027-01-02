@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterSummonsWaterElementalsText
+|mod_groups                       = MonsterSummonsWaterElementalsText
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterSummonsWaterElementalsText
+|stat1_id                         = display_summons_water_elementals_text
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

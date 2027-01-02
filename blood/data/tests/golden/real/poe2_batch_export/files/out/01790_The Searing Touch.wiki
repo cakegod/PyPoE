@@ -1,0 +1,13 @@
+{{Item
+|name = The Searing Touch
+|class_id = Staff
+|rarity_id = unique
+|base_item = Pyrophyte Staff
+|implicit1_text = Grants Skill: Solar Orb
+|explicit1_text = (51-62)% more Spell Fire Damage
+|explicit2_text = 100% increased Flammability Magnitude
+|explicit3_text = (10-20)% increased Cast Speed
+|explicit4_text = 100% increased Ignite Magnitude
+|explicit5_text = Ignites you inflict spread to other Enemies that stay within 1.5 metres for 0.5 seconds
+|flavour_text = Burn to cinders, scar and maim,<br>Rule a world, bathed in flame.
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeRings29
+|name                                = Legion from Beyond: Multitudes
+|is_notable                          = True
+|icon                                = KeepersMiscellaneousNotable
+|stat1_id                            = brequel_reward_temporary_minion_limit_crafted_chance_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have an 5% chance to be crafted with [[GenesisTreeRingTemporaryMinionLimitCrafted|''of Multitudes'']]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings27
+|connections                         = BrequelTreeRings27
+}}

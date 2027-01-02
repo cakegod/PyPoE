@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = attack39
+|name                                = Attack Damage if Stunned Recently
+|icon                                = damage
+|stat1_id                            = attack_damage_+%_if_been_heavy_stunned_recently
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Attack]] Damage if you have been [[Heavy Stun]]ned [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = attack37,attack21,attack40
+|connections                         = attack37,attack21,attack40
+}}

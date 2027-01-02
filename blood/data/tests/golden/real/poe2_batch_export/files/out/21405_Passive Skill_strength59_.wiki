@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength59_
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes50,attributes81,maximum_resistances11,totems41,getting_hit8_,area_attacks8
+|connections                         = attributes50,attributes81,maximum_resistances11,totems41,getting_hit8_,area_attacks8
+}}

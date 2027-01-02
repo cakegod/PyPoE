@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStoneCircleNotable5
+|name                                = Overheard Summons
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StoneCircles (AtlasTrees)
+|stat1_id                            = map_stone_circle_double_boss_chance_%
+|stat1_value                         = 10
+|stat_text                           = [[StoneSummoningCircle|Summoning Circles]] have 10% chance to summon an additional boss
+}}

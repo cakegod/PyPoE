@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueArmourAppliesToElementalDamage1
+|mod_groups                       = ArmourAppliesToElementalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArmourAppliesToElementalDamage
+|tags                             = defences, armour, elemental
+|stat1_id                         = armour_%_applies_to_fire_cold_lightning_damage
+|stat1_min                        = 100
+|stat1_max                        = 150
+|stat_text                        = +(100-150)% of [[Armour]] also applies to [[Elemental Damage]]
+}}

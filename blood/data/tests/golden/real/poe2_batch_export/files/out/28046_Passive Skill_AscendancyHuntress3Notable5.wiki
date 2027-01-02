@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Notable5
+|name                                = Wildwood Persistence
+|ascendancy_class                    = Ritualist
+|is_notable                          = True
+|icon                                = PrimalistLifeLeechFromElementalOrChaos (Primalist)
+|stat1_id                            = life_recovery_rate_+%_per_5%_missing_life
+|stat1_value                         = 10
+|stat2_id                            = immune_to_corrupted_blood
+|stat2_value                         = 1
+|stat3_id                            = elemental_damage_can_inflict_bleeding
+|stat3_value                         = 1
+|stat_text                           = 10% increased Life Recovery rate per 5% missing Unreserved Life<br>Immune to [[CorruptedBlood|Corrupted Blood]]<br>[[Elemental Damage]] also [[Contributes]] to [[Bleeding]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Small5
+|connections                         = AscendancyHuntress3Small5
+}}

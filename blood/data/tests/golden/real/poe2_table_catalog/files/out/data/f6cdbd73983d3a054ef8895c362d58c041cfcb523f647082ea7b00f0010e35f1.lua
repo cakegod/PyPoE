@@ -1,0 +1,1 @@
+return {["fields"]={"Id","Flag0","Script","Flag1","Flag2","Flag3","Flag4","Flag5","Unknown0","Unknown1"},["types"]={"ref|string","bool","ref|string","bool","bool","bool","bool","bool","ref|string","ref|string"},["key"]="Id",["count"]=0,["links"]={},["rows"]={},["ids"]={}}

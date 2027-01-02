@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSpellAdditionalProjectilesInCircle1
+|mod_groups                       = AdditionalProjectiles
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellAdditionalProjectilesInCircle
+|tags                             = caster
+|stat1_id                         = spell_projectile_skills_fire_X_additional_projectiles_in_a_circle
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = [[Spell]]s fire 4 additional [[Projectile]]s<br>[[Spell]]s fire [[Projectile]]s in a circle
+}}

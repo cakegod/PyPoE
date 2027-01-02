@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Hit and Run
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemHitAndRun
+|gem_effect_id                           = HitAndRunSupport
+|skill_id                                = SupportHitAndRunPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Conditional
+|gem_tier                                = 4
+|support_item_level                      = 45
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Hit and Run
+|gem_description                         = Supports [[Attack]] Skills you use yourself. Supported Skills can only be used after you have moved a certain distance, but have massively increased [[Skill Speed]]. Cannot Support Skills which have a Cooldown or an existing [[Conditional|Usage Condition]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills become usable after you have moved 10 metres<br>Supported Skills become unusable again after use<br>Supported Skills have 40% more [[Skill Speed]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = skill_unusable_until_moved_X_distance
+|static_stat1_value                      = 100
+|static_stat2_id                         = support_mobile_assault_skill_speed_+%_final
+|static_stat2_value                      = 40
+|level1                                  = 1
+}}

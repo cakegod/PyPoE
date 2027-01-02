@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveSnakeLadyPotionUsed3
+|name                                = Venom Draught of Clarity
+|is_free                             = True
+|stat1_id                            = mana_regeneration_rate_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased Mana Regeneration Rate
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChargeBonusArcaneSurgeOnHitPowerCharges
+|mod_groups                       = ArcaneSurgeOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArcaneSurgeOnHitMaximumPowerCharge
+|tags                             = caster
+|stat1_id                         = gain_arcane_surge_on_hit_chance_with_spells_while_at_maximum_power_charges_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Gain [[Arcane Surge]] on Hit with Spells while at maximum Power Charges
+}}

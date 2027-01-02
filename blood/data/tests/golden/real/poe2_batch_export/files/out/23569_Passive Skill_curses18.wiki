@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = curses18
+|name                                = Lingering Whispers
+|is_notable                          = True
+|icon                                = CurseEffectNotable
+|stat1_id                            = base_curse_duration_+%
+|stat1_value                         = 40
+|stat2_id                            = curse_effect_+%
+|stat2_value                         = 10
+|stat_text                           = 40% increased [[Curse]] Duration<br>10% increased [[Curse]] [[Magnitude]]s
+|tree1_id                            = Default
+|tree1_connections                   = curses17,mastery_curse69,jewel_slot2008
+|connections                         = curses17,mastery_curse69,jewel_slot2008
+}}

@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Static Shocks
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemStaticShocks
+|gem_effect_id                           = StaticShocksSupport
+|skill_id                                = SupportStaticShocksPlayer
+|additional_skill_ids                    = TriggeredStaticShocksPlayer, TriggeredStaticShocksAttackPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Attack, Trigger, AoE, Sustained, Lightning, Duration, Payoff
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Static Shocks
+|gem_description                         = Supports Skills which [[Hit]]. [[Shock]]ing or [[Electrocute|Electrocuting]] a target with [[Hit Damage|Hits]] from Supported Skills [[Trigger]]s Static Shocks, causing that target to become a source of [[Lightning]] damage sending pulses towards nearby targets.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills [[Trigger]] the [[Matching]] Static Shocks skill when [[Shock]]ing or [[Electrocute|Electrocuting]] an enemy<br><br><big>{{c|gem|Static Shocks (Spell)}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: 0.4s (3 uses)<br>Cast Time: Instant<br>[[Critical Hit]] Chance: 9%<br>Attaches a Static Shock to a target that pulses [[Lightning]] damage to the attached target and nearby enemies. Targets can have a maximum of one Static Shock attached to them.<br>Deals (1-7) to (4-142) [[Lightning]] Damage<br>Cannot [[Damage Contributing to Ailments|Contribute]] to [[Electrocution]] Buildup<br>Cannot [[Shock]]<br>Static Shocks target enemies within 3 metres of affected target<br>Static Shocks duration is 4 seconds<br>Static Shocks pulses towards up to 6 enemies<br>Static Shocks pulse every 0.65 seconds<br>Maximum 5 attached Static Shocks<br><br><big>{{c|gem|Static Shocks (Attack)}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: 0.4s (3 uses)<br>[[Critical Hit]] Chance: 9%<br>Attaches a Static Shock to a target that pulses [[Lightning]] [[Attack]] damage which is not based on your [[Martial Weapons|Weapon]]'s damage to the attached target and nearby enemies. Targets can have a maximum of one Static Shock attached to them.<br>(1-7) to (4-142) base [[Lightning]] Damage<br>Cannot [[Damage Contributing to Ailments|Contribute]] to [[Electrocution]] Buildup<br>Cannot [[Shock]]<br>Static Shocks target enemies within 3 metres of affected target<br>Static Shocks duration is 4 seconds<br>Static Shocks pulses towards up to 6 enemies<br>Static Shocks pulse every 0.65 seconds<br>Maximum 5 attached Static Shocks
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = grounding_shocks_chance_%_to_create_orb_on_shocking_enemy
+|static_stat1_value                      = 100
+|level1                                  = 1
+}}

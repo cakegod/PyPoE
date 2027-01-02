@@ -1,0 +1,3 @@
+return {["fields"]={"Id","Flag0","Flag1","SoundEffect1","SoundEffect2","SoundEffect3"},["types"]={"ref|string","bool","bool","ref|out","ref|out","ref|out"},["key"]="Id",["count"]=3,["links"]={["SoundEffect1"]={"SoundEffects",0,""},["SoundEffect2"]={"SoundEffects",0,""},["SoundEffect3"]={"SoundEffects",0,""}},["rows"]={{"Default",false,false,1479,1480,nil},
+{"Conquerors_Hire",true,true,1513,1514,1515},
+{"Conquerors_Mission",true,true,1513,1514,1515}},["ids"]={["Default"]=1,["Conquerors_Hire"]=2,["Conquerors_Mission"]=3}}

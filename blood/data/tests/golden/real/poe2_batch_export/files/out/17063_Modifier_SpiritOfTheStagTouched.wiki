@@ -1,0 +1,16 @@
+{{Mod
+|id                               = SpiritOfTheStagTouched
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Stag-Touched
+|mod_type                         = SpiritOfTheHawkTouched
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_lightning
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = base_resist_all_elements_%
+|stat2_min                        = 30
+|stat2_max                        = 30
+|stat_text                        = [[Gain]] 10% of Damage as Extra [[Lightning]] Damage (Hidden)<br>+30% to all [[Elemental]] [[Resistances]] (Hidden)
+}}

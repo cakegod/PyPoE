@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyWitch3Notable5
+|name                                = Soulless Form
+|ascendancy_class                    = Lich
+|is_notable                          = True
+|icon                                = LichManaRegenBasedOnMaxLife (Lich)
+|stat1_id                            = regenerate_mana_equal_to_x%_of_life_per_minute
+|stat1_value                         = 360
+|stat2_id                            = no_inherent_mana_regeneration
+|stat2_value                         = 1
+|stat3_id                            = base_all_damage_bypass_energy_shield_%
+|stat3_value                         = 10
+|stat_text                           = Regenerate Mana equal to 6% of maximum Life per second<br>No inherent Mana Regeneration<br>10% of Damage taken bypasses [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch3Small5,AscendancyWitch3Small6_
+|connections                         = AscendancyWitch3Small5,AscendancyWitch3Small6_
+}}

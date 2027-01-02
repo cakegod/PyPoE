@@ -1,0 +1,13 @@
+{{Item
+|name = Rondel de Ezo
+|class_id = Buckler
+|rarity_id = unique
+|base_item = Plated Buckler
+|implicit1_text = Grants Skill: Parry
+|explicit1_text = (50-150)% increased Evasion Rating
+|explicit2_text = +(10-20) to Dexterity
+|explicit3_text = 5 Life Regeneration per second
+|explicit4_text = 100% increased Block chance against Projectiles
+|explicit5_text = Curse Enemies with Enfeeble on Block
+|flavour_text = "Resist for long enough, and your oppressor<br>will lose his will. Then, you've won."
+}}

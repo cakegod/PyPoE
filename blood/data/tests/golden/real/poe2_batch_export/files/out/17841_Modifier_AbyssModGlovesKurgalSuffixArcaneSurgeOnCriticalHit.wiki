@@ -1,0 +1,26 @@
+{{Mod
+|id                               = AbyssModGlovesKurgalSuffixArcaneSurgeOnCriticalHit
+|mod_groups                       = ArcaneSurgeOnCrit
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = GainArcaneSurgeOnCrit
+|tags                             = unveiled_mod, kurgal_mod, critical
+|stat1_id                         = gain_arcane_surge_on_crit_%_chance
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% chance to Gain [[Arcane Surge]] when you deal a [[Critical Hit]]
+|spawn_weight1_tag                = str_armour
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = dex_armour
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = str_dex_armour
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = gloves
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = kurgal_mod
+|spawn_weight6_value              = 1
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable1
+|name                                = Training and Preparation
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable3 (AtlasTrees)
+|stat1_id                            = map_incursion_temple_level_+
+|stat1_value                         = 1
+|stat_text                           = Atziri's Temple has +1 Area Level
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall18,AtlasIncursionSmall19,AtlasIncursionSmall5,AtlasIncursionSmall1
+|connections                         = AtlasIncursionSmall18,AtlasIncursionSmall19,AtlasIncursionSmall5,AtlasIncursionSmall1
+}}

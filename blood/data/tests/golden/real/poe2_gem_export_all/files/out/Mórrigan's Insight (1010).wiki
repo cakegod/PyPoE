@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Mórrigan's Insight
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemMorrigansInsight
+|gem_effect_id                           = MorrigansInsightSupport
+|skill_id                                = SupportMorrigansInsight
+|additional_skill_ids                    = TriggeredMorrigansInsightPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Trigger, Cold, Duration, Payoff
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Biting Frost
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing it to deal more damage and trigger Nature's Exchange when consuming [[Freeze]] on targets. Cannot Support Skills that already [[Consume]] [[Freeze]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "Wild energy is as misunderstood as the Mórrigan<br>itself. Many revere life, yet revile death. What is dead<br>feeds the living. Death is but one aspect of the whole."
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills trigger Nature's Exchange when [[Effect Consumption|Consuming]] [[Freeze]]<br>Supported Skills cannot cause [[Freeze]] buildup<br>Supported Skills [[Consume]] [[Freeze]] on enemies to deal 50% more Damage<br><br><big>{{c|gem|Nature's Exchange}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cost: 0 Ward<br>Cooldown Time: 8s<br>[[Buff]] duration is 8 seconds<br>Grants (16-531) [[Guard]]<br>Grants (3-106) to (5-159) [[Cold]] [[Thorns]] damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = consume_enemy_freeze_to_trigger_morrigan_ward
+|static_stat1_value                      = 1
+|static_stat2_id                         = never_freeze
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_morrigans_refuge_damage_+%_final_vs_frozen_enemies
+|static_stat3_value                      = 50
+|level1                                  = 1
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = abyss_notable_26
+|name                                = Deformed Steel
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = AbyssStrNotable
+|stat1_id                            = physical_damage_reduction_rating_+%_per_10_tribute
+|stat1_min                           = 2
+|stat1_max                           = 2
+|stat2_id                            = stun_threshold_+%_per_25_tribute
+|stat2_min                           = 5
+|stat2_max                           = 5
+|stat_text                           = 2% increased [[Armour]] per 10 Tribute<br>5% increased [[Stun Threshold]] per 25 Tribute
+}}

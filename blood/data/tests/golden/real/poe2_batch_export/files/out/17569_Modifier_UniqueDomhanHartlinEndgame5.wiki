@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanHartlinEndgame5
+|mod_groups                       = FlatPhysicalDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = FlatPhysicalDamageTaken
+|tags                             = soul_entrapment_soul, physical
+|stat1_id                         = physical_damage_taken_+
+|stat1_min                        = -35
+|stat1_max                        = -25
+|stat_text                        = -(35-25) Physical Damage taken from Hits
+}}

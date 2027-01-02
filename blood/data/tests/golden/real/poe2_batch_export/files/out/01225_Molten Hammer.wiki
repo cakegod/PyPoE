@@ -1,0 +1,19 @@
+{{Item
+|name = Molten Hammer
+|class_id = One Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace2Endgame
+|size_x = 2
+|size_y = 3
+|tags = mace, one_hand_weapon, onehand, weapon, default
+|drop_level = 77
+|required_level = 77
+|required_strength = 163
+|attack_speed = 1.4
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitFireDamage1
+|physical_damage_max = 123
+|physical_damage_min = 74
+|weapon_range = 1.3
+}}

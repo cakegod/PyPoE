@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveSnakeLadyPotionUsed2
+|name                                = Venom Draught of the Veil
+|is_free                             = True
+|stat1_id                            = ailment_threshold_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Ailment|Elemental Ailment Threshold]]
+}}

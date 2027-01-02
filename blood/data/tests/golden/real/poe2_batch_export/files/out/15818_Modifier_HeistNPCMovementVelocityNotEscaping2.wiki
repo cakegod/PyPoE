@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCMovementVelocityNotEscaping2
+|mod_groups                       = MovementVelocity
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 45
+|name                             = Intruding
+|mod_type                         = HeistNPCMovementVelocityNotEscaping
+|tags                             = speed
+|stat1_id                         = movement_speed_+%_while_not_escaping_heist
+|stat1_min                        = 8
+|stat1_max                        = 9
+|stat_text                        = (8-9)% increased Movement Speed while area is not in Lockdown<br>Players have (8-9)% increased Movement Speed while area is not in Lockdown
+|spawn_weight1_tag                = heist_equipment_utility
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

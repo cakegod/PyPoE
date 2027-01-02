@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = life_flasks3
+|name                                = Refills
+|is_notable                          = True
+|icon                                = flaskstr
+|stat1_id                            = generate_x_charges_for_life_flasks_per_minute
+|stat1_value                         = 20
+|stat_text                           = Life [[Flask]]s gain 0.33 charges per Second
+|tree1_id                            = Default
+|tree1_connections                   = life_flasks24,mastery_attack18,life_flasks27_
+|connections                         = life_flasks24,mastery_attack18,life_flasks27_
+}}

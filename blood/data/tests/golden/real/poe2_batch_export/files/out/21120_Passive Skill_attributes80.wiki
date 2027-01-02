@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes80
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes55,criticals93_,oracle_self_sacrificing1,minion_offence58,strength51
+|connections                         = attributes55,criticals93_,oracle_self_sacrificing1,minion_offence58,strength51
+}}

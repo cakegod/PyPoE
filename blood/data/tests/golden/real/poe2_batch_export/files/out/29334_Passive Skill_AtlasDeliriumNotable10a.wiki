@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable10a
+|name                                = Recurring Nightmares: Always Different.
+|atlas_sub_tree                      = Delirium
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable5 (AtlasTrees)
+|stat1_id                            = map_delirium_fog_bank_min_depth_+
+|stat1_value                         = 30
+|stat_text                           = Maps within the [[ContainsDelirium|Delirium Fog]] have +30% additional [[Delirious]]ness
+}}

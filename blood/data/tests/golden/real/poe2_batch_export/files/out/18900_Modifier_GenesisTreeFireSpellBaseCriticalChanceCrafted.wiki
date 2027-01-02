@@ -1,0 +1,18 @@
+{{Mod
+|id                               = GenesisTreeFireSpellBaseCriticalChanceCrafted
+|mod_groups                       = FireSpellBaseCriticalChance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Xoph
+|mod_type                         = FireSpellBaseCriticalChance
+|tags                             = caster_critical, elemental, fire, caster, critical
+|stat1_id                         = fire_spell_additional_critical_strike_chance_permyriad
+|stat1_min                        = 400
+|stat1_max                        = 500
+|stat_text                        = +(4-5)% to Fire Spell [[Critical Hit]] Chance
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 0
+}}

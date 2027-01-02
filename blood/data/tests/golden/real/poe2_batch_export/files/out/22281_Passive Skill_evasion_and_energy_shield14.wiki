@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = evasion_and_energy_shield14
+|name                                = Immaterial
+|is_notable                          = True
+|icon                                = EvasionandEnergyShieldNode
+|stat1_id                            = evasion_rating_+%_while_you_have_energy_shield
+|stat1_value                         = 30
+|stat2_id                            = evasion_rating_+%_if_energy_shield_recharge_started_in_past_2_seconds
+|stat2_value                         = 50
+|stat_text                           = 30% increased [[Evasion Rating]] while you have [[EnergyShield|Energy Shield]]<br>50% increased [[Evasion Rating]] if [[Energy Shield Recharge]] has started in the past 2 seconds
+|tree1_id                            = Default
+|tree1_connections                   = evasion_and_energy_shield9_,mastery_evasion_and_energy_shield_6496
+|connections                         = evasion_and_energy_shield9_,mastery_evasion_and_energy_shield_6496
+}}

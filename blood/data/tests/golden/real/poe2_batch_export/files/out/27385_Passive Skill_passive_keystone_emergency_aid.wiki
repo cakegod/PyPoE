@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_emergency_aid
+|name                                = Emergency Aid
+|flavour_text                        = When need arises, you're the first to answer the call.
+|is_keystone                         = True
+|icon                                = VampireKnightCompanionFlask
+|stat1_id                            = keystone_emergency_aid
+|stat1_value                         = 1
+|stat_text                           = Your [[Companion]]s use your Life [[Flask]]s when reaching [[LowLife|Low Life]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity76
+|connections                         = dexterity76
+}}

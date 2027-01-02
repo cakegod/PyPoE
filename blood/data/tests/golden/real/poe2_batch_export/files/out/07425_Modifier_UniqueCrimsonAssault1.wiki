@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCrimsonAssault1
+|mod_groups                       = Keystone
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 38
+|mod_type                         = CrimsonAssault
+|tags                             = bleed, physical_damage, damage, physical, ailment
+|stat1_id                         = keystone_crimson_assault
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Crimson Assault]]
+}}

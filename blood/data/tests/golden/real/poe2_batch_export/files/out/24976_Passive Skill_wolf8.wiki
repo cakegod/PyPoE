@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = wolf8
+|name                                = Blood of the Wolf
+|is_notable                          = True
+|icon                                = DruidShapeshiftWolfNotable
+|stat1_id                            = life_regeneration_rate_+%_while_shapeshifted
+|stat1_value                         = 15
+|stat2_id                            = life_leech_amount_+%_while_shapeshifted
+|stat2_value                         = 15
+|stat3_id                            = maximum_cold_damage_resistance_+%_while_shapeshifted
+|stat3_value                         = 1
+|stat_text                           = 15% increased Life Regeneration rate while [[Shapeshift]]ed<br>15% increased amount of Life [[Leech]]ed while [[Shapeshift]]ed<br>+1% to [[Maximum Cold Resistance]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_shapeshifting_6685,wolf7
+|connections                         = mastery_shapeshifting_6685,wolf7
+}}

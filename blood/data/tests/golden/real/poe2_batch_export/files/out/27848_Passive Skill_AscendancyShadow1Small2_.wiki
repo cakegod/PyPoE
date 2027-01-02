@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Small2_
+|name                                = Life and Mana on Kill
+|ascendancy_class                    = Assassin
+|icon                                = AssassinNode (Assassin)
+|stat1_id                            = recover_%_maximum_life_on_kill
+|stat1_value                         = 1
+|stat2_id                            = recover_%_maximum_mana_on_kill
+|stat2_value                         = 1
+|stat_text                           = Recover 1% of maximum Life on Kill<br>Recover 1% of maximum Mana on Kill
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Notable2,AscendancyShadow1Notable1
+|connections                         = AscendancyShadow1Notable2,AscendancyShadow1Notable1
+}}

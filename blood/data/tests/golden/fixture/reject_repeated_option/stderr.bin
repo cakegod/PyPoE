@@ -1,0 +1,2 @@
+pypoe gem export: argument --id: can only be supplied once
+Try: pypoe gem export --help

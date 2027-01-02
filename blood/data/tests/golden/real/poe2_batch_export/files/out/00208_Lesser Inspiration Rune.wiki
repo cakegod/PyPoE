@@ -1,0 +1,17 @@
+{{Item
+|name = Lesser Inspiration Rune
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneManaRecoveryLesser
+|size_x = 1
+|size_y = 1
+|tags = rune, rune_lesser, default
+|drop_level = 21
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_stat_text = [[Martial Weapon]]: Gain 10 Mana per enemy killed<br>Wand or Staff: 20% increased Mana Regeneration Rate<br>Armour: 12% increased Mana Regeneration Rate
+|augment_stat_text_bonded = [[Martial Weapon]]: 12% of Skill Mana Costs [[Stat conversion|Converted]] to Life Costs<br>Wand or Staff: 16% increased Mana Cost [[Efficiency]]<br>Armour: +20 to maximum Life<br>+20 to maximum Mana
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

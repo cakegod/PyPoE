@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UltimatumWagerCurrencyAddModToRare2
+|mod_groups                       = UltimatumWagerType
+|domain                           = 37
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Greater Exalted
+|mod_type                         = UltimatumWagerType
+|domain_name                      = Ultimatum Key
+|stat1_id                         = ultimatum_wager_type_hash
+|stat1_min                        = 8084
+|stat1_max                        = 8084
+|stat_text                        = Sacrifice up to 10 Greater Exalted Orbs to receive double on Trial completion
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

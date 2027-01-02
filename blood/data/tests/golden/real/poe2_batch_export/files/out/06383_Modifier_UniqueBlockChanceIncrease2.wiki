@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueBlockChanceIncrease2
+|mod_groups                       = GlobalShieldBlockChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlockChanceIncrease
+|stat1_id                         = block_chance_+%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% increased [[Block]] chance
+}}

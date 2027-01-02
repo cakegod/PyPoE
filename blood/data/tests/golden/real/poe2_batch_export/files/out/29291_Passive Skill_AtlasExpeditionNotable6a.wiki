@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable6a
+|name                                = Calculated Investment: Power
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable4 (AtlasTrees)
+|stat1_id                            = map_expedition_remnant_count_as_empowered_by_power_chance_%
+|stat1_value                         = 25
+|stat_text                           = 25% chance [[ContainsExpedition2|Verisium Remnants]] count as affected by a [[Expedition2PowerRune|Power Rune]]
+}}

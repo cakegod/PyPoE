@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = power_charges13
+|name                                = Recover Mana on consuming Power Charge
+|icon                                = chargeint
+|stat1_id                            = recover_x%_of_maximum_mana_when_you_consume_a_power_charge
+|stat1_value                         = 1
+|stat_text                           = Recover 1% of maximum Mana when you consume a [[Power Charge]]
+|tree1_id                            = Default
+|tree1_connections                   = power_charges15,intelligence71,power_charges14
+|connections                         = power_charges15,intelligence71,power_charges14
+}}

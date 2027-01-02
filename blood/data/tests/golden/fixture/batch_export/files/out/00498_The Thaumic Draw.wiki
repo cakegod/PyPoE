@@ -1,0 +1,16 @@
+{{Item
+|name = The Thaumic Draw
+|class_id = Quiver
+|rarity_id = unique
+|base_item = Volant Quiver
+|implicit1_text = Grants Skill: Level 14 Archmage
+|implicit2_text = Grants Skill: Level 14 Mana Tempest
+|implicit3_text = (20-30)% increased Arrow Speed
+|explicit1_text = +(150-250) to maximum Mana
+|explicit2_text = (10-16)% increased Attack Speed
+|explicit3_text = Leeches (8-10)% of Physical Damage as Mana
+|explicit4_text = (80-100)% increased Mana Recovery from Flasks
+|explicit5_text = Benefits granted by Archmage also apply to Attacks
+|explicit6_text = Mana Leech recovers based on Lightning Damage as well as Physical Damage
+|explicit7_text = Benefits granted by Mana Tempest also apply to Attacks
+}}

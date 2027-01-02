@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress2Notable3
+|name                                = Inevitability
+|ascendancy_class                    = Chronomancer
+|granted_skill                       = InevitableAgonyPlayer
+|is_notable                          = True
+|icon                                = TemporalistSynchronisationofPain (Temporalist)
+|stat_text                           = Grants Skill: [[Inevitable Agony]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress2Small3
+|connections                         = AscendancySorceress2Small3
+}}

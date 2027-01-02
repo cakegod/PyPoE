@@ -1,0 +1,25 @@
+{{Mod
+|id                               = AbyssModJewelPrefixAuraSkillEffectPresenceAreaOfEffect
+|mod_groups                       = AbyssJewelMod
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Lightless
+|mod_type                         = HybridAbyssModJewelAuraSkillEffectPresenceAreaOfEffect
+|tags                             = unveiled_mod, aura
+|stat1_id                         = aura_effect_+%
+|stat1_min                        = 2
+|stat1_max                        = 4
+|stat2_id                         = presence_area_+%
+|stat2_min                        = 8
+|stat2_max                        = 15
+|stat_text                        = [[Aura]] Skills have (2-4)% increased [[Magnitude]]s<br>(8-15)% increased [[Presence]] Area of Effect
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = intjewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = dexjewel
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

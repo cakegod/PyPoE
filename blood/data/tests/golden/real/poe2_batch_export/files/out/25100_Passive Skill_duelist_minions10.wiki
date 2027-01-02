@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duelist_minions10
+|name                                = Brother in Arms
+|is_notable                          = True
+|icon                                = CompanionsNotable1
+|stat1_id                            = life_leeched_from_hits_also_leeches_same_amount_to_companions
+|stat1_value                         = 1
+|stat_text                           = [[LifeLeech|Leeching Life]] from your [[Hit]]s causes your [[Companion]] to also Leech the [[LeechSameAmount|same amount]] of Life
+|tree1_id                            = Default
+|tree1_connections                   = duelist_minions2,mastery_companion290,companions34
+|connections                         = duelist_minions2,mastery_companion290,companions34
+}}

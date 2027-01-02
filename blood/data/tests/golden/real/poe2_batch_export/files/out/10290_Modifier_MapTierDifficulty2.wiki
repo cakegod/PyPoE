@@ -1,0 +1,9 @@
+{{Mod
+|id                               = MapTierDifficulty2
+|mod_groups                       = MapTierDifficulty
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapTierDifficulty
+|stat_text                        = 
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LightningCritMultiplier
+|mod_groups                       = LightningCritMultiplier
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Surging
+|mod_type                         = LightningCritMultiplierForJewel
+|tags                             = elemental_damage, damage, elemental, lightning, critical
+|stat1_id                         = lightning_critical_strike_multiplier_+
+|stat1_min                        = 15
+|stat1_max                        = 18
+|stat_text                        = +(15-18)% to [[Critical Damage Bonus]] with Lightning Skills
+|spawn_weight1_tag                = not_int
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

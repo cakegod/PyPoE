@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SanctumRelicDestroyedOnRunEndUnique
+|mod_groups                       = SanctumRelicDestroyedOnRunEnd
+|domain                           = 8
+|generation_type                  = 3
+|required_level                   = 80
+|mod_type                         = SanctumRelicDestroyedOnRunEnd
+|stat1_id                         = local_unique_relic_destroyed_on_sanctum_start
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = This item is destroyed when applied to a Trial
+}}

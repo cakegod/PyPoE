@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueElementalDamageGainedAsFire1
+|mod_groups                       = FireDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalDamageGainedAsFire
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = non_skill_base_elemental_damage_%_to_gain_as_fire
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = [[Gain]] (5-10)% of [[Elemental Damage]] as Extra [[Fire]] Damage
+}}

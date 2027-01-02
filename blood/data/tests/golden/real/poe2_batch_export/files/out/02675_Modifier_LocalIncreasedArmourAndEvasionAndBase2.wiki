@@ -1,0 +1,32 @@
+{{Mod
+|id                               = LocalIncreasedArmourAndEvasionAndBase2
+|mod_groups                       = BaseLocalDefencesAndDefencePercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 16
+|name                             = Fighter's
+|mod_type                         = LocalIncreasedArmourAndEvasionAndBase
+|tags                             = defences, armour, evasion
+|stat1_id                         = local_armour_and_evasion_+%
+|stat1_min                        = 14
+|stat1_max                        = 20
+|stat2_id                         = local_base_physical_damage_reduction_rating
+|stat2_min                        = 6
+|stat2_max                        = 16
+|stat3_id                         = local_base_evasion_rating
+|stat3_min                        = 4
+|stat3_max                        = 14
+|stat_text                        = (14-20)% increased [[Armour]] and [[Evasion]]<br>+(6-16) to [[Armour]]<br>+(4-14) to [[Evasion]] Rating
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = gloves
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = boots
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = shield
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = str_dex_armour
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

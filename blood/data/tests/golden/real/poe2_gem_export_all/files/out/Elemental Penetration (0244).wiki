@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Elemental Penetration
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFirePenetration
+|gem_effect_id                           = ElementalPenetrationSupport
+|skill_id                                = SupportElementalPenetrationPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lightning, Cold, Fire
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Elemental Penetration
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], making those [[Hit Damage|Hits]] [[Resistance Penetration|Penetrate]] target [[Elemental]] resistances.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Resistance Penetration|Penetrate]] 30% of Enemy [[Elemental]] [[Resistances]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_penetrate_elemental_resistances_%
+|static_stat1_value                      = 30
+|level1                                  = 1
+}}

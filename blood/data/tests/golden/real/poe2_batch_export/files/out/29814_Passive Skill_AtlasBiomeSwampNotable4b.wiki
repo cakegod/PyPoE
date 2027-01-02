@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeSwampNotable4b
+|name                                = Swamp Mastery: Chaos
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = SwampBiome (AtlasTrees)
+|stat1_id                            = map_swamp_currency_exalted_as_chaos_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance Exalted Orbs drop as Chaos Orbs in [[Biome|Swamp]] Areas
+}}

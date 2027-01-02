@@ -1,0 +1,17 @@
+{{Mod
+|id                               = TormentSpiritThief
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TormentSpiritThief
+|stat1_id                         = base_cannot_have_life_leeched_from
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = base_cannot_have_mana_leeched_from
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

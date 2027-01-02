@@ -1,0 +1,13 @@
+{{Item
+|name = Blackgleam
+|class_id = Quiver
+|rarity_id = unique
+|base_item = Fire Quiver
+|implicit1_text = Adds 3 to 5 Fire damage to Attacks
+|explicit1_text = Adds (3-5) to (6-9) Fire damage to Attacks
+|explicit2_text = Attacks Gain (5-10)% of Damage as Extra Fire Damage
+|explicit3_text = +(30-50) to maximum Mana
+|explicit4_text = 50% increased Flammability Magnitude
+|explicit5_text = Projectiles Pierce all Ignited enemies
+|flavour_text = Molten feathers, veiled spark,<br>Hissing arrows from the dark.
+}}

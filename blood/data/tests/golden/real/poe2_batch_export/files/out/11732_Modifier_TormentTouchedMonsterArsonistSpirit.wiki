@@ -1,0 +1,22 @@
+{{Mod
+|id                               = TormentTouchedMonsterArsonistSpirit
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Arsonist's Touch
+|mod_type                         = TormentTouchedMonsterArsonist
+|tags                             = bleed, elemental_damage, elemental_resistance, fire_resistance, physical_damage, damage, physical, elemental, fire, resistance, ailment
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_fire
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat2_id                         = base_chance_to_ignite_%
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat3_id                         = base_fire_damage_resistance_%
+|stat3_min                        = 25
+|stat3_max                        = 25
+|stat_text                        = [[Gain]] 25% of [[Physical]] Damage as Extra [[Fire]] Damage (Hidden)<br>+25% to [[Fire Resistance]] (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

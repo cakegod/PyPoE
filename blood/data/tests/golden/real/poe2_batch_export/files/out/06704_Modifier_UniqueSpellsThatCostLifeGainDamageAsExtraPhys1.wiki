@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSpellsThatCostLifeGainDamageAsExtraPhys1
+|mod_groups                       = DamageAsExtraDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellsWhichCostLifeGainDamageAsExtraPhys
+|tags                             = caster_damage, physical_damage, damage, physical, caster
+|stat1_id                         = spells_gain_%_physical_damage_if_they_cost_life
+|stat1_min                        = 80
+|stat1_max                        = 120
+|stat_text                        = Spells which cost Life [[Gain]] (80-120)% of Damage as [[Damage Gained as extra X|Extra]] [[Physical]] Damage
+}}

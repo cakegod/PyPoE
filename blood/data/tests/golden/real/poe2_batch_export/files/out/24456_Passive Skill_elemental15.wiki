@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = elemental15
+|name                                = Elemental Damage
+|icon                                = elementaldamage
+|stat1_id                            = elemental_damage_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Elemental Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence15,sorcerer_start1,sorcerer_start2,sorcerer_start3
+|connections                         = intelligence15,sorcerer_start1,sorcerer_start2,sorcerer_start3
+}}

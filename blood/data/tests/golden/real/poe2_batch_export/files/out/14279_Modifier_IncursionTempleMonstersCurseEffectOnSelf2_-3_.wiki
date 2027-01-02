@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncursionTempleMonstersCurseEffectOnSelf2___
+|mod_groups                       = IncursionTempleMonstersCurseEffectOnSelf
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionTempleMonstersCurseEffectOnSelf
+|stat1_id                         = map_monsters_curse_effect_on_self_+%_final
+|stat1_min                        = -40
+|stat1_max                        = -40
+|stat_text                        = 40% less [[Buff|effect]] of [[Curse]]s on Monsters
+}}

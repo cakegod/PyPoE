@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueNonChannellingAttackLightningDamage1
+|mod_groups                       = LightningDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = NonChannellingAttackLightningDamage
+|tags                             = elemental, lightning, attack
+|stat1_id                         = non_channelling_attack_added_lightning_damage_%_maximum_mana
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Non-[[Channelling]] [[Attack]]s have Added [[Lightning]] Damage equal to 3% of maximum Mana
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle12
+|name                                = Dimensional Weakspot
+|is_notable                          = True
+|icon                                = elementaldamage
+|stat1_id                            = treat_enemy_resistances_as_negated_on_elemental_damage_hit_%_chance
+|stat1_value                         = 15
+|stat_text                           = [[Hit]]s have 15% chance to treat Enemy Monster [[Elemental]] [[Resistance]] values as inverted
+|tree1_id                            = Default
+|tree1_connections                   = mastery_elemental99,oracle2,oracle4,oracle6
+|connections                         = mastery_elemental99,oracle2,oracle4,oracle6
+}}

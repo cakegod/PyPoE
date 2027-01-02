@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedGolemDamagePerGolemUnique__1
+|mod_groups                       = IncreasedGolemDamagePerGolem
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedGolemDamagePerGolem
+|tags                             = minion_damage, damage, minion
+|stat1_id                         = golem_damage_+%_per_active_golem_type
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = (16-20)% increased Golem Damage for each Type of Golem you have Summoned
+}}

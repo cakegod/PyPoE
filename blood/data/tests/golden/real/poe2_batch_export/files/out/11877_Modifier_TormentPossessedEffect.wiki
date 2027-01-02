@@ -1,0 +1,11 @@
+{{Mod
+|id                               = TormentPossessedEffect
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|mod_type                         = TormentPossessedEffect
+|granted_buff_id                  = torment_possessed
+|granted_buff_value               = 0
+|stat_text                        = 
+}}

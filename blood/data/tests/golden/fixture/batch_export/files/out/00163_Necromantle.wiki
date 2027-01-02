@@ -1,0 +1,12 @@
+{{Item
+|name = Necromantle
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Bone Raiment
+|explicit1_text = +(40-60) to maximum Life
+|explicit2_text = +(30-50) to maximum Mana
+|explicit3_text = Minions gain (20-30)% of their maximum Life as Extra maximum Energy Shield
+|explicit4_text = Minions have +(17-23)% to Chaos Resistance
+|explicit5_text = Minions Revive 50% faster
+|flavour_text = Fueled by the blackness in the hearts of men,<br>the armies of Saresh were just as relentless.
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = RedEssencesMultichoiceC_
+|name                                = Corrupted Lattices: Deepened Corruption
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_additional_double_corrupt
+|stat1_value                         = 1
+|stat_text                           = Corrupting [[Essence (encounter)|Essences]] Corrupts them an additional time
+}}

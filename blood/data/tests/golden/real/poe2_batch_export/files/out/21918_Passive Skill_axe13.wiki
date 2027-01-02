@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = axe13
+|name                                = Whirling Onslaught
+|is_notable                          = True
+|icon                                = damageaxe
+|stat1_id                            = chance_to_gain_onslaught_on_kill_with_axes_%
+|stat1_value                         = 50
+|stat_text                           = 50% chance to gain [[Onslaught]] on [[Killing Blow]] with [[Axe]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_axe26,axe9,axe8
+|connections                         = mastery_axe26,axe9,axe8
+}}

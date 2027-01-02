@@ -1,0 +1,15 @@
+{{Mod
+|id                               = EssenceCorruptForTwoEnchantments1
+|mod_groups                       = CorruptionIntertactions
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Essence
+|mod_type                         = CorruptForTwoEnchantments
+|stat1_id                         = local_force_corruption_outcome_two_enchants
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = On Corruption, Item gains two Enchantments
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

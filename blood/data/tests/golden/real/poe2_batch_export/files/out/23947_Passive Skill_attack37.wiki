@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = attack37
+|name                                = Attack Damage on Low Life
+|icon                                = damage
+|stat1_id                            = attack_damage_+%_when_on_low_life
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Attack]] Damage while on [[LowLife|Low Life]]
+|tree1_id                            = Default
+|tree1_connections                   = attack38_,attack21,attributes7,attack39
+|connections                         = attack38_,attack21,attributes7,attack39
+}}

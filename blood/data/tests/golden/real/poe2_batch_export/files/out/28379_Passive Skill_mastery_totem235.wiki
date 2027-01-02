@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_totem235
+|name                                = Totem Mastery
+|is_icon_only                        = True
+|icon                                = AttackTotemMastery
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = totems28
+|connections                         = totems28
+}}

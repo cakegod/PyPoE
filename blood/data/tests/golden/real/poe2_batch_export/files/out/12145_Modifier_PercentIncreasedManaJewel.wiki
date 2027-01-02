@@ -1,0 +1,18 @@
+{{Mod
+|id                               = PercentIncreasedManaJewel
+|mod_groups                       = MaximumManaIncreasePercent
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Enlightened
+|mod_type                         = PercentIncreasedManaForJewel
+|tags                             = resource, mana
+|stat1_id                         = maximum_mana_+%
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = (8-10)% increased maximum Mana
+|spawn_weight1_tag                = not_str
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

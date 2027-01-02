@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsCriticalMultiplier2
+|mod_groups                       = BaseCriticalHitChance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Anger
+|mod_type                         = BaseCriticalHitChance
+|tags                             = critical
+|stat1_id                         = additional_base_critical_strike_chance
+|stat1_min                        = 80
+|stat1_max                        = 110
+|stat_text                        = +(0.8-1.1)% to [[Critical Hit]] Chance
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

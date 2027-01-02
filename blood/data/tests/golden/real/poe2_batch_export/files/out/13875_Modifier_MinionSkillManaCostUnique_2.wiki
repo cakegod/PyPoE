@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MinionSkillManaCostUnique__2
+|mod_groups                       = MinionSkillManaCost
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionSkillManaCost
+|tags                             = resource, mana, minion
+|stat1_id                         = minion_skill_mana_cost_+%
+|stat1_min                        = -30
+|stat1_max                        = -20
+|stat_text                        = (20-30)% reduced Mana Cost of Minion Skills
+}}

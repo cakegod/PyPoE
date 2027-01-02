@@ -1,0 +1,18 @@
+{{Item
+|name = Quickslip Shoes
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsDexInt3Endgame
+|size_x = 2
+|size_y = 2
+|tags = dex_int_armour, boots, armour, default
+|drop_level = 75
+|required_level = 75
+|required_dexterity = 56
+|required_intelligence = 56
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 41
+|energy_shield_min = 41
+|evasion_max = 134
+|evasion_min = 134
+}}

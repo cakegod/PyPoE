@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = criticals63
+|name                                = Critical Damage against Stunned Enemies
+|icon                                = criticalstrikechance
+|stat1_id                            = critical_strike_multiplier_+_vs_stunned_enemies
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[CriticalDamageBonus|Critical Damage Bonus]] against Stunned Enemies
+|tree1_id                            = Default
+|tree1_connections                   = criticals64,criticals62
+|connections                         = criticals64,criticals62
+}}

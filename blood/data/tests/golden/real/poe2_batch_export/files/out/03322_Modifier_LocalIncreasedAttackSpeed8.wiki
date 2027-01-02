@@ -1,0 +1,20 @@
+{{Mod
+|id                               = LocalIncreasedAttackSpeed8
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 77
+|name                             = of Celebration
+|mod_type                         = LocalIncreasedAttackSpeed
+|tags                             = attack, speed
+|stat1_id                         = local_attack_speed_+%
+|stat1_min                        = 26
+|stat1_max                        = 28
+|stat_text                        = (26-28)% increased [[Attack]] Speed
+|spawn_weight1_tag                = ranged
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = weapon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

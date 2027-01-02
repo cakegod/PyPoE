@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = deflect19
+|name                                = Parry Area
+|icon                                = BucklerNode1
+|stat1_id                            = parry_area_of_effect_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Parry]] [[Hit]] Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = deflect22,deflect18
+|connections                         = deflect22,deflect18
+}}

@@ -1,0 +1,19 @@
+{{Mod
+|id                               = PlayerMonsterIncreasedSpeedAuraMinion1
+|mod_groups                       = MonsterModSpecialAura
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = MonsterModSpeedAura
+|granted_buff_id                  = monster_mod_speed
+|granted_buff_value               = 50
+|stat1_id                         = attack_and_cast_speed_+%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat2_id                         = base_movement_velocity_+%
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

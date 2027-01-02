@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets25
+|name                                = Prefix Modifier Level
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_minimum_prefix_modifier_level
+|stat1_value                         = 30
+|stat_text                           = Prefix Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 30
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets24,BrequelTreeAmulets49,BrequelTreeAmulets61_,BrequelTreeAmulets26
+|connections                         = BrequelTreeAmulets24,BrequelTreeAmulets49,BrequelTreeAmulets61_,BrequelTreeAmulets26
+}}

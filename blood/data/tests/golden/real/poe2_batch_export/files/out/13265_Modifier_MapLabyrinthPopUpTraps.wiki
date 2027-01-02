@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapLabyrinthPopUpTraps
+|mod_groups                       = MapLabyrinthPopUpTraps
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = MapLabyrinthPopUpTraps
+|stat1_id                         = map_packs_have_pop_up_traps
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Area contains many Sentinel Traps
+}}

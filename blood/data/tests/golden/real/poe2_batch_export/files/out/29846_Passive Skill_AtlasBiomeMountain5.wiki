@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeMountain5
+|name                                = Mountain Biome: Pack Size
+|is_atlas_passive                    = True
+|icon                                = MountainBiomeNode (AtlasTrees)
+|stat1_id                            = map_mountain_pack_size_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased Pack Size in [[Biome|Mountain]] Areas
+}}

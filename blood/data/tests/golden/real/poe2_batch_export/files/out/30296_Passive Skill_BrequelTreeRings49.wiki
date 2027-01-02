@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeRings49
+|name                                = Caster Critical Modifier Level
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_minimum_caster_crit_modifier_levela
+|stat1_value                         = 50
+|stat_text                           = Caster [[Critical]] Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 50
+}}

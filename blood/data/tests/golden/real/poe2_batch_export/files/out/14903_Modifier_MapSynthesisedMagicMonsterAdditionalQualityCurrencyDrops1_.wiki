@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedMagicMonsterAdditionalQualityCurrencyDrops1_
+|mod_groups                       = MapSynthesisedMonsterAdditionalQualityCurrencyDrops
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 1
+|mod_type                         = MapSynthesisedMagicMonsterAdditionalQualityCurrencyDrops
+|stat1_id                         = map_synthesised_magic_monster_additional_quality_currency_item_drop_chance_%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = Synthesised Magic Monsters have 25% chance to drop a Quality Currency Item
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

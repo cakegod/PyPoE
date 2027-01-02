@@ -1,0 +1,21 @@
+{{Mod
+|id                               = NearbyAlliesAddedColdDamage6
+|mod_groups                       = ColdDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 54
+|name                             = Frozen
+|mod_type                         = AlliesInPresenceAddedColdDamage
+|tags                             = elemental_damage, damage, elemental, cold, attack
+|stat1_id                         = allies_in_presence_attack_minimum_added_cold_damage
+|stat1_min                        = 11
+|stat1_max                        = 13
+|stat2_id                         = allies_in_presence_attack_maximum_added_cold_damage
+|stat2_min                        = 18
+|stat2_max                        = 21
+|stat_text                        = [[Allies]] in your [[Presence]] deal (11-13) to (18-21) added [[Attack]] [[Cold]] Damage
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

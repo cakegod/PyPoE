@@ -1,0 +1,20 @@
+{{Item
+|name = Roaring Talisman
+|class_id = Talisman
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Talismans/Talisman11
+|size_x = 2
+|size_y = 2
+|tags = oriath_basetype, talisman, two_hand_weapon, twohand, weapon, default
+|drop_level = 54
+|required_level = 54
+|required_strength = 62
+|required_intelligence = 44
+|attack_speed = 1.2
+|critical_strike_chance = 8
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = TalismanImplicitRageOnWarcry1
+|physical_damage_max = 92
+|physical_damage_min = 55
+|weapon_range = 1.2
+}}

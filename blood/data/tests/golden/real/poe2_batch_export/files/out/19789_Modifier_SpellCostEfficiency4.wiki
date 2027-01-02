@@ -1,0 +1,20 @@
+{{Mod
+|id                               = SpellCostEfficiency4
+|mod_groups                       = SpellManaCostEfficiency
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 53
+|name                             = Astute
+|mod_type                         = SpellManaCostEfficiency
+|tags                             = resource, mana, caster
+|stat1_id                         = base_spell_mana_cost_efficiency_+%
+|stat1_min                        = 16
+|stat1_max                        = 18
+|stat_text                        = (16-18)% increased Mana Cost [[Efficiency]] of [[Spell]]s
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_caster
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

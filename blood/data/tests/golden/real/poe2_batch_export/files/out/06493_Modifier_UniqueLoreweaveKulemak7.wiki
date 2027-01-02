@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveKulemak7
+|mod_groups                       = BaseSpirit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlatSpiritIfAtLeast200Strength
+|stat1_id                         = spirit_+_if_at_least_200_strength
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat_text                        = +(20-25) to [[Spirit]] while you have at least 200 [[Strength]]
+}}

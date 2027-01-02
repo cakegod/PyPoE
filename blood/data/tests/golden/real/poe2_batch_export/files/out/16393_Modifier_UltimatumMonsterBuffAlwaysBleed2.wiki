@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UltimatumMonsterBuffAlwaysBleed2
+|mod_groups                       = CausesBleeding
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterGlobalBleedOnHitChance
+|tags                             = bleed, physical, ailment
+|stat1_id                         = base_chance_to_inflict_bleeding_%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% chance to inflict [[Bleeding]] (Hidden)
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Lesser Essence of Flames
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyLesserEssenceFire
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 25
+|description = Upgrades a [[Magic]] item to a [[Rare]] item, adding a guaranteed modifier<br>One Handed [[Melee]] [[MartialWeapon|Weapon]] or [[Bow]]: Adds (4-6) to (7-10) [[Fire]] Damage<br>Two Handed [[Melee]] [[MartialWeapon|Weapon]], [[Trap]] or [[Crossbow]]: Adds (5-9) to (9-15) [[Fire]] Damage
+|help_text = Right click this item then left click a Magic item to apply it.
+|essence_monster_modifier_ids = MonsterLesserEssenceModFire1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

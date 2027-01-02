@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainRageOnManaSpent1
+|mod_groups                       = GainRage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainRageOnManaSpent
+|stat1_id                         = gain_x_rage_per_200_mana_spent
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = Gain (5-10) [[Rage]] after Spending a total of 200 Mana
+}}

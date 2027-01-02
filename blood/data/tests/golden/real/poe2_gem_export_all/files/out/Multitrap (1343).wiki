@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Multitrap
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemMultitrap
+|gem_effect_id                           = MultiTrapSupport
+|skill_id                                = SupportMultiTrapPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Trap
+|gem_tier                                = 4
+|support_item_level                      = 45
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Multitrap
+|gem_description                         = Supports [[Trap]] Skills, making them throw additional [[Trap]]s but have one less Cooldown use. This can cause the Skill to become unusable if it has no Cooldown uses.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills deal 20% less Damage<br>Supported Skills have -1 Cooldown use<br>Supported Skills throw 2 additional [[Trap]]s
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 150
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_multithrow_damage_+%_final
+|static_stat1_value                      = -20
+|static_stat2_id                         = base_added_cooldown_count
+|static_stat2_value                      = -1
+|static_stat3_id                         = base_number_of_additional_traps_to_attempt_to_throw
+|static_stat3_value                      = 2
+|level1                                  = 1
+}}

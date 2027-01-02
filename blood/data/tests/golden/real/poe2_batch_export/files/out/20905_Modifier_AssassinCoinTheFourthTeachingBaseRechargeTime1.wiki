@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinTheFourthTeachingBaseRechargeTime1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - The Fourth Teaching
+|mod_type                         = AssassinCoinTheFourthTeachingBaseRechargeTime
+|domain_name                      = Assassin Coin
+|stat1_id                         = energy_shield_recharge_starts_X_ms_sooner
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat_text                        = -0.3 seconds to base [[Energy Shield Recharge]] delay
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

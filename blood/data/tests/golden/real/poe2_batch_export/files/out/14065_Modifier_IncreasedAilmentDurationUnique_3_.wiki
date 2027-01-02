@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedAilmentDurationUnique__3_
+|mod_groups                       = IncreasedAilmentDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedAilmentDuration
+|tags                             = ailment
+|stat1_id                         = base_all_ailment_duration_+%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased duration of [[Ailments]] on enemies
+}}

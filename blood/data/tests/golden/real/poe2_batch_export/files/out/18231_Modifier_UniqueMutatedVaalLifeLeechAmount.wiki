@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalLifeLeechAmount
+|mod_groups                       = LifeLeechAmount
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedLifeLeechAmountGloves
+|tags                             = resource, mutatedunique_vaal, life
+|stat1_id                         = base_life_leech_amount_+%
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat_text                        = (20-25)% increased amount of Life [[Leech]]ed
+}}

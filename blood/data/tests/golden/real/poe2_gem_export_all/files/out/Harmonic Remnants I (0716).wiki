@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Harmonic Remnants I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDissipate
+|gem_effect_id                           = FleetingRemnantsSupport
+|skill_id                                = SupportFleetingRemnantsPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Remnant
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Harmonic Remnants
+|gem_description                         = Supports Skills which create [[Remnant]]s, allowing those [[Remnant]]s to be collected from further away. 
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Remnant]]s created by Supported Skills can be collected from 40% further away
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = remnant_pickup_range_+%
+|static_stat1_value                      = 40
+|level1                                  = 1
+}}

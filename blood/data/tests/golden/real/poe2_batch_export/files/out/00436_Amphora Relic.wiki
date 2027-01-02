@@ -1,0 +1,12 @@
+{{Item
+|name = Amphora Relic
+|class_id = Relic
+|rarity_id = normal
+|metadata_id = Metadata/Items/Relics/SanctumRelic1x3
+|size_x = 1
+|size_y = 3
+|tags = medium_sanctum_relic, default
+|drop_level = 1
+|help_text = Place this item on the Relic Altar at the start of the Trial of the Sekhemas
+|drop_rarities_ids = magic, unique
+}}

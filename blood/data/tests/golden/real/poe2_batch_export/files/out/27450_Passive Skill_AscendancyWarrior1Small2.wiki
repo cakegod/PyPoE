@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWarrior1Small2
+|name                                = Slam Area of Effect
+|ascendancy_class                    = Titan
+|icon                                = TitanNode (Titan)
+|stat1_id                            = slam_skill_area_of_effect_+%
+|stat1_value                         = 8
+|stat_text                           = [[Slam]] Skills have 8% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior1Notable2,AscendancyWarrior1Notable1
+|connections                         = AscendancyWarrior1Notable2,AscendancyWarrior1Notable1
+}}

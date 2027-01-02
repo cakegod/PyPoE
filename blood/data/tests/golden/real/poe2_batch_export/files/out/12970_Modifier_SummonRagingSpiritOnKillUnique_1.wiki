@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SummonRagingSpiritOnKillUnique__1
+|mod_groups                       = SummonRagingSpiritOnKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SummonRagingSpiritOnKill
+|tags                             = minion
+|stat1_id                         = local_display_summon_raging_spirit_on_kill_%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% chance to Trigger Level 10 Summon Raging Spirit on Kill
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueJewelRadiusPercentIntelligence
+|mod_groups                       = PercentageIntelligence
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PercentageIntelligence
+|tags                             = attribute
+|stat1_id                         = intelligence_+%
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = (2-3)% increased [[Intelligence]]
+}}

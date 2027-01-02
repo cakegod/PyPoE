@@ -1,0 +1,20 @@
+{{Mod
+|id                               = MinionCommandSkillDamage2
+|mod_groups                       = MinionCommandSkillDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 35
+|name                             = Lookout's
+|mod_type                         = MinionCommandSkillDamage
+|tags                             = minion_damage, damage, minion
+|stat1_id                         = minion_commanded_skill_damage_+%
+|stat1_min                        = 21
+|stat1_max                        = 28
+|stat_text                        = [[Minion]]s deal (21-28)% increased Damage with [[Command]] Skills
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_minion
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = DestructionInfluenceCriticalModifierEffect
+|mod_groups                       = CriticalModifierEffect
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Thrud's
+|mod_type                         = DestructionInfluenceCriticalModifierEffect
+|tags                             = critical
+|stat1_id                         = heist_enchantment_critical_mod_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Explicit Critical Modifier magnitudes
+|spawn_weight1_tag                = destruction
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

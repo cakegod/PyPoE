@@ -1,0 +1,13 @@
+return {["fields"]={"Id","Unknown0","Actions","Unknown1"},["types"]={"ref|string","float","ref|list|ref|out","float"},["key"]="Id",["count"]=13,["links"]={["Actions"]={"ActionTypes",0,""}},["rows"]={{"Metadata/Effects/Spells/warcry_new/audio/warcry_audio.ao",0.5,{338,4,6,255,336,337,335,340,366},0.20000000298023224},
+{"Metadata/Effects/Spells/warcries/ancestral_cry/ancestral_cry.ao",0.5,{338},0.20000000298023224},
+{"Metadata/Effects/Spells/warcries/divine_cry/divine_cry.ao",0.5,{366},0.20000000298023224},
+{"Metadata/Effects/Spells/abyssal_cry/abyssal_cry.ao",0.5,{6},0.20000000298023224},
+{"Metadata/Effects/Spells/warcries/enduring_cry/enduring_cry.ao",0.5,{4},0.20000000298023224},
+{"Metadata/Effects/Spells/warcries/enduring_cry/healing_buff.ao",0.5,{4},0.20000000298023224},
+{"Metadata/Effects/Spells/warcries/infernal_cry/infernal_cry.ao",0.5,{336},0.20000000298023224},
+{"Metadata/Effects/Spells/warcries/intimidating_cry/intimidating_cry.ao",0.5,{255},0.20000000298023224},
+{"Metadata/Effects/Spells/warcries/rallying_cry/rallying_cry.ao",0.5,{335},0.20000000298023224},
+{"Metadata/Effects/Spells/warcries/seismic_cry/seismic_cry.ao",0.5,{337},0.20000000298023224},
+{"Metadata/Effects/Spells/warcries/spiritual_cry/spiritual_cry.ao",0.5,{340},0.20000000298023224},
+{"Metadata/Effects/Spells/warcries/ancestors/ancestor.ao",0.5,{340},0.20000000298023224},
+{"Metadata/Effects/Spells/warcries/ancestors/ancestor_f.ao",0.5,{340},0.20000000298023224}},["ids"]={["Metadata/Effects/Spells/warcry_new/audio/warcry_audio.ao"]=1,["Metadata/Effects/Spells/warcries/ancestral_cry/ancestral_cry.ao"]=2,["Metadata/Effects/Spells/warcries/divine_cry/divine_cry.ao"]=3,["Metadata/Effects/Spells/abyssal_cry/abyssal_cry.ao"]=4,["Metadata/Effects/Spells/warcries/enduring_cry/enduring_cry.ao"]=5,["Metadata/Effects/Spells/warcries/enduring_cry/healing_buff.ao"]=6,["Metadata/Effects/Spells/warcries/infernal_cry/infernal_cry.ao"]=7,["Metadata/Effects/Spells/warcries/intimidating_cry/intimidating_cry.ao"]=8,["Metadata/Effects/Spells/warcries/rallying_cry/rallying_cry.ao"]=9,["Metadata/Effects/Spells/warcries/seismic_cry/seismic_cry.ao"]=10,["Metadata/Effects/Spells/warcries/spiritual_cry/spiritual_cry.ao"]=11,["Metadata/Effects/Spells/warcries/ancestors/ancestor.ao"]=12,["Metadata/Effects/Spells/warcries/ancestors/ancestor_f.ao"]=13}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModFocusKurgalPrefixSpellAreaOfEffect
+|mod_groups                       = SpellAreaOfEffect
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Kurgal's
+|mod_type                         = SpellAreaOfEffectPercent
+|tags                             = unveiled_mod, kurgal_mod, caster
+|stat1_id                         = spell_area_of_effect_+%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = [[Spell]] Skills have (10-20)% increased Area of Effect
+|spawn_weight1_tag                = focus
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

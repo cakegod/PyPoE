@@ -1,0 +1,13 @@
+{{Area
+|id                               = G3_7
+|name                             = The Azak Bog
+|act                              = 3
+|area_level                       = 40
+|tags                             = area_with_water
+|loading_screen                   = Act3ForestExpedition
+|parent_area_id                   = G3_town
+|boss_monster_ids                 = Metadata/Monsters/IgnagdukBogWitch/IgnagdukBogWitch
+|has_waypoint                     = True
+|connection_ids                   = G3_2_2
+|flavour_text                     = Death wears a mostly human face.
+}}

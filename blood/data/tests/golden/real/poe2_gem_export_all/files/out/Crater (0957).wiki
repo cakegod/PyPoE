@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Crater
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemCrater
+|gem_effect_id                           = CraterSupport
+|skill_id                                = SupportCraterPlayer
+|additional_skill_ids                    = TriggeredCraterPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Trigger, Melee, AoE, Fire, Duration
+|gem_tier                                = 2
+|support_item_level                      = 16
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Crater
+|gem_description                         = Supports [[Melee]] [[Attack]]s you use yourself that leap into the air, causing them to [[Trigger]] Crater when you land.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills [[Trigger]] Crater on landing<br><br><big>{{c|gem|Crater}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Attack Damage: (35-109)% of base<br>Creates multiple Fissures when landing with Supported Skill.<br>Attack Damage: (35-109)%<br>[[Damage conversion|Converts]] 80% of [[Physical]] damage to [[Fire]] damage<br>Fissure length is 1.5 metres<br>Fissure duration is 10 seconds<br>Create 3 Fissures<br>[[Limit]] 9 Fissures allowed
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_crater_trigger_fissure_on_landing
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

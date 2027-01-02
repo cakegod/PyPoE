@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = projectiles47
+|name                                = Projectile Speed and Physical Damage
+|icon                                = projectilespeed
+|stat1_id                            = base_projectile_speed_+%
+|stat1_value                         = 5
+|stat2_id                            = physical_damage_+%
+|stat2_value                         = 8
+|stat_text                           = 5% increased [[Projectile]] Speed<br>8% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = projectiles48,projectiles45
+|connections                         = projectiles48,projectiles45
+}}

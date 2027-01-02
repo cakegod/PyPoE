@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = attack30
+|name                                = Attack Damage with nearby Ally
+|icon                                = damage
+|stat1_id                            = attack_damage_+%_while_ally_in_presence
+|stat1_value                         = 16
+|stat_text                           = 16% increased [[Attack]] Damage while you have an [[Ally]] in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = attack31,attack29,attack26
+|connections                         = attack31,attack29,attack26
+}}

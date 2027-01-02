@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueWatcherVeiledAlliesInPresenceAllElementalResistance
+|mod_groups                       = AllResistances
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = UniqueAlliesInPresenceAllElementalResistance
+|tags                             = elemental_resistance, unveiled_mod, watcher_abyss_suffix, elemental, resistance, aura
+|stat1_id                         = allies_in_presence_resist_all_elements_%
+|stat1_min                        = 11
+|stat1_max                        = 18
+|stat_text                        = [[Allies]] in your [[Presence]] have +(11-18)% to all [[Elemental]] [[Resistances]]
+|spawn_weight1_tag                = watcher_abyss_suffix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

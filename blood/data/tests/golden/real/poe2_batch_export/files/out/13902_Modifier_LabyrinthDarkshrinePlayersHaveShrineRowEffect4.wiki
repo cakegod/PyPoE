@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LabyrinthDarkshrinePlayersHaveShrineRowEffect4
+|mod_groups                       = MapDarkShrine
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LabyrinthDarkshrinePlayersHaveShrineRowEffect
+|stat1_id                         = labyrinth_darkshrine_players_have_shrine_row_x_effect_for_this_labyrinth
+|stat1_min                        = 9
+|stat1_max                        = 9
+|stat_text                        = Players in the Labyrinth will be affected by Replenishing Shrine
+}}

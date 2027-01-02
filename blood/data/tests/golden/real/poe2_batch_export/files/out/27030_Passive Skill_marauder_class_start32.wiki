@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = marauder_class_start32
+|name                                = Relentless
+|is_notable                          = True
+|icon                                = Warrior
+|stat1_id                            = physical_damage_reduction_rating_+%
+|stat1_value                         = 15
+|stat2_id                            = life_regeneration_rate_per_minute_%
+|stat2_value                         = 30
+|stat3_id                            = base_strength
+|stat3_value                         = 10
+|stat_text                           = 15% increased [[Armour]]<br>Regenerate 0.5% of maximum Life per second<br>+10 to [[Strength]]
+}}

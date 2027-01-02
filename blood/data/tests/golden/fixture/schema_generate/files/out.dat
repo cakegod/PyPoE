@@ -1,0 +1,7 @@
+"""Generated from poe-tool-dev/dat-schema."""
+
+from pypoe.game.schemas.fields import Specification, UNIQUE_ID, table
+
+specification = Specification(2, {
+    'Foo.dat': table(UNIQUE_ID),
+})

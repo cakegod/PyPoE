@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = totems56
+|name                                = Totem Damage
+|icon                                = totemandbrandlife
+|stat1_id                            = totem_damage_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Totem]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = totems55,totems61
+|connections                         = totems55,totems61
+}}

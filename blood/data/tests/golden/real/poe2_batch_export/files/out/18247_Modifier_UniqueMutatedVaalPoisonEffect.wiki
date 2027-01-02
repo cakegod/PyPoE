@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalPoisonEffect
+|mod_groups                       = PoisonEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PoisonEffect
+|tags                             = mutatedunique_vaal, damage, ailment
+|stat1_id                         = base_poison_effect_+%
+|stat1_min                        = 10
+|stat1_max                        = 16
+|stat_text                        = (10-16)% increased [[Magnitude]] of [[Poison]] you inflict
+}}

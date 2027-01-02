@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = spells59
+|name                                = Emboldening Lead
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_damage_+%_if_enemy_hit_recently
+|stat1_value                         = 30
+|stat_text                           = [[Minion]]s deal 30% increased Damage if you've [[Hit]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minion_offence_6619_,spells55
+|connections                         = mastery_minion_offence_6619_,spells55
+}}

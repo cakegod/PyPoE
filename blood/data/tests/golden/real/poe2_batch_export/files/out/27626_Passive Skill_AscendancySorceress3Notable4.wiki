@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Notable4
+|name                                = Tale Woman's Attunement
+|ascendancy_class                    = Disciple of Varashta
+|is_notable                          = True
+|icon                                = IncreasedModFocus (DiscipleoftheDjinn)
+|stat1_id                            = focus_mod_effect_+%
+|stat1_value                         = 50
+|stat_text                           = 50% increased bonuses gained from Equipped [[Focus]]
+}}

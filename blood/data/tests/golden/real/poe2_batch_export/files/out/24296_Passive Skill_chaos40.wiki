@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = chaos40
+|name                                = Withering Hex
+|is_notable                          = True
+|icon                                = ChaosDamagenode
+|stat1_id                            = non_cursed_enemies_you_curse_gain_x_withered_stacks
+|stat1_value                         = 5
+|stat_text                           = [[Curse|Non-Cursed]] enemies you [[Curse]] have 5 [[Withered]] stacks inflicted on them
+}}

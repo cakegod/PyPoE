@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes31
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence34,mana_regeneration41,shapeshifting24_,projectiles37,channelling1,passive_keystone_alternate_es_recovery,oracle_rage1,strength13
+|connections                         = intelligence34,mana_regeneration41,shapeshifting24_,projectiles37,channelling1,passive_keystone_alternate_es_recovery,oracle_rage1,strength13
+}}

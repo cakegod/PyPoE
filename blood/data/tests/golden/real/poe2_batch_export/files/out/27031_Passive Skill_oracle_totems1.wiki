@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = oracle_totems1
+|name                                = Totem Cast and Attack Speed
+|icon                                = totemandbrandlife
+|stat1_id                            = totem_skill_cast_speed_+%
+|stat1_value                         = 4
+|stat2_id                            = totem_skill_attack_speed_+%
+|stat2_value                         = 4
+|stat_text                           = [[Spell]]s Cast by [[Totem]]s have 4% increased Cast Speed<br>[[Attack]]s used by Totems have 4% increased [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = oracle_totems9,oracle_totems2
+|connections                         = oracle_totems9,oracle_totems2
+}}

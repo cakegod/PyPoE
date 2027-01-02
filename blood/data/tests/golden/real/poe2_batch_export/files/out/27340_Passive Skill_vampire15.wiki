@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = vampire15
+|name                                = Vampiric Transfusion
+|is_notable                          = True
+|icon                                = FasterBleeding2
+|stat1_id                            = corrupted_blood_%_max_life_removal_per_minute
+|stat1_value                         = 120
+|stat2_id                            = life_regeneration_rate_per_minute_%
+|stat2_value                         = 60
+|stat_text                           = Remove [[CorruptedBlood|Corrupted Blood]] equal to 2% of your maximum Life per second<br>Regenerate 1% of maximum Life per second
+|tree1_id                            = Default
+|tree1_connections                   = vampire20,mastery_bleeding_6330,vampire11
+|connections                         = vampire20,mastery_bleeding_6330,vampire11
+}}

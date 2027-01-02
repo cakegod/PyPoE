@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency35b_
+|name                                = Ignorant to Power: Reaver Catalysts
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_attack_catalysts
+|stat1_value                         = 1
+|stat_text                           = Cannot Birth Reaver [[Catalyst]]s
+}}

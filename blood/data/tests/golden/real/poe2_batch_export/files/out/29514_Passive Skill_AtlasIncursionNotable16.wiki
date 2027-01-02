@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable16
+|name                                = Riches of the Empire
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable4 (AtlasTrees)
+|stat1_id                            = map_incursion_chance_to_duplicate_vaal_currency_%
+|stat1_value                         = 15
+|stat_text                           = [[IncursionTempleCurrency|Temple Currency]] found inside the Temple has 15% chance to be duplicated
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall12
+|connections                         = AtlasIncursionSmall12
+}}

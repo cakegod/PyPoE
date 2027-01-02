@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ClawDamageModsAlsoAffectUnarmedUnique__1
+|mod_groups                       = ClawDamageModsAlsoAffectUnarmed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ClawDamageModsAlsoAffectUnarmed
+|tags                             = damage, attack
+|stat1_id                         = modifiers_to_claw_damage_also_affect_unarmed_melee_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Modifiers to Claw Damage also apply to Unarmed [[Attack]] Damage with [[Melee]] Skills
+}}

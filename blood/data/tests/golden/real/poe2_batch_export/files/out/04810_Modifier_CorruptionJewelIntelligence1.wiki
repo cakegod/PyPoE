@@ -1,0 +1,15 @@
+{{Mod
+|id                               = CorruptionJewelIntelligence1
+|mod_groups                       = Intelligence
+|domain                           = 11
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = Intelligence
+|tags                             = attribute
+|stat1_id                         = additional_intelligence
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = +(4-6) to [[Intelligence]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

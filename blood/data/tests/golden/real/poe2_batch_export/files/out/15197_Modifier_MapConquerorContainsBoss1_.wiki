@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapConquerorContainsBoss1_
+|mod_groups                       = MapConquerorContainsBoss
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapConquerorContainsBoss
+|stat1_id                         = map_contains_citadel
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Map contains Baran's Citadel<br>Item Quantity increases amount of Rewards Baran drops by 20% of its value
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueNearbyAlliesIncreasedAttackSpeed1
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AlliesInPresenceIncreasedAttackSpeed
+|tags                             = attack, speed
+|stat1_id                         = allies_in_presence_attack_speed_+%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = [[Allies]] in your [[Presence]] have (10-20)% increased [[Attack]] Speed
+}}

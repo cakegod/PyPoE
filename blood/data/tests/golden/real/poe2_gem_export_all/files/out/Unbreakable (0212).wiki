@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Unbreakable
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemUnbreakable
+|gem_effect_id                           = UnbreakableSupport
+|skill_id                                = UnbreakableSupportPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Unbreakable
+|gem_description                         = Supports any Skill you use yourself, making you harder to [[Stun]] while using it.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = 30% more [[Stun Threshold]] for [[Heavy Stun]]s while using Supported Skills<br>200% more [[Stun Threshold]] for [[Light Stun]]s while using Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_stability_heavy_stun_threshold_+%_final_while_performing_action
+|static_stat1_value                      = 30
+|static_stat2_id                         = support_unbreakable_light_stun_threshold_+%_final_while_performing_action
+|static_stat2_value                      = 200
+|level1                                  = 1
+}}

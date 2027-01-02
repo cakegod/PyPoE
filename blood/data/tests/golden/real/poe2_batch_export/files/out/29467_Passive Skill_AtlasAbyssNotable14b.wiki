@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable14b
+|name                                = Lord of the Pit: Agitation
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssMonstersSpawn (AtlasTrees)
+|stat1_id                            = map_abyss_monster_potency_+%_per_chasm_closed
+|stat1_value                         = 10
+|stat_text                           = [[ContainsAbyss|Abyssal]] Monsters have 10% increased [[MonsterEffectiveness|Effectiveness]] for each closed Pit, up to 100%
+}}

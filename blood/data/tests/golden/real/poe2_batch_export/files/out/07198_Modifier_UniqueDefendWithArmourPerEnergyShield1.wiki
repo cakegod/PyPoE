@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDefendWithArmourPerEnergyShield1
+|mod_groups                       = IncreasedPhysicalDamageReductionRating
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DefendWithArmourPerEnergyShield
+|tags                             = defences
+|stat1_id                         = armour_+%_final_vs_hits_per_1%_current_energy_shield
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Defend against [[Hit Damage|Hits]] as though you had 1% more [[Armour]] per 1% current [[Energy Shield]]
+}}

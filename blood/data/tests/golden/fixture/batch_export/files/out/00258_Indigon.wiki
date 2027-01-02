@@ -1,0 +1,12 @@
+{{Item
+|name = Indigon
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Magus Tiara
+|explicit1_text = (100-140)% increased Energy Shield
+|explicit2_text = +(80-120) to maximum Mana
+|explicit3_text = (5-10)% increased Cost of Skills for each 200 total Mana Spent Recently
+|explicit4_text = (10-15)% increased Spell damage for each 200 total Mana you have Spent Recently
+|explicit5_text = Mana Recovery other than Regeneration cannot Recover Mana
+|flavour_text = Where the body's limits begin,<br>the mind's limits end.
+}}

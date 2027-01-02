@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueShockOnMaxPowerCharges1
+|mod_groups                       = ShockOnMaxPowerCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ShockOnMaxPowerCharges
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = shocked_for_4_seconds_on_reaching_maximum_power_charges
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Shock]]s you when you reach maximum [[Power Charge]]s
+}}

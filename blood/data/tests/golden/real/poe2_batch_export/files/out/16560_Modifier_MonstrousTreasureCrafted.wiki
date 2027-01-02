@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonstrousTreasureCrafted
+|mod_groups                       = MonstrousTreasure
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = MonstrousTreasure
+|stat1_id                         = map_num_extra_strongboxes
+|stat1_min                        = 24
+|stat1_max                        = 36
+|stat2_id                         = map_monstrous_treasure_no_monsters
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Area contains (24-36) additional [[Strongbox]]es<br>Area's inhabitants are lying in ambush
+}}

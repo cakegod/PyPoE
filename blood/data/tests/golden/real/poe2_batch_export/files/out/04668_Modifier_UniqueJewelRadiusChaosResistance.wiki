@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueJewelRadiusChaosResistance
+|mod_groups                       = ChaosResistance
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosResistance
+|tags                             = chaos_resistance, chaos, resistance
+|stat1_id                         = base_chaos_damage_resistance_%
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = +(2-3)% to [[Chaos Resistance]]
+}}

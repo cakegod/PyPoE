@@ -1,0 +1,15 @@
+{{Mod
+|id                               = RaceDaemonTest
+|mod_groups                       = RaceDaemon
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RaceDaemon
+|stat1_id                         = map_aoe_daemons_per_100_tiles
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat2_id                         = map_aoe_daemons_variation
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 
+}}

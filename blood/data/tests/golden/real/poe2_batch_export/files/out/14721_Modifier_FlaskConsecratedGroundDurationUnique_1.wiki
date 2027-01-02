@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FlaskConsecratedGroundDurationUnique__1
+|mod_groups                       = FlaskConsecratedGroundDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskConsecratedGroundDuration
+|tags                             = flask
+|stat1_id                         = local_flask_duration_+%
+|stat1_min                        = -30
+|stat1_max                        = -15
+|stat_text                        = (15-30)% reduced Duration
+}}

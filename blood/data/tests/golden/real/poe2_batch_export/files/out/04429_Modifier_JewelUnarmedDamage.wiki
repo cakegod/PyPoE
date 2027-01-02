@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelUnarmedDamage
+|mod_groups                       = UnarmedDamage
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Punching
+|mod_type                         = UnarmedDamage
+|tags                             = damage, attack
+|stat1_id                         = unarmed_damage_+%
+|stat1_min                        = 9
+|stat1_max                        = 12
+|stat_text                        = (9-12)% increased Damage with [[Unarmed Attacks]]
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

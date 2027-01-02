@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = charms12
+|name                                = Charm Effect
+|icon                                = CharmNode1
+|stat1_id                            = charm_effect_+%
+|stat1_value                         = 10
+|stat_text                           = [[Charm]]s applied to you have 10% increased Effect
+|tree1_id                            = Default
+|tree1_connections                   = charms7,jewel_slot1968
+|connections                         = charms7,jewel_slot1968
+}}

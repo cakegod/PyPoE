@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall73
+|name                                = Wild Flow
+|is_multiple_choice_option           = True
+|is_atlas_passive                    = True
+|icon                                = MoreWildWisps (AtlasTrees)
+|stat1_id                            = map_wild_spirit_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance for [[Azmeri Spirit]]s to be Wild Spirits
+}}

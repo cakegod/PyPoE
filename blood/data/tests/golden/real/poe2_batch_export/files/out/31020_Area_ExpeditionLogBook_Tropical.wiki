@@ -1,0 +1,11 @@
+{{Area
+|id                               = ExpeditionLogBook_Tropical
+|name                             = Lush Isle
+|act                              = 10
+|area_level                       = 65
+|tags                             = area_with_water
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|is_map_area                      = True
+|flavour_text                     = Life roils over layers of bones.
+}}

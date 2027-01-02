@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Ritualist
+|flavour_text = ''Corruption cost you your home, but taught you so much more...''
+}}

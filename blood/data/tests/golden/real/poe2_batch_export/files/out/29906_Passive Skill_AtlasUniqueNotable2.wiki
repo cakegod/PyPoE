@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AtlasUniqueNotable2
+|name                                = Mysteries of Silence
+|is_free                             = True
+|is_atlas_passive                    = True
+|icon                                = MapDuplication (AtlasTrees)
+|stat1_id                            = map_unique_selenite_essence_monsters_have_an_additional_essence_%_chance
+|stat1_value                         = 20
+|stat_text                           = [[Essence (encounter)|Essence]] Monsters in the Silent Cave [[ContainsUniqueMap|Unique Maps]] have 20% [[Surpassing]]<br>chance to have an additional Essence
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowEssencesNotable
+|connections                         = YellowEssencesNotable
+}}

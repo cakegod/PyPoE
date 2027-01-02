@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_big_family10
+|name                                = Known by All
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = temporary_minion_limit_+
+|stat1_value                         = 2
+|stat_text                           = [[TemporaryMinion|Temporary Minion]] Skills have +2 to [[Limit]] of [[Minion]]s summoned
+|tree1_id                            = Default
+|tree1_connections                   = oracle_big_family5,oracle_big_family_mastery1__,oracle_big_family7
+|connections                         = oracle_big_family5,oracle_big_family_mastery1__,oracle_big_family7
+}}

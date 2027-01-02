@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mercenary_fire4
+|name                                = Faster Ignites
+|icon                                = firedamagestr
+|stat1_id                            = faster_burn_%
+|stat1_value                         = 6
+|stat_text                           = [[Ignite]]s you inflict deal Damage 6% faster
+|tree1_id                            = Default
+|tree1_connections                   = mercenary_fire5,mercenary_fire1
+|connections                         = mercenary_fire5,mercenary_fire1
+}}

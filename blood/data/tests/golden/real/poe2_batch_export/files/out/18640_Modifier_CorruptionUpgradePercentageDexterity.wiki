@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradePercentageDexterity
+|mod_groups                       = PercentageDexterity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PercentageDexterity
+|tags                             = upgraded_corruption_mod, attribute
+|stat1_id                         = dexterity_+%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = (5-10)% increased [[Dexterity]]
+}}

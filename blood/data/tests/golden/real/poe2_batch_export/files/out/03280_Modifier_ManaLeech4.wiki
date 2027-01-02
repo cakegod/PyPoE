@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ManaLeech4
+|mod_groups                       = ManaLeech
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 54
+|name                             = of the Drought
+|mod_type                         = ManaLeechPermyriad
+|tags                             = resource, mana, physical, attack
+|stat1_id                         = base_mana_leech_from_physical_attack_damage_permyriad
+|stat1_min                        = 700
+|stat1_max                        = 790
+|stat_text                        = [[Leech]] (7-7.9)% of [[Physical]] [[Attack]] Damage as Mana
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

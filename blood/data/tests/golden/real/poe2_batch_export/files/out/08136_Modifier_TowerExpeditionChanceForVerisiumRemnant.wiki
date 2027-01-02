@@ -1,0 +1,21 @@
+{{Mod
+|id                               = TowerExpeditionChanceForVerisiumRemnant
+|mod_groups                       = ExpeditionChanceForVerisiumRemnant
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Remnants
+|mod_type                         = ExpeditionChanceForVerisiumRemnant
+|domain_name                      = Tablet
+|stat1_id                         = map_expedition_remnants_surpassing_chance_%
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat2_id                         = expedition_additional_core_league_level
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = [[Expedition]]s have +(30-40)% [[Surpassing]] chance to contain an additional [[Verisium Remnant]]
+|spawn_weight1_tag                = tower_augment_expedition
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

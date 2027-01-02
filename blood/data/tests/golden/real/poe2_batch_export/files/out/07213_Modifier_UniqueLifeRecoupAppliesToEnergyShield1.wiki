@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLifeRecoupAppliesToEnergyShield1
+|mod_groups                       = DamageTakenGainedAsLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRecoupAppliesToEnergyShield
+|tags                             = defences, resource, life
+|stat1_id                         = life_recoup_also_applies_to_energy_shield
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Damage taken [[Recoup]]ed as Life is also [[Recoup]]ed as [[Energy Shield]]
+}}

@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyMercenary3Notable5__
+|name                                = Enhanced Effectiveness
+|ascendancy_class                    = Gemling Legionnaire
+|is_notable                          = True
+|icon                                = GemlingInherentBonusesFromAttributesDouble (Gemling)
+|stat1_id                            = gemling_double_basic_attribute_bonuses
+|stat1_value                         = 1
+|stat2_id                            = gemling_all_attributes_+%_final
+|stat2_value                         = -20
+|stat_text                           = Inherent bonuses gained from [[Attributes]] are doubled<br>20% less [[Attributes]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary3Small5
+|connections                         = AscendancyMercenary3Small5
+}}

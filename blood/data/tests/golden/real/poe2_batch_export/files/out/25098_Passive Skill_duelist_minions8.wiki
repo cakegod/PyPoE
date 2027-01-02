@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = duelist_minions8
+|name                                = Defences and Companion Life
+|icon                                = CompanionsNode1
+|stat1_id                            = companion_maximum_life_+%
+|stat1_value                         = 12
+|stat2_id                            = global_armour_evasion_energy_shield_while_in_presence_of_companion_+%
+|stat2_value                         = 10
+|stat_text                           = [[Companion]]s have 12% increased maximum Life<br>10% increased [[Armour]], [[Evasion]] and [[EnergyShield|Energy Shield]] while your [[Companion]] is in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = duelist_minions11,duelist_minions1
+|connections                         = duelist_minions11,duelist_minions1
+}}

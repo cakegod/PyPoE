@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = companions60
+|name                                = Area Damage and Companion Area of Effect
+|icon                                = AzmeriPrimalMonkey
+|stat1_id                            = area_damage_+%
+|stat1_value                         = 6
+|stat2_id                            = companion_area_of_effect_+%
+|stat2_value                         = 10
+|stat_text                           = 6% increased Area Damage<br>[[Companion]]s have 10% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = companions61,dexterity81
+|connections                         = companions61,dexterity81
+}}

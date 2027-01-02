@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePhysicalDamageTakenPercentToReflect1
+|mod_groups                       = PhysicalDamageTakenPercentToReflect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageTakenPercentToReflect
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = melee_physical_damage_taken_%_to_deal_to_attacker
+|stat1_min                        = 250
+|stat1_max                        = 250
+|stat_text                        = 250% of [[Melee]] Physical Damage taken reflected to Attacker
+}}

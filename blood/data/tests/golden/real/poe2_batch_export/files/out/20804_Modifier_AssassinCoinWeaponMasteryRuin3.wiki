@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinWeaponMasteryRuin3
+|mod_groups                       = WarcriesExertAnAdditionalAttack
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Weapon Mastery: Ruin
+|mod_type                         = WarcriesExertAnAdditionalAttack
+|tags                             = attack
+|domain_name                      = Assassin Coin
+|stat1_id                         = warcry_empowers_next_x_melee_attacks
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Warcries]] [[Empower]] an additional [[Attack]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

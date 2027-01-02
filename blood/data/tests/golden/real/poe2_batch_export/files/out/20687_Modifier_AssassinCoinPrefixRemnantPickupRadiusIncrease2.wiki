@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinPrefixRemnantPickupRadiusIncrease2
+|mod_groups                       = RemnantPickupRadius
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = RemnantPickupRadiusIncrease
+|domain_name                      = Assassin Coin
+|stat1_id                         = remnant_pickup_range_+%
+|stat1_min                        = 22
+|stat1_max                        = 35
+|stat_text                        = [[Remnant]]s can be collected from (22-35)% further away
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = slowed_enemies29
+|name                                = Exposure Effect and Slow Effect
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = exposure_effect_+%
+|stat1_value                         = 10
+|stat2_id                            = base_debuff_slow_magnitude_+%
+|stat2_value                         = 7
+|stat_text                           = 10% increased [[Exposure]] Effect<br>[[Debuff]]s you inflict have 7% increased [[SlowMagnitudeModifier|Slow Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = slowed_enemies30,slowed_enemies28
+|connections                         = slowed_enemies30,slowed_enemies28
+}}

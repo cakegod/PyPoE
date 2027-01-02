@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = trap11
+|name                                = Trap Detonation Time
+|icon                                = trapdamage
+|stat1_id                            = trap_arming_duration_+%
+|stat1_value                         = -10
+|stat_text                           = 10% reduced [[Trap]] [[DetonationTime|Detonation Time]]
+|tree1_id                            = Default
+|tree1_connections                   = trap10,trap18
+|connections                         = trap10,trap18
+}}

@@ -1,0 +1,11 @@
+{{Item
+|name = Eye of Chayula
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Gold Amulet
+|implicit1_text = (12-20)% increased Rarity of Items found
+|explicit1_text = (20-30)% reduced maximum Life
+|explicit2_text = +(10-15) to all Attributes
+|explicit3_text = Cannot be Light Stunned
+|flavour_text = Never blinking, always watching.
+}}

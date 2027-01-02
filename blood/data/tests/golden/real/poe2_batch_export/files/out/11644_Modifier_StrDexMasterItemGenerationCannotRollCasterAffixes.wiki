@@ -1,0 +1,13 @@
+{{Mod
+|id                               = StrDexMasterItemGenerationCannotRollCasterAffixes
+|mod_groups                       = ItemGenerationCannotRollCasterAffixes
+|domain                           = 10
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Weaponcraft
+|mod_type                         = ItemGenerationCannotRollCasterAffixes
+|stat1_id                         = item_generation_cannot_roll_caster_affixes
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Cannot roll Caster Modifiers
+}}

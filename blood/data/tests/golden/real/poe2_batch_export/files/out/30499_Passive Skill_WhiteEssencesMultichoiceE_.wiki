@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = WhiteEssencesMultichoiceE_
+|name                                = Essence Dowsing: Flames
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_fire_chance_+%
+|stat1_value                         = 150
+|stat_text                           = 150% increased chance for [[Essence (encounter)|Essences]] found in your Maps to add [[Fire]] modifiers
+}}

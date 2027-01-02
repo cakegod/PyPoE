@@ -1,0 +1,19 @@
+{{Mod
+|id                               = CorruptionWeaponElementalDamageTwoHand1
+|mod_groups                       = IncreasedWeaponElementalDamagePercent
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = IncreasedWeaponElementalDamagePercent
+|tags                             = elemental_damage, has_attack_mod, damage, elemental, fire, cold, lightning
+|stat1_id                         = elemental_damage_with_attack_skills_+%
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased [[Elemental]] Damage with [[Attack]]s
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = two_hand_weapon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

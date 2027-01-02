@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterExplodesOnDeathText
+|mod_groups                       = MonsterExplodesOnItsTargetText
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterExplodes
+|stat1_id                         = monster_explodes_on_death_text
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = 
+}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = ChaosDamagePrefixOnWeapon8
+|mod_groups                       = WeaponDamageTypePrefix
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 81
+|name                             = Malevolent
+|mod_type                         = ChaosDamageWeaponPrefix
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = chaos_damage_+%
+|stat1_min                        = 105
+|stat1_max                        = 119
+|stat_text                        = (105-119)% increased [[Chaos]] Damage
+|spawn_weight1_tag                = no_chaos_spell_mods
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = wand
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

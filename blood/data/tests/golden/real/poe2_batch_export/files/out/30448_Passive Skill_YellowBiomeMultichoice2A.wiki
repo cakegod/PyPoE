@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowBiomeMultichoice2A
+|name                                = Water Mastery: Currency
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = WaterBiome (AtlasTrees)
+|stat1_id                            = map_water_chest_extra_currency_chance_%
+|stat1_value                         = 20
+|stat_text                           = Chests in [[Biome|Water]] Areas contain 20% increased Currency
+}}

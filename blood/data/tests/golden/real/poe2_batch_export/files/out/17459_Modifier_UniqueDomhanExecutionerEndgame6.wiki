@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanExecutionerEndgame6
+|mod_groups                       = CullingStrike
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = CullingStrikeThresholdRareAndUniqueMonsters
+|tags                             = soul_entrapment_soul
+|stat1_id                         = culling_strike_threshold_+%_vs_rare_or_unique_monsters
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = (80-100)% increased [[Culling Strike]] Threshold against [[Rarity|Rare or Unique]] Enemies
+}}

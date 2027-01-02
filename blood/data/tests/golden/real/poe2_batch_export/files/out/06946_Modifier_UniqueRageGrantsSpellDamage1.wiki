@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueRageGrantsSpellDamage1
+|mod_groups                       = GainRage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RageGrantsSpellDamage
+|stat1_id                         = rage_grants_spell_damage_instead
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Rage]] grants [[Spell]] damage instead of [[Attack]] damage
+}}

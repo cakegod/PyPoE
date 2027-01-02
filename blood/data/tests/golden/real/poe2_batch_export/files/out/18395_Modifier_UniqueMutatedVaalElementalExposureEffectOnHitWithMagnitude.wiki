@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalElementalExposureEffectOnHitWithMagnitude
+|mod_groups                       = ExposureOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalExposureEffectOnHitWithMagnitude
+|tags                             = mutatedunique_vaal
+|stat1_id                         = all_exposure_on_hit_magnitude
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = Inflict [[Elemental]] [[Exposure]] on Hit, lowering Total [[Elemental]] [[Resistances]] by (20-30)%
+}}

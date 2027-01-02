@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = evasion_and_energy_shield28
+|name                                = First Teachings of the Keeper
+|is_notable                          = True
+|icon                                = EnergyShieldRechargeDeflect
+|stat1_id                            = base_deflection_rating_%_of_evasion_rating
+|stat1_value                         = 8
+|stat2_id                            = energy_shield_delay_-%
+|stat2_value                         = 10
+|stat3_id                            = base_fire_damage_resistance_%
+|stat3_value                         = 5
+|stat4_id                            = base_chaos_damage_resistance_%
+|stat4_value                         = 5
+|stat_text                           = Gain [[Deflect|Deflection Rating]] equal to 8% of [[Evasion Rating]]<br>10% [[Energy Shield|faster start of Energy Shield Recharge]]<br>+5% to [[Fire Resistance]]<br>+5% to [[Chaos Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = evasion_and_energy_shield37,evasion_and_energy_shield34
+|connections                         = evasion_and_energy_shield37,evasion_and_energy_shield34
+}}

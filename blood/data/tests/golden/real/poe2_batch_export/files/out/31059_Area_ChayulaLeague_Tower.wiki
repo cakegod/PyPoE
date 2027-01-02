@@ -1,0 +1,11 @@
+{{Area
+|id                               = ChayulaLeague_Tower
+|name                             = Hive Fortress
+|act                              = 10
+|area_level                       = 65
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = BreachDomainSplinterDecrease, MapDropNoLeagueTablets
+|is_map_area                      = True
+|flavour_text                     = Our world is becoming... their world.
+}}

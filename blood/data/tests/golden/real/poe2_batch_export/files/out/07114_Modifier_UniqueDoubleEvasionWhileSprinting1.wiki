@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueDoubleEvasionWhileSprinting1
+|mod_groups                       = DoubleEvasionWhileSprinting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DoubleEvasionWhileSprinting
+|stat1_id                         = double_evasion_rating_while_sprinting
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Evasion Rating]] is doubled while [[Sprint]]ing
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = curses7
+|name                                = Curse Area
+|icon                                = CurseEffectNode
+|stat1_id                            = curse_area_of_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Area of Effect of [[Curse]]s
+|tree1_id                            = Default
+|tree1_connections                   = curses6,curses9
+|connections                         = curses6,curses9
+}}

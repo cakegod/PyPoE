@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Smith of Kitava
+|flavour_text = ''You hunger for power, and by force of arms, you will take it.''
+}}

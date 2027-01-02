@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxShrineNotable
+|name                                = Twice-Answered Prayers
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable3 (AtlasTrees)
+|stat1_id                            = map_shrines_have_x%_chance_for_an_additional_effect
+|stat1_value                         = 25
+|stat_text                           = 25% chance for [[Shrine]]s to have an additional Effect
+}}

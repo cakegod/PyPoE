@@ -1,0 +1,23 @@
+{{Mod
+|id                               = JewelRadiusLargeSize
+|mod_groups                       = JewelRadiusLargerRadius
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Grand
+|mod_type                         = JewelRadiusLargerRadiusTwo
+|stat1_id                         = local_jewel_effect_base_radius
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat2_id                         = local_jewel_display_radius_change
+|stat2_min                        = 2
+|stat2_max                        = 2
+|stat3_id                         = local_jewel_small_passive_in_radius_effect_+%
+|stat3_min                        = -25
+|stat3_max                        = -25
+|stat_text                        = Upgrades Radius to Large<br>25% reduced Effect of [[Small Passives|Small Passive]] Skills in Radius
+|spawn_weight1_tag                = radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

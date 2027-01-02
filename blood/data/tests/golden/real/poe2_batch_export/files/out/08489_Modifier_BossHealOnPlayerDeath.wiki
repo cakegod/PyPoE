@@ -1,0 +1,14 @@
+{{Mod
+|id                               = BossHealOnPlayerDeath
+|mod_groups                       = BossHealOnPlayerDeath
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BossHealOnPlayerDeath
+|granted_buff_id                  = heal_on_nearby_death
+|granted_buff_value               = 120
+|stat1_id                         = heal_aura_owner_%_max_life_on_death
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

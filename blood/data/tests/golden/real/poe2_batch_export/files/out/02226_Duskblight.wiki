@@ -1,0 +1,13 @@
+{{Item
+|name = Duskblight
+|class_id = Boots
+|rarity_id = unique
+|base_item = Bold Sabatons
+|implicit1_text = Grants Skill: Level 14 Impurity
+|explicit1_text = (20-25)% increased Movement Speed
+|explicit2_text = (120-150)% increased Armour and Evasion
+|explicit3_text = (20-30)% increased Light Radius
+|explicit4_text = +(40-50)% of Armour also applies to Chaos Damage
+|explicit5_text = (40-50)% of Evasion Rating also grants Chaos Damage reduction
+|explicit6_text = Grants Skill: Impurity
+}}

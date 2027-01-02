@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMaximumEnergyShieldIsPercentOfStrength1
+|mod_groups                       = MaximumEnergyShieldIsPercentOfStrength
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumEnergyShieldIsPercentOfStrength
+|tags                             = defences, energy_shield
+|stat1_id                         = unique_body_armour_maximum_energy_shield_override_is_%_of_strength
+|stat1_min                        = 200
+|stat1_max                        = 300
+|stat_text                        = Your maximum [[Energy Shield]] is equal to (200-300)% of your [[Strength]]
+}}

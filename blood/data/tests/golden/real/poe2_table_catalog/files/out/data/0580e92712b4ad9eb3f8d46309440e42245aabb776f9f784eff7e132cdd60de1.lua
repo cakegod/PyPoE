@@ -1,0 +1,1 @@
+return {["fields"]={"FlavourText","NPCDialogue"},["types"]={"ref|out","ref|out"},["key"]="",["count"]=1,["links"]={["FlavourText"]={"FlavourText",0,""},["NPCDialogue"]={"NPCTextAudio",0,""}},["rows"]={{727,8895}},["ids"]={}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = JewelRadiusBannerArea
+|mod_groups                       = BannerArea
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Rallying
+|mod_type                         = BannerArea
+|stat1_id                         = banner_area_of_effect_+%
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = [[Banner]] Skills have (2-3)% increased Area of Effect
+|spawn_weight1_tag                = str_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

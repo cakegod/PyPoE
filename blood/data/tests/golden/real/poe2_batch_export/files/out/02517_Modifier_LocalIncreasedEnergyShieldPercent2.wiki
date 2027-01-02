@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LocalIncreasedEnergyShieldPercent2
+|mod_groups                       = DefencesPercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 16
+|name                             = Strong-Willed
+|mod_type                         = LocalEnergyShieldPercent
+|tags                             = defences, energy_shield
+|stat1_id                         = local_energy_shield_+%
+|stat1_min                        = 27
+|stat1_max                        = 42
+|stat_text                        = (27-42)% increased [[Energy Shield]]
+|spawn_weight1_tag                = int_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

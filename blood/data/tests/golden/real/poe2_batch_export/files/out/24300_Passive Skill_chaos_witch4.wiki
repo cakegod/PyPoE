@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = chaos_witch4
+|name                                = Entropy
+|is_notable                          = True
+|icon                                = ChaosDamagenode
+|stat1_id                            = chaos_damage_+%
+|stat1_value                         = 20
+|stat2_id                            = skill_effect_duration_+%
+|stat2_value                         = 18
+|stat_text                           = 20% increased [[Chaos]] Damage<br>18% increased Skill Effect Duration
+}}

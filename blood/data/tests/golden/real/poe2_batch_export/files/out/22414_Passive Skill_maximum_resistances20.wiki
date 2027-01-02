@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = maximum_resistances20
+|name                                = Unnatural Resilience
+|is_notable                          = True
+|icon                                = ElementalResistance2
+|stat1_id                            = base_resist_all_elements_%
+|stat1_value                         = 3
+|stat2_id                            = maximum_fire_resistance_+%_if_at_least_5_red_supports_socketed
+|stat2_value                         = 2
+|stat_text                           = +3% to all [[Elemental]] [[Resistances]]<br>+2% to [[Maximum Fire Resistance]] if you have at least 5 Red [[Support Gem]]s Socketed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_fire_resistance_6526,maximum_resistances5
+|connections                         = mastery_fire_resistance_6526,maximum_resistances5
+}}

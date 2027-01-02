@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = bleed23
+|name                                = Bleeding Damage
+|icon                                = Blood2
+|stat1_id                            = attack_damage_vs_bleeding_enemies_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Attack]] Damage against [[Bleeding]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = bleed17,bleed11__,bleed48,dexterity79
+|connections                         = bleed17,bleed11__,bleed48,dexterity79
+}}

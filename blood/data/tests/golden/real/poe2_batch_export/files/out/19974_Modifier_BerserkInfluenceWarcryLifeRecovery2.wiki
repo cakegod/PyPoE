@@ -1,0 +1,17 @@
+{{Mod
+|id                               = BerserkInfluenceWarcryLifeRecovery2
+|mod_groups                       = WarcryLifeRecovery
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of the Berserker
+|mod_type                         = RecoverLifeOnWarcry
+|stat1_id                         = restore_life_on_warcry_%
+|stat1_min                        = 4
+|stat1_max                        = 5
+|stat_text                        = Recover (4-5)% of maximum Life when you use a Warcry
+|spawn_weight1_tag                = berserking
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

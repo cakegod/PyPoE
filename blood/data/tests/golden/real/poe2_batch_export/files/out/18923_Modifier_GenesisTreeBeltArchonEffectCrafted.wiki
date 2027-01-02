@@ -1,0 +1,17 @@
+{{Mod
+|id                               = GenesisTreeBeltArchonEffectCrafted
+|mod_groups                       = ArchonEffect
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Unshackling
+|mod_type                         = ArchonEffect
+|stat1_id                         = archon_effect_on_you_+%
+|stat1_min                        = 20
+|stat1_max                        = 39
+|stat_text                        = (20-39)% increased effect of [[Archon]] [[Buffs]] on you
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 0
+}}

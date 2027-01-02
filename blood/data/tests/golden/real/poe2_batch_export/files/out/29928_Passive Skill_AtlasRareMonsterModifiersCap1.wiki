@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasRareMonsterModifiersCap1
+|name                                = Adaptive Biology
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnotable (AtlasTrees)
+|stat1_id                            = map_rare_monster_modifier_cap_+
+|stat1_value                         = 1
+|stat2_id                            = map_rare_monster_modifiers_chance_%
+|stat2_value                         = 10
+|stat_text                           = +1 to maximum [[Monster Modifier]]s on [[Rare]] Monsters<br>Each [[Monster Modifier]] grants at least 100% increased Rarity of Items Dropped<br>[[Rare]] Monsters have 10% increased chance of [[Monster Modifier]]s
+}}

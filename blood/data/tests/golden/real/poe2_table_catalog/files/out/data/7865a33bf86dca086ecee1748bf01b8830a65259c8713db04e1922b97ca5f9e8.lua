@@ -1,0 +1,2 @@
+return {["fields"]={"NPCsKey","PortraitFile","NPCAudioKey","Unknown0"},["types"]={"ref|out","ref|string","ref|list|ref|out","int"},["key"]="",["count"]=2,["links"]={["NPCsKey"]={"NPCs",0,""},["NPCAudioKey"]={"NPCAudio",0,""}},["rows"]={{126,"Art/2DArt/UIImages/InGame/Heist/CharacterPortraits/GiannaCharacterPortrait",{},10},
+{120,"Art/2DArt/UIImages/InGame/Heist/CharacterPortraits/NilesCharacterPortrait",{},10}},["ids"]={}}

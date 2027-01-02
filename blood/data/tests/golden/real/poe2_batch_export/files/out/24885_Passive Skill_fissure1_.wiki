@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = fissure1_
+|name                                = Fissure Damage
+|icon                                = UpheavalSupport
+|stat1_id                            = fissure_skill_damage_+%
+|stat1_value                         = 12
+|stat_text                           = Skills which create Fissures deal 12% increased Damage
+}}

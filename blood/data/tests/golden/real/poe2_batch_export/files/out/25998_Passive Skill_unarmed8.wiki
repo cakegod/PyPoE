@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = unarmed8
+|name                                = Evasion and Energy Shield Delay
+|icon                                = MonkEnergyShieldChakra
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 12
+|stat2_id                            = energy_shield_delay_-%
+|stat2_value                         = 4
+|stat_text                           = 12% increased [[Evasion Rating]]<br>4% [[Energy Shield|faster start of Energy Shield Recharge]]
+|tree1_id                            = Default
+|tree1_connections                   = unarmed12,unarmed10,unarmed7
+|connections                         = unarmed12,unarmed10,unarmed7
+}}

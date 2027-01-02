@@ -1,0 +1,12 @@
+{{Mod
+|id                               = FishingPoolConsumptionUnique__1__
+|mod_groups                       = FishingPoolConsumption
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FishingPoolConsumption
+|stat1_id                         = fishing_pool_consumption_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased Fishing Pool Consumption
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = ranger_huntress_notable2
+|name                                = Honed Instincts
+|is_notable                          = True
+|icon                                = Hunter
+|stat1_id                            = attack_speed_+%
+|stat1_value                         = 6
+|stat2_id                            = base_projectile_speed_+%
+|stat2_value                         = 10
+|stat3_id                            = base_dexterity
+|stat3_value                         = 10
+|stat_text                           = 6% increased [[Attack]] Speed<br>10% increased [[Projectile]] Speed<br>+10 to [[Dexterity]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_projectile_6648,accuracy9,attack_speed7,projectiles14,dexterity15,flasks20_,exploiting_elemental_ailments8,projectiles16
+|connections                         = mastery_projectile_6648,accuracy9,attack_speed7,projectiles14,dexterity15,flasks20_,exploiting_elemental_ailments8,projectiles16
+}}

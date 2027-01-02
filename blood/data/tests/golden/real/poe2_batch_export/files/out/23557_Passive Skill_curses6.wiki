@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = curses6
+|name                                = Zone of Control
+|is_notable                          = True
+|icon                                = CurseEffectNotable
+|stat1_id                            = curse_effect_+%
+|stat1_value                         = 10
+|stat2_id                            = curse_area_of_effect_+%
+|stat2_value                         = 20
+|stat3_id                            = enemies_you_curse_have_15%_hinder
+|stat3_value                         = 1
+|stat_text                           = 10% increased [[Curse]] [[Magnitude]]s<br>20% increased Area of Effect of [[Curse]]s<br>Enemies you [[Curse]] are [[Hinder]]ed, with 15% reduced Movement Speed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_curse75,curses7
+|connections                         = mastery_curse75,curses7
+}}

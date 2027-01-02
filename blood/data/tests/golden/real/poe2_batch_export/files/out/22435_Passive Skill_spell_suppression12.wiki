@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = spell_suppression12
+|name                                = Unhindered
+|is_notable                          = True
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = base_slow_potency_+%
+|stat1_value                         = -20
+|stat2_id                            = movement_speed_penalty_+%_while_performing_action
+|stat2_value                         = -6
+|stat_text                           = 20% reduced [[Slow]]ing Potency of [[Debuff]]s on You<br>6% reduced Movement Speed Penalty from using Skills while moving
+|tree1_id                            = Default
+|tree1_connections                   = spell_suppression6,spell_suppression7
+|connections                         = spell_suppression6,spell_suppression7
+}}

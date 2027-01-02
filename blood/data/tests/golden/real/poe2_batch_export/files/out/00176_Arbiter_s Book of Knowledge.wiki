@@ -1,0 +1,13 @@
+{{Item
+|name = Arbiter's Book of Knowledge I
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/SkillBooks/AtlasSkillBookPinnacle1
+|size_x = 2
+|size_y = 2
+|tags = quest_item, default
+|inventory_icon = Arbiter's Book of Knowledge
+|drop_level = 1
+|description = Grants two Arbiter Atlas Passive Skill Points
+|help_text = A Book of Skill. Right-click to gain two Arbiter Atlas Passive Skill Points.
+}}

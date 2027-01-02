@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AddedManaRegenerationPerDevotion
+|mod_groups                       = DevotionBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AddedManaRegenerationPerDevotion
+|tags                             = resource, mana
+|stat1_id                         = mana_regeneration_rate_per_minute_per_10_devotion
+|stat1_min                        = 36
+|stat1_max                        = 36
+|stat_text                        = Regenerate 0.6 Mana per Second per 10 Devotion
+}}

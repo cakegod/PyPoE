@@ -1,0 +1,15 @@
+{{Item
+|name = Leather Vest
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyDex1
+|size_x = 2
+|size_y = 3
+|tags = dex_armour, ezomyte_basetype, body_armour, armour, default
+|drop_level = 1
+|required_level = 1
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 30
+|evasion_min = 30
+|movement_speed = -3
+}}

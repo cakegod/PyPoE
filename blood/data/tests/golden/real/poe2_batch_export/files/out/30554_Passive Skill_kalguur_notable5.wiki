@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = kalguur_notable5
+|name                                = Force of Will
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = KalguuranStrNotable
+|stat1_id                            = hit_damage_stun_multiplier_+%
+|stat1_min                           = 30
+|stat1_max                           = 30
+|stat2_id                            = maximum_mana_+%
+|stat2_min                           = 2
+|stat2_max                           = 2
+|stat_text                           = 30% increased [[Stun]] Buildup<br>2% increased maximum Mana
+}}

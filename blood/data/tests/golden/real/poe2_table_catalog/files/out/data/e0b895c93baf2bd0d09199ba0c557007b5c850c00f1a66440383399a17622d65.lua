@@ -1,0 +1,2 @@
+return {["fields"]={"Id","Unknown0","Name"},["types"]={"ref|string","ref|string","ref|string"},["key"]="Id",["count"]=2,["links"]={},["rows"]={{"Normal","","Global"},
+{"CurrentLeagueCategoryOnly","","Challenge League"}},["ids"]={["Normal"]=1,["CurrentLeagueCategoryOnly"]=2}}

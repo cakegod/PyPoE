@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLifeLeechAlsoBasedOnColdDamage1
+|mod_groups                       = LifeLeechAlsoBasedOnColdDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeLeechAlsoBasedOnColdDamage
+|tags                             = elemental, cold
+|stat1_id                         = life_leech_also_recovers_based_on_cold_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Life Leech]] recovers based on your [[Cold]] damage as well as [[Physical]] damage
+}}

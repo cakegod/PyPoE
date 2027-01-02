@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PercentDamagePerItemQuantityUnique__1
+|mod_groups                       = PercentDamagePerItemQuantity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PercentDamagePerItemQuantity
+|tags                             = damage
+|stat1_id                         = damage_+%_per_1%_increased_item_found_quantity
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Your Increases and Reductions to Quantity of Items found also apply to Damage
+}}

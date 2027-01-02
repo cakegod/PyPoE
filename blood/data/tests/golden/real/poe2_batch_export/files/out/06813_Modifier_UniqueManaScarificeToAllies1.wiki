@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueManaScarificeToAllies1
+|mod_groups                       = ManaRegeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaScarificeToAllies
+|stat1_id                         = unique_%_maximum_mana_to_sacrifice_to_party_members_in_your_presence_when_they_cast_a_spell
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = When a Party Member in your [[Presence]] Casts a [[Spell]], you<br>[[Sacrifice (keyword)|Sacrifice]] 20% of Mana and they [[Mana Leech|Leech that Mana]]
+}}

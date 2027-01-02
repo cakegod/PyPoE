@@ -1,0 +1,20 @@
+{{Mod
+|id                               = LocalIncreasedSpiritAndMana6
+|mod_groups                       = LocalIncreasedSpiritAndMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 58
+|name                             = Diplomat's
+|mod_type                         = LocalIncreasedSpiritAndMana
+|stat1_id                         = local_spirit_+%
+|stat1_min                        = 31
+|stat1_max                        = 34
+|stat2_id                         = base_maximum_mana
+|stat2_min                        = 38
+|stat2_max                        = 41
+|stat_text                        = (31-34)% increased [[Spirit]]<br>+(38-41) to maximum Mana
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

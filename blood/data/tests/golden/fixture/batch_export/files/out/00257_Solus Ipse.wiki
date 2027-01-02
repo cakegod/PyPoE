@@ -1,0 +1,13 @@
+{{Item
+|name = Solus Ipse
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Grand Visage
+|drop_text = Dropped by The Arbiter of Ash
+|explicit1_text = (150-200)% increased Armour, Evasion and Energy Shield
+|explicit2_text = +(60-100) to maximum Mana
+|explicit3_text = 25% increased Light Radius
+|explicit4_text = Equipment and Skill Gems have 25% increased Attribute Requirements
+|explicit5_text = You can Socket 2 additional copies of each Lineage Support Gem, in different Skills
+|flavour_text = One warrior alone survived to face the Arbiter.
+}}

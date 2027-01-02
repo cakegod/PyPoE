@@ -1,0 +1,12 @@
+{{Item
+|name = Humming Pearl
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act4/SirenPearl
+|size_x = 1
+|size_y = 1
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|help_text = Can be exchanged with Rog in Kingsmarch.
+|flavour_text = It hums faintly. Not with life, but with purpose.
+}}

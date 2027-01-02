@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MjolnerVerisiumImplicitLightningChain1
+|mod_groups                       = Chain
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningChanceToChain
+|stat1_id                         = lightning_skill_additional_chain_chance_%
+|stat1_min                        = 50
+|stat1_max                        = 100
+|stat_text                        = (50-100)% chance for [[Lightning]] Skills to [[Chain]] an additional time
+}}

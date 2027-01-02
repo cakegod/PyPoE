@@ -1,0 +1,21 @@
+{{Mod
+|id                               = GenesisTreeRingOfferingEffect
+|mod_groups                       = OfferingEffect
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Dedicated
+|mod_type                         = OfferingEffect
+|stat1_id                         = offering_spells_effect_+%
+|stat1_min                        = 23
+|stat1_max                        = 30
+|stat_text                        = [[Offering]] Skills have (23-30)% increased [[Buff]] effect
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = breach_desecration
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

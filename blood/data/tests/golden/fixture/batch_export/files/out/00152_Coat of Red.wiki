@@ -1,0 +1,11 @@
+{{Item
+|name = Coat of Red
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Chain Mail
+|explicit1_text = (80-100)% increased Armour and Evasion
+|explicit2_text = +(80-100) to maximum Life
+|explicit3_text = +(75-150) to Stun Threshold
+|explicit4_text = 25% chance to be inflicted with Bleeding when Hit
+|flavour_text = For those noble families obsessed<br>with keeping their bloodline pure,<br>there was a price to pay...
+}}

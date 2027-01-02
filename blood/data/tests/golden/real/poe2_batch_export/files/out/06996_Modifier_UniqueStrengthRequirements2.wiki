@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueStrengthRequirements2
+|mod_groups                       = StrengthRequirements
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StrengthRequirements
+|stat1_id                         = local_strength_requirement_+
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = +100 [[Strength]] Requirement
+}}

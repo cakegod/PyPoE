@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = duelist_minions11
+|name                                = Sturdy Ally
+|is_notable                          = True
+|icon                                = CompanionsNotable1
+|stat1_id                            = companions_gain_your_strength
+|stat1_value                         = 1
+|stat2_id                            = base_strength
+|stat2_value                         = 15
+|stat_text                           = [[Companion]]s gain your [[Strength]]<br>+15 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_companion290,companions33,duelist_minions8
+|connections                         = mastery_companion290,companions33,duelist_minions8
+}}

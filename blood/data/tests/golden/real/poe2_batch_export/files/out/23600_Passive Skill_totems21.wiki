@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = totems21
+|name                                = Ikiaho's Teachings
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = reservation_efficiency_+%_of_meta_skills
+|stat1_value                         = 10
+|stat2_id                            = skills_used_by_totem_mana_cost_efficiency_+%
+|stat2_value                         = 10
+|stat_text                           = [[Meta]] Skills have 10% increased [[Reservation]] [[Efficiency]]<br>10% increased Mana Cost [[Efficiency]] of Skills used by [[Totem]]s
+|tree1_id                            = Default
+|tree1_connections                   = totems52_,mastery_totem_6748,totems19
+|connections                         = totems52_,mastery_totem_6748,totems19
+}}

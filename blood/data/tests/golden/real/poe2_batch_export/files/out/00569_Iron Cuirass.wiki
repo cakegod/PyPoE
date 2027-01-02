@@ -1,0 +1,16 @@
+{{Item
+|name = Iron Cuirass
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStr3
+|size_x = 2
+|size_y = 3
+|tags = str_armour, ezomyte_basetype, body_armour, armour, default
+|drop_level = 11
+|required_level = 11
+|required_strength = 21
+|armour_max = 115
+|armour_min = 115
+|drop_rarities_ids = normal, magic, rare, unique
+|movement_speed = -5
+}}

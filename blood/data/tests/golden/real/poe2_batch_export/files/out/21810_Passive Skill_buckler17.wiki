@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = buckler17
+|name                                = Stun Threshold during Parry
+|icon                                = BucklerNode1
+|stat1_id                            = parry_stun_threshold_+%_during_parry
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Stun Threshold]] while [[Parry]]ing
+|tree1_id                            = Default
+|tree1_connections                   = buckler18,buckler15,dexterity63,buckler19
+|connections                         = buckler18,buckler15,dexterity63,buckler19
+}}

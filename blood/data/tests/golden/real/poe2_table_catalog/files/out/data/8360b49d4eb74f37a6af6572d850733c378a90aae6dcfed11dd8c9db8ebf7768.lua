@@ -1,0 +1,1 @@
+return {["fields"]={"Area","Unknown0","Tags","Flag0","Data0"},["types"]={"ref|out","int","ref|list|ref|out","bool","ref|list|int"},["key"]="Area",["count"]=0,["links"]={["Area"]={"WorldAreas",0,""},["Tags"]={"Tags",0,""}},["rows"]={},["ids"]={}}

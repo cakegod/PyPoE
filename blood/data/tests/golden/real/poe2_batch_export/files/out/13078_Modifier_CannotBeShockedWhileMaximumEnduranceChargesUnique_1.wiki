@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CannotBeShockedWhileMaximumEnduranceChargesUnique_1
+|mod_groups                       = CannotBeShockedWhileMaximumEnduranceCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotBeShockedWhileMaximumEnduranceCharges
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = cannot_be_shocked_while_at_maximum_endurance_charges
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You cannot be Shocked while at maximum Endurance Charges
+}}

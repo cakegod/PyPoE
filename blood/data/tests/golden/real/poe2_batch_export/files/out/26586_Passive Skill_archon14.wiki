@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = archon14
+|name                                = Energising Archon
+|is_notable                          = True
+|icon                                = ArchonGenericNotable
+|stat1_id                            = energy_shield_delay_-%_while_affected_by_archon
+|stat1_value                         = 20
+|stat2_id                            = archon_duration_+%
+|stat2_value                         = 30
+|stat_text                           = 20% faster start of [[Energy Shield|Energy Shield Recharge]] while affected by an [[Archon]] Buff<br>30% increased [[Archon]] Buff duration
+|tree1_id                            = Default
+|tree1_connections                   = mastery_caster_6357,archon13
+|connections                         = mastery_caster_6357,archon13
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Small1
+|name                                = Energy Shield
+|ascendancy_class                    = Disciple of Varashta
+|icon                                = DjinnNode (DiscipleoftheDjinn)
+|stat1_id                            = maximum_energy_shield_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased maximum [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Notable2,AscendancySorceress3Start
+|connections                         = AscendancySorceress3Notable2,AscendancySorceress3Start
+}}

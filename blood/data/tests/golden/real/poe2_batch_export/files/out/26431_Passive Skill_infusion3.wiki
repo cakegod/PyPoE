@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = infusion3
+|name                                = Everlasting Infusions
+|is_notable                          = True
+|icon                                = InstillationsNotable1
+|stat1_id                            = chance_to_not_consume_infusion_%
+|stat1_value                         = 10
+|stat_text                           = Skills have 10% chance to not remove [[Elemental Infusion]]s but still count as consuming them
+|tree1_id                            = Default
+|tree1_connections                   = mastery_infusion296,jewel_slot2010_,infusion15
+|connections                         = mastery_infusion296,jewel_slot2010_,infusion15
+}}

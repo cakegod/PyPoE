@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueFireResistanceNoPenalty1
+|mod_groups                       = FireResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FireResistanceNoPenalty
+|stat1_id                         = fire_resist_unaffected_by_area_penalties
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Fire]] Resistance is unaffected by [[Resistance|Area Penalties]]
+}}

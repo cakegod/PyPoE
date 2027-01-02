@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueAdditionalCharm1
+|mod_groups                       = AdditionalCharm
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalCharm
+|tags                             = charm
+|stat1_id                         = local_additional_charm_slots
+|stat1_min                        = 0
+|stat1_max                        = 2
+|stat_text                        = Has +(0-2) [[Charm]] Slots
+}}

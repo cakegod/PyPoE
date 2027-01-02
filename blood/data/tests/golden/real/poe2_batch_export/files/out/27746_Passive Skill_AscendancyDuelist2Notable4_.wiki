@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable4_
+|name                                = Mastery Training
+|ascendancy_class                    = Knight
+|granted_skill                       = CommandSquireWarcryPlayer
+|is_notable                          = True
+|icon                                = KnightSquireAttack (Knight)
+|stat1_id                            = squire_command_skill_skill_speed_+%
+|stat1_value                         = 15
+|stat_text                           = Grants Skill: [[Fervent Cry]]<br>Squire has 15% increased [[SkillSpeed|Skill Speed]] with [[Command]] Skills
+}}

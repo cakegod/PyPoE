@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueIncreasedPhysicalDamagePercent1
+|mod_groups                       = DamageIsLucky
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LuckyAttackDamageWhileSurrounded
+|tags                             = attack
+|stat1_id                         = attack_damage_is_lucky_if_surrounded
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Attack]] Damage with [[Hit Damage|Hits]] is [[Lucky]] while you are [[Surrounded]]
+}}

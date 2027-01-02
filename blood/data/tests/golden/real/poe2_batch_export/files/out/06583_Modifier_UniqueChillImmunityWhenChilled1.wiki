@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueChillImmunityWhenChilled1
+|mod_groups                       = TriggeredStatusImmunity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChillImmunityWhenChilled
+|tags                             = elemental, cold, ailment
+|stat1_id                         = chill_prevention_ms_when_chilled
+|stat1_min                        = 6000
+|stat1_max                        = 6000
+|stat_text                        = You cannot be [[Chill]]ed for 6 seconds after being [[Chill]]ed
+}}

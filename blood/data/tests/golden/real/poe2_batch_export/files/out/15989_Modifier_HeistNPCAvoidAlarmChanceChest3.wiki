@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCAvoidAlarmChanceChest3
+|mod_groups                       = HeistNPCAvoidAlarmChanceChest
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Disabling
+|mod_type                         = HeistNPCAvoidAlarmChanceChest
+|stat1_id                         = heist_contract_avoid_alarm_chance_%_on_open_chest
+|stat1_min                        = 7
+|stat1_max                        = 8
+|stat_text                        = (7-8)% chance on opening a Chest to not generate Alert Level
+|spawn_weight1_tag                = heist_equipment_utility
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

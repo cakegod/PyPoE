@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCrushHeavilyStunnedEnemies1
+|mod_groups                       = Crushed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeavyStunInflictsCrushed
+|tags                             = physical
+|stat1_id                         = enemies_you_heavy_stun_are_permanently_crushed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Enemies you [[Heavy Stun]] are permanently [[Crushed]]
+}}

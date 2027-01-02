@@ -1,0 +1,12 @@
+{{Mod
+|id                               = TrapsTriggerAtEndOfDurationUniqueBelt6
+|mod_groups                       = TrapsTriggerAtEndOfDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 47
+|mod_type                         = TrapsTriggerAtEndOfDuration
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

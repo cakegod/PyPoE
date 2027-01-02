@@ -1,0 +1,18 @@
+{{Mod
+|id                               = DecayInfluenceBleedMagnitude2
+|mod_groups                       = BleedingDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Katla's
+|mod_type                         = BleedDotMultiplier
+|tags                             = bleed, physical_damage, damage, physical, attack, ailment
+|stat1_id                         = base_bleeding_effect_+%
+|stat1_min                        = 30
+|stat1_max                        = 42
+|stat_text                        = (30-42)% increased [[Magnitude]] of [[Bleeding]] you inflict
+|spawn_weight1_tag                = decay
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

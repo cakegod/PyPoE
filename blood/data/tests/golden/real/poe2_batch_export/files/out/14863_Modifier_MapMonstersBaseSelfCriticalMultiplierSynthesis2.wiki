@@ -1,0 +1,25 @@
+{{Mod
+|id                               = MapMonstersBaseSelfCriticalMultiplierSynthesis2
+|mod_groups                       = MapMonstersBaseSelfCriticalMultiplier
+|domain                           = 19
+|generation_type                  = 15
+|required_level                   = 49
+|max_level                        = 67
+|mod_type                         = MapMonstersBaseSelfCriticalMultiplierMapWorlds
+|tags                             = damage, critical
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 6
+|stat2_max                        = 6
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 4
+|stat3_max                        = 4
+|stat4_id                         = map_monsters_base_self_critical_strike_multiplier_-%
+|stat4_min                        = 21
+|stat4_max                        = 25
+|stat_text                        = 10% increased Quantity of Items found in this Area<br>6% increased [[Rarity]] of Items found in this Area<br>4% increased Pack size<br>Monsters take (21-25)% reduced Extra Damage from [[Critical Hit]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Durability II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemDurabilityTwo
+|gem_effect_id                           = DurabilityTwoSupport
+|skill_id                                = SupportDurabilityTwoPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 4
+|support_item_level                      = 45
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Durability
+|gem_description                         = Supports Skills which create objects that are destroyed after a set number of [[Hit Damage|Hits]], allowing for them to last for additional [[Hit Damage|Hits]]. Cannot Support Skills used by [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|reservation_multiplier                  = 110
+|stat_text                               = Objects created by Supported Skills can be [[Hit]] +3 times
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_number_of_additional_uses_before_expiry
+|static_stat1_value                      = 3
+|level1                                  = 1
+}}

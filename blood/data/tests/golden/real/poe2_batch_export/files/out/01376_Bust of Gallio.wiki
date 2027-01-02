@@ -1,0 +1,10 @@
+{{Item
+|name = Bust of Gallio
+|class_id = InstanceLocalItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act5/DominusBust4
+|size_x = 2
+|size_y = 2
+|tags = quest_item, default
+|flavour_text = He led in Innocence's stead, when the gods fell...
+}}

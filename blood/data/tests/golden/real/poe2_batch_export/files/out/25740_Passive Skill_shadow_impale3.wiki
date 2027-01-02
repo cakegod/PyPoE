@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shadow_impale3
+|name                                = Blighted Barbs
+|is_notable                          = True
+|icon                                = DexterityImpaleNotable
+|stat1_id                            = curse_magnitude_+%_per_stack_of_impale_on_target_up_to_20%
+|stat1_value                         = 2
+|stat_text                           = 2% increased Magnitude of [[Curse]]s you inflict on targets per [[Impale]] on them up to 20%
+|tree1_id                            = Default
+|tree1_connections                   = mastery_impale4_,shadow_impale16
+|connections                         = mastery_impale4_,shadow_impale16
+}}

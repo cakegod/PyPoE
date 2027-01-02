@@ -1,0 +1,20 @@
+{{Mod
+|id                               = FlaskIncreasedRecoverySpeed3_
+|mod_groups                       = FlaskRecoverySpeed
+|domain                           = 2
+|generation_type                  = 1
+|required_level                   = 31
+|name                             = Hearty
+|mod_type                         = FlaskIncreasedRecoverySpeed
+|tags                             = flask
+|stat1_id                         = local_flask_recovery_speed_+%
+|stat1_min                        = 51
+|stat1_max                        = 55
+|stat_text                        = (51-55)% increased Recovery rate
+|spawn_weight1_tag                = life_flask
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = mana_flask
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

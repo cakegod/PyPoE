@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Charged Shots I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemChargedShots
+|gem_effect_id                           = ChargedShotsSupport
+|skill_id                                = SupportChargedShotsPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Projectile
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Charged Shots
+|gem_description                         = Supports [[Bow]] [[Attack]]s that [[Hit]]. Every third shot with Supported Skills restores a portion of its Mana cost and [[Damage Gained as extra X|Gains]] damage as extra [[Lightning]] damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = One in every 3 shots with Supported Skills is a Charged Shot<br>Charged Shots with Supported Skills [[Gain]] 30% of Damage as extra [[Lightning]] Damage<br>Charged Shots with Supported Skills recover 100% of their Mana cost when used
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_charged_shots_applies_every_X_shots
+|static_stat1_value                      = 3
+|static_stat2_id                         = support_charged_shots_%_damage_to_gain_as_lightning
+|static_stat2_value                      = 30
+|static_stat3_id                         = support_charged_shots_recover_%_mana_cost_on_use
+|static_stat3_value                      = 100
+|level1                                  = 1
+}}

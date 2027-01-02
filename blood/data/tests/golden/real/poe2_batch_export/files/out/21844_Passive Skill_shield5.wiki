@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shield5
+|name                                = Lay Siege
+|is_notable                          = True
+|icon                                = shieldblock
+|stat1_id                            = damage_+%_per_1%_block_chance
+|stat1_value                         = 1
+|stat_text                           = 1% increased Damage per 1% Chance to [[Block]]
+|tree1_id                            = Default
+|tree1_connections                   = shield4,shield15,jewel_slot1995
+|connections                         = shield4,shield15,jewel_slot1995
+}}

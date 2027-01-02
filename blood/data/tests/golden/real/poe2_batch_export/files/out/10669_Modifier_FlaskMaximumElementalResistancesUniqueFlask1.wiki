@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FlaskMaximumElementalResistancesUniqueFlask1
+|mod_groups                       = FlaskMaximumElementalResistances
+|domain                           = 2
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskMaximumElementalResistances
+|tags                             = elemental_resistance, flask, elemental, resistance
+|stat1_id                         = local_unique_flask_additional_maximum_all_elemental_resistances_%_while_healing
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = +4% to all maximum Elemental Resistances during Effect
+}}

@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = RedTowerNotable_
+|name                                = Spires of the Precursors
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = KiracNotable4 (AtlasTrees)
+|stat1_id                            = dummy_display_tower_extra_reveal_radius_+%
+|stat1_value                         = 33
+|stat2_id                            = map_tower_add_X_atlas_events_when_complete
+|stat2_value                         = 3
+|stat_text                           = 33% increased [[PrecursorTower|Precursor Tower]] reveal radius<br>Completing [[PrecursorTower|Precursor Towers]] adds 3 [[BonusMapEvent|Ancient Modifiers]] to 3 different nearby Maps
+|tree1_id                            = Atlas
+|tree1_connections                   = RedCityNotable1
+|connections                         = RedCityNotable1
+}}

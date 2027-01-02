@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts8
+|name                                = Unexpected Finesse
+|is_notable                          = True
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_invoking_belt_chance_%
+|stat1_value                         = 10
+|stat_text                           = Birthed Items have 10% chance to be [[InvokingBelt|Invoking Belts]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeBelts3
+|connections                         = BrequelTreeBelts3
+}}

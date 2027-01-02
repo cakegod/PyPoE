@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AllResistancesJewel
+|mod_groups                       = AllResistances
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Resistance
+|mod_type                         = AllResistancesForJewel
+|tags                             = cold_resistance, elemental_resistance, fire_resistance, lightning_resistance, elemental, fire, cold, lightning, resistance
+|stat1_id                         = base_resist_all_elements_%
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = +(8-10)% to all [[Elemental]] [[Resistances]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

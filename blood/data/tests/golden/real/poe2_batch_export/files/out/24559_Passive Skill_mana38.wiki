@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana38
+|name                                = Raw Mana
+|is_notable                          = True
+|icon                                = mana
+|stat1_id                            = maximum_mana_+%
+|stat1_value                         = 8
+|stat2_id                            = base_mana_cost_-%
+|stat2_value                         = -10
+|stat_text                           = 8% increased maximum Mana<br>10% increased Mana Cost of Skills
+|tree1_id                            = Default
+|tree1_connections                   = mastery_mana158,mana29,mana31
+|connections                         = mastery_mana158,mana29,mana31
+}}

@@ -1,0 +1,14 @@
+{{Item
+|name = Sacred Flame
+|class_id = Sceptre
+|rarity_id = unique
+|base_item = Shrine Sceptre
+|drop_text = Dropped by The Arbiter of Ash
+|implicit1_text = Grants Skill: Purity of Fire
+|explicit1_text = 50% reduced Spirit
+|explicit2_text = Gain (40-60)% of Damage as Extra Fire Damage
+|explicit3_text = Allies in your Presence Regenerate (2-3)% of their Maximum Life per second
+|explicit4_text = Allies in your Presence Gain (20-30)% of Damage as Extra Fire Damage
+|explicit5_text = Enemies in your Presence Resist Elemental Damage based on their Lowest Resistance
+|flavour_text = Fire destroys, but fire also purifies.<br>Life always springs anew.
+}}

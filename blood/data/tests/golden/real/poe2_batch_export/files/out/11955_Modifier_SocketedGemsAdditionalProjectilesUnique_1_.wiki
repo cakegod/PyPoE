@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SocketedGemsAdditionalProjectilesUnique__1__
+|mod_groups                       = DisplaySocketedGemAdditionalProjectiles
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedSpellsAdditionalProjectiles
+|tags                             = gem
+|stat1_id                         = local_display_socketed_spells_additional_projectiles
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = Socketed Projectile Spells fire 4 additional Projectiles
+}}

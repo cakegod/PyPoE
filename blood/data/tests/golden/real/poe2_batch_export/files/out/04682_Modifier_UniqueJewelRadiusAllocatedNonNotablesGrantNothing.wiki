@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueJewelRadiusAllocatedNonNotablesGrantNothing
+|mod_groups                       = AllocatedNonNotablesGrantNothing
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AllocatedNonNotablesGrantNothing
+|stat1_id                         = local_jewel_allocated_non_notable_passives_in_radius_grant_nothing
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Allocated Small Passive Skills in Radius grant nothing
+}}

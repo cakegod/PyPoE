@@ -1,0 +1,20 @@
+{{Mod
+|id                               = IncreasedAttackSpeed2
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 22
+|name                             = of Ease
+|mod_type                         = IncreasedAttackSpeed
+|tags                             = attack, speed
+|stat1_id                         = attack_speed_+%
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = (8-10)% increased [[Attack]] Speed
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = quiver
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

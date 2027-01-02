@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapMonsterFrenzy3Map2Tier
+|mod_groups                       = MapMonsterFrenzy
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Frenzy
+|mod_type                         = MapMonsterFrenzyMap2Tier
+|tags                             = frenzy_charge
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 14
+|stat1_max                        = 14
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 7
+|stat2_max                        = 7
+|stat3_id                         = map_monsters_gain_x_frenzy_charges_every_20_seconds
+|stat3_min                        = 3
+|stat3_max                        = 3
+|stat_text                        = 14% increased Quantity of Items found in this Area<br>7% increased [[Rarity]] of Items found in this Area<br>Monsters gain 3 Frenzy Charges every 20 seconds
+|spawn_weight1_tag                = top_tier_map
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

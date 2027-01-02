@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueGainAPowerChargeEveryXSecondsWhileSprinting1
+|mod_groups                       = PowerChargePerSecondWhileSprinting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueGainAPowerChargeEveryXSecondsWhileSprinting1Copy
+|tags                             = power_charge
+|stat1_id                         = gain_a_power_charge_every_x_ms_while_sprinting
+|stat1_min                        = 3000
+|stat1_max                        = 3000
+|stat_text                        = Gain a [[Power Charge]] every 3 seconds while [[Sprint]]ing
+}}

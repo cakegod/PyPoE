@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shapeshifting17
+|name                                = Damage
+|icon                                = DruidGenericShapeshiftNode
+|stat1_id                            = damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = shapeshifting16,shapeshifting4,strength13
+|connections                         = shapeshifting16,shapeshifting4,strength13
+}}

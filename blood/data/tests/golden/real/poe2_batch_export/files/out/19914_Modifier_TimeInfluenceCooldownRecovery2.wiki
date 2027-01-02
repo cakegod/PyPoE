@@ -1,0 +1,17 @@
+{{Mod
+|id                               = TimeInfluenceCooldownRecovery2
+|mod_groups                       = CooldownRecovery
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 55
+|name                             = of Chronomancy
+|mod_type                         = GlobalCooldownRecovery
+|stat1_id                         = base_cooldown_speed_+%
+|stat1_min                        = 18
+|stat1_max                        = 23
+|stat_text                        = (18-23)% increased [[Cooldown Recovery Rate]]
+|spawn_weight1_tag                = chronomancy
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

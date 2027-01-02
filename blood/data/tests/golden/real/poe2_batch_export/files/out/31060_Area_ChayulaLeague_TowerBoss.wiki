@@ -1,0 +1,12 @@
+{{Area
+|id                               = ChayulaLeague_TowerBoss
+|name                             = Hive Colony
+|act                              = 10
+|area_level                       = 65
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = BreachDomainSplinterDecrease, MapDropNoLeagueTablets
+|boss_monster_ids                 = Metadata/Monsters/BreachBossFallenKnight/FallenKnight, Metadata/Monsters/BreachBossHandMage/HandMage
+|is_map_area                      = True
+|flavour_text                     = A rare chance to strike back at the horde...
+}}

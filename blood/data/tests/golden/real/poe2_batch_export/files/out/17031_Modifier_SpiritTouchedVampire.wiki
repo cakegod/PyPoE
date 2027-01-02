@@ -1,0 +1,33 @@
+{{Mod
+|id                               = SpiritTouchedVampire
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|mod_type                         = SpiritTouchedVampire
+|stat1_id                         = attack_and_cast_speed_+%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat2_id                         = damage_+%
+|stat2_min                        = 40
+|stat2_max                        = 40
+|stat3_id                         = base_movement_velocity_+%
+|stat3_min                        = 20
+|stat3_max                        = 20
+|stat4_id                         = cant_touch_this
+|stat4_min                        = 1
+|stat4_max                        = 1
+|stat5_id                         = monster_is_touched_by_ghost
+|stat5_min                        = 1
+|stat5_max                        = 1
+|stat6_id                         = monster_difficulty_tankiness_+%
+|stat6_min                        = 100
+|stat6_max                        = 100
+|stat7_id                         = touched_by_vampire_spirit
+|stat7_min                        = 1
+|stat7_max                        = 1
+|stat8_id                         = from_league_item_rarity_+%_permyriad
+|stat8_min                        = 20000
+|stat8_max                        = 20000
+|stat_text                        = 20% increased [[Attack]] and Cast Speed (Hidden)<br>40% increased Damage (Hidden)<br>20% increased Movement Speed (Hidden)
+}}

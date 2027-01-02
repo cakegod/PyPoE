@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Advancing Storm
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemAdvancingStorm
+|gem_effect_id                           = AdvancingStormSupport
+|skill_id                                = SupportAdvancingStormPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Storm
+|gem_tier                                = 4
+|support_item_level                      = 45
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Advancing Storm
+|gem_description                         = Supports [[Storm]] Skills, causing them to appear at the user's location and move towards the target location.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills originate from the player and move towards the target location
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = self_targeted_storm_skills_target_a_location_instead
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_storm_base_movement_speed
+|static_stat2_value                      = 25
+|static_stat3_id                         = storm_skills_spawn_at_initiator_location
+|static_stat3_value                      = 1
+|level1                                  = 1
+}}

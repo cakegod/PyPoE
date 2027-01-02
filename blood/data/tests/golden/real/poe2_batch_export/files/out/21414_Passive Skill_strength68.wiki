@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength68
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes48,strength67,criticals61,criticals60,stun_threshold22,totems76,slow_attacks2_
+|connections                         = attributes48,strength67,criticals61,criticals60,stun_threshold22,totems76,slow_attacks2_
+}}

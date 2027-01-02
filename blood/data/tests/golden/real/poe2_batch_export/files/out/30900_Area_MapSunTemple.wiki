@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapSunTemple
+|name                             = Sun Temple
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/VaalSunWorshipper/VaalSunWorshipperMAP
+|is_map_area                      = True
+|flavour_text                     = Wet stone emanates an inner warmth. Vaal brilliance lies in wait.
+}}

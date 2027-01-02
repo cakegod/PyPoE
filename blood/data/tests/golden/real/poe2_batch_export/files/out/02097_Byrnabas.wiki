@@ -1,0 +1,17 @@
+{{Item
+|name = Byrnabas
+|class_id = Belt
+|rarity_id = unique
+|base_item = Wide Belt
+|implicit1_text = Grants Skill: Level 5 Storm Caster
+|implicit2_text = Has (1-3) Charm Slots
+|implicit3_text = (20-30)% increased Flask Charges gained
+|explicit1_text = +(40-60) to maximum Mana
+|explicit2_text = +(30-40)% to Cold Resistance
+|explicit3_text = +(30-40)% to Lightning Resistance
+|explicit4_text = (7-12) Life Regeneration per second
+|explicit5_text = Cannot be Chilled
+|explicit6_text = Cannot be Shocked
+|explicit7_text = Storm Skills have +1 to Limit
+|flavour_text = The Brinerot sail without fear of storms.
+}}

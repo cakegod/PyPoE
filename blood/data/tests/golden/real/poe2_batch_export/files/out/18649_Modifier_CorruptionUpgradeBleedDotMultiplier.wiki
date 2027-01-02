@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeBleedDotMultiplier
+|mod_groups                       = BleedingDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BleedDotMultiplier
+|tags                             = bleed, physical_damage, upgraded_corruption_mod, damage, physical, attack, ailment
+|stat1_id                         = base_bleeding_effect_+%
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = (40-60)% increased [[Magnitude]] of [[Bleeding]] you inflict
+}}

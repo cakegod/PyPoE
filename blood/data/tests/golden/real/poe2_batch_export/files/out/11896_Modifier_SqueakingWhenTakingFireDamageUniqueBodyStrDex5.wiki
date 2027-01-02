@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SqueakingWhenTakingFireDamageUniqueBodyStrDex5
+|mod_groups                       = SqueakingWhenTakingFireDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SqueakingWhenTakingFireDamage
+|stat1_id                         = unique_rat_cage_chance_to_squeak_when_hit_by_fire_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

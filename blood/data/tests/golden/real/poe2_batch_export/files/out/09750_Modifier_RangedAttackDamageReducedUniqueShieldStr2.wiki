@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RangedAttackDamageReducedUniqueShieldStr2
+|mod_groups                       = RangedAttackDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RangedAttackDamageTaken
+|tags                             = physical, attack
+|stat1_id                         = physical_ranged_attack_damage_taken_+
+|stat1_min                        = -80
+|stat1_max                        = -50
+|stat_text                        = -(80-50) [[Physical]] damage taken from [[Projectile]] [[Attack]]s
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = physical18
+|name                                = Spell Critical Damage
+|icon                                = WitchBoneStorm
+|stat1_id                            = base_spell_critical_strike_multiplier_+
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[CriticalDamageBonus|Critical Spell Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = physical15,physical14
+|connections                         = physical15,physical14
+}}

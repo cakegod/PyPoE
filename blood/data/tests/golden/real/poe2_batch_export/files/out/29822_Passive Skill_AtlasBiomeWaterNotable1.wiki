@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeWaterNotable1
+|name                                = Thriving Waters
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = WaterBiome (AtlasTrees)
+|stat1_id                            = map_water_number_of_magic_packs_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Magic]] Monsters in [[Biome|Water]] Areas
+}}

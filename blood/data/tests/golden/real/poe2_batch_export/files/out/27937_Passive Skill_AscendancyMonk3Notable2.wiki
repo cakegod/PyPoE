@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Notable2
+|name                                = Threads of Chaos
+|ascendancy_class                    = Acolyte of Chayula
+|is_notable                          = True
+|icon                                = AcolyteOfChayulaUnravellingUnallocated (AcolyteofChayula)
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk3Small2
+|connections                         = AscendancyMonk3Small2
+}}

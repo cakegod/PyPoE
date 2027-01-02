@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = channelling4
+|name                                = Channelling Speed
+|icon                                = ChannellingSpeed
+|stat1_id                            = skill_speed_+%_with_channelling_skills
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[SkillSpeed|Skill Speed]] with [[Channelling]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = channelling5,channelling1
+|connections                         = channelling5,channelling1
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = jewel_slot1985
+|name                                = Jewel Socket
+|is_jewel_socket                     = True
+|icon                                = MasteryBlank
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = enemies_on_low_life9_,ranged25
+|connections                         = enemies_on_low_life9_,ranged25
+}}

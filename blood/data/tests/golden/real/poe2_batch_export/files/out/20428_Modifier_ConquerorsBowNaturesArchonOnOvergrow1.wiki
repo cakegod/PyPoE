@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsBowNaturesArchonOnOvergrow1
+|mod_groups                       = ChanceToGainNaturesArchon
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = ChanceToGainNaturesArchon
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|stat1_id                         = chance_%_to_gain_archon_of_nature_on_overgrowing_plant
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% chance to gain [[Nature's Archon]] when your [[Plant Skills and Overgrowth|Plants]] Overgrow
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

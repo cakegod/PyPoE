@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Holy Descent
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemHolyDescent
+|gem_effect_id                           = HolyDescentSupport
+|skill_id                                = SupportHolyDescentPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, AoE, Duration
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Holy Descent
+|gem_description                         = Supports Skills you use yourself that leap into the air, causing them to create [[Consecrated Ground]] when you land.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills create [[Consecrated Ground]] for 8 seconds on landing<br>Supported Skills create [[Consecrated Ground]] in an area of 2.2 metres
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_holy_descent_consecrated_ground_on_landing
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_holy_descent_consecrated_ground_base_duration_ms
+|static_stat2_value                      = 8000
+|static_stat3_id                         = support_holy_descent_consecrated_ground_on_landing_radius
+|static_stat3_value                      = 22
+|level1                                  = 1
+}}

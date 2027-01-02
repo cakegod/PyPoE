@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalPercentOfLeechIsInstant
+|mod_groups                       = InstantLeechPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PercentOfLeechIsInstant
+|tags                             = mutatedunique_vaal
+|stat1_id                         = leech_%_is_instant
+|stat1_min                        = 20
+|stat1_max                        = 40
+|stat_text                        = (20-40)% of Leech is Instant
+}}

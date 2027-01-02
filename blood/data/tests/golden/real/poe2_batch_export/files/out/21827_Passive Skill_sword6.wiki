@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = sword6
+|name                                = Heavy Blade
+|is_notable                          = True
+|icon                                = damagesword
+|stat1_id                            = sword_notable_area_of_effect_+%_per_enemy_killed_recently_with_cap
+|stat1_value                         = 3
+|stat2_id                            = sword_notable_area_of_effect_+%_per_enemy_killed_recently_cap
+|stat2_value                         = 30
+|stat_text                           = Sword Skills have 3% increased Area of Effect per Enemy killed [[Recently]], up to a maximum of 30%
+|tree1_id                            = Default
+|tree1_connections                   = sword4,mastery_sword225
+|connections                         = sword4,mastery_sword225
+}}

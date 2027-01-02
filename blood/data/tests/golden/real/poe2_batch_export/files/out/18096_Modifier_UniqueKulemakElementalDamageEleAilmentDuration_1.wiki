@@ -1,0 +1,20 @@
+{{Mod
+|id                               = UniqueKulemakElementalDamageEleAilmentDuration_1
+|mod_groups                       = WeaponDamageTypePrefix, ElementalStatusAilmentDuration
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = UniqueElementalDamageAndDurationOfEleAilments
+|tags                             = elemental_damage, unveiled_mod, kulemak_abyss_special_prefix, damage, elemental
+|stat1_id                         = elemental_damage_+%
+|stat1_min                        = 100
+|stat1_max                        = 160
+|stat2_id                         = base_elemental_status_ailment_duration_+%
+|stat2_min                        = 10
+|stat2_max                        = 20
+|stat_text                        = (100-160)% increased [[Elemental Damage]]<br>(10-20)% increased Duration of Elemental [[Ailments]] on Enemies
+|spawn_weight1_tag                = kulemak_abyss_special_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

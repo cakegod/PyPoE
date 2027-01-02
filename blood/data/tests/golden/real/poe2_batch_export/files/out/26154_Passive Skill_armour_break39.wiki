@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = armour_break39
+|name                                = Punctured Lung
+|is_notable                          = True
+|icon                                = ArmourBreak2BuffIcon
+|stat1_id                            = maim_enemy_on_full_armour_break
+|stat1_value                         = 1
+|stat2_id                            = broken_armour_enemies_cannot_regenerate_life
+|stat2_value                         = 1
+|stat_text                           = Enemies you [[ArmourBreak|Fully Armour Break]] are [[Maim]]ed<br>Enemies you [[ArmourBreak|Fully Armour Break]] cannot Regenerate Life
+|tree1_id                            = Default
+|tree1_connections                   = armour_break9,armour_break8
+|connections                         = armour_break9,armour_break8
+}}

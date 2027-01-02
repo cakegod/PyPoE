@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapVaalTempleContainsVaalVessels
+|mod_groups                       = MapVaalTempleContainsVaalVessels
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapVaalTempleContainsVaalVessels
+|stat1_id                         = map_vaal_temple_spawn_additional_vaal_vessels
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Area contains 10 additional guarded Vaal Vessels
+}}

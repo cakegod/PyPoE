@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ItemActsAsFirePenetrationSupportUniqueSceptre2
+|mod_groups                       = DisplaySocketedGemsGetFirePenetration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedGemsGetFirePenetration
+|tags                             = support, gem
+|stat1_id                         = local_display_socketed_gems_get_fire_penetration_level
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Socketed Gems are Supported by Level 10 Fire Penetration
+}}

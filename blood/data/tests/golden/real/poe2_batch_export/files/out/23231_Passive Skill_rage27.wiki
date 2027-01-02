@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = rage27
+|name                                = Invigorating Hate
+|is_notable                          = True
+|icon                                = Rage
+|stat1_id                            = consume_rage_when_reverting_to_recover_x%_maximum_life_per_rage
+|stat1_value                         = 1
+|stat_text                           = Consume all [[Rage]] when [[Shapeshift]]ing to Human form to recover 1% of maximum life per [[Rage]] Consumed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_rage_6669,jewel_slot2017,rage28
+|connections                         = mastery_rage_6669,jewel_slot2017,rage28
+}}

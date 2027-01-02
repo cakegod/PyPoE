@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Martial Artist
+|flavour_text = ''They made you a human weapon... but that strength has set you free.''
+}}

@@ -1,0 +1,13 @@
+return {["fields"]={"Id","StereoSoundFile","MonoSoundFile"},["types"]={"ref|string","ref|string","ref|string"},["key"]="Id",["count"]=13,["links"]={},["rows"]={{"Cold","Audio/Sound Effects/Shrines/Cold_Stereo.oggSG","Audio/Sound Effects/Shrines/Cold_Mono.oggSG"},
+{"Fire","Audio/Sound Effects/Shrines/Fire_Stereo.oggSG","Audio/Sound Effects/Shrines/Fire_Mono.oggSG"},
+{"Lightning","Audio/Sound Effects/Shrines/Light_Stereo.oggSG","Audio/Sound Effects/Shrines/Light_Mono.oggSG"},
+{"Speed","Audio/Sound Effects/Shrines/Accel_Stereo.oggSG","Audio/Sound Effects/Shrines/Accel_Mono.oggSG"},
+{"Regen","Audio/Sound Effects/Shrines/Replenish_Stereo.oggSG","Audio/Sound Effects/Shrines/Replenish_Mono.oggSG"},
+{"Brutal","Audio/Sound Effects/Shrines/Brutal_Stereo.oggSG","Audio/Sound Effects/Shrines/Brutal_Mono.oggSG"},
+{"Shield","Audio/Sound Effects/Shrines/Thorns_Stereo.oggSG","Audio/Sound Effects/Shrines/Thorns_Mono.oggSG"},
+{"Sword","Audio/Sound Effects/Shrines/Diam_Stereo.oggSG","Audio/Sound Effects/Shrines/Diam_Mono.oggSG"},
+{"Skele","Audio/Sound Effects/Shrines/Skele_Stereo.oggSG","Audio/Sound Effects/Shrines/Skele_Mono.oggSG"},
+{"Smoke","Audio/Sound Effects/Shrines/Smoke_Stereo.oggSG","Audio/Sound Effects/Shrines/Smoke_Mono.oggSG"},
+{"Resonating","Audio/Sound Effects/Shrines/Reso_Stereo.oggSG","Audio/Sound Effects/Shrines/Reso_Mono.oggSG"},
+{"Gloom","Audio/Sound Effects/Shrines/Gloom_Stereo.oggSG","Audio/Sound Effects/Shrines/Gloom_Mono.oggSG"},
+{"Greed","Audio/Sound Effects/Shrines/Greed_Stereo.oggSG","Audio/Sound Effects/Shrines/Greed_Mono.oggSG"}},["ids"]={["Cold"]=1,["Fire"]=2,["Lightning"]=3,["Speed"]=4,["Regen"]=5,["Brutal"]=6,["Shield"]=7,["Sword"]=8,["Skele"]=9,["Smoke"]=10,["Resonating"]=11,["Gloom"]=12,["Greed"]=13}}

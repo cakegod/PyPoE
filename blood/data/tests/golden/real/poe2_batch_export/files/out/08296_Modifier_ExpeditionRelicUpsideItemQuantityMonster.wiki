@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ExpeditionRelicUpsideItemQuantityMonster
+|mod_groups                       = ExpeditionRelicModifierItemQuantityMonster
+|domain                           = 31
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierItemQuantityMonster
+|domain_name                      = Expedition Relic
+|stat1_id                         = from_league_item_quantity_+%_permyriad
+|stat1_min                        = 2000
+|stat1_max                        = 2000
+|stat_text                        = 20% increased Quantity of Items Dropped by Monsters
+|spawn_weight1_tag                = expedition_atoll_remnant_logbook
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = expedition_tundra_remnant_logbook
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

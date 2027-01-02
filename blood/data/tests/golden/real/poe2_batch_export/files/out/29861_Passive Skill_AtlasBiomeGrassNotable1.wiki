@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeGrassNotable1
+|name                                = Moths to the Flame
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = GrassBiome (AtlasTrees)
+|stat1_id                            = map_grass_stone_circle_summon_tormented_spirit_chance_%
+|stat1_value                         = 20
+|stat_text                           = [[StoneSummoningCircle|Summoning Circles]] in [[Biome|Grass]] Areas have a 20% chance to also summon an [[Azmeri Spirit]]
+}}

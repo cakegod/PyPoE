@@ -1,0 +1,18 @@
+{{Mod
+|id                               = TowerExpeditionRelicIncrease
+|mod_groups                       = ExpeditionRelicIncrease
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of the Writings
+|mod_type                         = ExpeditionRelicIncrease
+|domain_name                      = Tablet
+|stat1_id                         = map_expedition_relics_+
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = [[Expedition]]s in Map have +(1-2) Remnants
+|spawn_weight1_tag                = tower_augment_expedition
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

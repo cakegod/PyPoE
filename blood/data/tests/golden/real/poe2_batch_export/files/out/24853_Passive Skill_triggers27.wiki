@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = triggers27
+|name                                = Invocation Critical Damage
+|icon                                = auraeffect
+|stat1_id                            = invocation_spell_critical_strike_multiplier_+
+|stat1_value                         = 20
+|stat_text                           = [[Invocation]] [[Spell]]s have 20% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = triggers30,triggers26
+|connections                         = triggers30,triggers26
+}}

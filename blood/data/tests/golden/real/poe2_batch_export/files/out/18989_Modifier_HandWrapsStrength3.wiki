@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsStrength3
+|mod_groups                       = IncreasedAttackAreaOfEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Bear
+|mod_type                         = IncreasedAttackAreaOfEffect
+|tags                             = attack
+|stat1_id                         = attack_area_of_effect_+%
+|stat1_min                        = 11
+|stat1_max                        = 12
+|stat_text                        = (11-12)% increased Area of Effect for [[Attack]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

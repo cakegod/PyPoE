@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable4_
+|name                                = Sprawling Rupture
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssCrack (AtlasTrees)
+|stat1_id                            = map_abyss_monster_spawn_amount_+%
+|stat1_value                         = 25
+|stat_text                           = [[ContainsAbyss|Abysses]] spawn 25% increased Monsters
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall10,AtlasAbyssSmall14_,AtlasAbyssSmall5
+|connections                         = AtlasAbyssSmall10,AtlasAbyssSmall14_,AtlasAbyssSmall5
+}}

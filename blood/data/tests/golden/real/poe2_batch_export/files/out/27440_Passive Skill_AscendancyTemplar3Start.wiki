@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyTemplar3Start
+|name                                = Guardian
+|ascendancy_class                    = [DNT-UNUSED] Boatman
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyTemplar3Small1__,AscendancyTemplar3Small3,AscendancyTemplar3Small2,AscendancyTemplar3Small5,AscendancyTemplar3Small7,AscendancyTemplar3Small8,templar598
+|connections                         = AscendancyTemplar3Small1__,AscendancyTemplar3Small3,AscendancyTemplar3Small2,AscendancyTemplar3Small5,AscendancyTemplar3Small7,AscendancyTemplar3Small8,templar598
+}}

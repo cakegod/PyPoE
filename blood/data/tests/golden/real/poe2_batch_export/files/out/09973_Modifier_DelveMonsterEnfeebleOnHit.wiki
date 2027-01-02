@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DelveMonsterEnfeebleOnHit
+|mod_groups                       = EnfeebleOnHit
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterEnfeebleOnHit
+|tags                             = caster, curse
+|stat1_id                         = curse_on_hit_level_enfeeble
+|stat1_min                        = 8
+|stat1_max                        = 8
+|stat_text                        = [[Curse]] Enemies with Enfeeble on Hit (Hidden)
+}}

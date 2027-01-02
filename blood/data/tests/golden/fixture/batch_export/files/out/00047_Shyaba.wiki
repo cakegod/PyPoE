@@ -1,0 +1,13 @@
+{{Item
+|name = Shyaba
+|class_id = Two Hand Mace
+|rarity_id = unique
+|base_item = Temple Maul
+|explicit1_text = +50 Dexterity Requirement
+|explicit2_text = -15 Strength Requirement
+|explicit3_text = (80-120)% increased Physical Damage
+|explicit4_text = 50% increased Attack Speed
+|explicit5_text = (15-25)% increased Light Radius
+|explicit6_text = Always Hits
+|flavour_text = Be not deceived by the treachery of men.
+}}

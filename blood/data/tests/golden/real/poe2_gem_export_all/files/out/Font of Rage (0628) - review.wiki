@@ -1,0 +1,24 @@
+{{Item
+|name                                    = Font of Rage
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFontofRage
+|gem_effect_id                           = RageFountainSupport
+|skill_id                                = SupportRageFountainPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Totem
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Font
+|gem_description                         = Supports Skills which create [[Totem]]s. [[Totem]]s created by Supported Skills generate a Font of Rage which will [[Leech Rage]] to [[Allies]] within it.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = font_of_rage_radius
+|static_stat1_value                      = 40
+|level1                                  = 1
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable17
+|name                                = On the Wind
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = dummy_display_azmeri_spirit_speed_selector
+|stat1_value                         = 1
+|stat_text                           = Adjust how [[Azmeri Spirit]]s behave
+}}

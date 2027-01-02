@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = endurance_charges6
+|name                                = Recover Life on consuming Endurance Charge
+|icon                                = chargestr
+|stat1_id                            = recover_%_life_per_endurance_charge_consumed
+|stat1_value                         = 1
+|stat_text                           = Recover 1% of maximum Life for each [[Endurance Charge]] consumed
+|tree1_id                            = Default
+|tree1_connections                   = endurance_charges5,attributes51,endurance_charges4_
+|connections                         = endurance_charges5,attributes51,endurance_charges4_
+}}

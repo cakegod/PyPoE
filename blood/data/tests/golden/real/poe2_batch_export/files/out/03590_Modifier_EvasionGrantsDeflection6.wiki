@@ -1,0 +1,30 @@
+{{Mod
+|id                               = EvasionGrantsDeflection6
+|mod_groups                       = EvasionAppliesToDeflection
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 81
+|name                             = of Warping
+|mod_type                         = EvasionAppliesToDeflection
+|tags                             = defences, evasion
+|stat1_id                         = base_deflection_rating_%_of_evasion_rating
+|stat1_min                        = 24
+|stat1_max                        = 26
+|stat_text                        = Gain [[Deflect|Deflection Rating]] equal to (24-26)% of [[Evasion Rating]]
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = gloves
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = boots
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = str_dex_int_armour
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = dex_int_armour
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = str_dex_armour
+|spawn_weight6_value              = 1
+|spawn_weight7_tag                = dex_armour
+|spawn_weight7_value              = 1
+|spawn_weight8_tag                = default
+|spawn_weight8_value              = 0
+}}

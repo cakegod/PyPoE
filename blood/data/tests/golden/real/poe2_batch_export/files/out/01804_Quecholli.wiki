@@ -1,0 +1,13 @@
+{{Item
+|name = Quecholli
+|class_id = Two Hand Mace
+|rarity_id = unique
+|base_item = Crumbling Maul
+|implicit1_text = Causes Enemies to Explode on Critical kill, for 10% of their Life as Physical Damage
+|explicit1_text = (100-150)% increased Physical Damage
+|explicit2_text = +(10-15) to all Attributes
+|explicit3_text = Gain 30 Life per enemy killed
+|explicit4_text = Hits with this Weapon have no Critical Damage Bonus
+|explicit5_text = This Weapon's Critical Hit Chance is 100%
+|flavour_text = "The finest prosperity grows from the direst<br>carnage. Such is the nature of progress."<br>- Doryani of the Vaal
+}}

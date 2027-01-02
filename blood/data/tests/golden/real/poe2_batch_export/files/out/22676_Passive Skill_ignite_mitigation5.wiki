@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ignite_mitigation5
+|name                                = Ignite Magnitude on You
+|icon                                = firedamagestr
+|stat1_id                            = ignite_effect_on_self_+%
+|stat1_value                         = -15
+|stat_text                           = 15% reduced [[Magnitude]] of [[Ignite]] on you
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot2018,ignite_mitigation13,ignite_mitigation4
+|connections                         = jewel_slot2018,ignite_mitigation13,ignite_mitigation4
+}}

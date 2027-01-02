@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable8b_
+|name                                = Strategic Advantage: Impact
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable5 (AtlasTrees)
+|stat1_id                            = map_expedition_monster_spawn_additional_missing_life_%
+|stat1_value                         = 20
+|stat_text                           = [[Runic|Runic Monsters]] spawn with an additional 20% of Life missing
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = stun_threshold_if_no_recent_stun13
+|name                                = Stun Threshold if no recent Stun
+|icon                                = life1
+|stat1_id                            = stun_threshold_+%_when_not_stunned_recently
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[Stun Threshold]] if you haven't been [[Stun]]ned [[Recently]]
+}}

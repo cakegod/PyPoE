@@ -1,0 +1,4 @@
+local data = {
+	Hit = 1,
+}
+return data

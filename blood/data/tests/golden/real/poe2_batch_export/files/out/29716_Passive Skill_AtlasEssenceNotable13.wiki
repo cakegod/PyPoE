@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasEssenceNotable13
+|name                                = Crystalline Patterns
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = dummy_display_essence_selector
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance to find certain [[Essence]] types
+}}

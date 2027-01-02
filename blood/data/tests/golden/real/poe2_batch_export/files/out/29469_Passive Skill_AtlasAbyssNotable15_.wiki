@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable15_
+|name                                = Strange Aversions
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssMonstersSpawn (AtlasTrees)
+|stat1_id                            = map_abyss_faction_determines_chests
+|stat1_value                         = 1
+|stat_text                           = [[ContainsAbyss|Abyssal]] Factions now only have different types of chests:<br>- Ulaman may have Currency Chests<br>- Kurgal may have Weapons Chests<br>- Amanamu may have Armour Chests<br>- Any Faction may have Basic and Jewellery Chests
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall2_,AtlasAbyssSmall1
+|connections                         = AtlasAbyssSmall2_,AtlasAbyssSmall1
+}}

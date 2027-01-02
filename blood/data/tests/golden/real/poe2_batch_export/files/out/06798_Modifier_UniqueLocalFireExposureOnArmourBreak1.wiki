@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLocalFireExposureOnArmourBreak1
+|mod_groups                       = BreakArmour
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalFireExposureOnArmourBreak
+|stat1_id                         = local_apply_elemental_exposure_on_full_armour_break
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Inflicts [[Elemental]] [[Exposure]] when this Weapon [[Fully Break]]s [[Armour]]
+}}

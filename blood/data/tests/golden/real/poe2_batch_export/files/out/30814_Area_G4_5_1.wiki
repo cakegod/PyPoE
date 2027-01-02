@@ -1,0 +1,12 @@
+{{Area
+|id                               = G4_5_1
+|name                             = Abandoned Prison
+|act                              = 4
+|area_level                       = 46
+|tags                             = area_with_water
+|loading_screen                   = Act4PrisonIsland
+|parent_area_id                   = G4_town
+|has_waypoint                     = True
+|connection_ids                   = G4_town, G4_5_2
+|flavour_text                     = They still clatter at the bars, desperate for release...
+}}

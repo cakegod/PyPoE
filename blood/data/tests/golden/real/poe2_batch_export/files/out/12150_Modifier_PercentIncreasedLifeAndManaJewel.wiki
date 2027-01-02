@@ -1,0 +1,19 @@
+{{Mod
+|id                               = PercentIncreasedLifeAndManaJewel
+|mod_groups                       = PercentageIncreasedLifeAndMana
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Passionate
+|mod_type                         = PercentageLifeAndManaForJewel
+|tags                             = green_herring, resource, life, mana
+|stat1_id                         = maximum_life_+%
+|stat1_min                        = 2
+|stat1_max                        = 4
+|stat2_id                         = maximum_mana_+%
+|stat2_min                        = 4
+|stat2_max                        = 6
+|stat_text                        = (2-4)% increased maximum Life<br>(4-6)% increased maximum Mana
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = auras1
+|name                                = Aura Effect
+|icon                                = auraeffect
+|stat1_id                            = aura_effect_+%
+|stat1_value                         = 5
+|stat_text                           = [[Aura]] Skills have 5% increased [[Magnitude]]s
+|tree1_id                            = Default
+|tree1_connections                   = auras18,life_regeneration11,area_of_effect1,area_of_effect4,mana2
+|connections                         = auras18,life_regeneration11,area_of_effect1,area_of_effect4,mana2
+}}

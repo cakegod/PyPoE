@@ -1,0 +1,9 @@
+{{Mod
+|id                               = MonsterRevivesMinionsMinionMod1
+|mod_groups                       = MonsterArchnemesis
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterArchnemesisNecromancerRevives
+|stat_text                        = 
+}}

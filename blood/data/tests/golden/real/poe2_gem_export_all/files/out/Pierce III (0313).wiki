@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Pierce III
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemPierceThree
+|gem_effect_id                           = PierceSupportThree
+|skill_id                                = SupportPiercePlayerThree
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Projectile
+|gem_tier                                = 5
+|support_item_level                      = 55
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Pierce
+|gem_description                         = Supports [[Projectile]] Skills, making their [[Projectile]]s [[Pierce]] an unlimited number of targets, losing damage as they do so.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Projectile]]s from Supported Skills [[Pierce]] all Targets<br>[[Projectile]]s from Supported Skills deal 20% less Damage for each Enemy they [[Pierce]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = always_pierce
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_pierce_damage_+%_final_per_pierced_target
+|static_stat2_value                      = -20
+|level1                                  = 1
+}}

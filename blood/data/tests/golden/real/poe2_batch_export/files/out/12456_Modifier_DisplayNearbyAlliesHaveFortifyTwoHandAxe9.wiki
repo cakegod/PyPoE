@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DisplayNearbyAlliesHaveFortifyTwoHandAxe9
+|mod_groups                       = Fortify
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplayGrantsFortify
+|stat1_id                         = local_display_nearby_allies_have_fortify
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Nearby Allies have +10 Fortification
+}}

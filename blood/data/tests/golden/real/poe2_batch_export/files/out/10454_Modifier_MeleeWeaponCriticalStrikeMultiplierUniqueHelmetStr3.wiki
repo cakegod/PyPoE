@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MeleeWeaponCriticalStrikeMultiplierUniqueHelmetStr3
+|mod_groups                       = MeleeWeaponCriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MeleeWeaponCriticalStrikeMultiplier
+|tags                             = damage, attack, critical
+|stat1_id                         = melee_weapon_critical_strike_multiplier_+
+|stat1_min                        = 100
+|stat1_max                        = 125
+|stat_text                        = +(100-125)% to [[Melee]] [[Critical Damage Bonus]]
+}}

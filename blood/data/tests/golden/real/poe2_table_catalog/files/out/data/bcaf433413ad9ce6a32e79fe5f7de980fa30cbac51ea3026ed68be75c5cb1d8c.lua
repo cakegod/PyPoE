@@ -1,0 +1,10 @@
+return {["fields"]={"Id","Keys0"},["types"]={"ref|string","ref|list|ref|out"},["key"]="Id",["count"]=10,["links"]={["Keys0"]={"Stats",0,""}},["rows"]={{"RedFlashSkill",{20979,17996,29861}},
+{"CanBeBlockedAndParried",{17995}},
+{"CanBeDodgeRolled",{17977}},
+{"CanBeBlockedParriedAndDodged",{17995,17977}},
+{"CannotBeDodgedEvadedOrBlocked",{23665}},
+{"BlockFromAllDirections",{23187}},
+{"ParryIgnoringDistance",{23186}},
+{"CannotBeParried",{21838}},
+{"DoNotFaceOrPathfindToTarget",{12409,18459}},
+{"DealNoDamage",{2858}}},["ids"]={["RedFlashSkill"]=1,["CanBeBlockedAndParried"]=2,["CanBeDodgeRolled"]=3,["CanBeBlockedParriedAndDodged"]=4,["CannotBeDodgedEvadedOrBlocked"]=5,["BlockFromAllDirections"]=6,["ParryIgnoringDistance"]=7,["CannotBeParried"]=8,["DoNotFaceOrPathfindToTarget"]=9,["DealNoDamage"]=10}}

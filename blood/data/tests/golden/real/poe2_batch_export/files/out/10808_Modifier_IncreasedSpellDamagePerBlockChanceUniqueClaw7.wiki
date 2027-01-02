@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedSpellDamagePerBlockChanceUniqueClaw7
+|mod_groups                       = SpellDamagePerBlockChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamagePerBlockChance
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%_per_5%_block_chance
+|stat1_min                        = 8
+|stat1_max                        = 8
+|stat_text                        = 8% increased Spell Damage per 5% Chance to Block [[Attack]] Damage
+}}

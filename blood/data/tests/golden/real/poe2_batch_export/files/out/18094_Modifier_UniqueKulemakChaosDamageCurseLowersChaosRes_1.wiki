@@ -1,0 +1,20 @@
+{{Mod
+|id                               = UniqueKulemakChaosDamageCurseLowersChaosRes_1
+|mod_groups                       = WeaponDamageTypePrefix, LowerResistanceOfCursedEnemies
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = UniqueChaosDamageAndCurseLowersChaosRes
+|tags                             = chaos_damage, unveiled_mod, kulemak_abyss_special_prefix, damage, chaos
+|stat1_id                         = chaos_damage_+%
+|stat1_min                        = 100
+|stat1_max                        = 160
+|stat2_id                         = enemies_chaos_resistance_%_while_cursed
+|stat2_min                        = -8
+|stat2_max                        = -5
+|stat_text                        = (100-160)% increased [[Chaos]] Damage<br>Enemies you [[Curse]] have -(8-5)% to Chaos [[Resistance]]
+|spawn_weight1_tag                = kulemak_abyss_special_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

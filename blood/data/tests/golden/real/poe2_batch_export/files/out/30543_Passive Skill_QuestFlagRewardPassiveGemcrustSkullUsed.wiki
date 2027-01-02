@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveGemcrustSkullUsed
+|name                                = Gemcrust Skull
+|is_free                             = True
+|stat1_id                            = base_spirit
+|stat1_value                         = 40
+|stat_text                           = +40 to [[Spirit]]
+}}

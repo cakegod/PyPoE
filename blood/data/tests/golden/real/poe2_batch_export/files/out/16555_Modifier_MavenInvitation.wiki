@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MavenInvitation
+|mod_groups                       = MavenInvitation
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MavenInvitation
+|stat1_id                         = display_item_quantity_increases_rewards_from_encounter_by_x_percent_of_its_value
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Modifiers to Item Quantity will affect the number of encounter rewards dropped
+}}

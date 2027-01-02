@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveJusticeScaleActive
+|name                                = Goddess of Justice
+|is_free                             = True
+|stat_text                           = 
+}}

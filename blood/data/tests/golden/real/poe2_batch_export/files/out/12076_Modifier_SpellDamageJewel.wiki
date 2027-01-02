@@ -1,0 +1,18 @@
+{{Mod
+|id                               = SpellDamageJewel
+|mod_groups                       = DamageForm
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Mysticism
+|mod_type                         = SpellDamageForJewel
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = (10-12)% increased [[Spell]] Damage
+|spawn_weight1_tag                = not_int
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

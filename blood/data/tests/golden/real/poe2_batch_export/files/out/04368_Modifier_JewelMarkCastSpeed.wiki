@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelMarkCastSpeed
+|mod_groups                       = CurseCastSpeed
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Targeting
+|mod_type                         = MarkCastSpeed
+|tags                             = speed
+|stat1_id                         = mark_use_speed_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = [[Mark]] Skills have (8-12)% increased Use Speed
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = IncursionLeg4
+|mod_groups                       = MovementVelocityPenalty
+|domain                           = 39
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = MovementVelocityPenaltyWhilePerformingAction
+|tags                             = speed
+|domain_name                      = Incursion Limb
+|stat1_id                         = movement_speed_penalty_+%_while_performing_action
+|stat1_min                        = -10
+|stat1_max                        = -5
+|stat_text                        = (5-10)% reduced Movement Speed Penalty from using Skills while moving
+}}

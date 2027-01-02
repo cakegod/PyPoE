@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = YellowBiomeMultichoice3
+|name                                = Grass Mastery
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = GrassBiome (AtlasTrees)
+|stat1_id                            = dummy_display_grass_mastery_choice
+|stat1_value                         = 1
+|stat_text                           = Select a bonus within [[Biome|Grass]] Areas
+|tree1_id                            = Atlas
+|tree1_connections                   = RedCityNotable1,RedCleansedNotable
+|connections                         = RedCityNotable1,RedCleansedNotable
+}}

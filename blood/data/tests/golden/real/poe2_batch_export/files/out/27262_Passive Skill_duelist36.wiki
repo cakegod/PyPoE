@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duelist36
+|name                                = Blademaster
+|is_notable                          = True
+|icon                                = BuriedBladesNotable
+|stat1_id                            = base_maximum_number_of_blade_pillars_allowed
+|stat1_value                         = 3
+|stat_text                           = +3 to [[BuriedBlade|Buried Blade]] [[Limit]]
+|tree1_id                            = Default
+|tree1_connections                   = duelist33,mastery_claw55,duelist28
+|connections                         = duelist33,mastery_claw55,duelist28
+}}

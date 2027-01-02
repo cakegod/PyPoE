@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = daze_18
+|name                                = Electrifying Daze
+|is_notable                          = True
+|icon                                = DexterityDazeNotable
+|stat1_id                            = non_skill_base_physical_damage_%_to_gain_as_lightning_vs_dazed_enemies
+|stat1_value                         = 15
+|stat_text                           = [[Gain]] 15% of [[Physical]] Damage as Extra [[Lightning]] Damage against [[Daze]]d Enemies
+|tree1_id                            = Default
+|tree1_connections                   = daze_12,mastery_daze6,daze_14
+|connections                         = daze_12,mastery_daze6,daze_14
+}}

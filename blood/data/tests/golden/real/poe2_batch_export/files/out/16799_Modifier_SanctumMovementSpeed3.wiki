@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumMovementSpeed3
+|mod_groups                       = SanctumMovementSpeed
+|domain                           = 8
+|generation_type                  = 1
+|required_level                   = 78
+|name                             = Hasted
+|mod_type                         = SanctumMovementSpeed
+|stat1_id                         = map_players_movement_speed_+%
+|stat1_min                        = 7
+|stat1_max                        = 10
+|stat_text                        = (7-10)% increased Movement Speed
+|spawn_weight1_tag                = small_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

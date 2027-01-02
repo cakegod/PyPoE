@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = slow_mitigation18
+|name                                = Ailment Threshold and Slow Effect on You
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = ailment_threshold_+%
+|stat1_value                         = 10
+|stat2_id                            = base_slow_potency_+%
+|stat2_value                         = -5
+|stat_text                           = 10% increased [[Ailment|Elemental Ailment Threshold]]<br>5% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|tree1_id                            = Default
+|tree1_connections                   = slow_mitigation17,attributes54_
+|connections                         = slow_mitigation17,attributes54_
+}}

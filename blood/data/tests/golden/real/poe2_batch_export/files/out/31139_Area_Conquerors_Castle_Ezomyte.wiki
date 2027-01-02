@@ -1,0 +1,11 @@
+{{Area
+|id                               = Conquerors_Castle_Ezomyte
+|name                             = Rathmire Castle
+|act                              = 10
+|area_level                       = 80
+|loading_screen                   = CastleLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/Conquerors/Ezomyte/CountessDreamBossConquerors
+|is_map_area                      = True
+|flavour_text                     = A sturdy castle dug into the mountainside...
+}}

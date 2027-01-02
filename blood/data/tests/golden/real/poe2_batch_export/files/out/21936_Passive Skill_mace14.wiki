@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = mace14
+|name                                = Mace Stun
+|icon                                = macedmg
+|stat_text                           = 
+}}

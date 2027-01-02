@@ -1,0 +1,18 @@
+{{Mod
+|id                               = GenesisTreeBeltMinionsGiganticRevivedRecentlyCrafted
+|mod_groups                       = MinionsGiganticRevivedRecently
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Monstrous
+|mod_type                         = MinionsGiganticRevivedRecently
+|tags                             = minion
+|stat1_id                         = minions_are_gigantic_if_have_revived_recently
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Your Minions are [[Gigantic]] if they have [[Reviving Minions|Revived]] [[Recently]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 0
+}}

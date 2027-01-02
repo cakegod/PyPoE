@@ -1,0 +1,17 @@
+{{Mod
+|id                               = JewelSlowEffectOnSelf
+|mod_groups                       = SlowPotency
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Hastening
+|mod_type                         = SlowPotency
+|stat1_id                         = base_slow_potency_+%
+|stat1_min                        = -6
+|stat1_max                        = -6
+|stat_text                        = 6% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

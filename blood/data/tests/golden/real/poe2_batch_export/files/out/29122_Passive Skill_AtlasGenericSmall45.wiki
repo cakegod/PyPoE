@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall45
+|name                                = Waystone Modifier Effect
+|is_atlas_passive                    = True
+|icon                                = ModifierTier (AtlasTrees)
+|stat1_id                            = map_mod_effect_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased effect of Explicit Modifiers on your [[Waystone]]s
+}}

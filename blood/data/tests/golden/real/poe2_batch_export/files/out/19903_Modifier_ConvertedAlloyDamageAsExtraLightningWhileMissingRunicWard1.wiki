@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ConvertedAlloyDamageAsExtraLightningWhileMissingRunicWard1
+|mod_groups                       = LightningDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 25
+|name                             = Verisium
+|mod_type                         = DamageGainedAsLightningWhileMissingRunicWard
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_lightning_while_missing_ward
+|stat1_min                        = 21
+|stat1_max                        = 26
+|stat_text                        = [[Gain]] (21-26)% of Damage as Extra [[Lightning]] Damage while you are missing [[Runic Ward]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

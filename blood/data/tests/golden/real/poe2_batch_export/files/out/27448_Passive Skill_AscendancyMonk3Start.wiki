@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Start
+|name                                = Acolyte of Chayula
+|ascendancy_class                    = Acolyte of Chayula
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk3Small9,AscendancyMonk3Small4_,AscendancyMonk3Small3,AscendancyMonk3Small1,AscendancyMonk3Small5,AscendancyMonk3Small8,six704
+|connections                         = AscendancyMonk3Small9,AscendancyMonk3Small4_,AscendancyMonk3Small3,AscendancyMonk3Small1,AscendancyMonk3Small5,AscendancyMonk3Small8,six704
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TormentTouchedMonsterSextantFelon_
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Graverobber's Touch
+|mod_type                         = TormentTouchedMonsterSextantFelon_
+|stat1_id                         = global_chance_to_blind_on_hit_%
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = 5% Global chance to [[Blind]] Enemies on [[Hit]] (Hidden)
+}}

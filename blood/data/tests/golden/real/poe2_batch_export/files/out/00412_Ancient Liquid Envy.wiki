@@ -1,0 +1,14 @@
+{{Item
+|name = Ancient Liquid Envy
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/DistilledEmotionTimeLost5
+|size_x = 1
+|size_y = 1
+|tags = mushrune, currency, default
+|drop_level = 1
+|description = Removes a random modifer and Augments a [[Rare]] Time-Lost [[Jewel]] with a<br>new guaranteed [[Crafted]] modifier<br><br>Ruby Suffix: Notable Passive Skills in Radius also grant (2-3)% of Skill Mana Costs Converted to Life Costs<br>Sapphire Prefix: Small Passive Skills in Radius also grant (1-2)% increased Spell Damage<br>Emerald Suffix: Notable Passive Skills in Radius also grant (1-3)% increased Cooldown Recovery Rate
+|help_text = Right click this item then left click a Rare Time-Lost Jewel to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

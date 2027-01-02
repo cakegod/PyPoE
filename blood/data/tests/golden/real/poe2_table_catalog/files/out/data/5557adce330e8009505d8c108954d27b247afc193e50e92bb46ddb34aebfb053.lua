@@ -1,0 +1,2 @@
+return {["fields"]={"Stat","Unknown0","ClientString","ClientStrings2"},["types"]={"ref|out","ref|string","ref|out","ref|out"},["key"]="",["count"]=2,["links"]={["Stat"]={"Stats",0,""},["ClientString"]={"ClientStrings",0,""},["ClientStrings2"]={"ClientStrings2",0,""}},["rows"]={{27635,"Art/2DArt/UIImages/InGame/MTX/TrackingScrolls/TrackingWaypoints",9642,nil},
+{28047,"Art/2DArt/UIImages/InGame/MTX/TrackingScrolls/TrackingMaps",9642,1124}},["ids"]={}}

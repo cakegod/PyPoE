@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyWarrior1Notable4
+|name                                = Crushing Impacts
+|ascendancy_class                    = Titan
+|is_notable                          = True
+|icon                                = TitanYourHitsCrushEnemies (Titan)
+|stat1_id                            = crushing_blow
+|stat1_value                         = 1
+|stat2_id                            = titan_damage_+%_final_against_heavy_stunned_enemies
+|stat2_value                         = 25
+|stat_text                           = Your [[Hit]]s are [[Crushing Blow]]s<br>25% more Damage against [[HeavyStun|Heavy Stunned]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior1Small4,AscendancyWarrior1Small3
+|connections                         = AscendancyWarrior1Small4,AscendancyWarrior1Small3
+}}

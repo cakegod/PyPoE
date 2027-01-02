@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChannelledSkillDamageUnique__1
+|mod_groups                       = ChannelledSkillDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChannelledSkillDamage
+|tags                             = damage
+|stat1_id                         = channelled_skill_damage_+%
+|stat1_min                        = 50
+|stat1_max                        = 70
+|stat_text                        = [[Channelling]] Skills deal (50-70)% increased Damage
+}}

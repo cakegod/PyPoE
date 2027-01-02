@@ -1,0 +1,33 @@
+{{Item
+|name                                    = Eonyr's Thunder
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemEonyrsThunder
+|gem_effect_id                           = EonyrsThunderSupport
+|skill_id                                = SupportEonyrsThunderPlayer
+|additional_skill_ids                    = TriggeredLightningDetonateDeadPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Spell, Trigger, AoE, Lightning
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Electrocute
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing its [[Lightning]] damage to [[Electrocute]] targets but preventing it from inflicting [[Shock]]. Targets slain while [[Electrocute]]d by Supported Skills explode, dealing a percentage of their maximum Life as [[Lightning]] damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "How? Well, the Great Wyvern granted her passage, of course.<br>Eonyr and his flock soar the winds between us and the Moon.<br>The roar of the storm... that's them, as they hunt and call."
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills Cannot inflict [[Shock]]<br>[[Lightning]] Damage from Supported Skills [[Contributes]] to [[Electrocution]] Buildup<br>Enemies [[Electrocute]]d by Supported Skills [[Trigger]] Voltaic Fulmination on death<br><br><big>{{c|gem|Voltaic Fulmination}}</big><br>Cast Time: Instant<br>Cannot [[Damage Contributing to Ailments|Contribute]] to [[Electrocution]] Buildup<br>Explosion radius is 2 metres<br>Deals [[Lightning]] damage equal to 15% of [[Corpse|Corpse's]] maximum Life
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = never_shock
+|static_stat1_value                      = 1
+|static_stat2_id                         = base_lightning_damage_can_electrocute
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_electrocute_lineage_triggers_explosion
+|static_stat3_value                      = 1
+|level1                                  = 1
+}}

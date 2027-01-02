@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = bow3
+|name                                = Bow Damage
+|icon                                = BowDamage
+|stat1_id                            = bow_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Damage with Bows
+}}

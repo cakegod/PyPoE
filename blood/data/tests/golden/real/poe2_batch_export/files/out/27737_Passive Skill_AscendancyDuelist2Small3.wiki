@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Small3
+|name                                = Companion Damage
+|ascendancy_class                    = Knight
+|icon                                = KnightMasterNode (Knight)
+|stat1_id                            = companion_damage_+%
+|stat1_value                         = 15
+|stat_text                           = [[Companion]]s deal 15% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist2Notable1,AscendancyDuelist2Start
+|connections                         = AscendancyDuelist2Notable1,AscendancyDuelist2Start
+}}

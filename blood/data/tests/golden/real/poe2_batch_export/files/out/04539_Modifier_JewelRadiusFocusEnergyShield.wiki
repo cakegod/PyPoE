@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusFocusEnergyShield
+|mod_groups                       = FocusEnergyShield
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Focusing
+|mod_type                         = FocusEnergyShield
+|tags                             = defences, energy_shield
+|stat1_id                         = energy_shield_from_focus_+%
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = (16-24)% increased [[Energy Shield]] from Equipped [[Focus]]
+|spawn_weight1_tag                = int_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

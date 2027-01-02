@@ -1,0 +1,14 @@
+{{Item
+|name = Mystic Alloy
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyVerisiumAlloy8
+|size_x = 1
+|size_y = 1
+|tags = verisium_rare, currency, default
+|drop_level = 45
+|description = Removes a random modifier and augments a [[Rare]] item with a new guaranteed modifier<br>Helmet: [[Spell]] Skills have (10-15)% increased Area of Effect<br>Gloves: (10-15)% increased Area of Effect for [[Attack]]s<br>Boots: +(10-15) to [[Spirit]]<br>[[Quiver]]: [[Projectile]] [[Attack]]s have (25-35)% chance to [[Chain]]<br>[[CasterWeapon|Caster Weapon]]: +1 to maximum number of [[Elemental Infusion]]s
+|help_text = Right click this item then left click a Rare item to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

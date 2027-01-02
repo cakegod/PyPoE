@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketCurrencyAugmentationDropsAsChaos2
+|mod_groups                       = HeistTrinketCurrencyAugmentationDropsAsChaos
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 50
+|name                             = Lucky
+|mod_type                         = HeistTrinketCurrencyAugmentationDropsAsChaos
+|stat1_id                         = heist_currency_augmentation_drops_as_chaos_%
+|stat1_min                        = 6
+|stat1_max                        = 6
+|stat_text                        = 6% chance in Heists for Orbs of Augmentation to drop as Chaos Orbs instead
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

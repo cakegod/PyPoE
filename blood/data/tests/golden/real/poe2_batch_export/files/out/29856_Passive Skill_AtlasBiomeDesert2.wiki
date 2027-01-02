@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeDesert2
+|name                                = Desert Biome: Rare Monster Chance
+|is_atlas_passive                    = True
+|icon                                = DesertBiomeNode (AtlasTrees)
+|stat1_id                            = map_desert_number_of_rare_packs_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased [[Rare]] Monsters in [[Biome|Desert]] Areas
+}}

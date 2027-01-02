@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AreaCountsAsMountainBiome
+|mod_groups                       = AreaCountsAsMountainBiome
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AreaCountsAsMountainBiome
+|stat1_id                         = map_also_count_as_mountain_biome
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Area also counts as a [[Biome|Mountain]] Area
+}}

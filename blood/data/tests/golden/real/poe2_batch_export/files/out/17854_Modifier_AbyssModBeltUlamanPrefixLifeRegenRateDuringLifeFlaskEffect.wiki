@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModBeltUlamanPrefixLifeRegenRateDuringLifeFlaskEffect
+|mod_groups                       = FlaskExtraLifeRegeneration
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Ulaman's
+|mod_type                         = LifeRegenerationRateDuringFlaskEffect
+|tags                             = life_flask, unveiled_mod, ulaman_mod
+|stat1_id                         = life_regeneration_rate_+%_while_using_life_flask
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Life Regeneration rate during Effect of any Life [[Flask]]
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

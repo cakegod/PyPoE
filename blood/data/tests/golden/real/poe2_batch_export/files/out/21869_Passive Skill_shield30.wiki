@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shield30
+|name                                = Movement Penalty with Raised Shield
+|icon                                = shieldblock
+|stat1_id                            = movement_speed_penalty_+%_while_raising_shield
+|stat1_value                         = -10
+|stat_text                           = 10% reduced Movement Speed Penalty while [[ActiveBlocking|Blocking]]
+|tree1_id                            = Default
+|tree1_connections                   = shield32,shield29
+|connections                         = shield32,shield29
+}}

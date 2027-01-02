@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = totems76
+|name                                = Totem Life
+|icon                                = totemandbrandlife
+|stat1_id                            = totem_life_+%
+|stat1_value                         = 16
+|stat_text                           = 16% increased [[Totem]] Life
+|tree1_id                            = Default
+|tree1_connections                   = strength68,totems78,totems75
+|connections                         = strength68,totems78,totems75
+}}

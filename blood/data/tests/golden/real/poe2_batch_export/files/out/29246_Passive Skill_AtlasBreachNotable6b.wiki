@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable6b
+|name                                = Shape the Chains: Bolster Strength
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = MapsAdditionalBreaches (AtlasTrees)
+|stat1_id                            = map_breach_monster_quantity_+%
+|stat1_value                         = -20
+|stat2_id                            = map_breach_monster_potency_+%
+|stat2_value                         = 20
+|stat_text                           = [[ContainsBreach|Breaches]] have 20% reduced Pack Size<br>20% increased [[MonsterEffectiveness|Effectiveness]] of [[ContainsBreach|Breach]] Monsters
+}}

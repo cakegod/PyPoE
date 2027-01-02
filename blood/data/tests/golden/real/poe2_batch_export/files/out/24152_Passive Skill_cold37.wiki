@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = cold37
+|name                                = Echoing Frost
+|is_notable                          = True
+|icon                                = colddamage
+|stat1_id                            = elemental_damage_+%_if_enemy_chilled_recently
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Elemental]] Damage if you've [[Chill]]ed an Enemy [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = elemental46,elemental44
+|connections                         = elemental46,elemental44
+}}

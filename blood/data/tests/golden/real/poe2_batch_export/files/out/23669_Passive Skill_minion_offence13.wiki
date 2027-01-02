@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = minion_offence13
+|name                                = Deadly Swarm
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_damage_+%
+|stat1_value                         = 15
+|stat2_id                            = minion_movement_speed_+%_if_crit_recently
+|stat2_value                         = 20
+|stat_text                           = [[Minion]]s deal 15% increased Damage<br>[[Minion]]s gain 20% increased Movement Speed if they have dealt a [[Critical Hit]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = minion_offence1,mastery_aura_6312,minion_offence4
+|connections                         = minion_offence1,mastery_aura_6312,minion_offence4
+}}

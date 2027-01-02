@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Small10
+|name                                = Hazard Damage
+|ascendancy_class                    = Infiltrator
+|icon                                = InflitratorNode (Infiltrator)
+|stat1_id                            = hazard_damage_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Hazard]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow2Notable4,AscendancyShadow2Notable2
+|connections                         = AscendancyShadow2Notable4,AscendancyShadow2Notable2
+}}

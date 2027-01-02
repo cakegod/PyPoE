@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ReducedExtraDamageFromCrits2__
+|mod_groups                       = ReducedExtraDamageFromCrits
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Deadening
+|mod_type                         = ReducedExtraDamageFromCrits
+|tags                             = damage, critical
+|stat1_id                         = base_self_critical_strike_multiplier_-%
+|stat1_min                        = 28
+|stat1_max                        = 34
+|stat_text                        = [[Hit Damage|Hits]] against you have (28-34)% reduced [[Critical Damage Bonus]]
+|spawn_weight1_tag                = str_dex_shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

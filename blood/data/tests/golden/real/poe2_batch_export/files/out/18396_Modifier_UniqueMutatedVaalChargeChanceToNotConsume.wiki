@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalChargeChanceToNotConsume
+|mod_groups                       = ChargeChanceToNotConsume
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChargeChanceToNotConsume
+|tags                             = mutatedunique_vaal
+|stat1_id                         = charge_skip_consume_chance_%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = Skills have (10-15)% chance to not remove [[Charges]] but still count as consuming them
+}}

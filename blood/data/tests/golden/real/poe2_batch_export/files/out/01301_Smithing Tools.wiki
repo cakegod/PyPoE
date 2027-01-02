@@ -1,0 +1,11 @@
+{{Item
+|name = Smithing Tools
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act1/CraftingBenchTools
+|size_x = 3
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|flavour_text = Forgework tools belong to Renly and his son.
+}}

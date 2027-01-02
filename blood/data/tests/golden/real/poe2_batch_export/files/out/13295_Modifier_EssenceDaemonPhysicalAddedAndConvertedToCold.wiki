@@ -1,0 +1,16 @@
+{{Mod
+|id                               = EssenceDaemonPhysicalAddedAndConvertedToCold
+|mod_groups                       = PhysicalAddedAsCold
+|domain                           = 3
+|generation_type                  = 11
+|required_level                   = 1
+|mod_type                         = PhysicalAddedAndConvertedToCold
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, cold
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_cold
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = non_skill_base_physical_damage_%_to_convert_to_cold
+|stat2_min                        = 20
+|stat2_max                        = 20
+|stat_text                        = [[Gain]] 10% of [[Physical]] Damage as Extra [[Cold]] Damage (Hidden)<br>20% of [[Physical]] Damage [[Damage conversion|Converted]] to [[Cold]] Damage (Hidden)
+}}

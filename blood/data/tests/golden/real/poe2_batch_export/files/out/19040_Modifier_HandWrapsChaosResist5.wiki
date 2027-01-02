@@ -1,0 +1,19 @@
+{{Mod
+|id                               = HandWrapsChaosResist5
+|mod_groups                       = ChaosResistance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Exile
+|mod_type                         = ChaosResistanceAndMax
+|tags                             = chaos_resistance, chaos, resistance
+|stat1_id                         = base_chaos_damage_resistance_%
+|stat1_min                        = 22
+|stat1_max                        = 25
+|stat2_id                         = base_maximum_chaos_damage_resistance_%
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = +(22-25)% to [[Chaos Resistance]]<br>+1% to [[Maximum Chaos Resistance]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

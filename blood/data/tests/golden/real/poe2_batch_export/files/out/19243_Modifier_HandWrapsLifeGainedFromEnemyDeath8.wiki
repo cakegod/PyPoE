@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsLifeGainedFromEnemyDeath8
+|mod_groups                       = MaximumLifeOnKillPercent
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Legend
+|mod_type                         = MaximumLifeOnKillPercent
+|tags                             = resource, life
+|stat1_id                         = recover_%_maximum_life_on_kill
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Recover 3% of maximum Life on Kill
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

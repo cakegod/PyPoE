@@ -1,0 +1,15 @@
+{{Mod
+|id                               = UniqueTabletConquerorsSpecialVampireEssence1
+|mod_groups                       = HuntingGroundsMod
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ConquerorsSpecialVampireEssence
+|stat1_id                         = map_essence_monsters_are_vampiric_chance_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = map_extra_monoliths
+|stat2_min                        = 2
+|stat2_max                        = 2
+|stat_text                        = [[Essence (encounter)|Essence]] Monsters in Map are Bloodbound<br>Area contains 2 additional [[Essence (encounter)|Essences]]
+}}

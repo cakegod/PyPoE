@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MovementSpeedPerChestOpenedRecentlyUnique__1
+|mod_groups                       = MovementSpeedPerChestOpenedRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MovementSpeedPerChestOpenedRecently
+|tags                             = speed
+|stat1_id                         = movement_speed_+%_per_chest_opened_recently
+|stat1_min                        = -2
+|stat1_max                        = -2
+|stat_text                        = 2% reduced Movement Speed per Chest opened [[Recently]]
+}}

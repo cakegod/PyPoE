@@ -1,0 +1,12 @@
+{{Mod
+|id                               = StanceAggroRadiusNegative40
+|mod_groups                       = Stance
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StanceAggroRadius
+|stat1_id                         = monster_aggro_radius_+%
+|stat1_min                        = -40
+|stat1_max                        = -40
+|stat_text                        = 
+}}

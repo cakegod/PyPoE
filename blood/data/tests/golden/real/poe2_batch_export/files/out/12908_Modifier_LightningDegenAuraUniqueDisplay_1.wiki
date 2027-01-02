@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LightningDegenAuraUniqueDisplay__1
+|mod_groups                       = LightningDegenAura
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningDegenAuraDisplay
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = local_display_nearby_enemies_take_X_lightning_damage_per_minute
+|stat1_min                        = 3000
+|stat1_max                        = 3000
+|stat_text                        = Nearby Enemies take 50 Lightning Damage per second
+}}

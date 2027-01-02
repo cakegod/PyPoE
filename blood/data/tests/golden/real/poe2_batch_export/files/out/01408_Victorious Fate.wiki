@@ -1,0 +1,14 @@
+{{Item
+|name = Victorious Fate
+|class_id = MapFragment
+|rarity_id = normal
+|metadata_id = Metadata/Items/Ultimatum/TrialmasterKey3
+|size_x = 1
+|size_y = 1
+|tags = not_for_sale, default
+|drop_level = 1
+|help_text = Can be placed in the door at the end of the Trial of Chaos to challenge the Trialmaster.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = There is always a chance, however small,<br>that you might actually succeed.
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Lesser Essence of Electricity
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyLesserEssenceLightning
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 25
+|description = Upgrades a [[Magic]] item to a [[Rare]] item, adding a guaranteed modifier<br>One Handed [[Melee]] [[MartialWeapon|Weapon]] or [[Bow]]: Adds 1 to (13-19) [[Lightning]] Damage<br>Two Handed [[Melee]] [[MartialWeapon|Weapon]], [[Trap]] or [[Crossbow]]: Adds (1-2) to (17-25) [[Lightning]] Damage
+|help_text = Right click this item then left click a Magic item to apply it.
+|essence_monster_modifier_ids = MonsterLesserEssenceModLightning1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = The Flame of Hope
+|class_id = Bow
+|rarity_id = unique
+|base_item = Tribal Bow
+|implicit1_text = Grants Skill: Level 12 Blazing Vortex
+|implicit2_text = Targets can be affected by +1 of your Poisons at the same time
+|explicit1_text = Adds (152-195) to (449-517) Fire Damage
+|explicit2_text = (13-18)% increased Attack Speed
+|explicit3_text = Ignites inflicted with this Weapon Spread to other Enemies that stay within 2 metres for 0.5 seconds
+|explicit4_text = Modifiers which make Ignite deal damage faster also affect how quickly it Spreads
+|explicit5_text = Ignites you inflict deal Damage (50-100)% faster
+|explicit6_text = Avatar of Fire
+|explicit7_text = visual flaming arrows [1]
+}}

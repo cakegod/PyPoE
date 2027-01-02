@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePoisonEffect1
+|mod_groups                       = PoisonEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PoisonEffect
+|tags                             = damage, ailment
+|stat1_id                         = base_poison_effect_+%
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = (25-35)% increased [[Magnitude]] of [[Poison]] you inflict
+}}

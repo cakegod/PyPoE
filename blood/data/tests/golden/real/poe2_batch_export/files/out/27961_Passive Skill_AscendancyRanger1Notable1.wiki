@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyRanger1Notable1
+|name                                = Endless Munitions
+|ascendancy_class                    = Deadeye
+|is_notable                          = True
+|icon                                = DeadeyeGrantsTwoAdditionalProjectiles (DeadEye)
+|stat1_id                            = number_of_additional_projectiles
+|stat1_value                         = 1
+|stat_text                           = Skills fire an additional [[Projectile]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger1Small1__
+|connections                         = AscendancyRanger1Small1__
+}}

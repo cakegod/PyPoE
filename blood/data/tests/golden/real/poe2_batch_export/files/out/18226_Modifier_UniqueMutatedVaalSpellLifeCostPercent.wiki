@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalSpellLifeCostPercent
+|mod_groups                       = SkillLifeCost
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellLifeCostPercent
+|tags                             = resource, mutatedunique_vaal, life, caster
+|stat1_id                         = spells_cost_life_instead_of_mana_%
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = (25-50)% of [[Spell]] Mana Cost [[Stat conversion|Converted]] to Life Cost
+}}

@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = life_on_kill12
+|name                                = Life on Kill
+|icon                                = HiredKiller2
+|stat_text                           = 
+}}

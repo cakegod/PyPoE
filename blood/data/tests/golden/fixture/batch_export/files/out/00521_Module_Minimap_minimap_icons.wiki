@@ -1,0 +1,6 @@
+local data = {
+	{
+		id = 'Icon1',
+	}
+}
+return data

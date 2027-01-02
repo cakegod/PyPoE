@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = monkchakra1
+|name                                = Mana Regeneration
+|icon                                = MonkManaChakra
+|stat1_id                            = mana_regeneration_rate_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Mana Regeneration Rate
+|tree1_id                            = Default
+|tree1_connections                   = monkchakra4,attributes25,monkchakra2_
+|connections                         = monkchakra4,attributes25,monkchakra2_
+}}

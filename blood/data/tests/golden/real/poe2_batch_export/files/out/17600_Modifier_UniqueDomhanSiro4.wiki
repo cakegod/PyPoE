@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSiro4
+|mod_groups                       = DamagePerSocketedGem
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 58
+|mod_type                         = SkillsGainDamagePerRedGemSocketedInThem
+|tags                             = soul_entrapment_soul, damage
+|stat1_id                         = skills_gain_damage_+%_per_sockted_or_adjacent_red_support_gem
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = Skills deal 15% increased Damage per [[Connected Support Gems|Connected]] Red [[Support Gem]]
+}}

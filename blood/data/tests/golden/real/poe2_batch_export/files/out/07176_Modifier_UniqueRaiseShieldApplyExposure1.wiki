@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueRaiseShieldApplyExposure1
+|mod_groups                       = ExposureOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RaiseShieldApplyExposure
+|tags                             = elemental
+|stat1_id                         = unique_shield_window_of_paradise_apply_elemental_exposure_while_raised
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Inflict [[Elemental]] [[Exposure]] to enemies 3 metres in front of you<br>for 4 seconds, every 0.25 seconds while [[Blocking|Raised]]
+}}

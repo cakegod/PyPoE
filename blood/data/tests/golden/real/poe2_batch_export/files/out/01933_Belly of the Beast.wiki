@@ -1,0 +1,13 @@
+{{Item
+|name = Belly of the Beast
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Explorer Armour
+|explicit1_text = (100-150)% increased Armour and Evasion
+|explicit2_text = +(100-150) to maximum Life
+|explicit3_text = +(100-150) to Stun Threshold
+|explicit4_text = Life Recovery from Flasks can Overflow Maximum Life
+|explicit5_text = Life Recovery from Flasks is instant
+|explicit6_text = (25-30) to (35-40) Physical Thorns damage
+|flavour_text = There is no safer place<br>Than the Belly of the Beast
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable11
+|name                                = Blessing of the Source
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable (AtlasTrees)
+|stat1_id                            = map_abyss_fouruniquejewel12_extra_modifier_chance_%
+|stat1_value                         = 5
+|stat_text                           = [[FourUniqueJewel12|Heart of the Well]] Jewels found have a 5% chance to have an additional [[Desecrated modifier|Desecrated Modifier]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall11_
+|connections                         = AtlasAbyssSmall11_
+}}

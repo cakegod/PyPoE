@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinRightWhereWeWantThem2
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Right Where We Want Them
+|mod_type                         = AssassinTacticianRightWhereWeWantThem
+|domain_name                      = Assassin Coin
+|stat1_id                         = pin_stops_enemies
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Pinned]] enemies cannot perform actions
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

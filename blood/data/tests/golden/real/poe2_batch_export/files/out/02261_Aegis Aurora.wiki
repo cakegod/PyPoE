@@ -1,0 +1,11 @@
+{{Item
+|name = Aegis Aurora
+|class_id = CrestShield
+|rarity_id = unique
+|base_item = Deified Crest Shield
+|implicit1_text = Grants Skill: Raise Shield
+|explicit1_text = (200-300)% increased Armour and Energy Shield
+|explicit2_text = +5% to Maximum Cold Resistance
+|explicit3_text = +(15-25)% to all Elemental Resistances
+|explicit4_text = Recover Energy Shield equal to 2% of Armour over 4 seconds when you Block
+}}

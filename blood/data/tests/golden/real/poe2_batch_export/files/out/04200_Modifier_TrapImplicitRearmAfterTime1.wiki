@@ -1,0 +1,15 @@
+{{Mod
+|id                               = TrapImplicitRearmAfterTime1
+|mod_groups                       = TrapRearmChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TrapRearmChanceAndRearmTime
+|stat1_id                         = trap_rearm_surpassing_%_chance
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = trap_implicit_trap_rearm_time_override_ms
+|stat2_min                        = 4000
+|stat2_max                        = 4000
+|stat_text                        = [[Trap]]s have 100% [[Surpassing Chance]] to [[Rearm]]<br>[[Trap]] [[Rearm]] time is 4 seconds
+}}

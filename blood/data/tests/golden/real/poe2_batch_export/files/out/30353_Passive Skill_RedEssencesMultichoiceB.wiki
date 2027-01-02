@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = RedEssencesMultichoiceB
+|name                                = Corrupted Lattices: Duplication
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_duplicate_monster_if_corrupted_chance_%
+|stat1_value                         = 25
+|stat_text                           = Monsters Released from Corrupted [[Essence (encounter)|Essences]] have 25% chance to be Duplicated
+}}

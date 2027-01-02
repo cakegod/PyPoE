@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusAttackCriticalChance
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Deadliness
+|mod_type                         = AttackCriticalStrikeChance
+|tags                             = attack, critical
+|stat1_id                         = attack_critical_strike_chance_+%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% increased [[Critical Hit Chance]] for [[Attack]]s
+|spawn_weight1_tag                = dex_radius_jewel
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

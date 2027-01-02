@@ -1,0 +1,12 @@
+{{Mod
+|id                               = JewelRadiusImplicit
+|mod_groups                       = JewelEffectBaseRadius
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = JewelEffectBaseRadius
+|stat1_id                         = local_jewel_effect_base_radius
+|stat1_min                        = 1000
+|stat1_max                        = 1000
+|stat_text                        = 
+}}

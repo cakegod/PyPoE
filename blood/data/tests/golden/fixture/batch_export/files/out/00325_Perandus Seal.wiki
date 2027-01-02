@@ -1,0 +1,11 @@
+{{Item
+|name = Perandus Seal
+|class_id = Ring
+|rarity_id = unique
+|base_item = Gold Ring
+|implicit1_text = (6-15)% increased Rarity of Items found
+|explicit1_text = +(30-50) to maximum Mana
+|explicit2_text = +(5-10) to all Attributes
+|explicit3_text = (10-15)% increased Quantity of Gold Dropped by Slain Enemies
+|flavour_text = A pact with Prospero always comes at a price.
+}}

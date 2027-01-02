@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SwordImplcitRefreshBleedOnHitChance2
+|mod_groups                       = RefreshBleedOnHitChanceLocal
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RefreshBleedOnHitChanceLocal
+|stat1_id                         = local_refresh_bleeding_duration_on_hit_%_chance
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = [[Hit Damage|Hits]] have (10-15)% chance to refresh [[Bleeding]] Duration
+}}

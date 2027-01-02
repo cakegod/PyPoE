@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable7_
+|name                                = Steady Development
+|atlas_sub_tree                      = Expedition
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ExtremeArchaeology (AtlasTrees)
+|stat1_id                            = dummy_display_expedition_encounter_bonus_selector
+|stat1_value                         = 1
+|stat_text                           = Add an Explosive or [[ContainsExpedition2|Verisium Remnant]] to [[ContainsExpedition|Expeditions]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasExpeditionSmall9,AtlasExpeditionSmall5
+|connections                         = AtlasExpeditionSmall9,AtlasExpeditionSmall5
+}}

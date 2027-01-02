@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = duelist_minions6
+|name                                = Companion Life and Damage
+|icon                                = CompanionsNode1
+|stat1_id                            = companion_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = companion_maximum_life_+%
+|stat2_value                         = 8
+|stat_text                           = [[Companion]]s deal 8% increased Damage<br>[[Companion]]s have 8% increased maximum Life
+}}

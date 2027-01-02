@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsCriticalMultiplier4
+|mod_groups                       = BaseCriticalHitChance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Fury
+|mod_type                         = BaseCriticalHitChance
+|tags                             = critical
+|stat1_id                         = additional_base_critical_strike_chance
+|stat1_min                        = 140
+|stat1_max                        = 170
+|stat_text                        = +(1.4-1.7)% to [[Critical Hit]] Chance
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

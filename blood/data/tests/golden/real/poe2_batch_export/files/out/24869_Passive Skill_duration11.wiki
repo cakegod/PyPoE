@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = duration11
+|name                                = Forthcoming
+|is_notable                          = True
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = skill_effect_duration_+%
+|stat1_value                         = -16
+|stat2_id                            = base_cooldown_speed_+%
+|stat2_value                         = 10
+|stat_text                           = 16% reduced Skill Effect Duration<br>10% increased [[Cooldown Recovery Rate]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_duration92,duration9_
+|connections                         = mastery_duration92,duration9_
+}}

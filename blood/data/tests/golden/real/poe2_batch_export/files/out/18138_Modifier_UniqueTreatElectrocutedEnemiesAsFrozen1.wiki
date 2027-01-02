@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueTreatElectrocutedEnemiesAsFrozen1
+|mod_groups                       = TreatElectrocutedEnemiesAsFrozen
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TreatElectrocutedEnemiesAsFrozen
+|tags                             = elemental, cold, lightning
+|stat1_id                         = skills_treat_electrocuted_targets_as_frozen
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Your Skills treat [[Electrocute]]d targets as though also [[Frozen]]<br>Can Consume [[Electrocution]] from targets as though it was [[Frozen|Freeze]]
+}}

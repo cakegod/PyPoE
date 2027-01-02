@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancySorceress1Notable3
+|name                                = Tempest Caller
+|ascendancy_class                    = Stormweaver
+|granted_skill                       = ElementalStormPlayer
+|is_notable                          = True
+|icon                                = GrantsElementalStorm (Stormweaver)
+|stat1_id                            = trigger_elemental_storm_on_crit
+|stat1_value                         = 1
+|stat_text                           = Grants Skill: [[Elemental Storm]]<br>Trigger Elemental Storm on [[Critical Hit]] with [[Spell]]s
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress1Small4,AscendancySorceress1Small3
+|connections                         = AscendancySorceress1Small4,AscendancySorceress1Small3
+}}

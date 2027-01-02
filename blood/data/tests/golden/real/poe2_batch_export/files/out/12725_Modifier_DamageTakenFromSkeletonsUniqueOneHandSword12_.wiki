@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DamageTakenFromSkeletonsUniqueOneHandSword12_
+|mod_groups                       = DamageTakenFromSkeletons
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageTakenFromSkeletons
+|stat1_id                         = damage_taken_+%_from_skeletons
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Damage taken from Skeletons
+}}

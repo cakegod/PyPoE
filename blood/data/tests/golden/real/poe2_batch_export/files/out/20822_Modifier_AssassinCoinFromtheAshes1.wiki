@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinFromtheAshes1
+|mod_groups                       = GlobalIgniteProlif
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - From the Ashes
+|mod_type                         = RingIgniteProliferation
+|domain_name                      = Assassin Coin
+|stat1_id                         = ignite_proliferation_radius_15
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Ignite]]s you inflict [[Spread|spread]] to other Enemies that<br>stay within 1.5 metres for 0.5 seconds
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

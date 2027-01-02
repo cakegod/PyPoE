@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueIncreasedSpirit16
+|mod_groups                       = BaseSpirit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BaseSpirit
+|stat1_id                         = base_spirit_from_equipment
+|stat1_min                        = 60
+|stat1_max                        = 60
+|stat_text                        = +60 to [[Spirit]]
+}}

@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = sceptre1
+|name                                = Sceptre Spirit
+|icon                                = damagestaff
+|stat_text                           = 
+}}

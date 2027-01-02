@@ -1,0 +1,18 @@
+{{Item
+|name = Blacksteel Sabatons
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsStrDex4Endgame
+|size_x = 2
+|size_y = 2
+|tags = str_dex_armour, karui_basetype, boots, armour, default
+|drop_level = 80
+|required_level = 80
+|required_strength = 59
+|required_dexterity = 59
+|armour_max = 154
+|armour_min = 154
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 140
+|evasion_min = 140
+}}

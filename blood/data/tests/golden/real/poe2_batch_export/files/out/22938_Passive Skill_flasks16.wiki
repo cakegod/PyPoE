@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = flasks16
+|name                                = Flask Recovery
+|icon                                = flaskdex
+|stat1_id                            = flask_life_and_mana_to_recover_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Life and Mana Recovery from [[Flask]]s
+|tree1_id                            = Default
+|tree1_connections                   = mana_flasks14,flasks17
+|connections                         = mana_flasks14,flasks17
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_fire116
+|name                                = Fire Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupFire
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = fire35,fire36,ignite10,ignite6
+|connections                         = fire35,fire36,ignite10,ignite6
+}}

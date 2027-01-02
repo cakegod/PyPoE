@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist84
+|name                                = Parry Debuff Duration
+|icon                                = SwordparryNode
+|stat1_id                            = parry_skill_effect_duration_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Parried Debuff]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = duelist50,strength37
+|connections                         = duelist50,strength37
+}}

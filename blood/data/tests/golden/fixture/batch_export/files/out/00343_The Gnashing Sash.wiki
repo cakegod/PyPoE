@@ -1,0 +1,14 @@
+{{Item
+|name = The Gnashing Sash
+|class_id = Belt
+|rarity_id = unique
+|base_item = Wide Belt
+|drop_text = Dropped by Corrupted Nexus
+|implicit1_text = Has (1-3) Charm Slots
+|implicit2_text = (20-30)% increased Flask Charges gained
+|explicit1_text = (15-35)% increased Flask Life Recovery rate
+|explicit2_text = +(17-23)% to Chaos Resistance
+|explicit3_text = Lose 5% of maximum Life per second
+|explicit4_text = Life Recovery from Flasks can Overflow Maximum Life
+|flavour_text = "Ghorr knows only hunger, only ravenous feasting.<br>It will consume all that lives, and more!"<br>- Rantings of a Templar prisoner, page fourteen
+}}

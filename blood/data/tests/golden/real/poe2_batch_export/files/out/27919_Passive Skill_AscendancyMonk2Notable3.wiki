@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Notable3
+|name                                = I am the Thunder...
+|ascendancy_class                    = Invoker
+|is_notable                          = True
+|icon                                = InvokerShockMagnitude (Invoker)
+|stat1_id                            = chance_%_to_create_shocking_ground_on_shock
+|stat1_value                         = 25
+|stat2_id                            = non_skill_base_all_damage_%_to_gain_as_lightning
+|stat2_value                         = 15
+|stat_text                           = 25% chance on [[Shock]]ing Enemies to created [[ShockedGround|Shocked Ground]]<br>[[Gain]] 15% of Damage as Extra [[Lightning]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Small5,AscendancyMonk2Small3
+|connections                         = AscendancyMonk2Small5,AscendancyMonk2Small3
+}}

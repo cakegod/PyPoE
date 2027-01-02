@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueGainArmourEqualToStrength1
+|mod_groups                       = UnarmedAreaOfEffectPerXIntelligence
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UnarmedAreaOfEffectPerXIntelligence
+|tags                             = attack
+|stat1_id                         = unarmed_attack_area_of_effect_+1%_per_X_intelligence
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 1% increased Area of Effect for [[Unarmed Attacks]] per 10 [[Intelligence]]
+}}

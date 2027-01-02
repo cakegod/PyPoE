@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DisplayDamageAuraUniqueHelmetDexInt2
+|mod_groups                       = DisplayDamageAura
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplayDamageAura
+|tags                             = damage
+|stat1_id                         = local_display_aura_damage_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = You and nearby allies gain 50% increased Damage
+}}

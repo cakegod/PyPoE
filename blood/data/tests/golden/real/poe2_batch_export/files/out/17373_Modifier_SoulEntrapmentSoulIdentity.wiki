@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SoulEntrapmentSoulIdentity
+|mod_groups                       = SoulEntrapmentSoulIndex
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SoulEntrapmentSoulIndex
+|tags                             = soul_entrapment_soul
+|stat1_id                         = local_soul_entrapment_soul_index
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Currently [[Tempering in Soulflames|Tempered]] with the Soulflame of Steel
+}}

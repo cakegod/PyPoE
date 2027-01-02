@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CannotBeFrozenWithDexHigherThanIntUnique__1
+|mod_groups                       = CannotBeFrozenWithDexHigherThanInt
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotBeFrozenWithDexHigherThanInt
+|tags                             = elemental, cold, ailment
+|stat1_id                         = cannot_be_frozen_with_dex_higher_than_int
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Cannot be Frozen if [[Dexterity]] is higher than [[Intelligence]]
+}}

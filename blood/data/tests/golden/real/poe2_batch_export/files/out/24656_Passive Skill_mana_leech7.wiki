@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana_leech7
+|name                                = Mana Leech
+|icon                                = ManaLeechThemedNode
+|stat1_id                            = base_mana_leech_amount_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased amount of Mana [[Leech]]ed
+|tree1_id                            = Default
+|tree1_connections                   = dexterity87,mana_leech18
+|connections                         = dexterity87,mana_leech18
+}}

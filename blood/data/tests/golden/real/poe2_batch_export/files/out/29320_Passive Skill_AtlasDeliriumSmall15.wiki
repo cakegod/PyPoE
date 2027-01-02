@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasDeliriumSmall15
+|name                                = Grand Mirror Chance
+|atlas_sub_tree                      = Delirium
+|is_atlas_passive                    = True
+|icon                                = DeliriumNode1 (AtlasTrees)
+|stat1_id                            = map_delirium_giga_mirror_chance_+%_at_max_depth
+|stat1_value                         = 5
+|stat_text                           = 5% increased chance for a [[DeliriumGigaMirror|Grand Mirror]] to appear on a nearby<br>Map when [[MapBoss|Map Bosses]] are slain within Fog
+}}

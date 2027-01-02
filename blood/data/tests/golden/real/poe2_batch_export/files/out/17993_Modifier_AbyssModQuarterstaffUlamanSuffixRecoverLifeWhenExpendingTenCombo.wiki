@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModQuarterstaffUlamanSuffixRecoverLifeWhenExpendingTenCombo
+|mod_groups                       = RecoverResourceOnExpendingCombo
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = SkillUseRecoverPercentLifeOnExpendingTenCombo
+|tags                             = resource, unveiled_mod, ulaman_mod, life
+|stat1_id                         = recover_%_maximum_life_when_spending_at_least_10_combo
+|stat1_min                        = 6
+|stat1_max                        = 12
+|stat_text                        = Recover (6-12)% of Maximum Life when you expend at least 10 [[Combo]]
+|spawn_weight1_tag                = warstaff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

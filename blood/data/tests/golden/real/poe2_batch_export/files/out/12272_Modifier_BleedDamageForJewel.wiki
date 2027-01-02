@@ -1,0 +1,18 @@
+{{Mod
+|id                               = BleedDamageForJewel
+|mod_groups                       = BleedingDamage
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Haemophilia
+|mod_type                         = BleedDamageForJewel
+|tags                             = bleed, physical_damage, damage, physical, attack, ailment
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = 
+|spawn_weight1_tag                = not_str
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

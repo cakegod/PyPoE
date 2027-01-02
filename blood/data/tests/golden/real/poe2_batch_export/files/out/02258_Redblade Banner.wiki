@@ -1,0 +1,13 @@
+{{Item
+|name = Redblade Banner
+|class_id = TowerShield
+|rarity_id = unique
+|base_item = Heraldric Tower Shield
+|implicit1_text = Grants Skill: Raise Shield
+|explicit1_text = (20-30)% increased Block chance
+|explicit2_text = (80-120)% increased Armour
+|explicit3_text = +(20-30) to Strength
+|explicit4_text = +(100-150) to Stun Threshold
+|explicit5_text = Enemies in your Presence have double Power
+|explicit6_text = Gain Redblade Ferocity for 8 seconds when your Warcry counts at least 20 Power
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueUndeadMinionsLessDamagePerMissingLife1
+|mod_groups                       = UndeadMinionsMoreDamagePerLifeChunk
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 30
+|mod_type                         = UndeadMinionsMoreDamagePerLifeChunk
+|stat1_id                         = undead_minions_damage_+%_final_per_5%_of_maximum_life_missing
+|stat1_min                        = -5
+|stat1_max                        = -5
+|stat_text                        = Undead Minions deal 5% less damage per 5% of maximum Life they have missing
+}}

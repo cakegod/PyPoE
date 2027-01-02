@@ -1,0 +1,13 @@
+{{Item
+|name = Kaom's Lesson
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act4/KaomTotem
+|size_x = 1
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|description = Grants 30% increased Global [[Armour]], [[Evasion]] and [[Energy Shield]]
+|help_text = Right-click to receive a blessing from Kaom
+|flavour_text = The war goes on, but the warrior does not.<br>Do not let yourself die until you have<br>made your mark. The Ancestors see you.
+}}

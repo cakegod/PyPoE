@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinWeaponMasteryDetermination3
+|mod_groups                       = VampiricBoost
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Weapon Mastery: Determination
+|mod_type                         = AssassinGainVampiricBoostPerDuration
+|domain_name                      = Assassin Coin
+|stat1_id                         = assassin_coin_mod_strikes_are_vampirically_boosted_once_every_6_sec
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Your [[Strike]]s are [[Vampirically Boosted]] once every 6 seconds
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

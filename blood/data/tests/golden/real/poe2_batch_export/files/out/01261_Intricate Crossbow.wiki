@@ -1,0 +1,21 @@
+{{Item
+|name = Intricate Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow6Endgame
+|size_x = 2
+|size_y = 4
+|tags = maraketh_basetype, crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 73
+|required_level = 73
+|required_strength = 84
+|required_dexterity = 84
+|attack_speed = 1.65
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = CrossbowImplicitMovementSpeedPenalty1
+|physical_damage_max = 101
+|physical_damage_min = 29
+|reload_time = 0.7
+|weapon_range = 12
+}}

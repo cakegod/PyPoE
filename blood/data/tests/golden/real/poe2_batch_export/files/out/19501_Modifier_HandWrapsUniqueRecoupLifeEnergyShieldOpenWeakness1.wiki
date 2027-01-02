@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueRecoupLifeEnergyShieldOpenWeakness1
+|mod_groups                       = HandWrapsRecoupLifeEnergyShieldAgainstOpenWeakness
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HandWrapsRecoupLifeEnergyShieldAgainstOpenWeakness
+|stat1_id                         = recoup_%_of_damage_taken_from_enemies_with_open_weakness_as_life_and_energy_shield
+|stat1_min                        = 55
+|stat1_max                        = 65
+|stat_text                        = (55-65)% of damage taken from enemies with an [[Revealing Weaknesses|Open Weakness]] [[Recoup]]ed as Life and [[Energy Shield]]
+}}

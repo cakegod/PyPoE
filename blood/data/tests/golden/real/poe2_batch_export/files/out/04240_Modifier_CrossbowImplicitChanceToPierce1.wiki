@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CrossbowImplicitChanceToPierce1
+|mod_groups                       = ChanceToPierce
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToPierce
+|stat1_id                         = base_chance_to_pierce_%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = +(20-30)% [[Surpassing]] chance to [[Pierce]] a target
+}}

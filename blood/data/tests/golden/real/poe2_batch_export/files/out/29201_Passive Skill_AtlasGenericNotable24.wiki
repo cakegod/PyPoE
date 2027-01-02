@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable24
+|name                                = Resonant Lattice
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNotable3 (AtlasTrees)
+|stat1_id                            = map_essence_greater_essence_+%
+|stat1_value                         = 30
+|stat2_id                            = map_mini_monolith_%_chance_monsters_are_empowered
+|stat2_value                         = 30
+|stat_text                           = 30% increased chance to find Perfect [[Essence (encounter)|Essences]]<br>30% chance for minions of [[Essence (encounter)|Essence]] Monsters to be [[EmpoweredMonsterMinions|Empowered]]
+}}

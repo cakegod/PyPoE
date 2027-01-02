@@ -1,0 +1,9 @@
+{{Item
+|name = Lavianga's Spirits
+|class_id = ManaFlask
+|rarity_id = unique
+|base_item = Gargantuan Mana Flask
+|explicit1_text = This Flask cannot be Used but applies its Effect constantly
+|explicit2_text = (70-80)% reduced Amount Recovered
+|flavour_text = "How do I cope with what I witnessed on Wraeclast?<br>Thank the Ancestors! My cup, it overflows."<br>- Lavianga, former advisor to Kaom
+}}

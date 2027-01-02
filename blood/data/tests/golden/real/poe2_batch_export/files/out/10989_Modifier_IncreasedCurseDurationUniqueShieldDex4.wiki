@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedCurseDurationUniqueShieldDex4
+|mod_groups                       = CurseDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CurseDuration
+|tags                             = caster, curse
+|stat1_id                         = curse_skill_effect_duration_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Curse]] Skills have 100% increased Skill Effect Duration
+}}

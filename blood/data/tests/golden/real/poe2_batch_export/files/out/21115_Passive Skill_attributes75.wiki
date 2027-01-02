@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes75
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity43,physical5,poison24_,area_attacks45__,attributes35,shadow_impale18,evasion_and_energy_shield30
+|connections                         = dexterity43,physical5,poison24_,area_attacks45__,attributes35,shadow_impale18,evasion_and_energy_shield30
+}}

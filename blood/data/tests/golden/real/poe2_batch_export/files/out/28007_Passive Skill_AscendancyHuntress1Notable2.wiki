@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyHuntress1Notable2
+|name                                = Penetrate
+|ascendancy_class                    = Amazon
+|is_notable                          = True
+|icon                                = AmazonGainPhysicalDamageWeaponsAccuracy (Amazon)
+|stat1_id                            = real_weapon_attack_added_physical_damage_%_of_weapon_item_accuracy
+|stat1_value                         = 25
+|stat_text                           = [[Attack]]s using your Weapons have Added [[Physical]] Damage equal<br>to 25% of the [[Accuracy]] Rating on the Weapon
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress1Small2
+|connections                         = AscendancyHuntress1Small2
+}}

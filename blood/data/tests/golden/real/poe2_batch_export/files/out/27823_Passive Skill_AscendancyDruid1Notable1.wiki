@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Notable1
+|name                                = Entwined Realities
+|ascendancy_class                    = Oracle
+|is_notable                          = True
+|icon                                = OraclePassiveTreeAllocation (Oracle)
+|stat1_id                            = ascendancy_disconnected_passives_can_be_allocated_around_allocated_keystones
+|stat1_value                         = 1
+|stat_text                           = Non-Keystone Passive Skills in Very Large Radius of allocated Keystone Passive Skills can be allocated without being connected to your tree
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Small2
+|connections                         = AscendancyDruid1Small2
+}}

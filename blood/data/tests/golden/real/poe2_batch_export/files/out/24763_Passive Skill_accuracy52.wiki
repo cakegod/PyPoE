@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = accuracy52
+|name                                = Attack Elemental Damage
+|icon                                = elementaldamage
+|stat1_id                            = elemental_damage_with_attack_skills_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Elemental]] Damage with [[Attack]]s
+|tree1_id                            = Default
+|tree1_connections                   = accuracy53,accuracy50
+|connections                         = accuracy53,accuracy50
+}}

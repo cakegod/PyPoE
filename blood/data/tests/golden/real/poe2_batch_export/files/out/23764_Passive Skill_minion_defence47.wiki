@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = minion_defence47
+|name                                = Reformed Barrier
+|is_notable                          = True
+|icon                                = minionlife
+|stat1_id                            = energy_shield_recharge_start_when_minions_reform
+|stat1_value                         = 1
+|stat_text                           = Your [[Energy Shield Recharge]] starts when your [[Minion]]s are [[Reviving|Revived]] by the timer
+}}

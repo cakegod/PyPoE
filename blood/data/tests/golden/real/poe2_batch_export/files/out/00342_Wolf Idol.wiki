@@ -1,0 +1,17 @@
+{{Item
+|name = Wolf Idol
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/TalismanWolf
+|size_x = 1
+|size_y = 1
+|tags = idol, vivid_idol, default
+|drop_level = 35
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_stat_text = Gloves: 15% increased [[Magnitude]] of [[Bleeding]] you inflict<br>Sceptres: [[Allies]] in your [[Presence]] have 20% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+|augment_stat_text_bonded = Gloves: 25% reduced [[Magnitude]] of [[Bleeding]] on You<br>Sceptres: 25% increased [[Critical Hit]] Chance while [[Shapeshift]]ed
+|augment_type = Idol
+|augment_type_id = Idol
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

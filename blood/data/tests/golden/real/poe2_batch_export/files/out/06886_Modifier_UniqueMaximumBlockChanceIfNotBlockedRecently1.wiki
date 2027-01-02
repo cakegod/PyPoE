@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMaximumBlockChanceIfNotBlockedRecently1
+|mod_groups                       = MaximumBlockChanceIfNotBlockedRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumBlockChanceIfNotBlockedRecently
+|tags                             = block
+|stat1_id                         = max_chance_to_block_attacks_if_not_blocked_recently
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You are at Maximum Chance to Block [[Attack]] Damage if you have not Blocked [[Recently]]
+}}

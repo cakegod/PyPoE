@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HealOnRampageUniqueGlovesStrDex5
+|mod_groups                       = HealOnRampage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HealOnRampage
+|tags                             = resource, life
+|stat1_id                         = recover_%_maximum_life_on_rampage_threshold
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Recover 20% of maximum Life on Rampage
+}}

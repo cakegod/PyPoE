@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = charms13
+|name                                = Charm Activation Chance
+|icon                                = CharmNode1
+|stat1_id                            = charms_%_chance_on_use_to_use_another_charm_without_consuming_charges
+|stat1_value                         = 10
+|stat_text                           = 10% chance when a [[Charm]] is used to use another Charm without consuming Charges
+|tree1_id                            = Default
+|tree1_connections                   = charms15,charms6
+|connections                         = charms15,charms6
+}}

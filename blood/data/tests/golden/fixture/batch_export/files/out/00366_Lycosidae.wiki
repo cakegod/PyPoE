@@ -1,0 +1,12 @@
+{{Item
+|name = Lycosidae
+|class_id = TowerShield
+|rarity_id = unique
+|base_item = Rampart Tower Shield
+|implicit1_text = Grants Skill: Raise Shield
+|explicit1_text = (10-15)% increased Block chance
+|explicit2_text = (60-100)% increased Armour
+|explicit3_text = Accuracy Rating is Doubled
+|explicit4_text = Blocking Damage Poisons the Enemy as though dealing 200 Base Chaos Damage
+|flavour_text = A true predator does not chase; It waits.
+}}

@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = long_range_projectiles7
+|name                                = Long range projectiles
+|icon                                = ProjectileDmgNode
+|stat_text                           = 
+}}

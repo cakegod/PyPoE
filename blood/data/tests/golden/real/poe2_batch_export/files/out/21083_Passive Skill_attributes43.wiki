@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes43
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity63,ailments23,azmerianimals28,dexterity64,stun_threshold29
+|connections                         = dexterity63,ailments23,azmerianimals28,dexterity64,stun_threshold29
+}}

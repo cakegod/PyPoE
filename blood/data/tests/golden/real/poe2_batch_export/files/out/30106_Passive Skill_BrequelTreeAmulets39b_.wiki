@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets39b_
+|name                                = Potential Ignored: Lapis Amulet
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_no_lapis_amulets
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot be Lapis Amulets
+}}

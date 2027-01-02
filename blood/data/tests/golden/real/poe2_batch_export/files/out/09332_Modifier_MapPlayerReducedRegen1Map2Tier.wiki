@@ -1,0 +1,27 @@
+{{Mod
+|id                               = MapPlayerReducedRegen1Map2Tier
+|mod_groups                       = MapPlayerReducedRegen
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Smothering
+|mod_type                         = MapPlayerReducedRegenMap2Tier
+|tags                             = defences, resource, life, energy_shield
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 15
+|stat2_max                        = 15
+|stat3_id                         = map_player_life_and_es_recovery_speed_+%_final
+|stat3_min                        = -20
+|stat3_max                        = -20
+|stat4_id                         = map_pack_size_+%
+|stat4_min                        = 15
+|stat4_max                        = 15
+|stat_text                        = 20% increased Quantity of Items found in this Area<br>15% increased [[Rarity]] of Items found in this Area<br>Players have 20% less Recovery Rate of Life and [[Energy Shield]]<br>15% increased Pack size
+|spawn_weight1_tag                = low_tier_map
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

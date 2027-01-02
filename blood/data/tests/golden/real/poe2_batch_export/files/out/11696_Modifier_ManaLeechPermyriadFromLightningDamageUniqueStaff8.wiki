@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ManaLeechPermyriadFromLightningDamageUniqueStaff8
+|mod_groups                       = LightningManaLeech
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningManaLeechPermyriad
+|tags                             = resource, mana, elemental, lightning
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 
+}}

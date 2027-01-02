@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinKelarisJudgement1
+|mod_groups                       = MinionStunBuildup
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Kelari's Judgement
+|mod_type                         = MinionStunBuildup
+|domain_name                      = Assassin Coin
+|stat1_id                         = minion_hit_damage_stun_multiplier_+%
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = [[Minion]]s cause (80-100)% increased [[Stun]] Buildup
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

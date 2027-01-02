@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cold33
+|name                                = Heavy Frost
+|is_notable                          = True
+|icon                                = colddamage
+|stat1_id                            = hits_ignore_elemental_resistances_vs_frozen_enemies
+|stat1_value                         = 1
+|stat2_id                            = hit_damage_freeze_multiplier_+%
+|stat2_value                         = 20
+|stat_text                           = [[Hit]]s ignore non-negative [[Elemental]] [[Resistances]] of [[Frozen]] Enemies<br>20% increased [[Freeze]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = cold6,cold3,mastery_cold_6390
+|connections                         = cold6,cold3,mastery_cold_6390
+}}

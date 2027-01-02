@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attack_speed31
+|name                                = Stimulants
+|is_notable                          = True
+|icon                                = attackspeed
+|stat1_id                            = attack_speed_+%_if_used_flask_in_past_8_seconds
+|stat1_value                         = 10
+|stat_text                           = 10% increased Attack Speed if you've used a [[Flask]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = attack_speed15,mastery_attack280
+|connections                         = attack_speed15,mastery_attack280
+}}

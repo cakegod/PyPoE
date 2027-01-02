@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = area_spells4_
+|name                                = Spell Area of Effect
+|icon                                = areaofeffect
+|stat1_id                            = spell_area_of_effect_+%
+|stat1_value                         = 6
+|stat_text                           = [[Spell]] Skills have 6% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = area_spells2,attributes79,area_spells1
+|connections                         = area_spells2,attributes79,area_spells1
+}}

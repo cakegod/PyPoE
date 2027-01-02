@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Small7
+|name                                = Darkness Effect
+|ascendancy_class                    = Assassin
+|icon                                = AssassinNode (Assassin)
+|stat1_id                            = skills_count_as_consuming_darkness_amount_+%
+|stat1_value                         = 8
+|stat_text                           = Skills that consume [[Darkness]] count as consuming 8% increased amount of [[Darkness]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Notable6,AscendancyShadow1Start
+|connections                         = AscendancyShadow1Notable6,AscendancyShadow1Start
+}}

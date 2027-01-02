@@ -1,0 +1,15 @@
+{{Item
+|name = Gnawed Jawbone
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/AbyssalBenchTicketWeaponLow
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 25
+|description = [[Desecrate]]s a [[Rare]] Weapon or [[Quiver]]
+|help_text = Right click this item then left click a Rare item to apply it.
+|crafting_item_level_max = 64
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

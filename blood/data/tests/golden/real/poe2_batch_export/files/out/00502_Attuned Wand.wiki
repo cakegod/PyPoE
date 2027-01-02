@@ -1,0 +1,14 @@
+{{Item
+|name = Attuned Wand
+|class_id = Wand
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand3
+|size_x = 1
+|size_y = 3
+|tags = wand, onehand, default
+|drop_level = 2
+|required_level = 2
+|drop_rarities_ids = normal, magic, rare, unique
+|inherent_skill1_id = ManaDrainPlayer
+|inherent_skill1_max_level = 20
+}}

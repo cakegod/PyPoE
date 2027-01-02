@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncursionTempestItemsDropCorrupted_
+|mod_groups                       = IncursionTempestItemsDropCorrupted
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionTempestItemsDropCorrupted
+|stat1_id                         = map_summon_exploding_buff_storms
+|stat1_min                        = 44
+|stat1_max                        = 44
+|stat_text                        = 
+}}

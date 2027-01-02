@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = WhiteAzmeriSpiritNotable
+|name                                = Light of the Draíocht
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_monster_dropped_item_rarity_permyriad_if_possessed
+|stat1_value                         = 2000
+|stat2_id                            = map_sacred_spirits_enabled
+|stat2_value                         = 1
+|stat3_id                            = map_boss_can_be_selected_as_spirit_target_by_ruleset
+|stat3_value                         = 1
+|stat_text                           = 20% increased Rarity of Items dropped by [[SpiritPossessed|Possessed]] Monsters<br>[[Azmeri Spirit]]s may be Sacred Spirits<br>[[Azmeri Spirit]]s may [[SpiritPossessed|Possess]] [[MapBoss|Map Bosses]]
+|tree1_id                            = Atlas
+|tree1_connections                   = WhiteGenericNotable2,WhiteAzmeriSpiritMultichoice,WhiteAzmeriSpiritSmall_
+|connections                         = WhiteGenericNotable2,WhiteAzmeriSpiritMultichoice,WhiteAzmeriSpiritSmall_
+}}

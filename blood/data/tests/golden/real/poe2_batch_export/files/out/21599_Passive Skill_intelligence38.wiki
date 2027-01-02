@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence38
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence37,intelligence2,oracle_energy_gain1,criticals5_,slowed_enemies6
+|connections                         = intelligence37,intelligence2,oracle_energy_gain1,criticals5_,slowed_enemies6
+}}

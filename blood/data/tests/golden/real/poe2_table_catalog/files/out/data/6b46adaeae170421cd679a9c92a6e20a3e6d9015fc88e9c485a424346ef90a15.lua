@@ -1,0 +1,1 @@
+return {["fields"]={"ModTypeKey","ModsKey"},["types"]={"ref|out","ref|out"},["key"]="",["count"]=1,["links"]={["ModTypeKey"]={"ModType",0,""},["ModsKey"]={"Mods",0,""}},["rows"]={{0,6074}},["ids"]={}}

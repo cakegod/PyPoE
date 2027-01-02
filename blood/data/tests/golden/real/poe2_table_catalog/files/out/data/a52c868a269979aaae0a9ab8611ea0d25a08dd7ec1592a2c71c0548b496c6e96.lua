@@ -1,0 +1,5 @@
+return {["fields"]={"ShapeShiftForm","MonsterImmobile","AfterImageEffect","PlayerEffect"},["types"]={"ref|out","ref|out","ref|string","ref|string"},["key"]="ShapeShiftForm",["count"]=5,["links"]={["ShapeShiftForm"]={"ShapeShiftForms",0,""},["MonsterImmobile"]={"MonsterVarieties",0,""}},["rows"]={{1,1878,"Metadata/Effects/Spells/maneuver_mechanics/AfterImage/WerebearAfterImage","Metadata/Effects/PlayerEffects/WereBearEffect"},
+{2,1879,"Metadata/Effects/Spells/maneuver_mechanics/AfterImage/WereWolfAfterImage","Metadata/Effects/PlayerEffects/WolfEffect"},
+{3,1880,"Metadata/Effects/Spells/maneuver_mechanics/AfterImage/DemonAfterImage","Metadata/Effects/PlayerEffects/DemonFormEffect"},
+{4,1881,"Metadata/Effects/Spells/maneuver_mechanics/AfterImage/WyvernAfterImage","Metadata/Effects/PlayerEffects/WyvernEffect"},
+{7,1882,"Metadata/Effects/Spells/maneuver_mechanics/AfterImage/AvatarOfCorruptionAfterImage","Metadata/Effects/PlayerEffects/AvatarOfCorruptionEffect"}},["ids"]={["1"]=1,["2"]=2,["3"]=3,["4"]=4,["7"]=5}}

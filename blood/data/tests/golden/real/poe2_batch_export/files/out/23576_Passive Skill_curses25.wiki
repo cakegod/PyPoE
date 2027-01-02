@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = curses25
+|name                                = Decrepifying Curse
+|is_notable                          = True
+|icon                                = CurseEffectNotable
+|stat1_id                            = ailment_duration_+%_vs_cursed_enemy
+|stat1_value                         = 20
+|stat_text                           = 20% increased duration of [[Ailments]] you inflict against [[Curse]]d enemies
+|tree1_id                            = Default
+|tree1_connections                   = curses26,mastery_curse_6434,curses24
+|connections                         = curses26,mastery_curse_6434,curses24
+}}

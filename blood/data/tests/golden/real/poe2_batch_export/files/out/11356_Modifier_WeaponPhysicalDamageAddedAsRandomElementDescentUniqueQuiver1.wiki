@@ -1,0 +1,13 @@
+{{Mod
+|id                               = WeaponPhysicalDamageAddedAsRandomElementDescentUniqueQuiver1
+|mod_groups                       = WeaponPhysicalDamageAddedAsRandomElement
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponPhysicalDamageAddedAsRandomElement
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, attack
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 
+}}

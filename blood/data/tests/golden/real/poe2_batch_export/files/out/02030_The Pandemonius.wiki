@@ -1,0 +1,15 @@
+{{Item
+|name = The Pandemonius
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Lapis Amulet
+|drop_text = Dropped by Xesht, We That Are One
+|implicit1_text = Grants Skill: Level 13 Heart of Ice
+|implicit2_text = +(10-15) to Intelligence
+|explicit1_text = +(50-100)% to Cold Resistance
+|explicit2_text = Damage Penetrates 75% Cold Resistance
+|explicit3_text = Hits treat Frozen Enemy Monster Elemental Resistance values as inverted
+|explicit4_text = Blind Chilled enemies on Hit
+|explicit5_text = Grants Skill: Heart of Ice
+|flavour_text = A single moment sets in motion an eternal fall,<br>beneath which all are buried.
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueArmourAppliesToElementalDamagePerXChanceToDeflect1
+|mod_groups                       = ArmourAppliesToElementalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueArmourAppliesToElementalDamagePerXChanceToDeflect
+|tags                             = defences
+|stat1_id                         = x%_of_armour_applies_to_elemental_damage_per_5%_chance_to_deflect_each_hit
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = +5% of [[Armour]] also applies to [[Elemental Damage]] per 5% Chance to [[Deflect]] that [[Hit]]
+}}

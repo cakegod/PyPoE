@@ -1,0 +1,10 @@
+{{Item
+|name = Arakaali's Gift
+|class_id = UtilityFlask
+|rarity_id = unique
+|base_item = Antidote Charm
+|implicit1_text = Used when you become Poisoned
+|explicit1_text = Recover Life equal to (40-60)% of Mana Flask's Recovery Amount when used
+|explicit2_text = Recover Mana equal to (15-20)% of Life Flask's Recovery Amount when used
+|flavour_text = Devotees of the Goddess of Lust<br>needed never fear her sting.
+}}

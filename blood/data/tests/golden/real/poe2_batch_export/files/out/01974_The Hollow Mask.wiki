@@ -1,0 +1,14 @@
+{{Item
+|name = The Hollow Mask
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Hewn Mask
+|implicit1_text = Grants Skill: Level 2 Wildwood's Gifts
+|explicit1_text = +(60-80) to maximum Life
+|explicit2_text = 15% additional Physical Damage Reduction
+|explicit3_text = -10% to all Elemental Resistances
+|explicit4_text = +13% to Chaos Resistance
+|explicit5_text = Remnants you create affect Allies in your Presence as well as you when collected
+|explicit6_text = (80-100)% increased Reservation Efficiency of Remnant Skills
+|flavour_text = The roots burrow deeper, unveiling the wood's bounty...
+}}

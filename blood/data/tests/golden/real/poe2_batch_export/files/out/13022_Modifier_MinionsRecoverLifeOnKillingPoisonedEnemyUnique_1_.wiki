@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MinionsRecoverLifeOnKillingPoisonedEnemyUnique__1_
+|mod_groups                       = MinionsRecoverLifeOnKillingPoisonedEnemy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionsRecoverLifeOnKillingPoisonedEnemy
+|tags                             = resource, life, minion
+|stat1_id                         = minions_recover_%_maximum_life_on_killing_poisoned_enemy
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Minions Recover 10% of maximum Life on Killing a Poisoned Enemy
+}}

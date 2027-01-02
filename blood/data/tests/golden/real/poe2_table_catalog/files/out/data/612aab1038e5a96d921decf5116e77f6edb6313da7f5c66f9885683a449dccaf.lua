@@ -1,0 +1,3 @@
+return {["fields"]={"Id","Unknown0","VisualEffect","Unknown1","Unknown2","Flag0"},["types"]={"ref|string","int","ref|out","int","int","bool"},["key"]="Id",["count"]=3,["links"]={["VisualEffect"]={"ItemVisualEffect",0,""}},["rows"]={{"HeraldOfIce",0,291,400,0,false},
+{"HeraldOfThunder",0,284,400,0,false},
+{"HeraldOfAsh",0,279,400,0,false}},["ids"]={["HeraldOfIce"]=1,["HeraldOfThunder"]=2,["HeraldOfAsh"]=3}}

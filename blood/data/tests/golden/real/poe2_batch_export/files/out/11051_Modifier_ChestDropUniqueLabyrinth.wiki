@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ChestDropUniqueLabyrinth
+|mod_groups                       = ChestDropUnique
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestDropUnique
+|stat1_id                         = chest_drop_additional_unqiue_items
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contains an additional Unique Item
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

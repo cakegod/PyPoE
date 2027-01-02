@@ -1,0 +1,16 @@
+{{Mod
+|id                               = SpellManaLeechPermyriadJewel
+|mod_groups                       = ManaLeech
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Siphoning
+|mod_type                         = SpellManaLeechPermyriadForJewel
+|tags                             = resource, mana, caster
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

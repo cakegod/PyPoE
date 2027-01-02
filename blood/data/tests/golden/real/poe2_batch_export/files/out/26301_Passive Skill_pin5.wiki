@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = pin5
+|name                                = Pin Duration
+|icon                                = IncreasedProjectileSpeedNode
+|stat1_id                            = pin_duration_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Pinned|Pin]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = pin6,strength87,pin7
+|connections                         = pin6,strength87,pin7
+}}

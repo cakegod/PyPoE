@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeGrassNotable3
+|name                                = Bounty of the Fields
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = GrassBiome (AtlasTrees)
+|stat1_id                            = map_grass_pack_size_+%
+|stat1_value                         = 6
+|stat_text                           = 6% increased Pack Size in [[Biome|Grass]] Areas
+}}

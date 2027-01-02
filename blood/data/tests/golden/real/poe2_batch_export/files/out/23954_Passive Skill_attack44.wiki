@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = attack44
+|name                                = Stun Buildup
+|icon                                = DexterityAttackDamageNode
+|stat1_id                            = hit_damage_stun_multiplier_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Stun]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = attack45,attack42
+|connections                         = attack45,attack42
+}}

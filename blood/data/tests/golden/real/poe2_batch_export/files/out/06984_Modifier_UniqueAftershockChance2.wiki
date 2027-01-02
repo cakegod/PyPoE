@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAftershockChance2
+|mod_groups                       = AftershockChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AftershockChance
+|stat1_id                         = your_slam_aftershock_chance_%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% [[Surpassing]] chance for [[Slam]] Skills you use yourself to cause an [[Aftershock]]
+}}

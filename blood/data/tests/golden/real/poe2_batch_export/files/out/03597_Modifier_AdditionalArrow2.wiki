@@ -1,0 +1,18 @@
+{{Mod
+|id                               = AdditionalArrow2
+|mod_groups                       = AdditionalArrows
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 82
+|name                             = of Many
+|mod_type                         = AdditionalArrows
+|tags                             = attack
+|stat1_id                         = number_of_additional_arrows
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Bow [[Attack]]s fire 2 additional Arrows
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

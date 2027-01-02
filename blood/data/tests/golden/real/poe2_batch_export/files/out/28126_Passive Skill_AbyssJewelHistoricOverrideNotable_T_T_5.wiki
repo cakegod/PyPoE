@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_5
+|name                                = Uncompromising Efficacy
+|is_notable                          = True
+|icon                                = AbyssIntNotableConverted
+|stat1_id                            = maximum_power_charges_+_if_you_have_at_least_100_tribute
+|stat1_value                         = 1
+|stat_text                           = +1 to Maximum Power Charges if you have at least 100 Tribute
+}}

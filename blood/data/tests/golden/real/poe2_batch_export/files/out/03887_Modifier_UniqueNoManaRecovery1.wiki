@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueNoManaRecovery1
+|mod_groups                       = FlaskRecoveryAmount
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 76
+|mod_type                         = UniqueFlaskLocalNoManaRecovery
+|tags                             = flask, resource, mana
+|stat1_id                         = unique_local_flask_recovers_no_mana
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = No Mana Recovery
+}}

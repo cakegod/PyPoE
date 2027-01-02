@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Planned Fuse
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemPlannedFuse
+|gem_effect_id                           = PlannedFuseSupport
+|skill_id                                = SupportPlannedFusePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Grenade
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Long Fuse
+|gem_description                         = Supports [[Grenade]] Skills, causing the grenades to be [[Detonator|Detonatable]] and deal more damage when exploding, but preventing them from exploding in any other way and [[Limit]]ing the amount of active grenades.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have a [[Grenade]] [[Limit]] of 4<br>[[Grenade]]s from Supported Skills can be [[Detonator|Detonated]] by [[Detonator]] Skills, but cannot otherwise explode<br>Detonations from supported Skills deal 40% more Damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_grenade_limit
+|static_stat1_value                      = 4
+|static_stat2_id                         = grenade_only_detonate_from_detonators
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_long_fuse_detonation_damage_+%_final
+|static_stat3_value                      = 40
+|level1                                  = 1
+}}

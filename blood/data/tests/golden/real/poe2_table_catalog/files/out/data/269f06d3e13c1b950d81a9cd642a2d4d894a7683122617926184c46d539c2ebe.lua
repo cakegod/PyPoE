@@ -1,0 +1,1 @@
+return {["fields"]={"HeistAreasKey","Unknown0","Unknown1","Unknown2","Unknown3","Unknown4","Unknown5","Unknown6","Unknown7","Unknown8","Flag0","Unknown9","Unknown10"},["types"]={"ref|out","int","int","int","int","int","int","int","int","int","bool","int","int"},["key"]="",["count"]=0,["links"]={["HeistAreasKey"]={"HeistAreas",0,""}},["rows"]={},["ids"]={}}

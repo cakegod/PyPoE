@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeDesertNotable4b
+|name                                = Desert Mastery: Regal
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DesertBiome (AtlasTrees)
+|stat1_id                            = map_desert_currency_alchemy_as_regal_chance_%
+|stat1_value                         = 15
+|stat_text                           = 15% chance Alchemy Orbs drop as base Regal Orbs in [[Biome|Desert]] Areas
+}}

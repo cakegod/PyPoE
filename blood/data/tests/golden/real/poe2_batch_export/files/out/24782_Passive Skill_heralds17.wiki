@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = heralds17
+|name                                = Fate Finding
+|is_notable                          = True
+|icon                                = HeraldBuffEffectNode2
+|stat1_id                            = reservation_efficiency_+%_of_herald_skills
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Reservation]] [[Efficiency]] of [[Herald]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = heralds18,heralds2,mastery_herald_6556
+|connections                         = heralds18,heralds2,mastery_herald_6556
+}}

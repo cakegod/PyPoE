@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Notable3_
+|name                                = Intricate Sigils
+|ascendancy_class                    = Ritualist
+|is_notable                          = True
+|icon                                = PrimalistPlusOneMaxCharm (Primalist)
+|stat1_id                            = primalist_charm_charges_gained_+%_final
+|stat1_value                         = 20
+|stat2_id                            = num_charm_slots
+|stat2_value                         = 1
+|stat_text                           = 20% more [[Charm]] Charges gained<br>+1 [[Charm]] Slot
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Small3,AscendancyHuntress3Small4
+|connections                         = AscendancyHuntress3Small3,AscendancyHuntress3Small4
+}}

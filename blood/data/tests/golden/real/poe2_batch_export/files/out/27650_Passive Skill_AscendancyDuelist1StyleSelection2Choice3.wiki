@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1StyleSelection2Choice3
+|name                                = Brinerot
+|flavour_text                        = The Brinerot tested your mettle.<br>You were thrown to the waves, and from them<br>you were reborn, tide-blessed and galvanised.
+|ascendancy_class                    = Master at Arms
+|granted_skill                       = BrinerotConduitPlayer
+|is_notable                          = True
+|icon                                = MasterAtArmsWarbandChoiceBrinerot (MasterAtArms)
+|stat_text                           = Grants Skill: [[Conduit of the Stormy Seas]]
+}}

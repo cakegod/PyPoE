@@ -1,0 +1,1 @@
+return {["fields"]={"Achievement","Area","MinimumAreaLevel"},["types"]={"ref|out","ref|list|ref|out","int"},["key"]="",["count"]=0,["links"]={["Achievement"]={"MultiPartAchievements",0,""},["Area"]={"WorldAreas",0,""}},["rows"]={},["ids"]={}}

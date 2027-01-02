@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanPrisoner2
+|mod_groups                       = LifeLeech
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 46
+|mod_type                         = LifeLeechLocalPermyriad
+|tags                             = resource, soul_entrapment_soul, life, physical, attack
+|stat1_id                         = local_life_leech_from_physical_damage_permyriad
+|stat1_min                        = 1200
+|stat1_max                        = 1200
+|stat_text                        = [[Leech]]es 12% of [[Physical]] Damage as Life
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = energy_shield41
+|name                                = Energy Shield
+|icon                                = energyshield
+|stat1_id                            = maximum_energy_shield_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased maximum [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = energy_shield38,energy_shield29
+|connections                         = energy_shield38,energy_shield29
+}}

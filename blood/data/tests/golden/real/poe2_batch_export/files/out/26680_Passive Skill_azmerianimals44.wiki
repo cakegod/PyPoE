@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals44
+|name                                = Ailment Magnitude
+|icon                                = AzmeriVividWolf
+|stat1_id                            = ailment_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Magnitude]] of [[Ailments]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals48,azmerianimals43
+|connections                         = azmerianimals48,azmerianimals43
+}}

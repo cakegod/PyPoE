@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duelist54
+|name                                = Vial of Blood
+|is_notable                          = True
+|icon                                = flaskstr
+|stat1_id                            = leech_amount_+%_if_used_life_flask_in_past_8_seconds
+|stat1_value                         = 30
+|stat_text                           = 30% increased amount of Life [[Leech]]ed if you've used a Life [[Flask]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = life_leech18,mastery_life149,duelist67
+|connections                         = life_leech18,mastery_life149,duelist67
+}}

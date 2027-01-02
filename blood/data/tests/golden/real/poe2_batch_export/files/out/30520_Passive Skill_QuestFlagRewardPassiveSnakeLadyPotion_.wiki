@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveSnakeLadyPotion_
+|name                                = Venom Draught
+|is_free                             = True
+|stat_text                           = 
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueArmourBreakDuration1
+|mod_groups                       = ArmourBreakDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArmourBreakDuration
+|stat1_id                         = armour_break_and_sundered_armour_duration_+%
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = (80-100)% increased [[Armour Break]] Duration
+}}

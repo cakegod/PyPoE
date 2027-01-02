@@ -1,0 +1,12 @@
+{{Item
+|name = Seske's Spoon
+|class_id = Dagger
+|rarity_id = unique
+|base_item = Crone Knife
+|implicit1_text = local weapon implicit hidden % base damage is cold [25]
+|explicit1_text = Adds (6-9) to (11-16) Physical Damage
+|explicit2_text = +8% to Critical Hit Chance
+|explicit3_text = 100% increased Critical Hit chance with Ambushing Skills
+|explicit4_text = Hits Daze enemies that are on full life
+|explicit5_text = Recover (22-33) Mana when you Kill an Enemy with a Critical Hit
+}}

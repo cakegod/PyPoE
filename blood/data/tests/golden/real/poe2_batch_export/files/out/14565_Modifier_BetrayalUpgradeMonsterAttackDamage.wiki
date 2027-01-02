@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BetrayalUpgradeMonsterAttackDamage
+|mod_groups                       = AttackDamage
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterAttackDamageFinal
+|tags                             = damage, attack
+|stat1_id                         = active_skill_attack_damage_+%_final
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = freeze_and_chill_mitigation12
+|name                                = Icebreaker
+|is_notable                          = True
+|icon                                = avoidchilling
+|stat1_id                            = add_%_maximum_energy_shield_to_freeze_threshold
+|stat1_value                         = 50
+|stat_text                           = Add 50% of maximum [[EnergyShield|Energy Shield]] to your [[FreezeThreshold|Freeze Threshold]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_cold6170_,freeze_and_chill_mitigation1
+|connections                         = mastery_cold6170_,freeze_and_chill_mitigation1
+}}

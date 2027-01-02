@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress2Notable1_
+|name                                = Footprints in the Sand
+|ascendancy_class                    = Chronomancer
+|granted_skill                       = TemporalRiftPlayer
+|is_notable                          = True
+|icon                                = TemporalistGrantsTemporalRiftSkill (Temporalist)
+|stat_text                           = Grants Skill: [[Temporal Rift]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress2Small2
+|connections                         = AscendancySorceress2Small2
+}}

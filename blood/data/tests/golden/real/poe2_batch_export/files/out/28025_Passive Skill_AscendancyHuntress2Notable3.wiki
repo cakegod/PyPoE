@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress2Notable3
+|name                                = Wild Protector
+|ascendancy_class                    = Spirit Walker
+|granted_skill                       = WildProtectorPlayer
+|is_notable                          = True
+|icon                                = WildspeakerWildBear (Wildspeaker)
+|stat_text                           = Grants Skill: [[Wild Protector]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress2Small4,AscendancyHuntress2Small3
+|connections                         = AscendancyHuntress2Small4,AscendancyHuntress2Small3
+}}

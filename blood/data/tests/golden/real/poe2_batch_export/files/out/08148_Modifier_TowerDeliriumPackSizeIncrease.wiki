@@ -1,0 +1,21 @@
+{{Mod
+|id                               = TowerDeliriumPackSizeIncrease
+|mod_groups                       = DeliriumPackSizeIncrease
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Persecution
+|mod_type                         = DeliriumPackSizeIncrease
+|domain_name                      = Tablet
+|stat1_id                         = map_affliction_pack_size_+%
+|stat1_min                        = 15
+|stat1_max                        = 30
+|stat2_id                         = delirium_additional_core_league_level
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = [[Delirium]] Monsters in Map have (15-30)% increased Pack Size
+|spawn_weight1_tag                = tower_augment_delirium
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

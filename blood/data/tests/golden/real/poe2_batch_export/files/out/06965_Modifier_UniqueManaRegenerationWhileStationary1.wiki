@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueManaRegenerationWhileStationary1
+|mod_groups                       = ManaRegeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaRegenerationWhileStationary
+|tags                             = resource, mana
+|stat1_id                         = mana_regeneration_rate_+%_while_stationary
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% increased Mana Regeneration Rate while stationary
+}}

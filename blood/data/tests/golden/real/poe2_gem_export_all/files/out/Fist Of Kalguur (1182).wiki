@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Fist Of Kalguur
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFistOfKalguur
+|gem_effect_id                           = FistOfKalguurSupport
+|skill_id                                = SupportFistOfKalguurPlayer
+|additional_skill_ids                    = TriggeredFistOfKalguurPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = runeforged, support_gem, gem, default
+|gem_tags                                = Support, Attack, Trigger, Melee, Slam, AoE, Physical, Duration
+|gem_tier                                = 0
+|is_support                              = True
+|support_gem_category                    = Fist of War
+|gem_description                         = Supports [[Slam]]s you use yourself, allowing them to spend large amounts of [[Runic Ward]] to become Runically Boosted. Runically Boosted [[Slam]]s are [[Empowered]] with extra [[Physical]] damage and create a rune the first time they hit a target. The rune erupts in an [[Aftershock]] after a duration. Cannot Support [[Channelling]] Skills.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>[[Limit]] 1 active rune<br>Runically Boosted Skills [[Gain]] 20% of<br>Damage as Extra [[Physical]] Damage<br>Supported Skills spend [[Runic Ward]] equal to 150% of Life and Mana Cost if possible to become Runically Boosted<br><br><big>{{c|gem|Rune}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cost: 0 Ward<br>Cooldown Time: 0.5s<br>Attack Damage: (120-490)% of base<br>Rune radius is 2.4 metres<br>Rune duration is 4 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_number_of_runic_aftershocks_allowed
+|static_stat1_value                      = 1
+|static_stat2_id                         = runic_boosted_attack_damage_%_gained_as_physical
+|static_stat2_value                      = 20
+|static_stat3_id                         = support_slam_spend_%_supported_skill_cost_as_ward_for_runic_boost
+|static_stat3_value                      = 150
+|level1                                  = 1
+}}

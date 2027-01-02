@@ -1,0 +1,12 @@
+{{Mod
+|id                               = TrapImplicitAdditionalCooldown1
+|mod_groups                       = TrapAdditionalCooldown
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TrapAdditionalCooldown
+|stat1_id                         = trap_skill_added_cooldown_count
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Skills which Throw [[Trap]]s have +1 Cooldown use
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall74
+|name                                = Vivid Flow
+|is_multiple_choice_option           = True
+|is_atlas_passive                    = True
+|icon                                = MoreVividWisps (AtlasTrees)
+|stat1_id                            = map_vivid_spirit_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance for [[Azmeri Spirit]]s to be Vivid Spirits
+}}

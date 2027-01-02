@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Volt
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemVolt
+|gem_effect_id                           = VoltSupport
+|skill_id                                = SupportVoltPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Projectile, Lightning
+|gem_tier                                = 2
+|support_item_level                      = 16
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Volt
+|gem_description                         = Supports [[Projectile]] [[Attack]] Skills you use yourself that [[Hit]]. Supported Skills gain Voltaic Charge as you move, up to a maximum. When used, Supported Skills expend that Charge to gain extra [[Lightning]] damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills gain 4 Voltaic Charge per Metre travelled<br>Supported Skills have 40 maximum Voltaic Charge<br>Supported Skills consume all Voltaic Charge on use<br>Supported Skills [[Chain]] 1 time per 40 Voltaic Charge consumed<br>Supported Skills gain 1% of Damage as extra [[Lightning]] Damage per Voltaic Charge consumed
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_static_charge_charge_gain_per_metre
+|static_stat1_value                      = 4
+|static_stat2_id                         = support_static_charge_maximum_charge
+|static_stat2_value                      = 40
+|static_stat3_id                         = support_static_charge_X_chains_per_40_charge
+|static_stat3_value                      = 1
+|static_stat4_id                         = support_static_charge_%_damage_gained_as_lightning_per_10_charge
+|static_stat4_value                      = 10
+|level1                                  = 1
+}}

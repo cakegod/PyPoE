@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana24
+|name                                = Energy Shield Delay
+|icon                                = EnergyShieldNode
+|stat1_id                            = energy_shield_delay_-%
+|stat1_value                         = 6
+|stat_text                           = 6% [[Energy Shield|faster start of Energy Shield Recharge]]
+|tree1_id                            = Default
+|tree1_connections                   = mana40,mana21
+|connections                         = mana40,mana21
+}}

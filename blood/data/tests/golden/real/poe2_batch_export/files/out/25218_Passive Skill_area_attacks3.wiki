@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = area_attacks3
+|name                                = Attack Area
+|icon                                = AreaDmgNode
+|stat1_id                            = attack_area_of_effect_+%
+|stat1_value                         = 6
+|stat_text                           = 6% increased Area of Effect for [[Attack]]s
+}}

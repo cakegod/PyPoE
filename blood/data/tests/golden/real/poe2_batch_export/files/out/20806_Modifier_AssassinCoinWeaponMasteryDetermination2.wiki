@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinWeaponMasteryDetermination2
+|mod_groups                       = ParriedDebuff
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Weapon Mastery: Determination
+|mod_type                         = ParryBaseDuration
+|domain_name                      = Assassin Coin
+|stat1_id                         = parry_duration_ms_+
+|stat1_min                        = 1000
+|stat1_max                        = 1000
+|stat_text                        = [[Parried]] [[Debuff]] lasts for an additional +1 second
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

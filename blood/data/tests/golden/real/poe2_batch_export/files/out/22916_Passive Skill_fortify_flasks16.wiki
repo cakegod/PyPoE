@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = fortify_flasks16
+|name                                = Flask Duration
+|icon                                = flaskstr
+|stat1_id                            = flask_duration_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Flask]] Effect Duration
+}}

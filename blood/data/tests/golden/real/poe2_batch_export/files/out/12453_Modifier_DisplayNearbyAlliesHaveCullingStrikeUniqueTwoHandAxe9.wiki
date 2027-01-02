@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DisplayNearbyAlliesHaveCullingStrikeUniqueTwoHandAxe9
+|mod_groups                       = GrantsCullingStrike
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplayGrantsCullingStrike
+|stat1_id                         = local_display_aura_allies_have_culling_strike
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Nearby Allies have [[Culling Strike]]
+}}

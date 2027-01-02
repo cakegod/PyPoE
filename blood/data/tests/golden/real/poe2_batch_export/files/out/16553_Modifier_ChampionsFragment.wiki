@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ChampionsFragment
+|mod_groups                       = ChampionsFragment
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChampionsFragment
+|stat1_id                         = display_item_quantity_increases_rewards_from_boss_by_x_percent_of_its_value
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Modifiers to Item Quantity affect the amount of rewards dropped by the boss
+}}

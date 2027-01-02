@@ -1,0 +1,7 @@
+{{Area
+|id                               = Conquerors_TownMapKarui
+|name                             = Karui Town
+|act                              = 13
+|area_level                       = 1
+|loading_screen                   = OldForest
+}}

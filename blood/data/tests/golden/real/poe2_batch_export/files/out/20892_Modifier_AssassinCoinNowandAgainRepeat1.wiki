@@ -1,0 +1,18 @@
+{{Mod
+|id                               = AssassinCoinNowandAgainRepeat1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Now and Again
+|mod_type                         = AssassinCoinNowandAgainRepeat
+|domain_name                      = Assassin Coin
+|stat1_id                         = ascendancy_spell_deja_vu_skill_echo_chance_%
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat2_id                         = ascendancy_spell_deja_vu_spell_%_chance_to_reoccur_an_additional_time
+|stat2_min                        = 8
+|stat2_max                        = 10
+|stat_text                        = [[Cascadable]] [[Spell]]s have (8-10)% chance to [[Cascadable Skills|Echo]]<br>[[Repeating Skills|Repeatable]] [[Spell]]s have (8-10)% chance to [[Repeat]] an additional time
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

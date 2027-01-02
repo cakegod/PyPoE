@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinBackStabs1
+|mod_groups                       = BreakArmour
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Back Stab
+|mod_type                         = IgnoreArmourChance
+|domain_name                      = Assassin Coin
+|stat1_id                         = hits_ignore_enemy_monster_physical_damage_reduction_%_chance
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = [[Hit Damage|Hits]] have (40-50)% chance to ignore Enemy Monster [[Physical]] Damage Reduction
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

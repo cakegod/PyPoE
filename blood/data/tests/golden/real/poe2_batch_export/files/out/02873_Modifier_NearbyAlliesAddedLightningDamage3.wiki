@@ -1,0 +1,21 @@
+{{Mod
+|id                               = NearbyAlliesAddedLightningDamage3
+|mod_groups                       = LightningDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 16
+|name                             = Snapping
+|mod_type                         = AlliesInPresenceAddedLightningDamage
+|tags                             = elemental_damage, damage, elemental, lightning, attack
+|stat1_id                         = allies_in_presence_attack_minimum_added_lightning_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = allies_in_presence_attack_maximum_added_lightning_damage
+|stat2_min                        = 16
+|stat2_max                        = 22
+|stat_text                        = [[Allies]] in your [[Presence]] deal 1 to (16-22) added [[Attack]] [[Lightning]] Damage
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

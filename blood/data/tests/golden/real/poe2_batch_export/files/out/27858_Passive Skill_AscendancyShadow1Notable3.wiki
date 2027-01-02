@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Notable3
+|name                                = Lethal Venom
+|flavour_text                        = The viper need only strike once.
+|ascendancy_class                    = Assassin
+|is_notable                          = True
+|icon                                = AssassinTheViper (Assassin)
+|stat1_id                            = faster_poison_%
+|stat1_value                         = 30
+|stat2_id                            = non_necrotic_poison_%_chance_to_reapply_on_expiry
+|stat2_value                         = 50
+|stat3_id                            = cannot_poison_enemies_poisoned_by_non_necrotic_poison
+|stat3_value                         = 1
+|stat_text                           = [[Poison]]s you inflict deal Damage 30% faster<br>Non-[[NecroticPoison|Necrotic]] [[Poison]] you inflict has 50% chance to be re-inflicted as [[NecroticPoison|Necrotic Poison]] after expiring, with an unscalable duration of 16 seconds<br>Cannot inflict non-[[NecroticPoison|Necrotic]] [[Poison]] on targets already inflicted with non-[[NecroticPoison|Necrotic]] [[Poison]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Small3
+|connections                         = AscendancyShadow1Small3
+}}

@@ -1,0 +1,16 @@
+{{Item
+|name = Wrath Sceptre
+|class_id = Sceptre
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre10
+|size_x = 2
+|size_y = 3
+|tags = lightning_implicit_skill, sceptre, onehand, default
+|drop_level = 49
+|required_level = 49
+|required_intelligence = 87
+|drop_rarities_ids = normal, magic, rare, unique
+|inherent_skill1_id = FulminationPlayer
+|inherent_skill1_max_level = 20
+|spirit = 100
+}}

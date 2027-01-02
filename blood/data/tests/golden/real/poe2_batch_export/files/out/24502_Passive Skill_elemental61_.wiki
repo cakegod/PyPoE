@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = elemental61_
+|name                                = Stripped Defences
+|is_notable                          = True
+|icon                                = elementaldamage
+|stat1_id                            = exposure_you_inflict_lowers_affected_resistance_by_extra_%
+|stat1_value                         = 5
+|stat_text                           = [[Exposure]] you inflict lowers [[Resistances]] by an additional 5%
+|tree1_id                            = Default
+|tree1_connections                   = elemental59,elemental57
+|connections                         = elemental59,elemental57
+}}

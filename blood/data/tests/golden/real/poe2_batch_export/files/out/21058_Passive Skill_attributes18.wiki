@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes18
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = strength76,duelist105,attributes17_,duelist57,being_surrounded17_,duelist97,one_handed4
+|connections                         = strength76,duelist105,attributes17_,duelist57,being_surrounded17_,duelist97,one_handed4
+}}

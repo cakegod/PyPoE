@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueNoManaPerIntelligence1
+|mod_groups                       = NoMaximumManaPerIntelligence
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = NoMaximumManaPerIntelligence
+|tags                             = resource, mana
+|stat1_id                         = gain_no_inherent_bonus_from_intelligence
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain no inherent bonus from [[Intelligence]]
+}}

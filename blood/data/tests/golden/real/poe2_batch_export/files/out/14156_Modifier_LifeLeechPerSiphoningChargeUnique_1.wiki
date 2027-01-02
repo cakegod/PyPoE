@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeLeechPerSiphoningChargeUnique__1
+|mod_groups                       = LifeLeechPerSiphoningCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeLeechPerSiphoningCharge
+|tags                             = resource, life
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 
+}}

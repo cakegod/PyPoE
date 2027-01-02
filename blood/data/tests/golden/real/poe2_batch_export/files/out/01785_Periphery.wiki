@@ -1,0 +1,14 @@
+{{Item
+|name = Periphery
+|class_id = Bow
+|rarity_id = unique
+|base_item = Heartwood Shortbow
+|drop_text = Dropped by The Bodach
+|implicit1_text = Grants Skill: Level 16 Azmerian Swarms
+|explicit1_text = Adds (48-59) to (75-97) Fire Damage
+|explicit2_text = Adds (35-53) to (65-80) Cold Damage
+|explicit3_text = Adds (1-8) to (123-152) Lightning Damage
+|explicit4_text = (8-14)% increased Attack Speed
+|explicit5_text = Elemental Damage from Hits Contributes to Flammability, Ignite, and Chill Magnitudes, Freeze Buildup, and Shock Chance
+|flavour_text = As the Maji approached the edge of Nothingness, she strung<br>fragments of the Wildwood's carcass together. When she<br>nocked her arrow, she pulled upon the elements of life itself.
+}}

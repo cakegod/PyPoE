@@ -1,0 +1,19 @@
+{{Mod
+|id                               = MonsterAreaOfEffect1
+|mod_groups                       = MonsterModAreaOfEffect
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 10
+|name                             = of Giants
+|mod_type                         = MonsterModAreaOfEffect
+|stat1_id                         = rare_monster_mod_area_of_effect_+%_final
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% more Area of Effect
+|spawn_weight1_tag                = boss
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = allows_inc_aoe
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

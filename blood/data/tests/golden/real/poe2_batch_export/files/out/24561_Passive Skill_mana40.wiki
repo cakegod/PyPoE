@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = mana40
+|name                                = Soul Bloom
+|is_notable                          = True
+|icon                                = EnergyShieldNode
+|stat1_id                            = energy_shield_delay_-%
+|stat1_value                         = 15
+|stat_text                           = 15% [[Energy Shield|faster start of Energy Shield Recharge]]
+|tree1_id                            = Default
+|tree1_connections                   = mana24
+|connections                         = mana24
+}}

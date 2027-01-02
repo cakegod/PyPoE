@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterChanceToSpreadTarOnHit1
+|mod_groups                       = MonsterTarOnHit
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterChanceToSpreadTarOnHit
+|stat1_id                         = drop_ground_tar_on_hit_%
+|stat1_min                        = 35
+|stat1_max                        = 35
+|stat_text                        = 
+}}

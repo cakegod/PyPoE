@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Atziri's Allure
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemAtzirisAllure
+|gem_effect_id                           = AtzirisAllureSupport
+|skill_id                                = SupportAtzirisAllurePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Curse
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Atziri's Allure
+|gem_description                         = Supports [[Curse]] [[Spell]]s you cast yourself, causing those [[Curse]]s to ignore the usual [[Curse]] [[Limit]], but be reflected back to you when inflicted.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Such was her seductive power, every noble in the court fell<br>over themselves to do her bidding. Winning a single glance<br>away from her mirror meant more than their lives.
+|stat_text                               = [[Curse]]s inflicted by Supported Skills ignore [[Curse]] limit<br>[[Curse]]s inflicted by Supported Skills are reflected back to you
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = curse_ignores_curse_limit
+|static_stat1_value                      = 1
+|static_stat2_id                         = curses_reflected_to_self
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

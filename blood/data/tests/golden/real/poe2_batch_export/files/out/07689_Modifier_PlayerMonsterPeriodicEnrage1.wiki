@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PlayerMonsterPeriodicEnrage1
+|mod_groups                       = MonsterModFrenzied
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Enraging
+|mod_type                         = MonsterModFrenzied
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

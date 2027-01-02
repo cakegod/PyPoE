@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePerfectTimingWindowDuringFlaskEffect1
+|mod_groups                       = PerfectTimingWindowDuringFlaskEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PerfectTimingWindowDuringFlaskEffect
+|tags                             = flask
+|stat1_id                         = local_flask_grant_perfect_timing_window_+%_during_flask_effect
+|stat1_min                        = 80
+|stat1_max                        = 120
+|stat_text                        = Skills have (80-120)% longer [[Perfect Timing]] window during effect
+}}

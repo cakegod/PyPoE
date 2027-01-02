@@ -1,0 +1,14 @@
+{{Item
+|name = Decree of Loyalty
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Ancient Mail
+|drop_text = Dropped by The Arbiter of Divinity
+|explicit1_text = (100-200)% increased Armour and Energy Shield
+|explicit2_text = +(15-25) to Strength and Intelligence
+|explicit3_text = +(1-5)% to Maximum Chaos Resistance
+|explicit4_text = Convert 1% of maximum Life to twice as much Armour per 1% Chaos Resistance above 0%
+|explicit5_text = Defend with (150-200)% of Armour while you have Energy Shield
+|explicit6_text = Damage over Time cannot bypass your Energy Shield
+|flavour_text = "Hold firm. Let no word but the Mothers' turn your head.<br>Through your unfaltering fealty, you achieve perfection."
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCAllJobLevel1
+|mod_groups                       = HeistNPCAllJobLevel
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 82
+|name                             = Skillful
+|mod_type                         = HeistNPCAllJobLevel
+|stat1_id                         = heist_job_level_+
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to Level of all Jobs for Heists
+|spawn_weight1_tag                = heist_equipment_tool
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

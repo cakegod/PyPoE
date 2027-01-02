@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Small3
+|name                                = Runic Ward
+|ascendancy_class                    = Infiltrator
+|icon                                = InflitratorNode (Infiltrator)
+|stat1_id                            = maximum_ward_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased maximum [[Ward|Runic Ward]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow2Notable3,AscendancyShadow2Start
+|connections                         = AscendancyShadow2Notable3,AscendancyShadow2Start
+}}

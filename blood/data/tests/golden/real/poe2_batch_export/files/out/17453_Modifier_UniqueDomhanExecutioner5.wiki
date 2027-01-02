@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanExecutioner5
+|mod_groups                       = CullingStrike
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 12
+|mod_type                         = CullingStrikeThresholdRareAndUniqueMonsters
+|tags                             = soul_entrapment_soul
+|stat1_id                         = culling_strike_threshold_+%_vs_rare_or_unique_monsters
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased [[Culling Strike]] Threshold against [[Rarity|Rare or Unique]] Enemies
+}}

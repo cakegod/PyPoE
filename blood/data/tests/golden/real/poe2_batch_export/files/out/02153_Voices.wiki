@@ -1,0 +1,9 @@
+{{Item
+|name = Voices
+|class_id = Jewel
+|rarity_id = unique
+|base_item = Sapphire
+|drop_text = Dropped by Delirium
+|explicit1_text = Allocates 2 Sinister Jewel sockets
+|flavour_text = Only a madman would ignore a god's instructions.
+}}

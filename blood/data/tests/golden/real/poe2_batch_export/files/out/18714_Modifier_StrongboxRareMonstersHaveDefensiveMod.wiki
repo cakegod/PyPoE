@@ -1,0 +1,19 @@
+{{Mod
+|id                               = StrongboxRareMonstersHaveDefensiveMod
+|mod_groups                       = StrongboxRareMonstersHaveDefensiveMod
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Protected
+|mod_type                         = StrongboxRareMonstersHaveDefensiveMod
+|stat1_id                         = strongbox_rare_monsters_have_defensive_mod
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Guarding Rare Monsters have an additional Defensive Modifier
+|spawn_weight1_tag                = strongbox_robot_rare_guard
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = strongbox_guarded_by_rares_have_mod
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = strongbox_guarded_by_rares
+|spawn_weight3_value              = 1
+}}

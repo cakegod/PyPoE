@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumDefences4
+|mod_groups                       = SanctumDefences
+|domain                           = 8
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Girded
+|mod_type                         = SanctumDefences
+|stat1_id                         = map_player_armour_evasion_energy_shield_+%
+|stat1_min                        = 50
+|stat1_max                        = 70
+|stat_text                        = (50-70)% increased [[Armour]], [[Evasion]] and [[Energy Shield]]
+|spawn_weight1_tag                = small_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

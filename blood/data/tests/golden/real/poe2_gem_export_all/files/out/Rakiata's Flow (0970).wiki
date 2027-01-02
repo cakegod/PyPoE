@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Rakiata's Flow
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemRakiatasFlow
+|gem_effect_id                           = RakiatasFlowSupport
+|skill_id                                = SupportRakiatasFlowPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Rakiata's Flow
+|gem_description                         = Supports Skills that [[Hit]], causing those [[Hit Damage|Hits]] to treat target [[Elemental Resistance]]s as inverted.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = The Tasalio Tribe developed their own Way, seeing<br>the world not as it is, but as it should be, given its<br>roiling and endless grace of constant motion.
+|stat_text                               = [[Hit Damage|Hits]] with Supported Skills treat Enemy Monster [[Elemental]] [[Resistance]] values as inverted if [[Empowered]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = empowered_skills_treat_enemy_resistances_as_negated_on_elemental_damage_hit_%_chance
+|static_stat1_value                      = 100
+|level1                                  = 1
+}}

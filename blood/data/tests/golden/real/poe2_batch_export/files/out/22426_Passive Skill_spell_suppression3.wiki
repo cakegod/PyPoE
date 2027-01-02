@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = spell_suppression3
+|name                                = Ground Effect Effect
+|icon                                = SpellSuppresionNode
+|stat1_id                            = dummy_stat_display_nothing
+|stat1_value                         = -10
+|stat_text                           = 
+}}

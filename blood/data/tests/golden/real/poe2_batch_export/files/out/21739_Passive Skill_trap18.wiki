@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = trap18
+|name                                = Explosives Expert
+|is_notable                          = True
+|icon                                = trapdamage
+|stat1_id                            = trap_arming_duration_+%
+|stat1_value                         = -15
+|stat2_id                            = trap_critical_strike_multiplier_+
+|stat2_value                         = 40
+|stat_text                           = 15% reduced [[Trap]] [[DetonationTime|Detonation Time]]<br>40% increased [[CriticalDamageBonus|Critical Damage Bonus]] with [[Trap]]s
+|tree1_id                            = Default
+|tree1_connections                   = trap11,mastery_trap238_,trap1
+|connections                         = trap11,mastery_trap238_,trap1
+}}

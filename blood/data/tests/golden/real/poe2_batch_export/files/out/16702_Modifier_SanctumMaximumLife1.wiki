@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumMaximumLife1
+|mod_groups                       = SanctumMaximumLife
+|domain                           = 8
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Steadfast
+|mod_type                         = SanctumMaximumLife
+|stat1_id                         = map_player_maximum_life_+%
+|stat1_min                        = 5
+|stat1_max                        = 8
+|stat_text                        = (5-8)% increased maximum Life
+|spawn_weight1_tag                = small_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

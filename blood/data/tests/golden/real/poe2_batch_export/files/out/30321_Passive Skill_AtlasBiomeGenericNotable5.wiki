@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasBiomeGenericNotable5
+|name                                = Hidden Things in Shaded Places
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = GemlingSkillsAdditionalSupport (Gemling)
+|stat1_id                            = map_forest_unique_monster_item_rarity_+%
+|stat1_value                         = 10
+|stat2_id                            = map_swamp_unique_monster_item_rarity_+%
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Rarity]] of Items Dropped by Unique Monsters in [[Biome|Forest]] Areas<br>10% increased [[Rarity]] of Items Dropped by Unique Monsters in [[Biome|Swamp]] Areas
+}}

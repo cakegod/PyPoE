@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinSmithsMasterwork3
+|mod_groups                       = MaximumEnergyShieldFromBodyArmour
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Smith's Masterwork
+|mod_type                         = MaximumEnergyShieldFromBodyArmour
+|tags                             = defences, energy_shield
+|domain_name                      = Assassin Coin
+|stat1_id                         = maximum_energy_shield_from_body_armour_+%
+|stat1_min                        = 60
+|stat1_max                        = 80
+|stat_text                        = (60-80)% increased [[Energy Shield]] from Equipped Body Armour
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalGlobalFlaskLifeRecovery
+|mod_groups                       = FlaskLifeRecovery
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalFlaskLifeRecovery
+|tags                             = flask, resource, mutatedunique_vaal, life
+|stat1_id                         = flask_life_to_recover_+%
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = (25-50)% increased Life Recovery from [[Flask]]s
+}}

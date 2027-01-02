@@ -1,0 +1,17 @@
+{{Mod
+|id                               = JewelRadiusStunThresholdIfNotStunnedRecently
+|mod_groups                       = IncreasedStunThresholdIfNoRecentStun
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Stoutness
+|mod_type                         = IncreasedStunThresholdIfNoRecentStun
+|stat1_id                         = stun_threshold_+%_when_not_stunned_recently
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = (2-3)% increased [[Stun Threshold]] if you haven't been [[Stun]]ned [[Recently]]
+|spawn_weight1_tag                = dex_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

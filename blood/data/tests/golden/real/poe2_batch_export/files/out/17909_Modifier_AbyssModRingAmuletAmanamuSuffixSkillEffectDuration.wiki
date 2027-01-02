@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModRingAmuletAmanamuSuffixSkillEffectDuration
+|mod_groups                       = SkillEffectDuration
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = SkillEffectDuration
+|tags                             = unveiled_mod, amanamu_mod
+|stat1_id                         = skill_effect_duration_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased Skill Effect Duration
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = amanamu_mod
+|spawn_weight4_value              = 1
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedColdDamagePerBlockChanceUnique__1
+|mod_groups                       = IncreasedColdDamagePerBlockChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 74
+|mod_type                         = IncreasedColdDamagePerBlockChance
+|tags                             = elemental_damage, damage, elemental, cold
+|stat1_id                         = cold_damage_+%_per_1%_block_chance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% increased Cold Damage per 1% Chance to Block [[Attack]] Damage
+}}

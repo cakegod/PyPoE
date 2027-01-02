@@ -1,0 +1,11 @@
+{{Mod
+|id                               = UniqueInactiveCrossbowAmmoOverload1
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 65
+|mod_type                         = InactiveCrossbowAmmoOverload
+|stat1_id                         = inactive_crossbow_ammo_skills_overload_a_bolt_every_X_ms
+|stat1_min                        = 1000
+|stat1_max                        = 1000
+|stat_text                        = Inactive [[Ammunition]] Skills [[Overload]] a bolt every second
+}}

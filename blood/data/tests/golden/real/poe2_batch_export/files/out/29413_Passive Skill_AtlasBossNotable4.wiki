@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBossNotable4
+|name                                = The Way Forward
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableDropMoreGold (AtlasTrees)
+|stat1_id                            = map_citadels_drop_uber_fragments
+|stat1_value                         = 1
+|stat_text                           = Corruption contaminates an ancient contingency
+}}

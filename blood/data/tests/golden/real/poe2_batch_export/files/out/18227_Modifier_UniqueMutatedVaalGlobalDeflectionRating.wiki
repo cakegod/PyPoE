@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalGlobalDeflectionRating
+|mod_groups                       = GlobalDeflectionRating
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalDeflectionRating
+|tags                             = defences, mutatedunique_vaal, evasion
+|stat1_id                         = deflection_rating_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% increased [[Deflect|Deflection Rating]]
+}}

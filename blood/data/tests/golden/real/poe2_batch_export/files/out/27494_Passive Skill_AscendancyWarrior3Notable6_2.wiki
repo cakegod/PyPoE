@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyWarrior3Notable6_2
+|name                                = Kitavan Imprint
+|ascendancy_class                    = Smith of Kitava
+|is_notable                          = True
+|icon                                = SmithOfKitavaNormalArmourBonus2 (SmithofKitava)
+|stat1_id                            = body_armour_grants_glory_generation_+%
+|stat1_value                         = 60
+|stat2_id                            = base_physical_damage_reduction_rating_no_display
+|stat2_value                         = 200
+|stat_text                           = Body Armour grants 60% increased [[Glory]] generation
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior3Notable6_0
+|connections                         = AscendancyWarrior3Notable6_0
+}}

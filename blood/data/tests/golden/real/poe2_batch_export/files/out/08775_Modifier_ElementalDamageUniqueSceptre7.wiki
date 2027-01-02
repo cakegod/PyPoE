@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ElementalDamageUniqueSceptre7
+|mod_groups                       = ElementalDamagePercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalDamagePercent
+|tags                             = elemental_damage, damage, elemental, fire, cold, lightning
+|stat1_id                         = elemental_damage_+%
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = (80-100)% increased [[Elemental Damage]]
+}}

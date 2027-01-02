@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Helbrym's Hide
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemHelbrymsHide
+|gem_effect_id                           = HelbrymsHideSupport
+|skill_id                                = SupportHelbrymsHidePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Shapeshift, Buff
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Helbrym's Hide
+|gem_description                         = Supports [[Shapeshifting]] Skills, causing them to grant [[Helbrym's Composure]] for a brief duration when they cause you to [[Shapeshift]]. [[Shapeshifting]] into a different form before the [[Buff]] expires causes it to be removed without effect.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Surrounded by abominations, Lysanda of Myr expected her<br>time had come to an end. Helbrym of Tarth charged from<br>the trees, breaking his oath, to save the Ezomyte Queen.
+|stat_text                               = Gain [[Helbrym's Composure]] for 2 seconds when Supported Skills cause you to [[Shapeshift]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 130
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_hide_of_helbrym_gain_guard_from_%_of_damage_taken
+|static_stat1_value                      = 50
+|static_stat2_id                         = support_hide_of_helbrym_gain_rage_from_%_of_damage_taken
+|static_stat2_value                      = 3
+|static_stat3_id                         = support_hide_of_helbrym_guard_duration_ms
+|static_stat3_value                      = 4000
+|static_stat4_id                         = support_hide_of_helbrym_soak_duration_ms
+|static_stat4_value                      = 2000
+|level1                                  = 1
+}}

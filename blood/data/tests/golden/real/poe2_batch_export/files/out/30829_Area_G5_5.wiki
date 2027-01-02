@@ -1,0 +1,13 @@
+{{Area
+|id                               = G5_5
+|name                             = Plaza of Patrons
+|act                              = 5
+|area_level                       = 55
+|tags                             = area_with_water
+|loading_screen                   = Plaza
+|parent_area_id                   = G5_town
+|boss_monster_ids                 = Metadata/Monsters/MinibossFountainStatueMess/FountainStatueBoss
+|has_waypoint                     = True
+|connection_ids                   = G5_3_1, G5_6, G5_7
+|flavour_text                     = A promenade of avarice, immortalised in stone.
+}}

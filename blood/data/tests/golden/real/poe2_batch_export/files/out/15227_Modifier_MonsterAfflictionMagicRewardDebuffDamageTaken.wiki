@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MonsterAfflictionMagicRewardDebuffDamageTaken
+|mod_groups                       = MonsterAfflictionMagicDebuff
+|domain                           = 3
+|generation_type                  = 20
+|required_level                   = 1
+|name                             = Eroding Touch
+|mod_type                         = MonsterAfflictionMagicRewardDebuffDamageTaken
+|tags                             = damage
+|granted_buff_id                  = visual_display_buff_not_hidden
+|granted_buff_value               = 0
+|stat1_id                         = affliction_monster_debuff_damage_taken_+%_on_hit
+|stat1_min                        = 6
+|stat1_max                        = 6
+|stat_text                        = 
+}}

@@ -1,0 +1,21 @@
+{{Mod
+|id                               = TowerRitualMagicMonsters
+|mod_groups                       = RitualMagicMonsters
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Cult
+|mod_type                         = RitualMagicMonsters
+|domain_name                      = Tablet
+|stat1_id                         = map_ritual_rare_monsters_+%
+|stat1_min                        = 25
+|stat1_max                        = 40
+|stat2_id                         = ritual_additional_core_league_level
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = Revived Monsters from [[Ritual|Ritual Altars]] in Map have (25-40)% increased chance to be [[Rare]]
+|spawn_weight1_tag                = tower_augment_ritual
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

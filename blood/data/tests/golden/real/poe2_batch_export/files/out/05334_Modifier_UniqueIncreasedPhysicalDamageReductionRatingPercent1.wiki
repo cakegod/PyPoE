@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueIncreasedPhysicalDamageReductionRatingPercent1
+|mod_groups                       = IncreasedPhysicalDamageReductionRatingPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalPhysicalDamageReductionRatingPercent
+|tags                             = defences, armour
+|stat1_id                         = physical_damage_reduction_rating_+%
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = (25-50)% increased [[Armour]]
+}}

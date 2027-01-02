@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_alternate_es_recovery
+|name                                = Scarred Faith
+|flavour_text                        = Hope is a mistake. Pain is the only truth.
+|is_keystone                         = True
+|icon                                = DruidAlternateEnergyShield
+|stat1_id                            = keystone_alternate_es_recovery
+|stat1_value                         = 1
+|stat_text                           = 5% of [[Physical]] Damage prevented [[Recoup]]ed as [[EnergyShield|Energy Shield]] per monster [[Power]]<br>[[EnergyShield|Energy Shield]] does not [[Energy Shield|Recharge]]<br>You cannot Recover [[EnergyShield|Energy Shield]] from Regeneration<br>You cannot Recover [[EnergyShield|Energy Shield]] to above [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes31
+|connections                         = attributes31
+}}

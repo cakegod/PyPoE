@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency75
+|name                                = Produce Double
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_additional_alchemy_orb_chance_%
+|stat1_value                         = 100
+|stat_text                           = Birth an additional item of the same type when Birthing [[OrbOfAlchemy|Orbs of Alchemy]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency71
+|connections                         = BrequelTreeCurrency71
+}}

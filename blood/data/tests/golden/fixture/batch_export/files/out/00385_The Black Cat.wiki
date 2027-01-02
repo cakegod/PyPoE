@@ -1,0 +1,10 @@
+{{Item
+|name = The Black Cat
+|class_id = UtilityFlask
+|rarity_id = unique
+|base_item = Grounding Charm
+|implicit1_text = Used when you become Shocked
+|explicit1_text = (10-20)% increased Duration
+|explicit2_text = Lightning Damage of Enemies Hitting you is Unlucky during effect
+|flavour_text = The most beloved member of every Brinerot crew<br>is the one that refuses to do any actual work.
+}}

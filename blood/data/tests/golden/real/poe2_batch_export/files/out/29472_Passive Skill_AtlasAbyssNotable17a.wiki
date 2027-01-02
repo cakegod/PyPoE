@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable17a
+|name                                = Armaments of Evil: Desecration
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable4 (AtlasTrees)
+|stat1_id                            = map_abyss_monsters_drop_desecrated_tier_5_rares
+|stat1_value                         = 1
+|stat_text                           = Tier 5 [[Rare]] [[Equipment]] dropped by [[ContainsAbyss|Abyssal]] monsters have a [[Desecrated modifier|Desecrated Modifier]]
+}}

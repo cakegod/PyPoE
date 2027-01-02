@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketAdditionalArmourRewardsFromRewardChests1
+|mod_groups                       = HeistTrinketAdditionalArmourRewardsFromRewardChests
+|domain                           = 25
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Superstition
+|mod_type                         = HeistTrinketAdditionalArmourRewardsFromRewardChests
+|stat1_id                         = heist_additional_armour_rewards_from_reward_chests_%
+|stat1_min                        = 4
+|stat1_max                        = 5
+|stat_text                        = (4-5)% chance to receive additional Armour items when opening a Reward Chest in a Heist
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

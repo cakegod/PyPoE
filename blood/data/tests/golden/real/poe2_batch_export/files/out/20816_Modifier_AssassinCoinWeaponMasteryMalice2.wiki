@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinWeaponMasteryMalice2
+|mod_groups                       = CorruptedBloodFromAmbush
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Weapon Mastery: Malice
+|mod_type                         = CorruptedBloodFromAmbushGlobal
+|domain_name                      = Assassin Coin
+|stat1_id                         = ambushing_strikes_inflict_corrupted_blood_%_damage_dealt
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Ambushing]] [[Hit Damage|Hits]] inflict [[Corrupted Blood]] equal to (20-30)% of Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

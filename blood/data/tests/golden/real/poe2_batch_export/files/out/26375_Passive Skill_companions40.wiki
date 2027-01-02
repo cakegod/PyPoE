@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = companions40
+|name                                = Damage and Companion Damage
+|icon                                = CompanionsNode1
+|stat1_id                            = companion_damage_+%
+|stat1_value                         = 12
+|stat2_id                            = damage_+%_while_in_presence_of_companion
+|stat2_value                         = 10
+|stat_text                           = [[Companion]]s deal 12% increased Damage<br>10% increased Damage while your [[Companion]] is in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = companions26,companions22
+|connections                         = companions26,companions22
+}}

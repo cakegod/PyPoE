@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AuraEffectOnMinionsUniqueShieldInt2
+|mod_groups                       = AuraEffectOnMinions
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AuraEffectOnMinions
+|tags                             = minion, aura
+|stat1_id                         = minions_have_non_curse_aura_effect_+%_from_parent_skills
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% increased effect of Non-Curse Auras from your Skills on your Minions
+}}

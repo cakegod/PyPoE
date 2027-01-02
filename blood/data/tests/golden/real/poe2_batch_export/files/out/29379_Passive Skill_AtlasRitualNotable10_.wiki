@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable10_
+|name                                = Ancient Enmities
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RitualReducedCostDeferRewards (AtlasTrees)
+|stat1_id                            = map_ritual_touched_or_possessed_tribute_+%
+|stat1_value                         = 25
+|stat2_id                            = map_spirits_spawn_in_ritual_circles
+|stat2_value                         = 1
+|stat_text                           = 25% increased Tribute from [[SpiritTouched|Spirit-Influenced]] or [[SpiritPossessed|Possessed]] Monsters Sacrificed at [[ContainsRitual|Ritual Altars]]<br>[[Azmeri Spirit]]s prefer to materialise within [[ContainsRitual|Ritual Circles]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall14
+|connections                         = AtlasRitualSmall14
+}}

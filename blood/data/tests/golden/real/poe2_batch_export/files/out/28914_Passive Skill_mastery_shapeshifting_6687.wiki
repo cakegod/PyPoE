@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_shapeshifting_6687
+|name                                = Shapeshifting Mastery
+|is_icon_only                        = True
+|icon                                = AltMinionDamageHeraldMastery
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = oracle_wyvern_addon2,wyvern14,wyvern4,wyvern5
+|connections                         = oracle_wyvern_addon2,wyvern14,wyvern4,wyvern5
+}}

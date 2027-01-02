@@ -1,0 +1,13 @@
+{{Item
+|name = Windscream
+|class_id = Boots
+|rarity_id = unique
+|base_item = Feathered Sandals
+|explicit1_text = (15-20)% increased Movement Speed
+|explicit2_text = (50-100)% increased Energy Shield
+|explicit3_text = +(10-20) to Intelligence
+|explicit4_text = Curse Skills have (10-20)% increased Cast Speed
+|explicit5_text = Curses have no Activation Delay
+|explicit6_text = Whispers of Doom
+|flavour_text = The mocking wind, a shielding spell,<br>The haunting screams, a maddening hell
+}}

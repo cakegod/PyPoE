@@ -1,0 +1,12 @@
+{{Item
+|name = The Flame Ruby
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act2/EyeOfTheTitan
+|size_x = 2
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|help_text = Return this to Zarka to help recreate the Horn of the Vastiri.
+|flavour_text = It burns with the primordial heat<br>of a long-ago Wraeclast.
+}}

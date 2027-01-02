@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = axe11
+|name                                = Maximum Rage with Axes
+|icon                                = damageaxe
+|stat1_id                            = maximum_rage
+|stat1_value                         = 1
+|stat_text                           = +1 to Maximum [[Rage]]
+}}

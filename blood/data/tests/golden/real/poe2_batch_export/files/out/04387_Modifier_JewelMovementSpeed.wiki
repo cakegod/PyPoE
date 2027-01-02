@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelMovementSpeed
+|mod_groups                       = MovementVelocity
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Speed
+|mod_type                         = MovementVelocity
+|tags                             = speed
+|stat1_id                         = base_movement_velocity_+%
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = (1-2)% increased Movement Speed
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCBruteForceCost1_
+|mod_groups                       = HeistNPCJobSpecificCost
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Discount
+|mod_type                         = HeistNPCBruteForceCost
+|stat1_id                         = heist_contract_npc_brute_force_cost_+%
+|stat1_min                        = -7
+|stat1_max                        = -6
+|stat_text                        = (6-7)% reduced Hiring Fee for Brute Force Jobs
+|spawn_weight1_tag                = heist_equipment_bruteforce
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueChaosResistancePerSocketable1
+|mod_groups                       = SoulCore
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosResistancePerSocketable
+|stat1_id                         = local_base_chaos_damage_resistance_%_per_rune_or_soul_core
+|stat1_min                        = 10
+|stat1_max                        = 13
+|stat_text                        = +(10-13)% to [[Chaos Resistance]] per Socket filled
+}}

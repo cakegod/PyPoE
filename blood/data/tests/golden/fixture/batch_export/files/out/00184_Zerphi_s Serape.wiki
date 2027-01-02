@@ -1,0 +1,14 @@
+{{Item
+|name = Zerphi's Serape
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Reckoner Jacket
+|implicit1_text = Gain 1 Tailwind when you enter Stealth
+|explicit1_text = (210-270)% increased Evasion and Energy Shield
+|explicit2_text = Lose 1% of maximum Life per second while you have a Soul
+|explicit3_text = Life Regeneration can Overflow Maximum Life
+|explicit4_text = (0-50)% less Life Regeneration Rate
+|explicit5_text = (2-4)% increased Life Regeneration rate per Soul
+|explicit6_text = Soul Eater
+|flavour_text = Mortality is a curse.<br>The cure is simple.
+}}

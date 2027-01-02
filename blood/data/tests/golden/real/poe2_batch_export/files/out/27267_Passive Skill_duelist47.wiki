@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duelist47
+|name                                = Rivers of Blood
+|is_notable                          = True
+|icon                                = FasterBleeding2
+|stat1_id                            = enemies_you_kill_affected_by_blood_ground_explode_for_10%_of_maximum_life_as_physical_damage_chance_%
+|stat1_value                         = 10
+|stat_text                           = Enemies you kill on [[BloodGround|Blood Ground]] have a 10% chance to explode, dealing a tenth of their maximum Life as [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = mastery_bleeding81,duelist96,duelist92
+|connections                         = mastery_bleeding81,duelist96,duelist92
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Tempered Mitts
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesStr3
+|size_x = 2
+|size_y = 2
+|tags = str_armour, maraketh_basetype, gloves, armour, default
+|drop_level = 16
+|required_level = 16
+|required_strength = 22
+|armour_max = 49
+|armour_min = 49
+|drop_rarities_ids = normal, magic, rare, unique
+}}

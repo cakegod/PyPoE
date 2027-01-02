@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = bleed49
+|name                                = Attack Damage against Maimed Enemies
+|icon                                = Blood2
+|stat1_id                            = attack_damage_+%_vs_maimed_enemies
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Attack]] Damage against Maimed Enemies
+|tree1_id                            = Default
+|tree1_connections                   = bleed37,bleed50
+|connections                         = bleed37,bleed50
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = oracle_strength_spell1_
+|name                                = Strength and Spell Damage
+|icon                                = plusstrength
+|stat1_id                            = spell_damage_+%
+|stat1_value                         = 10
+|stat2_id                            = base_strength
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Spell]] Damage<br>+10 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_strength_spell2,oracle_strength_spell4
+|connections                         = oracle_strength_spell2,oracle_strength_spell4
+}}

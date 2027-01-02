@@ -1,0 +1,21 @@
+{{Mod
+|id                               = AssassinCoinForcedOutcome1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Forced Outcome
+|mod_type                         = AssassinCoinForcedOutcome
+|domain_name                      = Assassin Coin
+|stat1_id                         = has_killstreak_inevitable_criticals
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = killstreak_inevitable_criticals_critical_strike_chance_+%_per_second
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat3_id                         = killstreak_inevitable_criticals_critical_strike_chance_+%_cap
+|stat3_min                        = 40
+|stat3_max                        = 40
+|stat_text                        = Gain 10% increased [[Critical Hit]] Chance each second, up to 40%. This [[Critical Hit]] Chance is lost whenever you [[Critically Hit]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LocalDisableRareModOnHitUnique__1
+|mod_groups                       = DisableMonsterModifier
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalDisableRareModOnHit
+|stat1_id                         = local_disable_rare_mod_on_hit_%_chance
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = [DNT-UNUSED] 20% chance when hitting a Rare Monster to disable one of its Modifiers
+}}

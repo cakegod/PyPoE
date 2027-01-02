@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasExceptionalWeapons
+|name                                = Exceptional Armaments
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExceptionalItemsWeaponsShields (AtlasTrees)
+|stat1_id                            = map_weapons_shields_can_be_exceptional
+|stat1_value                         = 1
+|stat_text                           = Weapons, Shields and Foci may be found as [[ExceptionalItem|Exceptional Items]]
+}}

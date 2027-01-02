@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Ancestral Inferno
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFireAncestralBoost
+|gem_effect_id                           = AncestralInfernoSupport
+|skill_id                                = SupportAncestralInfernoPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Fire
+|gem_tier                                = 4
+|support_item_level                      = 45
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Fist of War
+|gem_description                         = Supports [[Fire]] [[Spell]]s you cast yourself, providing a powerful [[Ancestral Boost]] every few seconds.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported [[Fire]] [[Spell]]s are [[Ancestrally Boosted]], no more than once every 6 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 150
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_infernal_ancestors_spells_have_ancestral_boost_when_cast_interval_ms
+|static_stat1_value                      = 6000
+|level1                                  = 1
+}}

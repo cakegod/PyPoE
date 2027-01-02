@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = mace6_
+|name                                = Skullcrusher
+|is_notable                          = True
+|icon                                = macedmg
+|stat1_id                            = passive_tree_mace_damage_+%_final_vs_heavy_stunned_enemies
+|stat1_value                         = 20
+|stat_text                           = 20% more Damage against [[HeavyStun|Heavy Stunned]] Enemies with [[Mace]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_mace153,mace8,mace5
+|connections                         = mastery_mace153,mace8,mace5
+}}

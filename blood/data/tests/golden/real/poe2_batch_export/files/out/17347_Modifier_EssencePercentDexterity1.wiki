@@ -1,0 +1,16 @@
+{{Mod
+|id                               = EssencePercentDexterity1
+|mod_groups                       = PercentageDexterity
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 72
+|name                             = of the Essence
+|mod_type                         = PercentageDexterity
+|tags                             = attribute
+|stat1_id                         = dexterity_+%
+|stat1_min                        = 7
+|stat1_max                        = 10
+|stat_text                        = (7-10)% increased [[Dexterity]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

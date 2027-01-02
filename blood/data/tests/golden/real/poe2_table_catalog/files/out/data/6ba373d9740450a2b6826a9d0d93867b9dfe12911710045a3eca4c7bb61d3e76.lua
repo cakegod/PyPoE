@@ -1,0 +1,7 @@
+return {["fields"]={"Id","StoredItem","Key0","Flag0","TabIcon","XOffset","YOffset","Unknown0","Unknown1","Width","Height","SlotSize","Key1"},["types"]={"ref|string","ref|out","ref|out","bool","ref|string","int","int","int","int","int","int","int","ref|out"},["key"]="Id",["count"]=7,["links"]={["StoredItem"]={"BaseItemTypes",0,""},["Key1"]={"ItemClasses",0,""}},["rows"]={{"SentinelCurrencyBasic",nil,nil,false,"",303,100,36,0,1,1,75,nil},
+{"SentinelCurrencyMutate",nil,nil,false,"",415,100,36,1,1,1,75,nil},
+{"SentinelCurrencyUpgradeMod",nil,nil,false,"",535,100,36,2,1,1,75,nil},
+{"SentinelCurrencyAddMod",nil,nil,false,"",645,100,36,3,1,1,75,nil},
+{"SentinelDroneTypeA",nil,nil,true,"Art/2DArt/UIImages/InGame/Sentinel/SentinelLocker/SentinelLockerTabRed",108,307,0,0,12,10,65,83},
+{"SentinelDroneTypeB",nil,nil,true,"Art/2DArt/UIImages/InGame/Sentinel/SentinelLocker/SentinelLockerTabBlue",108,307,12,0,12,10,65,83},
+{"SentinelDroneTypeC",nil,nil,true,"Art/2DArt/UIImages/InGame/Sentinel/SentinelLocker/SentinelLockerTabYellow",108,307,24,0,12,10,65,83}},["ids"]={["SentinelCurrencyBasic"]=1,["SentinelCurrencyMutate"]=2,["SentinelCurrencyUpgradeMod"]=3,["SentinelCurrencyAddMod"]=4,["SentinelDroneTypeA"]=5,["SentinelDroneTypeB"]=6,["SentinelDroneTypeC"]=7}}

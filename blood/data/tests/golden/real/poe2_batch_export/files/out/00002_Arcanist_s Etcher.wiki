@@ -1,0 +1,14 @@
+{{Item
+|name = Arcanist's Etcher
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyMagicQuality
+|size_x = 1
+|size_y = 1
+|tags = quality_currency, currency, default
+|drop_level = 5
+|description = Improves the [[quality]] of a wand, staff or sceptre
+|help_text = Right click this item then left click a wand, staff or sceptre to apply it.
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

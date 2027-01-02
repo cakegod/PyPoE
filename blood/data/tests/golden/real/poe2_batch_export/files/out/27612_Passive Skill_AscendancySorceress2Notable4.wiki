@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancySorceress2Notable4
+|name                                = Phased Form
+|ascendancy_class                    = Chronomancer
+|is_notable                          = True
+|icon                                = TemporalistFasterRecoup (Temporalist)
+|stat1_id                            = chronomancer_damage_taken_+%_final
+|stat1_value                         = -30
+|stat2_id                            = chronomancer_take_%_of_hit_damage_4_seconds_after_being_hit
+|stat2_value                         = 30
+|stat_text                           = Take 30% less Damage<br>4 seconds after being Damaged by an Enemy [[Hit]], take Damage equal to 30% of that [[Hit]]'s Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress2Small2,AscendancySorceress2Small1
+|connections                         = AscendancySorceress2Small2,AscendancySorceress2Small1
+}}

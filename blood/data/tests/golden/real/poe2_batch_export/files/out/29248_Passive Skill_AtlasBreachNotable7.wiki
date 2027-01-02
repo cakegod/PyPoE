@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable7
+|name                                = Swelling Hives
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachNotable8 (AtlasTrees)
+|stat1_id                            = map_breach_hives_additional_waves_+
+|stat1_value                         = 1
+|stat_text                           = [[ContainsBreach|Breach]] Hives have an additional wave of Hiveborn Monsters
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall11,AtlasBreachSmall12,AtlasBreachSmall3
+|connections                         = AtlasBreachSmall11,AtlasBreachSmall12,AtlasBreachSmall3
+}}

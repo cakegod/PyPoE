@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = armour_and_evasion38
+|name                                = Deflection
+|icon                                = EvasionNode
+|stat1_id                            = base_deflection_rating_%_of_evasion_rating
+|stat1_value                         = 8
+|stat_text                           = Gain [[Deflect|Deflection Rating]] equal to 8% of [[Evasion Rating]]
+}}

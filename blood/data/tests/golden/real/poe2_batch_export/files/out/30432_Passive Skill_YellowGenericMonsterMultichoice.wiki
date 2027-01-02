@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = YellowGenericMonsterMultichoice
+|name                                = The Journey Ahead
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = dummy_atlas_pack_size_selector
+|stat1_value                         = 1
+|stat_text                           = Select between Pack Size, Effectiveness or Rarity
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowStoneCircleNotable,YellowRogueExilesNotable,AtlasUniqueNotable1,WhiteUpgradedRaresGeneric2
+|connections                         = YellowStoneCircleNotable,YellowRogueExilesNotable,AtlasUniqueNotable1,WhiteUpgradedRaresGeneric2
+}}

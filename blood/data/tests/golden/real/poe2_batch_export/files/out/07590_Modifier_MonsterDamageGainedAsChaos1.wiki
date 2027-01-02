@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterDamageGainedAsChaos1
+|mod_groups                       = ChaosDamage
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Armageddon
+|mod_type                         = DamageGainedAsChaos
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_chaos
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = [[Gain]] 40% of Damage as Extra [[Chaos]] Damage (Hidden)
+|spawn_weight1_tag                = chaos_affinity
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

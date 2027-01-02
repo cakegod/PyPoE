@@ -1,0 +1,14 @@
+{{Item
+|name = Venopuncture
+|class_id = Ring
+|rarity_id = unique
+|base_item = Iron Ring
+|implicit1_text = Adds 1 to 4 Physical Damage to Attacks
+|explicit1_text = Adds (5-7) to (9-13) Physical Damage to Attacks
+|explicit2_text = +(20-30) to Strength
+|explicit3_text = (15-25)% increased Magnitude of Bleeding you inflict
+|explicit4_text = All Damage taken from Hits while Bleeding Contributes to Magnitude of Chill on you
+|explicit5_text = All Damage from Hits against Bleeding targets Contributes to Chill Magnitude
+|explicit6_text = Bleeding Enemies you Kill with Hits Shatter
+|flavour_text = There is a way to survive the bite of an ice snake,<br>but few have the resolve to attempt it.
+}}

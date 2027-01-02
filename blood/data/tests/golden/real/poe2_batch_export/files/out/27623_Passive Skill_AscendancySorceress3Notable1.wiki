@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Notable1
+|name                                = Sacred Rituals
+|ascendancy_class                    = Disciple of Varashta
+|is_notable                          = True
+|icon                                = EnergyShieldPhyDmgReduction (DiscipleoftheDjinn)
+|stat1_id                            = current_energy_shield_%_as_physical_damage_reduction
+|stat1_value                         = 60
+|stat_text                           = 60% of your current [[EnergyShield|Energy Shield]] is added to your [[Armour]] for<br>determining your Physical Damage Reduction from [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Small2
+|connections                         = AscendancySorceress3Small2
+}}

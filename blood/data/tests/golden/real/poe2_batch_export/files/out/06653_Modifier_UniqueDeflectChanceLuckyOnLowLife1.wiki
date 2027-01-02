@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueDeflectChanceLuckyOnLowLife1
+|mod_groups                       = LuckyDeflectOnLowLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DeflectChanceLuckyOnLowLife
+|stat1_id                         = deflect_chance_is_lucky_while_on_low_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Chance to [[Deflect]] is [[Lucky]] while on [[Low Life]]
+}}

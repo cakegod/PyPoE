@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsMarksmanInfluenceProjectileDamage3
+|mod_groups                       = AttackAdditionalProjectiles
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Kolr's
+|mod_type                         = MeleeAttackAdditionalProjectiles
+|tags                             = melee, attack
+|stat1_id                         = melee_attacks_number_of_additional_projectiles
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = [[Melee]] [[Attack]]s fire 3 additional [[Projectile]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

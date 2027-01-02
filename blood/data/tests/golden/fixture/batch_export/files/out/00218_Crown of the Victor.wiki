@@ -1,0 +1,11 @@
+{{Item
+|name = Crown of the Victor
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Iron Crown
+|explicit1_text = +1 to Level of all Skills
+|explicit2_text = (10-15)% increased Rarity of Items found
+|explicit3_text = Gain 10 Life per enemy killed
+|explicit4_text = Gain 10 Mana per enemy killed
+|flavour_text = An endless river of bodies lie in the wake of ambition.
+}}

@@ -1,0 +1,12 @@
+{{Item
+|name = Olrovasara
+|class_id = One Hand Mace
+|rarity_id = unique
+|base_item = Torment Club
+|drop_text = Dropped by Olroth, Origin of the Fall
+|explicit1_text = Adds 1 to (60-80) Lightning Damage
+|explicit2_text = +(300-400) to Accuracy Rating
+|explicit3_text = (5-30)% increased Attack Speed
+|explicit4_text = On Hitting an enemy, gains maximum added Lightning damage equal to the enemy's Power for 20 seconds, up to a total of 500
+|flavour_text = "True heroes grow stronger in the face of adversity."<br>- Fourth Tenet of the Knights of the Sun
+}}

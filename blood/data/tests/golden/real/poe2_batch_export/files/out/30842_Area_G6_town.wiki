@@ -1,0 +1,11 @@
+{{Area
+|id                               = G6_town
+|name                             = All That Remains
+|act                              = 6
+|area_level                       = 64
+|loading_screen                   = CrumblingCity
+|is_town_area                     = True
+|has_waypoint                     = True
+|connection_ids                   = G5_16, G6_1
+|flavour_text                     = A sliver of hope amidst a sea of nightmare.
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DaggerImplicitExtractAdditionalImpale1
+|mod_groups                       = ExtractAdditionalImpale
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ExtractAdditionalImpaleLocal
+|stat1_id                         = local_extract_up_to_X_additional_impale_stacks_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Impale|Extracts]] an additional [[Impale]] on [[Hit]]
+}}

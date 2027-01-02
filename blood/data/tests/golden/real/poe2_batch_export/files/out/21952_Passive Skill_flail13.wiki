@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = flail13
+|name                                = Flail Elemental Ailments
+|icon                                = macedmg
+|stat_text                           = 
+}}

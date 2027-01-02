@@ -1,0 +1,11 @@
+{{Mod
+|id                               = MonsterGainFrenzyEnduranceChargeEvery5Seconds
+|mod_groups                       = MonsterBuff
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterBuff
+|granted_buff_id                  = endurance_frenzy_charge_essence
+|granted_buff_value               = 0
+|stat_text                        = 
+}}

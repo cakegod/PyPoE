@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ChestContainsUltimatumMonsters
+|mod_groups                       = Nothing
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestContainsUltimatumMonsters
+|stat1_id                         = chest_contains_ultimatum_monsters_display
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Guarded by aberrations of chaos
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_stealth27
+|name                                = Umbral Assault
+|is_notable                          = True
+|icon                                = DexterityStealthNode
+|stat1_id                            = area_of_effect_+%_if_shade_created_in_last_8_seconds
+|stat1_value                         = 15
+|stat2_id                            = shade_duration_+%
+|stat2_value                         = 20
+|stat_text                           = 15% increased Area of Effect if you have created a [[Shade]] in the past 8 seconds<br>20% increased [[Shade]] duration
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumMonstersReducedDamage3
+|mod_groups                       = SanctumMonstersReducedDamage
+|domain                           = 8
+|generation_type                  = 1
+|required_level                   = 77
+|name                             = Impenetrable
+|mod_type                         = SanctumMonstersReducedDamage
+|stat1_id                         = map_monsters_damage_+%
+|stat1_min                        = -12
+|stat1_max                        = -9
+|stat_text                        = Monsters deal (9-12)% reduced Damage
+|spawn_weight1_tag                = large_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

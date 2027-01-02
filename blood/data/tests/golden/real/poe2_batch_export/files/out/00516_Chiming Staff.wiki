@@ -1,0 +1,15 @@
+{{Item
+|name = Chiming Staff
+|class_id = Staff
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Staves/FourStaff6
+|size_x = 1
+|size_y = 4
+|tags = staff, twohand, default
+|drop_level = 25
+|required_level = 25
+|required_intelligence = 46
+|drop_rarities_ids = normal, magic, rare, unique
+|inherent_skill1_id = SigilOfPowerPlayer
+|inherent_skill1_max_level = 20
+}}

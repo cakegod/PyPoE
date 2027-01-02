@@ -1,0 +1,14 @@
+{{Mod
+|id                               = EndgamePlayerHideoutEssenceContainsAdditionalEssence
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Essence
+|mod_type                         = MapEssenceContainsAdditionalEssence
+|stat1_id                         = map_extra_monoliths
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Area contains 2 additional [[Essence (encounter)|Essences]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

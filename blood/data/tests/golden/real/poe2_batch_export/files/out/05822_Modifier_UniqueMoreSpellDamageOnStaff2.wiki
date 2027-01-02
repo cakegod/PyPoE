@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMoreSpellDamageOnStaff2
+|mod_groups                       = WeaponCasterDamagePrefix
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StaffMoreSpellDamage
+|stat1_id                         = staff_mod_all_spell_damage_+%_final
+|stat1_min                        = 53
+|stat1_max                        = 59
+|stat_text                        = (53-59)% more [[Spell]] Damage
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MapSimulacrumExtraLightningAndAilment3___
+|mod_groups                       = MapSimulacrumMonsterAilments
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumExtraLightningAndAilment
+|tags                             = bleed, elemental_damage, physical_damage, damage, physical, elemental, lightning, ailment
+|stat1_id                         = map_monsters_%_physical_damage_to_gain_as_lightning
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat2_id                         = map_monsters_chance_to_inflict_sapped_%
+|stat2_min                        = 100
+|stat2_max                        = 100
+|stat_text                        = Monsters deal (80-100)% of Physical Damage as Extra Lightning<br>Monsters inflict Sapped
+}}

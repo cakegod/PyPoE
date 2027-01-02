@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TriggerShadeFormWhenHitUnique__1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TriggerShadeFormWhenHit
+|tags                             = skill
+|stat1_id                         = local_display_trigger_level_20_shade_form_when_hit_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Trigger Level 20 Shade Form when Hit
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeSpellsHinderOnHitChance
+|mod_groups                       = HinderOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellsHinderOnHitChance
+|tags                             = upgraded_corruption_mod, caster
+|stat1_id                         = spells_chance_to_hinder_on_hit_%
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = (30-50)% chance to [[Hinder]] Enemies on Hit with [[Spell]]s
+}}

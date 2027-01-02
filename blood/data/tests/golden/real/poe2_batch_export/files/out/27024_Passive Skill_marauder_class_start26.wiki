@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = marauder_class_start26
+|name                                = Smash
+|is_notable                          = True
+|icon                                = PhysicalDamageOverTimeNotable
+|stat1_id                            = melee_damage_+%
+|stat1_value                         = 20
+|stat2_id                            = melee_damage_+%_vs_heavy_stunned_enemies
+|stat2_value                         = 40
+|stat_text                           = 20% increased [[Melee]] Damage<br>40% increased [[Melee]] Damage against [[HeavyStun|Heavy Stunned]] enemies
+}}

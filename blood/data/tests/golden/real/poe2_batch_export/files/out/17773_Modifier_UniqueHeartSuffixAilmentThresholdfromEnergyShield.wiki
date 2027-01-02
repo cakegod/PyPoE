@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartSuffixAilmentThresholdfromEnergyShield
+|mod_groups                       = AilmentThresholdfromEnergyShield
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AilmentThresholdfromEnergyShield
+|tags                             = unveiled_mod, heart_unique_jewel_suffix, ailment
+|stat1_id                         = add_%_maximum_energy_shield_to_ailment_threshold
+|stat1_min                        = 4
+|stat1_max                        = 10
+|stat_text                        = Add (4-10)% of maximum [[Energy Shield]] to your [[Ailment Threshold]]
+|spawn_weight1_tag                = heart_unique_jewel_suffix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

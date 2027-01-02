@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SpellDamagePerIntelligenceUniqueStaff12
+|mod_groups                       = SpellDamagePerIntelligence
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamagePerIntelligence
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%_per_10_int
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = 2% increased Spell Damage per 10 [[Intelligence]]
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumMonstersIncreasedDamageTaken2
+|mod_groups                       = SanctumMonstersIncreasedDamageTaken
+|domain                           = 8
+|generation_type                  = 1
+|required_level                   = 56
+|name                             = Punishing
+|mod_type                         = SanctumMonstersIncreasedDamageTaken
+|stat1_id                         = map_monster_damage_taken_+%
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = Monsters take (16-20)% increased Damage
+|spawn_weight1_tag                = large_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

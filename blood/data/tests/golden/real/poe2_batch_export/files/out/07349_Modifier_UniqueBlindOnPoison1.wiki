@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueBlindOnPoison1
+|mod_groups                       = GlobalChanceToBlindOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlindOnPoison
+|stat1_id                         = blind_on_poison_inflicted
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Blind]] Targets when you [[Poison]] them
+}}

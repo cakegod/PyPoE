@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistDemolitionExperienceGain4_
+|mod_groups                       = HeistNPCSpecificJobExperience
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 82
+|name                             = Specialised
+|mod_type                         = HeistDemolitionExperienceGain
+|stat1_id                         = heist_contract_npc_demolition_experience_gain_+%
+|stat1_min                        = 9
+|stat1_max                        = 10
+|stat_text                        = (9-10)% increased Demolition Experience gained
+|spawn_weight1_tag                = heist_equipment_demolition
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

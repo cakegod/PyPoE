@@ -1,0 +1,8 @@
+local data = {
+	{
+		id = 'Hit',
+		title = 'Hit',
+		desc = 'Hit description',
+	}
+}
+return data

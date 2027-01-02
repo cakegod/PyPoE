@@ -1,0 +1,15 @@
+{{Mod
+|id                               = KnockbackChanceJewel_
+|mod_groups                       = Knockback
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Fending
+|mod_type                         = KnockbackChanceForJewel
+|stat1_id                         = base_global_chance_to_knockback_%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% chance to [[Knockback|Knock Enemies Back]] on hit
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

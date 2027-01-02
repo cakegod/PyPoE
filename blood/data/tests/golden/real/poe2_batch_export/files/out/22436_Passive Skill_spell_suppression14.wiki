@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = spell_suppression14
+|name                                = Natural Immunity
+|is_notable                          = True
+|icon                                = LifeRegenStunProtectionNode
+|stat1_id                            = ailment_threshold_+_per_dexterity
+|stat1_value                         = 2
+|stat2_id                            = stun_threshold_+_per_strength
+|stat2_value                         = 2
+|stat_text                           = +2 to [[Ailment Threshold]] per [[Dexterity]]<br>+2 to [[Stun Threshold]] per [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = spell_suppression9,spell_suppression8
+|connections                         = spell_suppression9,spell_suppression8
+}}

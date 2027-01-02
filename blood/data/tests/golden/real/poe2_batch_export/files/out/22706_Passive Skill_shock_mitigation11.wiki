@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shock_mitigation11
+|name                                = Electrocute Buildup
+|icon                                = lightningint
+|stat1_id                            = hit_damage_electrocute_multiplier_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Electrocute|Electrocute Buildup]]
+|tree1_id                            = Default
+|tree1_connections                   = shock_mitigation7,shock_mitigation10
+|connections                         = shock_mitigation7,shock_mitigation10
+}}

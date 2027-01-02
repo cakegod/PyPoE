@@ -1,0 +1,18 @@
+{{Mod
+|id                               = BeltIncreasedFlaskChargesGained5_
+|mod_groups                       = BeltFlaskChargesGained
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 70
+|name                             = of Brimming
+|mod_type                         = BeltIncreasedFlaskChargesGained
+|tags                             = flask
+|stat1_id                         = flask_charges_gained_+%
+|stat1_min                        = 29
+|stat1_max                        = 34
+|stat_text                        = (29-34)% increased [[Flask]] Charges gained
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

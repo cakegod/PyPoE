@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = RedCityMultichoiceC
+|name                                = History of the Precursors: Outskirts
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_city_spread_league_mechanic_bonus_after_citadel
+|stat1_value                         = 1
+|stat_text                           = Every second map completed gathers a [[CitadelLeagueMechanicBonus|Fragment of Precursor Power]] within the [[Citadel]]<br>Defeating [[Citadel]] Bosses adds a League or [[ExtraContent|Content]] modifier to a surrounding [[Biome|non-City]] Area for each [[CitadelLeagueMechanicBonus|Fragment of Precursor Power]] gathered
+}}

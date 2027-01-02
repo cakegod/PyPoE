@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCAdditionalIntelligenceChance3_
+|mod_groups                       = HeistNPCAdditionalIntelligenceChance
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Discovery
+|mod_type                         = HeistNPCAdditionalIntelligenceChance
+|stat1_id                         = heist_contract_additional_whakano_intelligence_chance_on_completion_%
+|stat1_min                        = 11
+|stat1_max                        = 12
+|stat_text                        = (11-12)% chance on completing a Heist to generate an additional Reveal with Whakano
+|spawn_weight1_tag                = heist_equipment_tool
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

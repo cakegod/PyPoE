@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumGoldOnRoomCompletion1
+|mod_groups                       = SanctumGoldOnRoomCompletion
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Well
+|mod_type                         = SanctumGoldOnRoomCompletion
+|stat1_id                         = gain_x_sanctum_gold_on_room_completion
+|stat1_min                        = 11
+|stat1_max                        = 15
+|stat_text                        = Gain (11-15) [[Sacred Water]] when you complete a Room
+|spawn_weight1_tag                = large_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

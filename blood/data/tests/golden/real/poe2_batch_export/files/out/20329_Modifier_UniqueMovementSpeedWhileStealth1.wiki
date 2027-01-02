@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMovementSpeedWhileStealth1
+|mod_groups                       = MovementSpeedWhileStealth
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MovementSpeedWhileStealth
+|tags                             = speed
+|stat1_id                         = movement_speed_+%_while_in_stealth
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Movement Speed while in [[Stealth]]
+}}

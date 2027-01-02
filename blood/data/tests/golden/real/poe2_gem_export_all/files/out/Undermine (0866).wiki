@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Undermine
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemUndermine
+|gem_effect_id                           = UndermineSupport
+|skill_id                                = SupportUnderminePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Physical
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Undermine
+|gem_description                         = Supports [[Attack]]s that [[Hit]]. Supported Skills [[Consume]] [[Maim]] on hit, [[Break]]ing a percentage of the [[Maim]]ed target's [[Armour]] in doing so. Supported Skills cannot themselves inflict [[Maim]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills cannot inflict [[Maim]]<br>Supported Skills [[Consume]] [[Maim]] on [[Hit]] to [[Break]] 35% of the [[Maim]]ed target's [[Armour]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = cannot_inflict_maim
+|static_stat1_value                      = 1
+|static_stat2_id                         = consume_maim_on_hit_to_break_%_armour
+|static_stat2_value                      = 35
+|level1                                  = 1
+}}

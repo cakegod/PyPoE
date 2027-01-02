@@ -1,0 +1,11 @@
+{{Mod
+|id                               = GreentuskUnique
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GreentuskUniqueEffect
+|stat1_id                         = local_unique_greentusk
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Engage applies [[Parried]] on [[Hit]] while in Off-hand<br> [[Hit Damage|Hits]] do not remove the [[Parried]] [[Debuff]] while in your Main Hand<br> All [[Hit Damage|Hits]] count as [[Effect Consumption|Consuming]] the [[Parried]] [[Debuff]] while in your Main Hand
+}}

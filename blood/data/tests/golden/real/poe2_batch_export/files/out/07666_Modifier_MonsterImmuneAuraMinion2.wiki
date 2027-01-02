@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterImmuneAuraMinion2
+|mod_groups                       = IncreasedLife
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = IncreasedLifeAndPercent
+|tags                             = resource, life
+|stat1_id                         = base_maximum_life
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = maximum_life_+%
+|stat2_min                        = 50
+|stat2_max                        = 50
+|stat_text                        = 50% increased maximum Life (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

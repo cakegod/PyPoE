@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LeechEnergyShieldInsteadofLife
+|mod_groups                       = LeechEnergyShieldInsteadofLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LeechEnergyShieldInsteadofLife
+|tags                             = defences, resource, life, energy_shield
+|stat1_id                         = convert_all_life_leech_to_energy_shield_leech
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Life Leech]] is [[Stat conversion|Converted]] to [[Energy Shield Leech]]
+}}

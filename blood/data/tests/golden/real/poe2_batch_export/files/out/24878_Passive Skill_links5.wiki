@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = links5
+|name                                = Twinned Tethers
+|is_notable                          = True
+|icon                                = clustersLinknode2
+|stat1_id                            = link_to_X_additional_random_allies
+|stat1_value                         = 1
+|stat_text                           = [[Link]] Skills Link to 1 additional random target
+}}

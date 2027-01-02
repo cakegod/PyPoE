@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall24
+|name                                = Increased Monster Packs
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_monster_tre_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased number of Monster Packs in your Maps
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = wolf18
+|name                                = Frozen Claw
+|is_notable                          = True
+|icon                                = DruidShapeshiftWolfNotable
+|stat1_id                            = non_skill_base_all_damage_%_to_gain_as_cold_while_shapeshifted
+|stat1_value                         = 8
+|stat_text                           = [[Gain]] 8% of Damage as Extra [[Cold]] Damage while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = wolf6,mastery_shapeshifting_6685,wolf4
+|connections                         = wolf6,mastery_shapeshifting_6685,wolf4
+}}

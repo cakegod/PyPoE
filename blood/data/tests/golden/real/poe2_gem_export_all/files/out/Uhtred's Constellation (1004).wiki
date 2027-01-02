@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Uhtred's Constellation
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemUhtredsConstellation
+|gem_effect_id                           = UhtredsConstellationSupport
+|skill_id                                = SupportUhtredsConstellation
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Second Wind
+|gem_description                         = Supports non-instant Skills you use yourself which have a Cooldown, granting them two additional Cooldown uses and more damage per different Skill with a Cooldown you have used recently.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "In the stars, I see our future. My plans are laid,<br>lines tracing a constellation. You may only see<br>pieces, but I see the whole, and it will be glorious."
+|stat_text                               = Supported Non-Instant Skills have +2 Cooldown uses<br>Supported Skills have 50% less [[Cooldown Recovery Rate]]<br>Supported Skills deal 8% more Damage for each different Skill with a Cooldown you have used in the past 8 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 150
+|static_damage_multiplier                = 100
+|static_stat1_id                         = added_cooldown_count_if_not_instant
+|static_stat1_value                      = 2
+|static_stat2_id                         = base_cooldown_speed_+%_final
+|static_stat2_value                      = -50
+|static_stat3_id                         = support_uhtred_damage_+%_final_per_different_cooldown_skill_in_last_8_seconds
+|static_stat3_value                      = 8
+|level1                                  = 1
+}}

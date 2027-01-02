@@ -1,0 +1,13 @@
+{{Item
+|name = Dionadair
+|class_id = TowerShield
+|rarity_id = unique
+|base_item = Splintered Tower Shield
+|implicit1_text = Grants Skill: Raise Shield
+|explicit1_text = (60-80)% increased Armour
+|explicit2_text = +(10-15) to Strength
+|explicit3_text = (3-5) Life Regeneration per second
+|explicit4_text = 20% reduced Stun Threshold
+|explicit5_text = Stun Threshold is Doubled while Blocking
+|flavour_text = Praetor Draven knew his only chance to subjugate<br>the Ezomytes was to catch them unaware.
+}}

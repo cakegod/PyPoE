@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Minion Instability
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemMinionInstability
+|gem_effect_id                           = MinionInstabilitySupport
+|skill_id                                = SupportMinionInstabilityPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Minion, Fire
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Minion Instability
+|gem_description                         = Supports Skills which create damageable [[Minion]]s, causing them to violently explode when reduced to [[Low Life]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Minion]]s from Supported Skills explode when reduced to [[Low Life]], dealing 15% of their maximum Life as [[Fire]] Damage to surrounding Enemies
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = explode_on_low_life_%_maximum_life_to_deal
+|static_stat1_value                      = 15
+|level1                                  = 1
+}}

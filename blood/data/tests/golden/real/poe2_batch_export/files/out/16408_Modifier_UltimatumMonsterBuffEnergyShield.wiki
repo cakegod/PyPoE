@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UltimatumMonsterBuffEnergyShield
+|mod_groups                       = LifeAddedAsEnergyShield
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeAddedAsEnergyShield
+|tags                             = defences, energy_shield
+|stat1_id                         = base_maximum_life_%_to_gain_as_total_energy_shield
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 
+}}

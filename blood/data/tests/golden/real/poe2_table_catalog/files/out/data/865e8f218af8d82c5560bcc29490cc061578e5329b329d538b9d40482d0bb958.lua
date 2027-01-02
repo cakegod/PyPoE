@@ -1,0 +1,13 @@
+return {["fields"]={"BuffDefinition","StatValues","StatValues2","Key0"},["types"]={"ref|out","ref|list|int","ref|list|int","ref|out"},["key"]="",["count"]=13,["links"]={["BuffDefinition"]={"BuffDefinitions",0,""}},["rows"]={{62,{},{},nil},
+{57,{},{},nil},
+{63,{},{},nil},
+{59,{},{},nil},
+{60,{},{},nil},
+{64,{},{},nil},
+{65,{},{},nil},
+{66,{25},{},nil},
+{67,{25},{},nil},
+{68,{25},{},nil},
+{69,{18},{},nil},
+{70,{15},{},nil},
+{71,{},{},nil}},["ids"]={}}

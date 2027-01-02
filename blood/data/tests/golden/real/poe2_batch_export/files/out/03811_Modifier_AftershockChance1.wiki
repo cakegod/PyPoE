@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AftershockChance1
+|mod_groups                       = AftershockChance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 50
+|name                             = of Tremors
+|mod_type                         = AftershockChance
+|stat1_id                         = your_slam_aftershock_chance_%
+|stat1_min                        = 11
+|stat1_max                        = 20
+|stat_text                        = (11-20)% [[Surpassing]] chance for [[Slam]] Skills you use yourself to cause an [[Aftershock]]
+|spawn_weight1_tag                = mace
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

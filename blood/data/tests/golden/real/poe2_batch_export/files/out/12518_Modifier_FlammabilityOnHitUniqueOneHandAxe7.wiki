@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FlammabilityOnHitUniqueOneHandAxe7
+|mod_groups                       = FlammabilityOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlammabilityOnHit
+|tags                             = caster, curse
+|stat1_id                         = curse_on_hit_%_flammability
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Curse]] Enemies with Flammability on Hit
+}}

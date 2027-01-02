@@ -1,0 +1,12 @@
+{{Area
+|id                               = G5_6
+|name                             = The Grand Arena
+|act                              = 5
+|area_level                       = 56
+|loading_screen                   = Plaza
+|parent_area_id                   = G5_town
+|boss_monster_ids                 = Metadata/Monsters/CyclopsMiniBoss/CyclopsBoss_
+|has_waypoint                     = True
+|connection_ids                   = G5_5
+|flavour_text                     = Legends rose upon the backs of the slums.
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_impale8
+|name                                = Impale Magnitude
+|icon                                = DexterityImpaleNode1
+|stat1_id                            = impale_magnitude_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Impale]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = shadow_impale1,shadow_impale7
+|connections                         = shadow_impale1,shadow_impale7
+}}

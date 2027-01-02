@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyRanger1Small1__
+|name                                = Projectile Speed
+|ascendancy_class                    = Deadeye
+|icon                                = DeadeyeNode (DeadEye)
+|stat1_id                            = base_projectile_speed_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Projectile]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger1Notable1,AscendancyRanger1Notable2_Choice
+|connections                         = AscendancyRanger1Notable1,AscendancyRanger1Notable2_Choice
+}}

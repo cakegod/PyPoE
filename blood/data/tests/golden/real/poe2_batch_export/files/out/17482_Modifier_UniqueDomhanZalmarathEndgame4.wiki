@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanZalmarathEndgame4
+|mod_groups                       = ArmourBreakEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = ArmourBreakEffect
+|tags                             = soul_entrapment_soul, physical
+|stat1_id                         = broken_armour_and_sundered_armour_debuff_effect_+%
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased effect of [[Fully Broken Armour]]
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueGrantsElementalPowerSkill
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = GrantsElementalPowerSkill
+|tags                             = skill
+|granted_skill                    = PinnacleOfPowerPlayer
+|stat1_id                         = power_siphon_unique_elemental_art_variation
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = visual_use_power_charges_elemental_epk
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 
+}}

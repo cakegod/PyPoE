@@ -1,0 +1,12 @@
+{{Mod
+|id                               = QuiverImplicitStunThresholdReduction1
+|mod_groups                       = StunDamageIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 40
+|mod_type                         = StunDamageIncrease
+|stat1_id                         = hit_damage_stun_multiplier_+%
+|stat1_min                        = 25
+|stat1_max                        = 40
+|stat_text                        = (25-40)% increased [[Stun]] Buildup
+}}

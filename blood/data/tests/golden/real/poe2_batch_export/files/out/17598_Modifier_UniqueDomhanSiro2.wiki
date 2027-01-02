@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSiro2
+|mod_groups                       = IncreaseSocketedGemLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 58
+|mod_type                         = GlobalSkillGemLevel
+|tags                             = soul_entrapment_soul, gem
+|stat1_id                         = all_skill_gem_level_+
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to Level of all Skills
+}}

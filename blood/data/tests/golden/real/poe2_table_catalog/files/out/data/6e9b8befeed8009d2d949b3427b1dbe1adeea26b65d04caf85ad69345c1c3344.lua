@@ -1,0 +1,1 @@
+return {["fields"]={"Id","ARMFile"},["types"]={"ref|string","ref|string"},["key"]="Id",["count"]=1,["links"]={},["rows"]={{"DelveEndCap","Metadata/Terrain/Leagues/Delve/Rooms/end_cap.arm"}},["ids"]={["DelveEndCap"]=1}}

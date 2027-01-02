@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_duration_physical6
+|name                                = Deadly Thorns
+|is_notable                          = True
+|icon                                = PhysicalDamageNode
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 35
+|stat_text                           = 35% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = oracle_duration_physical_mastery1,oracle_duration_physical5
+|connections                         = oracle_duration_physical_mastery1,oracle_duration_physical5
+}}

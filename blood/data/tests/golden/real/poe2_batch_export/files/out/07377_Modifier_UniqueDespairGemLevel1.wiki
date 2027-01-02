@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDespairGemLevel1
+|mod_groups                       = CurseCastBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DespairGemLevel
+|tags                             = curse
+|stat1_id                         = despair_gem_level_+
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = +4 to Level of [[Despair]] Skills
+}}

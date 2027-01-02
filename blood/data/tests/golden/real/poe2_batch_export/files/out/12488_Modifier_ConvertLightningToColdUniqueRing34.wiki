@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ConvertLightningToColdUniqueRing34
+|mod_groups                       = ConvertLightningToCold
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 25
+|mod_type                         = ConvertLightningToCold
+|tags                             = elemental_damage, damage, elemental, cold, lightning
+|stat1_id                         = non_skill_base_lightning_damage_%_to_convert_to_cold
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% of [[Lightning]] Damage [[Damage conversion|Converted]] to [[Cold]] Damage
+}}

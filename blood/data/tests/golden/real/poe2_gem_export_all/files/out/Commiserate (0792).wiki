@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Commiserate
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemCommiserate
+|gem_effect_id                           = CommiserateSupport
+|skill_id                                = SupportCommiseratePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 0
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Commiserate
+|gem_description                         = Supports Skills you use or [[Trigger]] yourself which [[Hit]]. Supported Skills inflict more powerful [[Ailments]] if you are afflicted with those [[Ailments]] when you inflict them, while also removing from you any [[Ailment]] that they inflict.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = When inflicting an [[Ailment]] with Supported Skill, remove that [[Ailment]] from yourself<br>[[Ailments]] inflicted by Supported Skills have 40% more [[Magnitude]] if you are afflicted with that [[Ailment]] when inflicting it
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = remove_ailment_when_applying_relevant_ailment
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_ailment_effect_+%_final_while_afflicted_by_relevant_ailment
+|static_stat2_value                      = 40
+|level1                                  = 1
+}}

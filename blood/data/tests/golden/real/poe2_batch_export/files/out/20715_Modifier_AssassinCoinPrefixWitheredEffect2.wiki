@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixWitheredEffect2
+|mod_groups                       = WitheredEffect
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = WitheredEffect
+|tags                             = chaos
+|domain_name                      = Assassin Coin
+|stat1_id                         = withered_magnitude_+%
+|stat1_min                        = 14
+|stat1_max                        = 25
+|stat_text                        = (14-25)% increased [[Withered]] [[Magnitude]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

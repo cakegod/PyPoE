@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = channelling1
+|name                                = Channelling Damage and Speed
+|icon                                = ChannellingDamage
+|stat1_id                            = channelled_skill_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = skill_speed_+%_with_channelling_skills
+|stat2_value                         = 2
+|stat_text                           = [[Channelling]] Skills deal 8% increased Damage<br>2% increased [[SkillSpeed|Skill Speed]] with [[Channelling]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = channelling2,channelling4,attributes31
+|connections                         = channelling2,channelling4,attributes31
+}}

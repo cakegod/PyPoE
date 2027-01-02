@@ -1,0 +1,13 @@
+{{Item
+|name = Atziri's Acuity
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Moulded Mitts
+|implicit1_text = Grants Skill: Level 9 Herald of the Royal Queen
+|explicit1_text = (150-200)% increased Armour
+|explicit2_text = +(100-150) to maximum Life
+|explicit3_text = Leech 10% of Physical Attack Damage as Life
+|explicit4_text = 10% of Physical damage dealt by your Hits causes Blood Loss
+|explicit5_text = Vaal Pact
+|flavour_text = "The heart is the herald.<br>It will tell me when it is best to strike."<br>- Atziri, Queen of the Vaal
+}}

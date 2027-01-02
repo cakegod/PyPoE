@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = spell_criticals9
+|name                                = Spell Damage if Critically Hit recently
+|icon                                = spellcritical
+|stat1_id                            = spell_damage_+%_if_have_crit_recently
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Spell]] Damage if you've dealt a [[Critical Hit]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = spell_criticals4,spell_criticals14,spell_criticals10
+|connections                         = spell_criticals4,spell_criticals14,spell_criticals10
+}}

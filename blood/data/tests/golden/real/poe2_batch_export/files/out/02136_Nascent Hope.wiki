@@ -1,0 +1,10 @@
+{{Item
+|name = Nascent Hope
+|class_id = UtilityFlask
+|rarity_id = unique
+|base_item = Thawing Charm
+|implicit1_text = Used when you become Frozen
+|explicit1_text = (20-25)% Chance to gain a charge when you kill an enemy
+|explicit2_text = Energy Shield Recharge starts on use
+|flavour_text = "Even in the face of the Winter of the World,<br>life found a way. The Spirit always provides."
+}}

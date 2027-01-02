@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MovementVelicityPerEvasionUniqueBodyDex6
+|mod_groups                       = MovementVelicityPerEvasion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MovementVelicityPerEvasion
+|tags                             = speed
+|stat1_id                         = movement_velocity_+1%_per_X_evasion_rating
+|stat1_min                        = 600
+|stat1_max                        = 600
+|stat_text                        = 1% increased Movement Speed per 600 [[Evasion]] Rating, up to 75%
+}}

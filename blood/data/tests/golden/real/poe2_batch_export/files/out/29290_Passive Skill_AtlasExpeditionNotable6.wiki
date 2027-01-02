@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable6
+|name                                = Calculated Investment
+|atlas_sub_tree                      = Expedition
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable4 (AtlasTrees)
+|stat1_id                            = dummy_display_expedition_runic_modifier_bonus_selector
+|stat1_value                         = 1
+|stat_text                           = Select an additional bonus for Runic [[Monster modifier|Modifiers]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasExpeditionSmall12
+|connections                         = AtlasExpeditionSmall12
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterDamageFinalVsMonstersMobileTenderizer
+|mod_groups                       = MonsterDamageFinalVsMonsters
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterDamageFinalVsMonsters
+|tags                             = damage
+|stat1_id                         = monster_damage_+%_final_vs_monsters
+|stat1_min                        = -40
+|stat1_max                        = -40
+|stat_text                        = 
+}}

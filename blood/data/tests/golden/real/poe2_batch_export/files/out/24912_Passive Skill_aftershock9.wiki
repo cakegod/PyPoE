@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = aftershock9
+|name                                = Jagged Ground Effect
+|icon                                = AreaDmgNode
+|stat1_id                            = jagged_ground_effect_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Magnitude]] of [[JaggedGround|Jagged Ground]] you create
+|tree1_id                            = Default
+|tree1_connections                   = aftershock1,aftershock12
+|connections                         = aftershock1,aftershock12
+}}

@@ -1,0 +1,14 @@
+{{Item
+|name = Sevira's First Signet
+|class_id = PinnacleKeyStackable
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/Conquerors/EzomyteKey
+|size_x = 1
+|size_y = 1
+|tags = default
+|drop_level = 1
+|help_text = Can be placed in the mouth of the Bloodbound Guardians in the Sanguar Sanctuary.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = My devotion, an eternal font, from which you feed...
+}}

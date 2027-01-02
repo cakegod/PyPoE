@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = armour36
+|name                                = Impenetrable Shell
+|is_notable                          = True
+|icon                                = dmgreduction
+|stat1_id                            = defend_with_%_armour_against_hits_from_distance_greater_than_6m
+|stat1_value                         = 150
+|stat_text                           = Defend with 150% of [[Armour]] against [[Hit]]s from Enemies that are further than 6m away
+|tree1_id                            = Default
+|tree1_connections                   = armour28_
+|connections                         = armour28_
+}}

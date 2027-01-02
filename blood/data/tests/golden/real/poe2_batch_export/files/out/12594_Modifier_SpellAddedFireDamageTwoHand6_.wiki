@@ -1,0 +1,19 @@
+{{Mod
+|id                               = SpellAddedFireDamageTwoHand6_
+|mod_groups                       = SpellAddedElementalDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 42
+|name                             = Scorching
+|mod_type                         = SpellAddedFireDamageTwoHand
+|tags                             = caster_damage, elemental_damage, damage, elemental, fire, caster
+|stat1_id                         = spell_minimum_added_fire_damage
+|stat1_min                        = 34
+|stat1_max                        = 44
+|stat2_id                         = spell_maximum_added_fire_damage
+|stat2_min                        = 65
+|stat2_max                        = 76
+|stat_text                        = Adds (34-44) to (65-76) Fire Damage to Spells
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

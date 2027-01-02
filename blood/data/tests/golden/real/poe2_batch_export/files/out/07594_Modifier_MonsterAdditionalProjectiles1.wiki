@@ -1,0 +1,17 @@
+{{Mod
+|id                               = MonsterAdditionalProjectiles1
+|mod_groups                       = AdditionalProjectiles
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 10
+|name                             = of Splintering
+|mod_type                         = AdditionalProjectiles
+|stat1_id                         = number_of_additional_projectiles
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = Skills fire 4 additional [[Projectile]]s (Hidden)
+|spawn_weight1_tag                = allows_additional_projectiles
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

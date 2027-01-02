@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall60
+|name                                = Prayer for Guidance
+|is_multiple_choice_option           = True
+|is_atlas_passive                    = True
+|icon                                = Shrines (AtlasTrees)
+|stat1_id                            = map_covetous_shrine_chance_+%
+|stat1_value                         = 100
+|stat2_id                            = map_covetous_shrine_effect_+%
+|stat2_value                         = 100
+|stat_text                           = 100% increased chance for [[Shrine]]s to be [[CovetousShrine|Seeking Shrines]]<br>100% increased effect of [[CovetousShrine|Seeking Shrines]] in your Maps
+}}

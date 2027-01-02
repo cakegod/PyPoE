@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueBeltImplicitIncreasedNumberOfCrossbowBolts1
+|mod_groups                       = IncreasedNumberOfCrossbowBolts
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = IncreasedNumberOfCrossbowBolts
+|tags                             = attack
+|stat1_id                         = number_of_crossbow_bolts_+%
+|stat1_min                        = 100
+|stat1_max                        = 150
+|stat_text                        = [[Ammunition]] Skills load (100-150)% increased number of Bolts
+}}

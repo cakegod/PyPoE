@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = flasks7
+|name                                = Spring Forest
+|is_notable                          = True
+|icon                                = PlantPassiveNotable1
+|stat1_id                            = overgrow_plants_in_presence_on_flask_use
+|stat1_value                         = 1
+|stat2_id                            = generate_x_charges_for_mana_flasks_per_minute
+|stat2_value                         = 15
+|stat_text                           = [[Plant|Overgrow]] allied [[Plant]]s in your [[Presence]] when you use a [[Flask]]<br>Mana [[Flask]]s gain 0.25 charges per Second
+|tree1_id                            = Default
+|tree1_connections                   = flasks36,flasks26,mastery_plant_6799_,flasks35
+|connections                         = flasks36,flasks26,mastery_plant_6799_,flasks35
+}}

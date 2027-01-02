@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCSpellDamage3
+|mod_groups                       = SpellDamage
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Witch's
+|mod_type                         = SpellDamage
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%
+|stat1_min                        = 31
+|stat1_max                        = 35
+|stat_text                        = (31-35)% increased Spell Damage
+|spawn_weight1_tag                = heist_equipment_caster
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

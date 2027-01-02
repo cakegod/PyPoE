@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency53
+|name                                = Reappropriated Offspring
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_breachlord_sac_chance_%
+|stat1_value                         = 30
+|stat_text                           = 0.3% chance for Birthed Currency to be a [[BreachlordSac|Breachlord Sac]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency52
+|connections                         = BrequelTreeCurrency52
+}}

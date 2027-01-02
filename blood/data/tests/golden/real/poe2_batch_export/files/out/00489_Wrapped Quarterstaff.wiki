@@ -1,0 +1,17 @@
+{{Item
+|name = Wrapped Quarterstaff
+|class_id = Warstaff
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Staves/FourQuarterstaff1
+|size_x = 2
+|size_y = 4
+|tags = ezomyte_basetype, warstaff, two_hand_weapon, twohand, weapon, default
+|drop_level = 1
+|required_level = 1
+|attack_speed = 1.4
+|critical_strike_chance = 10
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 12
+|physical_damage_min = 7
+|weapon_range = 1.4
+}}

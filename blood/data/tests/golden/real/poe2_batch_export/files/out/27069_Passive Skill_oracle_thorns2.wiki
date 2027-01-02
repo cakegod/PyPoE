@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_thorns2
+|name                                = Thorns
+|icon                                = ThornsNode1
+|stat1_id                            = thorns_damage_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Thorns]] damage
+|tree1_id                            = Default
+|tree1_connections                   = oracle_thorns3,oracle_thorns1
+|connections                         = oracle_thorns3,oracle_thorns1
+}}

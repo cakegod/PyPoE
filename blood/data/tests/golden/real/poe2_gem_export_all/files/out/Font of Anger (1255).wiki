@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Font of Anger
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFontofAnger
+|gem_effect_id                           = FontofAngerSupport
+|skill_id                                = SupportFontofAngerPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Totem
+|gem_tier                                = 1
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Font
+|gem_description                         = Supports Skills which create [[Totem]]s. [[Totem]]s created by Supported Skills generate a Font of Anger which grants extra [[Fire]] damage to nearby [[Allies]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Totem]]s created by Supported Skills create an Anger Font with a radius of 4 metres<br>[[Allies]] in Anger Fonts [[Gain]] 15% of Damage as extra [[Fire]] Damage with [[Attack]]s
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = allies_in_font_of_anger_radius_non_skill_base_all_damage_%_to_gain_as_fire_with_attacks
+|static_stat1_value                      = 15
+|static_stat2_id                         = font_of_anger_radius
+|static_stat2_value                      = 40
+|level1                                  = 1
+}}

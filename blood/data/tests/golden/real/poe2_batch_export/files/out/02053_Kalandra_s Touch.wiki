@@ -1,0 +1,8 @@
+{{Item
+|name = Kalandra's Touch
+|class_id = Ring
+|rarity_id = unique
+|base_item = Ring
+|explicit1_text = Reflects opposite Ring
+|flavour_text = Power is a matter of perspective.
+}}

@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Wind Blades
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemWindBlades
+|gem_effect_id                           = WindBladesSupport
+|skill_id                                = SupportWindBladesPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Physical
+|gem_tier                                = 5
+|support_item_level                      = 55
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Wind Blades
+|gem_description                         = Supports [[Melee]] [[Attack]]s that [[Hit]] and are made with [[Bladed]] weapons, causing them to inflict [[Wind Blades]] on [[Hit]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Hit Damage|Hits]] from Supported Skills inflict 1 [[Wind Blades|Wind Blade]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = apply_x_wind_blade_stacks_on_hit
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

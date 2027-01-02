@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dexterity10
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity11,pin2,mana_leech10,dexterity5,shadow_impale7
+|connections                         = dexterity11,pin2,mana_leech10,dexterity5,shadow_impale7
+}}

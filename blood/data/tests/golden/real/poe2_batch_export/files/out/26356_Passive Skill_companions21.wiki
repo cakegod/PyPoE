@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = companions21
+|name                                = Sic 'Em
+|is_notable                          = True
+|icon                                = CompanionsNotable1
+|stat1_id                            = companion_damage_+%_vs_immobilised_enemies
+|stat1_value                         = 60
+|stat_text                           = [[Companion]]s deal 60% increased damage against [[Immobilised]] enemies
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack14,duelist_minions5_
+|connections                         = mastery_attack14,duelist_minions5_
+}}

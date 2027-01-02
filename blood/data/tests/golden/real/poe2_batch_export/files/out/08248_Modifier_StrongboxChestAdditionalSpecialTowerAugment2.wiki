@@ -1,0 +1,21 @@
+{{Mod
+|id                               = StrongboxChestAdditionalSpecialTowerAugment2
+|mod_groups                       = ChestAdditionalSpecialTowerAugment
+|domain                           = 5
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Greater Inscription
+|mod_type                         = ChestAdditionalSpecialTowerAugment
+|stat1_id                         = drop_additional_special_tower_augment
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Contains 3 additional Unusual Tablets
+|spawn_weight1_tag                = strongbox_robot_rare_guard
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = waystone_strongbox_highertiermod
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default_highertiermod
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

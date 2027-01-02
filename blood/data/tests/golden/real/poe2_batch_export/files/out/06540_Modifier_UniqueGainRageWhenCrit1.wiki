@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainRageWhenCrit1
+|mod_groups                       = GainRage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainRageWhenCrit
+|stat1_id                         = gain_x_rage_when_taken_crit
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Gain 30 [[Rage]] when [[Critically Hit]] by an Enemy
+}}

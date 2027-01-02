@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanDruid5
+|mod_groups                       = RageOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = LoseRageOnMaximumRage
+|tags                             = soul_entrapment_soul
+|stat1_id                         = lose_all_rage_on_reaching_maximum_rage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Lose all [[Rage]] on reaching Maximum [[Rage]]
+}}

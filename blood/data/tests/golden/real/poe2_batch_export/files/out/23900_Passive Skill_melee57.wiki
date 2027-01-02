@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = melee57
+|name                                = Melee and Stun
+|icon                                = MeleeAoENode
+|stat1_id                            = melee_damage_+%
+|stat1_value                         = 10
+|stat2_id                            = hit_damage_stun_multiplier_+%
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Melee]] Damage<br>10% increased [[Stun]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = melee62,attributes71,melee58
+|connections                         = melee62,attributes71,melee58
+}}

@@ -1,0 +1,11 @@
+return {["fields"]={"Id","RewardText","RewardGroup","ScriptArgument","MinLevel","MaxLevel"},["types"]={"ref|string","ref|string","int","ref|string","int","int"},["key"]="Id",["count"]=11,["links"]={},["rows"]={{"AdditionalRewards1","All Reward Types have an additional reward",0,"1",1,100},
+{"RewardsMultiplier2","Rewards are doubled",1,"2",1,100},
+{"RewardTypeOverrideDivination","All Reward Types are Divination Cards",2,"DivinationCards",46,100},
+{"RewardTypeOverrideUniques","All Reward Types are Uniques",2,"Uniques",1,100},
+{"RewardTypeOverrideCurrency","All Reward Types are Currency",2,"Currency",1,100},
+{"MinionsHaveRewards","Monster's Minions drop a randomly-chosen Reward Type",3,"",1,100},
+{"BetterRewards1","Rewards are rolled 1 additional time, choosing the rarest result",4,"1",1,100},
+{"BetterRewards2","Rewards are rolled 2 additional times, choosing the rarest result",4,"2",1,100},
+{"BetterRewards4","Rewards are rolled 4 additional times, choosing the rarest result",4,"4",1,100},
+{"BetterRewards8","Rewards are rolled 6 additional times, choosing the rarest result",4,"6",1,100},
+{"CorruptedRewards","Items dropped from the Monster and its Minions are Corrupted",5,"",1,100}},["ids"]={["AdditionalRewards1"]=1,["RewardsMultiplier2"]=2,["RewardTypeOverrideDivination"]=3,["RewardTypeOverrideUniques"]=4,["RewardTypeOverrideCurrency"]=5,["MinionsHaveRewards"]=6,["BetterRewards1"]=7,["BetterRewards2"]=8,["BetterRewards4"]=9,["BetterRewards8"]=10,["CorruptedRewards"]=11}}

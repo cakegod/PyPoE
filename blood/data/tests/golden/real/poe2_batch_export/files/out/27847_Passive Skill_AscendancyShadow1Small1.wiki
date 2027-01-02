@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Small1
+|name                                = Critical Hits against Unique Targets
+|ascendancy_class                    = Assassin
+|icon                                = AssassinNode (Assassin)
+|stat1_id                            = critical_strike_multiplier_+_vs_unique_enemies
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[CriticalDamageBonus|Critical Damage Bonus]] against [[MonsterRarity|Unique]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Notable1,AscendancyShadow1Start
+|connections                         = AscendancyShadow1Notable1,AscendancyShadow1Start
+}}

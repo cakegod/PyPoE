@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes1
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 2
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes86,lightning67_,intelligence60,energy_shield_recovery26,archon8,physical_witch5_,projectile_spells1
+|connections                         = attributes86,lightning67_,intelligence60,energy_shield_recovery26,archon8,physical_witch5_,projectile_spells1
+}}

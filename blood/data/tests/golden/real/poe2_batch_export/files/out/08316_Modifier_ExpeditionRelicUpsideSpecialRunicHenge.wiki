@@ -1,0 +1,17 @@
+{{Mod
+|id                               = ExpeditionRelicUpsideSpecialRunicHenge
+|mod_groups                       = ExpeditionRelicModifierSpecialRemnantBonus
+|domain                           = 31
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierSpecialRunicHenge
+|domain_name                      = Expedition Relic
+|stat1_id                         = expedition_remnant_runic_henge_bouns
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Adds an Inscribable slot to the Remnant
+|spawn_weight1_tag                = expedition_heath_remnant
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

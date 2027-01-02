@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLowLifeOnManaThreshold1
+|mod_groups                       = LowLifeThreshold
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LowLifeOnManaThreshold
+|stat1_id                         = unique_you_count_as_on_low_life_while_at_%_of_maximum_mana_or_below
+|stat1_min                        = 35
+|stat1_max                        = 35
+|stat_text                        = You count as on [[Low Life]] while at 35% of maximum Mana or below
+}}

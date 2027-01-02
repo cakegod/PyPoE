@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModStaffUlamanSuffixCastSpeedWhileLowLife
+|mod_groups                       = CastSpeedOnLowLife
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = CastSpeedOnLowLife
+|tags                             = caster_speed, unveiled_mod, ulaman_mod, caster, speed
+|stat1_id                         = cast_speed_+%_when_on_low_life
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% increased Cast Speed when on [[Low Life]]
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

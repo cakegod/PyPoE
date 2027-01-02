@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapGreenhouse
+|name                             = Greenhouse
+|act                              = 10
+|area_level                       = 65
+|tags                             = map, has_forest_biome_monsters, has_swamp_biome_monsters
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/CarnivorousPlantEater/OldForest/CarnivorousPlantEaterOldForestMap
+|is_map_area                      = True
+|flavour_text                     = Fell blooms and grasping roots grow in shadow.
+}}

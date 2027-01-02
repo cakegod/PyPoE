@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_whispers_of_doom
+|name                                = Whispers of Doom
+|flavour_text                        = Your grandchildren will awaken screaming in memory of what I utter today.
+|is_keystone                         = True
+|icon                                = KeystoneWhispersOfDoom
+|stat1_id                            = keystone_hex_master
+|stat1_value                         = 1
+|stat_text                           = You can apply an additional [[Curse]]<br>Double Activation Delay of [[Curse]]s
+|tree1_id                            = Default
+|tree1_connections                   = intelligence58
+|connections                         = intelligence58
+}}

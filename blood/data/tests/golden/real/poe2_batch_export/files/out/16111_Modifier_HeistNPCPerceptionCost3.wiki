@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCPerceptionCost3
+|mod_groups                       = HeistNPCJobSpecificCost
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Concession
+|mod_type                         = HeistNPCPerceptionCost
+|stat1_id                         = heist_contract_npc_perception_cost_+%
+|stat1_min                        = -12
+|stat1_max                        = -10
+|stat_text                        = (10-12)% reduced Hiring Fee for Perception Jobs
+|spawn_weight1_tag                = heist_equipment_perception
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

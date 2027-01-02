@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = fire31
+|name                                = Sigil of Fire
+|is_notable                          = True
+|icon                                = firedamageint
+|stat1_id                            = hit_damage_+%_vs_ignited_enemies
+|stat1_value                         = 30
+|stat_text                           = 30% increased Damage with [[Hit]]s against [[Ignite]]d Enemies
+|tree1_id                            = Default
+|tree1_connections                   = elemental9,mastery_elemental93
+|connections                         = elemental9,mastery_elemental93
+}}

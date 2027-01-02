@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = wolf9
+|name                                = Shapeshifted Life Leech
+|icon                                = DruidShapeshiftWolfNode
+|stat1_id                            = life_leech_amount_+%_while_shapeshifted
+|stat1_value                         = 10
+|stat_text                           = 10% increased amount of Life [[Leech]]ed while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = wolf4
+|connections                         = wolf4
+}}

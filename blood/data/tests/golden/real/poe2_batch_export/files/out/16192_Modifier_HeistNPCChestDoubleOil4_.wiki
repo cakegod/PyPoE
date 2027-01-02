@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCChestDoubleOil4_
+|mod_groups                       = HeistNPCChestDoubleOil
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 83
+|name                             = of Anointments
+|mod_type                         = HeistNPCChestDoubleOil
+|stat1_id                         = heist_chests_double_oils_%
+|stat1_min                        = 13
+|stat1_max                        = 15
+|stat_text                        = Heist Chests have a (13-15)% chance to Duplicate contained Oils
+|spawn_weight1_tag                = heist_equipment_reward
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

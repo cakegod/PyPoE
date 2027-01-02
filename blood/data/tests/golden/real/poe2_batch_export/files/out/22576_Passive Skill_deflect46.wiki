@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = deflect46
+|name                                = Energising Deflection
+|is_notable                          = True
+|icon                                = EnergyShieldRechargeDeflectNode
+|stat1_id                            = deflection_rating_+%
+|stat1_value                         = 6
+|stat2_id                            = energy_shield_delay_-%
+|stat2_value                         = 12
+|stat_text                           = 6% increased [[Deflect|Deflection Rating]]<br>12% [[Energy Shield|faster start of Energy Shield Recharge]]
+|tree1_id                            = Default
+|tree1_connections                   = deflect45,deflect47
+|connections                         = deflect45,deflect47
+}}

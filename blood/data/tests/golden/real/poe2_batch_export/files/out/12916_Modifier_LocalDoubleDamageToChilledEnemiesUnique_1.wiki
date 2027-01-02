@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LocalDoubleDamageToChilledEnemiesUnique__1
+|mod_groups                       = DoubleDamageToChilledEnemies
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalDoubleDamageToChilledEnemies
+|tags                             = damage, attack
+|stat1_id                         = local_double_damage_to_chilled_enemies
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Attack]]s with this Weapon deal Double Damage to Chilled Enemies
+}}

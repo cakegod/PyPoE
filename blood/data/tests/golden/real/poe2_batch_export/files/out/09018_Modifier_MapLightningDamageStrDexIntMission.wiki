@@ -1,0 +1,19 @@
+{{Mod
+|id                               = MapLightningDamageStrDexIntMission
+|mod_groups                       = MapMonsterElementalDamage
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapMonsterLightningDamageMap2Tier
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, lightning
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_monsters_%_physical_damage_to_gain_as_lightning
+|stat3_min                        = 40
+|stat3_max                        = 60
+|stat_text                        = Monsters deal (40-60)% of Physical Damage as Extra Lightning
+}}

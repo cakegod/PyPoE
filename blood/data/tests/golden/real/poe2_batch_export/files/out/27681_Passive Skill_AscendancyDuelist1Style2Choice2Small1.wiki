@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice2Small1
+|name                                = Cold Resistance
+|ascendancy_class                    = Master at Arms
+|icon                                = WeaponMasterNode (MasterAtArms)
+|stat1_id                            = base_cold_damage_resistance_%
+|stat1_value                         = 8
+|stat_text                           = +8% to [[Cold Resistance]]
+}}

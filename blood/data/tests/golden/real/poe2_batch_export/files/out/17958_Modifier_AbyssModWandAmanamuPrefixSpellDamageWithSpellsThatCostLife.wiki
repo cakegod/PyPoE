@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModWandAmanamuPrefixSpellDamageWithSpellsThatCostLife
+|mod_groups                       = WeaponCasterDamagePrefix
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = SpellDamageForSpellsCostingLife
+|tags                             = unveiled_mod, amanamu_mod
+|stat1_id                         = spell_damage_+%_with_spells_that_cost_life
+|stat1_min                        = 74
+|stat1_max                        = 89
+|stat_text                        = (74-89)% increased [[Spell]] Damage with [[Spell]]s that cost Life
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 0
+}}

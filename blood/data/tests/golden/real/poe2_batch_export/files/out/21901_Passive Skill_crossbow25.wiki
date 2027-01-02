@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = crossbow25
+|name                                = Well Maintained Tools
+|is_notable                          = True
+|icon                                = BowDamage
+|stat1_id                            = crossbow_attack_%_chance_to_not_consume_ammo_if_reloaded_recently
+|stat1_value                         = 30
+|stat_text                           = Bolts fired by [[Crossbow]] [[Attack]]s have 30% chance to not<br>expend [[Ammunition]] if you've [[Reload]]ed [[Recently]]
+}}

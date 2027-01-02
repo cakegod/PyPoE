@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RingImplicitChaosDamage
+|mod_groups                       = IncreasedChaosDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 59
+|mod_type                         = IncreasedChaosDamage
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = chaos_damage_+%
+|stat1_min                        = 11
+|stat1_max                        = 23
+|stat_text                        = (11-23)% increased [[Chaos]] Damage
+}}

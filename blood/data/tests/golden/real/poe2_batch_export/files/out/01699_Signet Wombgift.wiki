@@ -1,0 +1,10 @@
+{{Item
+|name = Signet Wombgift
+|class_id = BrequelFruit
+|rarity_id = normal
+|metadata_id = Metadata/Items/Brequel/FruitRing
+|size_x = 1
+|size_y = 1
+|tags = default
+|drop_level = 1
+}}

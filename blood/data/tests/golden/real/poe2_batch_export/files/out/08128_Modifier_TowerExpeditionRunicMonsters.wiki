@@ -1,0 +1,21 @@
+{{Mod
+|id                               = TowerExpeditionRunicMonsters
+|mod_groups                       = ExpeditionRunicMonsters
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Runes
+|mod_type                         = ExpeditionRunicMonsters
+|domain_name                      = Tablet
+|stat1_id                         = map_expedition_elite_marker_count_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat2_id                         = expedition_additional_core_league_level
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = Map contains (15-25)% increased number of [[Runic]] Monster Markers
+|spawn_weight1_tag                = tower_augment_expedition
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

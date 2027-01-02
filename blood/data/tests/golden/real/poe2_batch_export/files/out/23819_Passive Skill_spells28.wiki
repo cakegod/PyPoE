@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = spells28
+|name                                = Seal Generation Frequency
+|icon                                = damagespells
+|stat1_id                            = seal_gain_frequency_+%
+|stat1_value                         = 10
+|stat_text                           = [[Seal]]ed Skills have 10% increased [[Seal]] gain frequency
+|tree1_id                            = Default
+|tree1_connections                   = spells29_,spells27
+|connections                         = spells29_,spells27
+}}

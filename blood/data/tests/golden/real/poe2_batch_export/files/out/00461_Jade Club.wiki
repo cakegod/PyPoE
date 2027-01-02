@@ -1,0 +1,19 @@
+{{Item
+|name = Jade Club
+|class_id = One Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace10
+|size_x = 2
+|size_y = 3
+|tags = karui_basetype, mace, one_hand_weapon, onehand, weapon, default
+|drop_level = 49
+|required_level = 49
+|required_strength = 87
+|attack_speed = 1.4
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitGloryOnKill1
+|physical_damage_max = 56
+|physical_damage_min = 34
+|weapon_range = 1.3
+}}

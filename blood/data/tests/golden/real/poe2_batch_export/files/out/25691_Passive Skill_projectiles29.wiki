@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = projectiles29
+|name                                = Stand and Deliver
+|is_notable                          = True
+|icon                                = ChainingProjectiles
+|stat1_id                            = projectile_damage_+%_vs_enemies_within_2m_distance
+|stat1_value                         = 25
+|stat2_id                            = critical_hit_damage_bonus_+%_vs_enemies_within_2m_distance
+|stat2_value                         = 25
+|stat_text                           = [[Projectile]]s deal 25% increased Damage with Hits against Enemies within 2m<br>[[Projectile]]s have 25% increased [[CriticalDamageBonus|Critical Damage Bonus]] against Enemies within 2m
+|tree1_id                            = Default
+|tree1_connections                   = projectiles27
+|connections                         = projectiles27
+}}

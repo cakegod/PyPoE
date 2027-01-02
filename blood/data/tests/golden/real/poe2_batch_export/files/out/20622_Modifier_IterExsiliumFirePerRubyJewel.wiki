@@ -1,0 +1,11 @@
+{{Mod
+|id                               = IterExsiliumFirePerRubyJewel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IterExsiliumFirePerRubyJewel
+|stat1_id                         = local_physical_damage_%_to_gain_as_fire_per_ruby_jewel
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = [[Gain]] 10% of [[Physical]] Damage as Extra [[Fire]] Damage per [[Basic Jewel|Ruby]] Socketed
+}}

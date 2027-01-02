@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UltimatumUniqueMapLightningRune
+|mod_groups                       = UltimatumUniqueMapLightningRune
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UltimatumUniqueMapLightningRune
+|stat1_id                         = map_ultimatum_unique_map_boss_lightning_rune
+|stat1_min                        = 1
+|stat1_max                        = 3
+|stat_text                        = 
+}}

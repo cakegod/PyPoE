@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancySorceress1Notable8
+|name                                = Shaper of Winter
+|ascendancy_class                    = Stormweaver
+|is_notable                          = True
+|icon                                = AllDamageCanChill (Stormweaver)
+|stat1_id                            = all_damage_can_chill
+|stat1_value                         = 1
+|stat_text                           = [[Damage type|All Damage]] from [[Hit]]s [[Contributes]] to [[Chill]] Magnitude
+}}

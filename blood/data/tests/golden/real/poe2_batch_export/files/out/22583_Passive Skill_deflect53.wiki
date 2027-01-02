@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = deflect53
+|name                                = Staunch Deflection
+|is_notable                          = True
+|icon                                = EvasionNode
+|stat1_id                            = deflected_hits_cannot_inflict_bleeding_on_self
+|stat1_value                         = 1
+|stat2_id                            = deflected_hits_cannot_directly_inflict_maim_on_self
+|stat2_value                         = 1
+|stat3_id                            = base_deflection_rating_%_of_evasion_rating
+|stat3_value                         = 8
+|stat_text                           = [[Deflect]]ed [[Hit]]s cannot inflict [[Bleeding]] on you<br>[[Deflect]]ed [[Hit]]s cannot inflict [[Maim]] on you<br>Gain [[Deflect|Deflection Rating]] equal to 8% of [[Evasion Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = deflect50_
+|connections                         = deflect50_
+}}

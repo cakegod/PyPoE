@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_traps11_
+|name                                = Hazard Area of Effect
+|icon                                = DexteritySpeedrecoveryNode
+|stat1_id                            = hazard_area_of_effect_+%
+|stat1_value                         = 6
+|stat_text                           = 6% increased [[Hazard]] Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = dexterity44,shadow_traps7,shadow_traps8
+|connections                         = dexterity44,shadow_traps7,shadow_traps8
+}}

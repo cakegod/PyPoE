@@ -1,0 +1,2 @@
+return {["fields"]={"Id","AOFile","Joint","Pet","MiscAnimated"},["types"]={"ref|string","ref|string","ref|list|ref|string","ref|out","ref|out"},["key"]="Id",["count"]=2,["links"]={["Pet"]={"Pet",0,""},["MiscAnimated"]={"MiscAnimated",0,""}},["rows"]={{"Default","Metadata/Terrain/Leagues/Delve/Objects/DelveRobot.ao",{"rear_axle_jntBnd"},509,2444},
+{"DelveBear","Metadata/Pet/Bear/DelveBear.ao",{"rope_attachment"},400,7680}},["ids"]={["Default"]=1,["DelveBear"]=2}}

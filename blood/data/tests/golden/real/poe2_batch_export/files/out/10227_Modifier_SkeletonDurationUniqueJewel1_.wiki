@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SkeletonDurationUniqueJewel1_
+|mod_groups                       = SkeletonDuration
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SkeletonDuration
+|tags                             = minion
+|stat1_id                         = skeleton_duration_+%
+|stat1_min                        = -20
+|stat1_max                        = -10
+|stat_text                        = (10-20)% reduced Skeleton Duration
+}}

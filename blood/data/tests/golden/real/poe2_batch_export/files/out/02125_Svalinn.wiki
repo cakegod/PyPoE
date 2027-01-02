@@ -1,0 +1,14 @@
+{{Item
+|name = Svalinn
+|class_id = TowerShield
+|rarity_id = unique
+|base_item = Crucible Tower Shield
+|drop_text = Dropped by Olroth, Origin of the Fall
+|implicit1_text = Grants Skill: Raise Shield
+|implicit2_text = Grants Skill: Level 14 Cast on Block
+|explicit1_text = +(50-100) to maximum Runic Ward
+|explicit2_text = (200-300)% increased Armour
+|explicit3_text = Chance to Block Damage is Lucky
+|explicit4_text = You take (0-20)% of damage from Blocked Hits
+|flavour_text = The priests found the Great Shield the night it fell to Middengard,<br>but it was the smiths who delved into the secrets it held.
+}}

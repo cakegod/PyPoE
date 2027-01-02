@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = corpses5
+|name                                = Corpses
+|icon                                = CorpseDamage
+|stat1_id                            = damage_+%_if_you_have_consumed_a_corpse_recently
+|stat1_value                         = 15
+|stat_text                           = 15% increased Damage if you have Consumed a [[Corpse]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = corpses6,corpses7,intelligence62
+|connections                         = corpses6,corpses7,intelligence62
+}}

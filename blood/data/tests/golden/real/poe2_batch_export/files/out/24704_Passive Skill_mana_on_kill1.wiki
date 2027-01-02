@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = mana_on_kill1
+|name                                = Mana on Kill
+|icon                                = mana
+|stat_text                           = 
+}}

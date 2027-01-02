@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = YellowPowerfulBossesLeagueMultichoice2B_
+|name                                = Overlord's Domain: Summoning Circle
+|is_atlas_passive                    = True
+|icon                                = BossNotableSpawnAdditionalEssence (AtlasTrees)
+|stat1_id                            = maps_with_powerful_bosses_additional_stone_circle_+
+|stat1_value                         = 1
+|stat_text                           = Areas with [[PowerfulMapBoss|Powerful Map Bosses]] contain a [[StoneSummoningCircle|Summoning Circle]]
+}}

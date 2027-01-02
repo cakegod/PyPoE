@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts37c
+|name                                = Shepherd's Touch: Binding
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_minion_duration_crafted_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have 5% chance to be crafted with [[GenesisTreeBeltMinionDurationCrafted|''of Binding'']]
+}}

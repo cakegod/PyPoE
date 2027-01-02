@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueIncreasedCastSpeed11
+|mod_groups                       = IncreasedCastSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 71
+|mod_type                         = IncreasedCastSpeed
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = base_cast_speed_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Cast Speed
+}}

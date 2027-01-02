@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency71
+|name                                = Known Destiny
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_chance_orbs
+|stat1_value                         = 1
+|stat2_id                            = brequel_reward_orb_of_alchemy_chance_+%
+|stat2_value                         = 150
+|stat3_id                            = brequel_reward_regal_orb_chance_+%
+|stat3_value                         = 150
+|stat_text                           = Cannot Birth [[OrbOfChance|Orbs of Chance]]<br>150% increased chance to Birth [[OrbOfAlchemy|Orbs of Alchemy]]<br>150% increased chance to Birth [[RegalOrb|Regal Orbs]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency75,BrequelTreeCurrency74,BrequelTreeCurrency76,BrequelTreeCurrency72
+|connections                         = BrequelTreeCurrency75,BrequelTreeCurrency74,BrequelTreeCurrency76,BrequelTreeCurrency72
+}}

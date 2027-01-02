@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = totems58
+|name                                = Totem Mana Cost Efficiency
+|icon                                = totemandbrandlife
+|stat1_id                            = skills_used_by_totem_mana_cost_efficiency_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased Mana Cost [[Efficiency]] of Skills used by [[Totem]]s
+|tree1_id                            = Default
+|tree1_connections                   = totems60,strength47
+|connections                         = totems60,strength47
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = attack38_
+|name                                = Attack Damage while Surrounded
+|icon                                = damage
+|stat1_id                            = attack_damage_+%_while_surrounded
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Attack]] Damage while [[Surrounded]]
+|tree1_id                            = Default
+|tree1_connections                   = attack40,attack21,attack37,strength83
+|connections                         = attack40,attack21,attack37,strength83
+}}

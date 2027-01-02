@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = chill_and_freeze10
+|name                                = Chill Magnitude
+|icon                                = avoidchilling
+|stat1_id                            = chill_effect_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Magnitude]] of [[Chill]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = chill_and_freeze14,cold13,chill_and_freeze11
+|connections                         = chill_and_freeze14,cold13,chill_and_freeze11
+}}

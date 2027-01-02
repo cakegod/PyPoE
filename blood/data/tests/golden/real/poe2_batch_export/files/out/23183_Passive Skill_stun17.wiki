@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = stun17
+|name                                = Shattering Blow
+|is_notable                          = True
+|icon                                = stunstr
+|stat1_id                            = melee_damage_+%_vs_heavy_stunned_enemies
+|stat1_value                         = 50
+|stat_text                           = 50% increased [[Melee]] Damage against [[HeavyStun|Heavy Stunned]] enemies
+|tree1_id                            = Default
+|tree1_connections                   = mastery_armour_6293,stun6
+|connections                         = mastery_armour_6293,stun6
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ArrowsThatPierceCauseBleedingUnique__1
+|mod_groups                       = ArrowsThatPierceCauseBleeding
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArrowsThatPierceCauseBleeding25Percent
+|tags                             = bleed, physical, attack, ailment
+|stat1_id                         = arrows_that_pierce_chance_to_bleed_25%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Arrows that Pierce have 50% chance to inflict Bleeding
+}}

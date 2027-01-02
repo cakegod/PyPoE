@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable3
+|name                                = Essence Transference
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachNotable2 (AtlasTrees)
+|stat1_id                            = map_breach_overlap_replaces_essences_chance_%
+|stat1_value                         = 20
+|stat_text                           = [[Essence (encounter)|Essences]] near [[ContainsBreach|Breaches]] or in areas with Hives have 20% chance to gain an [[CurrencyCorruptedEssenceBreach|Essence of the Breach]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall2_
+|connections                         = AtlasBreachSmall2_
+}}

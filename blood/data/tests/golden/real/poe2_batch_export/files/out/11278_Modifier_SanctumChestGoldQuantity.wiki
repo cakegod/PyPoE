@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SanctumChestGoldQuantity
+|mod_groups                       = StrongboxItemQuantityMultiplicative
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StrongboxItemQuantityMultiplicative
+|stat1_id                         = chest_item_quantity_+%_final_from_mod
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% more Quantity of Contained Items
+}}

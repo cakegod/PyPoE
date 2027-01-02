@@ -1,0 +1,10 @@
+{{Item
+|name = Hutch Key
+|class_id = InstanceLocalItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Conquerors/Act1VillageOffenceTreasuryKey
+|size_x = 1
+|size_y = 1
+|tags = quest_item, default
+|flavour_text = For goods secured in a humble home...
+}}

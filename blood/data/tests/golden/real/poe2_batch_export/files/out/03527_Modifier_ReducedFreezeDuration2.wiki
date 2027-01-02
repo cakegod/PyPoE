@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ReducedFreezeDuration2
+|mod_groups                       = ReducedAilmentDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 36
+|name                             = of Unfreezing
+|mod_type                         = ReducedFreezeDuration
+|tags                             = elemental, cold, ailment
+|stat1_id                         = base_self_freeze_duration_-%
+|stat1_min                        = 41
+|stat1_max                        = 45
+|stat_text                        = (41-45)% reduced [[Freeze]] Duration on you
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

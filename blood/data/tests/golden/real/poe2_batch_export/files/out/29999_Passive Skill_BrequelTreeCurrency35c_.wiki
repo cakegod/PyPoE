@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency35c__
+|name                                = Ignorant to Power: Sibilant Catalysts
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_caster_catalysts
+|stat1_value                         = 1
+|stat_text                           = Cannot Birth Sibilant [[Catalyst]]s
+}}

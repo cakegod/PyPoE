@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasWaystoneNotable3
+|name                                = Valuable Paths
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ModifierTier (AtlasTrees)
+|stat1_id                            = map_dropped_maps_rarity_+%
+|stat1_value                         = 50
+|stat2_id                            = map_map_boss_bonus_map_drop_chance_+%
+|stat2_value                         = 10
+|stat_text                           = 50% increased [[Rarity]] of [[Waystone]]s found<br>10% increased Quantity of [[Waystone]]s dropped by [[MapBoss|Map Bosses]]
+}}

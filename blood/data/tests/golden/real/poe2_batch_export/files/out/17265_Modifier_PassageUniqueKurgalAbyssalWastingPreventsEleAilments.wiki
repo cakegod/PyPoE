@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PassageUniqueKurgalAbyssalWastingPreventsEleAilments
+|mod_groups                       = AbyssalWasting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueAbyssalWastingPreventsEleAilments
+|tags                             = elemental
+|stat1_id                         = abyssal_wasting_also_prevents_enemies_from_applying_elemental_ailments
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Abyssal Wasting]] you inflict also prevents targets from inflicting [[Elemental Ailment]]s
+}}

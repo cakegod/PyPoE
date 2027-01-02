@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = warcries39
+|name                                = Roaring Cries
+|is_notable                          = True
+|icon                                = WarCryEffect
+|stat1_id                            = warcries_have_minimum_10_power
+|stat1_value                         = 20
+|stat_text                           = Warcries have a minimum of 10 Power
+|tree1_id                            = Default
+|tree1_connections                   = warcries36,mastery_warcry_6791
+|connections                         = warcries36,mastery_warcry_6791
+}}

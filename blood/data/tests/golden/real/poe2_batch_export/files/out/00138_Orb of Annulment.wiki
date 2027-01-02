@@ -1,0 +1,14 @@
+{{Item
+|name = Orb of Annulment
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyRemoveMod
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 35
+|description = Removes a random modifier from an item
+|help_text = Right click this item then left click on a magic or rare item to apply it.
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

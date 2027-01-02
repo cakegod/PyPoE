@@ -1,0 +1,16 @@
+{{Item
+|name = Studded Vest
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyDex6
+|size_x = 2
+|size_y = 3
+|tags = dex_armour, maraketh_basetype, body_armour, armour, default
+|drop_level = 26
+|required_level = 26
+|required_dexterity = 43
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 194
+|evasion_min = 194
+|movement_speed = -3
+}}

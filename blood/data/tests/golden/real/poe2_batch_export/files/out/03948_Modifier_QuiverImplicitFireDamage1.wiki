@@ -1,0 +1,16 @@
+{{Mod
+|id                               = QuiverImplicitFireDamage1
+|mod_groups                       = FireDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 11
+|mod_type                         = FireDamage
+|tags                             = elemental_damage, damage, elemental, fire, attack
+|stat1_id                         = attack_minimum_added_fire_damage
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat2_id                         = attack_maximum_added_fire_damage
+|stat2_min                        = 5
+|stat2_max                        = 5
+|stat_text                        = Adds 3 to 5 [[Fire]] damage to [[Attack]]s
+}}

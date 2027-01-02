@@ -1,0 +1,18 @@
+{{Item
+|name = Shortbow
+|class_id = Bow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow2
+|size_x = 2
+|size_y = 4
+|tags = ezomyte_basetype, bow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 5
+|required_level = 5
+|required_dexterity = 12
+|attack_speed = 1.25
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 14
+|physical_damage_min = 7
+|weapon_range = 12
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = block18
+|name                                = Shield Expertise
+|is_notable                          = True
+|icon                                = blockstr
+|stat1_id                            = block_chance_+%
+|stat1_value                         = 12
+|stat2_id                            = block_recovery_+%
+|stat2_value                         = 40
+|stat_text                           = 12% increased [[Block]] chance<br>40% increased [[Block]] Recovery
+|tree1_id                            = Default
+|tree1_connections                   = block21,mastery_shield211,block19
+|connections                         = block21,mastery_shield211,block19
+}}

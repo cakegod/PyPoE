@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = boosted_skills14
+|name                                = Boosted Skill Area of Effect
+|icon                                = MeleeAoENode
+|stat1_id                            = boosted_skills_area_of_effect_+%
+|stat1_value                         = 8
+|stat_text                           = [[Boosted|Boosted Skills]] have 8% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = boosted_skills15,boosted_skills4
+|connections                         = boosted_skills15,boosted_skills4
+}}

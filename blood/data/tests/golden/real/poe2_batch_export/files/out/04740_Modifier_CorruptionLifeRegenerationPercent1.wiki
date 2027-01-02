@@ -1,0 +1,15 @@
+{{Mod
+|id                               = CorruptionLifeRegenerationPercent1
+|mod_groups                       = LifeRegenerationRatePercentage
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = LifeRegenerationRatePercentage
+|tags                             = resource, life
+|stat1_id                         = life_regeneration_rate_per_minute_%
+|stat1_min                        = 60
+|stat1_max                        = 120
+|stat_text                        = Regenerate (1-2)% of maximum Life per second
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

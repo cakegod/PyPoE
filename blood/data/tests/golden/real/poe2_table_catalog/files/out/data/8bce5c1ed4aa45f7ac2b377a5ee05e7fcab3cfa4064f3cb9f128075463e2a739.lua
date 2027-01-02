@@ -1,0 +1,12 @@
+return {["fields"]={"Id","CursorDefault","CursorClick","Unknown0","Unknown1","CursorHover","Description","IsEnabled","Unknown2"},["types"]={"ref|string","ref|string","ref|string","int","int","ref|string","ref|string","bool","int"},["key"]="Id",["count"]=12,["links"]={},["rows"]={{"Default","Art/2DArt/Cursors/Default.bmp","Art/2DArt/Cursors/Default_Click.bmp",0,0,"Art/2DArt/Cursors/Default_Hover.bmp","Regular",true,-100},
+{"HighContrast","Art/2DArt/Cursors/Contrast.bmp","Art/2DArt/Cursors/Contrast_Click.bmp",0,0,"Art/2DArt/Cursors/Contrast_Hover.bmp","High-contrast",true,-99},
+{"Maraketh","Art/2DArt/Cursors/Maraketh.bmp","Art/2DArt/Cursors/Maraketh_Click.bmp",0,0,"Art/2DArt/Cursors/Maraketh_Hover.bmp","",false,0},
+{"Vaal","Art/2DArt/Cursors/Vaal.bmp","Art/2DArt/Cursors/Vaal_Click.bmp",0,0,"Art/2DArt/Cursors/Vaal_Hover.bmp","",false,0},
+{"Eternal","Art/2DArt/Cursors/Eternal.bmp","Art/2DArt/Cursors/Eternal_Click.bmp",0,0,"Art/2DArt/Cursors/Eternal_Hover.bmp","",false,0},
+{"Karui","Art/2DArt/Cursors/Karui.bmp","Art/2DArt/Cursors/Karui_Click.bmp",0,0,"Art/2DArt/Cursors/Karui_Hover.bmp","",false,0},
+{"Ezomyte","Art/2DArt/Cursors/Ezomyte.bmp","Art/2DArt/Cursors/Ezomyte_Click.bmp",0,0,"Art/2DArt/Cursors/Ezomyte_Hover.bmp","",false,0},
+{"ContrastGreenArmour","Art/2DArt/Cursors/ContrastGreenArmour.bmp","Art/2DArt/Cursors/ContrastGreenArmour_Click.bmp",0,0,"Art/2DArt/Cursors/ContrastGreenArmour_Hover.bmp","Green",true,0},
+{"ContrastGreenArmourInvert","Art/2DArt/Cursors/ContrastGreenArmourInv.bmp","Art/2DArt/Cursors/ContrastGreenArmourInv_Click.bmp",0,0,"Art/2DArt/Cursors/ContrastGreenArmourInv_Hover.bmp","Green (Inverted)",true,0},
+{"ContrastInvert","Art/2DArt/Cursors/ContrastInvert.bmp","Art/2DArt/Cursors/ContrastInvert_Click.bmp",0,0,"Art/2DArt/Cursors/ContrastInvert_Hover.bmp","High-contrast (Inverted)",true,-99},
+{"ContrastPinkArmour","Art/2DArt/Cursors/ContrastPinkArmour.bmp","Art/2DArt/Cursors/ContrastPinkArmour_Click.bmp",0,0,"Art/2DArt/Cursors/ContrastPinkArmour_Hover.bmp","Pink",true,0},
+{"ContrastPinkArmourInvert","Art/2DArt/Cursors/ContrastPinkArmourInv.bmp","Art/2DArt/Cursors/ContrastPinkArmourInv_Click.bmp",0,0,"Art/2DArt/Cursors/ContrastPinkArmourInv_Hover.bmp","Pink (Inverted)",true,0}},["ids"]={["Default"]=1,["HighContrast"]=2,["Maraketh"]=3,["Vaal"]=4,["Eternal"]=5,["Karui"]=6,["Ezomyte"]=7,["ContrastGreenArmour"]=8,["ContrastGreenArmourInvert"]=9,["ContrastInvert"]=10,["ContrastPinkArmour"]=11,["ContrastPinkArmourInvert"]=12}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MaximumGolemsExile
+|mod_groups                       = MaximumGolems
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumGolems
+|tags                             = minion
+|stat1_id                         = base_number_of_golems_allowed
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2 to maximum number of Summoned Golems (Hidden)
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanJamanra6
+|mod_groups                       = ShockEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 30
+|mod_type                         = ShockEffect
+|tags                             = soul_entrapment_soul, elemental, lightning, ailment
+|stat1_id                         = shock_effect_+%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% increased [[Magnitude]] of [[Shock]] you inflict
+}}

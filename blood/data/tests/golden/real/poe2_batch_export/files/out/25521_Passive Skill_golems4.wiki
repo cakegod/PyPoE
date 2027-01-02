@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = golems4
+|name                                = Golems
+|icon                                = GolemsNode
+|stat_text                           = 
+}}

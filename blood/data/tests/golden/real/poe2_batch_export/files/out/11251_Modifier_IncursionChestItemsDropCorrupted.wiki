@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncursionChestItemsDropCorrupted
+|mod_groups                       = ItemsDropCorrupted
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ItemsDropCorrupted
+|stat1_id                         = dropped_items_are_corrupted
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

@@ -1,0 +1,2 @@
+return {["fields"]={"Id","Projectile","Object","Unknown0","Key0","Unknown1","Unknown2"},["types"]={"int","ref|out","ref|out","int","ref|out","int","int"},["key"]="Id",["count"]=2,["links"]={["Projectile"]={"Projectiles",0,""},["Object"]={"MiscObjects",0,""}},["rows"]={{0,512,nil,0,nil,40,5},
+{1,511,nil,0,nil,40,5}},["ids"]={["0"]=1,["1"]=2}}

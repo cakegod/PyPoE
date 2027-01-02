@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ManaCostIncreasedUniqueCorruptedJewel3
+|mod_groups                       = ManaCostReduction
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaCostReductionForJewel
+|tags                             = resource, mana
+|stat1_id                         = base_mana_cost_-%
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = 50% increased Mana Cost of Skills
+}}

@@ -1,0 +1,9 @@
+{{Item
+|name = From Nothing
+|class_id = Jewel
+|rarity_id = unique
+|base_item = Diamond
+|drop_text = Dropped by The King in the Mists
+|explicit1_text = Passives in Radius of Passive Skill can be Allocated without being connected to your tree
+|flavour_text = They clawed their way up from the agonising depths of nonexistence,<br>breathing deep with joy the exquisite light of meaning.
+}}

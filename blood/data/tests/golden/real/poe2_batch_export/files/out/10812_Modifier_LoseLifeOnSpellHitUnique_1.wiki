@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LoseLifeOnSpellHitUnique__1
+|mod_groups                       = LifeGainedOnSpellHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeGainedOnSpellHit
+|tags                             = resource, life, caster
+|stat1_id                         = base_life_gained_on_spell_hit
+|stat1_min                        = -15
+|stat1_max                        = -10
+|stat_text                        = Lose (10-15) Life per Enemy Hit with Spells
+}}

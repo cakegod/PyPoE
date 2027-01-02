@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = companions6
+|name                                = Unspoken Bond
+|is_notable                          = True
+|icon                                = CompanionsNotable1
+|stat1_id                            = companion_elemental_resistance_%
+|stat1_value                         = 30
+|stat2_id                            = companion_chaos_resistance_%
+|stat2_value                         = 30
+|stat_text                           = [[Companion]]s have +30% to all Elemental [[Resistances]]<br>[[Companion]]s have +30% to [[Chaos]] [[Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_companion291,companions25
+|connections                         = mastery_companion291,companions25
+}}

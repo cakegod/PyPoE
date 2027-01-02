@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = flasks5
+|name                                = Flask Charges Used
+|icon                                = flaskdex
+|stat1_id                            = flask_charges_used_+%
+|stat1_value                         = -5
+|stat_text                           = 5% reduced [[Flask]] Charges used
+|tree1_id                            = Default
+|tree1_connections                   = flasks2,flasks1
+|connections                         = flasks2,flasks1
+}}

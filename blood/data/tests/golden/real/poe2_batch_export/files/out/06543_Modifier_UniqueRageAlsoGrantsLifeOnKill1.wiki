@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueRageAlsoGrantsLifeOnKill1
+|mod_groups                       = RageGrantsLifePerKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RageAlsoGrantsLifeOnKill
+|tags                             = resource, life
+|stat1_id                         = life_recovered_on_kill_per_rage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Every [[Rage]] also grants 1 Life gained per enemy killed
+}}

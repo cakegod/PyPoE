@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = attack_speed35
+|name                                = Sand in the Eyes
+|is_notable                          = True
+|icon                                = attackspeed
+|stat1_id                            = attack_speed_+%
+|stat1_value                         = 9
+|stat2_id                            = blind_reflected_to_self
+|stat2_value                         = 1
+|stat_text                           = 9% increased [[Attack]] Speed<br>[[Blind]] you inflict with [[Hit]]s against Enemies is also applied to You
+|tree1_id                            = Default
+|tree1_connections                   = attack_speed43,mastery_attack16
+|connections                         = attack_speed43,mastery_attack16
+}}

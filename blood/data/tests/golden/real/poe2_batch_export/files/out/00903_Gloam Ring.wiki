@@ -1,0 +1,13 @@
+{{Item
+|name = Gloam Ring
+|class_id = Ring
+|rarity_id = normal
+|metadata_id = Metadata/Items/Rings/FourRingLake2
+|size_x = 1
+|size_y = 1
+|tags = ring, default
+|drop_level = 1
+|required_level = 1
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = RingImplicitPrefixSuffixAllowed2
+}}

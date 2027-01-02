@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CriticalChanceAgainstBlindedEnemiesUnique__1
+|mod_groups                       = CriticalChanceAgainstBlindedEnemies
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalChanceAgainstBlindedEnemies
+|tags                             = critical
+|stat1_id                         = critical_strike_chance_+%_vs_blinded_enemies
+|stat1_min                        = 120
+|stat1_max                        = 140
+|stat_text                        = (120-140)% increased [[Critical Hit]] Chance against Blinded Enemies
+}}

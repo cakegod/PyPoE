@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyManaCostEfficiency1
+|mod_groups                       = ManaCostEfficiency
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 25
+|name                             = Verisium
+|mod_type                         = ManaCostEfficiency
+|tags                             = resource, mana
+|stat1_id                         = base_mana_cost_efficiency_+%
+|stat1_min                        = 18
+|stat1_max                        = 29
+|stat_text                        = (18-29)% increased Mana Cost [[Efficiency]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

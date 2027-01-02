@@ -1,0 +1,17 @@
+{{Item
+|name = Pilgrim Vestments
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrInt1
+|size_x = 2
+|size_y = 3
+|tags = str_int_armour, ezomyte_basetype, body_armour, armour, default
+|drop_level = 1
+|required_level = 1
+|armour_max = 25
+|armour_min = 25
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 16
+|energy_shield_min = 16
+|movement_speed = -4
+}}

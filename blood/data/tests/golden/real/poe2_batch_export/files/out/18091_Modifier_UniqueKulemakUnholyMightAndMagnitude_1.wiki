@@ -1,0 +1,20 @@
+{{Mod
+|id                               = UniqueKulemakUnholyMightAndMagnitude_1
+|mod_groups                       = UnholyMightBuff, UnholyMightEffect
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = UniqueUnholyMightAndMagnitude
+|tags                             = unveiled_mod, kulemak_abyss_special_prefix
+|stat1_id                         = have_unholy_might
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = base_unholy_might_granted_magnitude_+%
+|stat2_min                        = 28
+|stat2_max                        = 56
+|stat_text                        = You have [[Unholy Might]]<br>(28-56)% increased [[Magnitude]] of [[Unholy Might]] buffs you grant
+|spawn_weight1_tag                = kulemak_abyss_special_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

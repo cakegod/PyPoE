@@ -1,0 +1,21 @@
+{{Mod
+|id                               = TowerMapBossAdditionalShrine
+|mod_groups                       = MapBossAdditionalShrine
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Worship
+|mod_type                         = MapBossAdditionalShrine
+|domain_name                      = Tablet
+|stat1_id                         = maps_with_powerful_bosses_additional_shrine_+
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat2_id                         = map_contains_powerful_map_boss
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = Map contains (1-2) additional [[Shrine]]s
+|spawn_weight1_tag                = tower_augment_map_boss
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

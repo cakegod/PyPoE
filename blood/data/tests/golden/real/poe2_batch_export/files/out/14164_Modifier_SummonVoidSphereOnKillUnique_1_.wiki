@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SummonVoidSphereOnKillUnique__1_
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 100
+|mod_type                         = SummonVoidSphereOnKill
+|tags                             = skill
+|stat1_id                         = local_display_trigger_void_sphere_on_kill_%_chance
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% chance to Trigger Level 20 Summon Volatile Anomaly on Kill
+}}

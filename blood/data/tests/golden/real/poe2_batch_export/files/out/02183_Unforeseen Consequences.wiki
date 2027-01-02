@@ -1,0 +1,12 @@
+{{Item
+|name = Unforeseen Consequences
+|class_id = TowerAugmentation
+|rarity_id = unique
+|base_item = Abyss Tablet
+|drop_text = Dropped by Abyss
+|implicit1_text = Adds Abysses to a Map 1 uses remaining
+|explicit1_text = Map contains (14-18) additional Abysses
+|explicit2_text = Map is overrun by the Abyssal
+|explicit3_text = map abyss tower augment quantity +% final from overrun unique tablet [-75]
+|flavour_text = The Well was naught.<br>The Precursors dug too deep.<br>The Well always had been.
+}}

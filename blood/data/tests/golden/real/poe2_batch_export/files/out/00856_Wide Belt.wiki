@@ -1,0 +1,14 @@
+{{Item
+|name = Wide Belt
+|class_id = Belt
+|rarity_id = normal
+|metadata_id = Metadata/Items/Belts/FourBelt3
+|size_x = 2
+|size_y = 1
+|tags = belt, default
+|drop_level = 14
+|required_level = 14
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = BeltImplicitCharmSlots2
+|implicit2 = BeltImplicitIncreasedFlaskChargesGained1
+}}

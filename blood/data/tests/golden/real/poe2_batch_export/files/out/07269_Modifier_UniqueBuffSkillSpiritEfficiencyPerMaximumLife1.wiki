@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueBuffSkillSpiritEfficiencyPerMaximumLife1
+|mod_groups                       = ReservationEfficiency
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BuffSkillSpiritEfficiencyPerMaximumLife
+|stat1_id                         = buff_skills_spirit_reservation_efficiency_+%_per_100_maximum_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% increased [[Spirit]] [[Reservation]] [[Efficiency]] of [[Buff]] Skills per 100 Maximum Life
+}}

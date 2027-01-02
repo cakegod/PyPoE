@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeFlaskManaRecovery
+|mod_groups                       = FlaskManaRecovery
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskManaRecovery
+|tags                             = flask, resource, upgraded_corruption_mod, mana
+|stat1_id                         = flask_mana_to_recover_+%
+|stat1_min                        = 15
+|stat1_max                        = 30
+|stat_text                        = (15-30)% increased Mana Recovery from [[Flask]]s
+}}

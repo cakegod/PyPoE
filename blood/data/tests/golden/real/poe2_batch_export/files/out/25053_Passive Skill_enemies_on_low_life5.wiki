@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = enemies_on_low_life5
+|name                                = Two Handed Area of Effect
+|icon                                = 2handeddamage
+|stat1_id                            = two_handed_melee_area_of_effect_+%
+|stat1_value                         = 6
+|stat_text                           = 6% increased Area of Effect while wielding a Two Handed [[Melee]] Weapon
+|tree1_id                            = Default
+|tree1_connections                   = enemies_on_low_life6,ranged24,enemies_on_low_life13
+|connections                         = enemies_on_low_life6,ranged24,enemies_on_low_life13
+}}

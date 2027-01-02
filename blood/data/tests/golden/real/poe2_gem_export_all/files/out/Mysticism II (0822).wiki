@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Mysticism II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemMysticismTwo
+|gem_effect_id                           = MysticismSupportTwo
+|skill_id                                = SupportMysticismPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Buff, Persistent
+|gem_tier                                = 4
+|support_item_level                      = 45
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Mysticism
+|gem_description                         = Supports [[Persistent]] [[Buff]] Skills, causing you to deal more [[Spell]] damage while on full [[Energy Shield]] while the Supported Skill is active.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = 35% increased effect of [[Mysticism]] while a Supported Skill is active<br>You have [[Mysticism]] while on full [[Energy Shield]] while a Supported Skill is active
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 30
+|static_stat1_id                         = skill_mysticism_lingers_x_ms
+|static_stat1_value                      = 250
+|static_stat2_id                         = skill_mysticism_effect_+%
+|static_stat2_value                      = 35
+|static_stat3_id                         = you_have_mysticism_while_on_full_energy_shield
+|static_stat3_value                      = 1
+|level1                                  = 1
+}}

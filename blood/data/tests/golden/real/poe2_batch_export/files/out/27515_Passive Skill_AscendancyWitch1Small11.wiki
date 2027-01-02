@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Small11
+|name                                = Minion Revive Speed
+|ascendancy_class                    = Infernalist
+|icon                                = InfernalistNode (Infernalist)
+|stat1_id                            = minion_resummon_speed_+%
+|stat1_value                         = 10
+|stat_text                           = [[Minion]]s [[Reviving|Revive]] 10% faster
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Notable11_,AscendancyWitch1Notable10
+|connections                         = AscendancyWitch1Notable11_,AscendancyWitch1Notable10
+}}

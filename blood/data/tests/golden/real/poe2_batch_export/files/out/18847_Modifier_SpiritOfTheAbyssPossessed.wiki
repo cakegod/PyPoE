@@ -1,0 +1,10 @@
+{{Mod
+|id                               = SpiritOfTheAbyssPossessed
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Hunted by the Abyssal
+|mod_type                         = SpiritOfTheFoxPossessed
+|stat_text                        = 
+}}

@@ -1,0 +1,12 @@
+{{Area
+|id                               = G3_8
+|name                             = The Drowned City
+|act                              = 3
+|area_level                       = 40
+|tags                             = area_with_water
+|loading_screen                   = Act3ForestExpedition
+|parent_area_id                   = G3_town
+|has_waypoint                     = True
+|connection_ids                   = G3_town, G3_9, G3_11
+|flavour_text                     = A waterlogged corpse, ripe for the looting.
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = DaggerImplicitGrantsOffHandParry1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ParryDaggerSkillIfOffhand
+|tags                             = poison, chaos, ailment
+|granted_skill                    = ParryDaggerPlayer
+|stat1_id                         = local_grants_skill_parry_dagger_if_offhand
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

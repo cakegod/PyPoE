@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterAbyssImmuneAura1
+|mod_groups                       = MonsterProximalTangibility
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Abyssal
+|mod_type                         = MonsterProximalTangibility
+|tags                             = abyssal
+|granted_buff_id                  = monster_mod_abyss_immune_aura
+|granted_buff_value               = 40
+|stat1_id                         = ignore_cannot_be_damaged_by_enemies
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,19 @@
+{{Item
+|name = Ancestral Mail
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrDex8
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, karui_basetype, body_armour, armour, default
+|drop_level = 50
+|required_level = 50
+|required_strength = 44
+|required_dexterity = 44
+|armour_max = 214
+|armour_min = 214
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 194
+|evasion_min = 194
+|movement_speed = -4
+}}

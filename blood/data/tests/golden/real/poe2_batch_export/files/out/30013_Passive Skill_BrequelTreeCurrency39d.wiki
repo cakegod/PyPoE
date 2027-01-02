@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency39d
+|name                                = Forgo the Flesh: Carapace Catalysts
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_defences_catalysts
+|stat1_value                         = 1
+|stat_text                           = Cannot Birth Carapace [[Catalyst]]s
+}}

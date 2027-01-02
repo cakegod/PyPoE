@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style1Choice1Small3
+|name                                = Passive Points
+|ascendancy_class                    = Master at Arms
+|skill_points                        = 1
+|icon                                = WeaponMasterNode (MasterAtArms)
+|stat_text                           = Grants 1 Passive Skill Point
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1ThreeWeaponSetsNode_,AscendancyDuelist1Start
+|connections                         = AscendancyDuelist1ThreeWeaponSetsNode_,AscendancyDuelist1Start
+}}

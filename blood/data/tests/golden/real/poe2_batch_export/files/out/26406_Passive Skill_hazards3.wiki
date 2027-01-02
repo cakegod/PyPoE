@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = hazards3
+|name                                = Escalating Mayhem
+|is_notable                          = True
+|icon                                = Trap
+|stat1_id                            = damage_+%_per_hazard_triggered_in_last_8_seconds_up_to_50%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Damage for each [[Hazard]] triggered in the last 8 seconds, up to 50%
+|tree1_id                            = Default
+|tree1_connections                   = mastery_trap237,hazards12
+|connections                         = mastery_trap237,hazards12
+}}

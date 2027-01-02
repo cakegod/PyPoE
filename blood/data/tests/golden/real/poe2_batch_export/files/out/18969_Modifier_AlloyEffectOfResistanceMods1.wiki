@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AlloyEffectOfResistanceMods1
+|mod_groups                       = EnchantmentHeistArmour
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Verisium
+|mod_type                         = ArmourEnchantmentHeistResistanceModifierEffect
+|stat1_id                         = heist_enchantment_resistance_mod_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Explicit Resistance Modifier magnitudes
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

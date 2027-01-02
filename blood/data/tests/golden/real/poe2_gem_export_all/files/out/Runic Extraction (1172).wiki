@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Runic Extraction
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemRunicExtraction
+|gem_effect_id                           = RunicExtractionSupport
+|skill_id                                = SupportRunicExtractionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = runeforged, support_gem, gem, default
+|gem_tags                                = Support, Remnant
+|gem_tier                                = 0
+|is_support                              = True
+|support_gem_category                    = Runic Extraction
+|gem_description                         = Supports any Skill that deals damage. Targets you kill with Supported Skills have a chance to drop a [[Verisium Infusion]] [[Remnant]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Remnant]]s created by Supported Skills last for 8 seconds<br>Supported Skills [[Gain]] 20% of Life and Mana Cost as [[Gain|Extra]] [[Runic Ward]] Cost<br>Supported Skills have 35% chance create a [[Verisium Infusion]] [[Remnant]] on kill
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_remnant_duration_ms
+|static_stat1_value                      = 8000
+|static_stat2_id                         = base_skill_ward_cost_as_%_of_life_and_mana_cost
+|static_stat2_value                      = 20
+|static_stat3_id                         = create_verisium_remmant_on_kill_enemy_%
+|static_stat3_value                      = 35
+|level1                                  = 1
+}}

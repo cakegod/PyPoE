@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueJewelRadiusShockDurationOnSelf
+|mod_groups                       = ReducedAilmentDuration
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedShockDuration
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = base_self_shock_duration_-%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% reduced [[Shock]] duration on you
+}}

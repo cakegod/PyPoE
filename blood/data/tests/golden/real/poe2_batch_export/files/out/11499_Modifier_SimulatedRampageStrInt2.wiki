@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SimulatedRampageStrInt2
+|mod_groups                       = SimulatedRampage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SimulatedRampage
+|stat1_id                         = player_gain_rampage_stacks
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Rampage
+}}

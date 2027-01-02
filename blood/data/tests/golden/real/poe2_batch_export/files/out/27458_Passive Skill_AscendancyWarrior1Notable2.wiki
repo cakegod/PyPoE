@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWarrior1Notable2
+|name                                = Ancestral Empowerment
+|ascendancy_class                    = Titan
+|is_notable                          = True
+|icon                                = TitanSlamSkillsFistOfWar (Titan)
+|stat1_id                            = ancestral_slam_every_other_slam
+|stat1_value                         = 1
+|stat_text                           = Every second [[Slam]] Skill you use yourself is [[Ancestrally Boosted]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior1Small2
+|connections                         = AscendancyWarrior1Small2
+}}

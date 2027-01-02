@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasIncursionSmall14
+|name                                = Reduced Destabilization
+|atlas_sub_tree                      = Incursion
+|is_atlas_passive                    = True
+|icon                                = AlvaNode2 (AtlasTrees)
+|stat1_id                            = map_incursion_destabilisation_+%
+|stat1_value                         = -1
+|stat_text                           = 1% reduced [[IncursionDestabilization|Temple Destabilisation]]
+}}

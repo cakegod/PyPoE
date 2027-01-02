@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Notable10
+|name                                = Loyal Hellhound
+|ascendancy_class                    = Infernalist
+|granted_skill                       = SummonInfernalHoundPlayer
+|is_notable                          = True
+|icon                                = InfernalFamiliar (Infernalist)
+|stat_text                           = Grants Skill: [[Summon Infernal Hound]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Small11,AscendancyWitch1Small10
+|connections                         = AscendancyWitch1Small11,AscendancyWitch1Small10
+}}

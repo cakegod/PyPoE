@@ -1,0 +1,14 @@
+{{Item
+|name = An Audience with the King
+|class_id = MapFragment
+|rarity_id = normal
+|metadata_id = Metadata/Items/MapFragments/CurrencyRitualBossFragment
+|size_x = 1
+|size_y = 1
+|tags = default
+|drop_level = 1
+|help_text = Required to reveal the Crux of Nothingness on the Atlas.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = On the edge of existence, he watches with ire.
+}}

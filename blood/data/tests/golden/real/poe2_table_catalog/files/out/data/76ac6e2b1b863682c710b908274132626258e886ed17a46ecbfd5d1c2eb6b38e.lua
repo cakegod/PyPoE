@@ -1,0 +1,1 @@
+return {["fields"]={"BaseItem","Unknown0","Unknown1"},["types"]={"ref|out","int","int"},["key"]="BaseItem",["count"]=0,["links"]={["BaseItem"]={"BaseItemTypes",0,""}},["rows"]={},["ids"]={}}

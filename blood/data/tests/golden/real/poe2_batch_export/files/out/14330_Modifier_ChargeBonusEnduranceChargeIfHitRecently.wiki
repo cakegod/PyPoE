@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChargeBonusEnduranceChargeIfHitRecently
+|mod_groups                       = EnduranceChargeIfHitRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnduranceChargeIfHitRecently
+|tags                             = endurance_charge
+|stat1_id                         = gain_endurance_charge_per_second_if_have_been_hit_recently
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain 1 Endurance Charge every second if you've been Hit [[Recently]]
+}}

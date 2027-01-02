@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SocketedItemsHaveChanceToFleeUniqueClaw6
+|mod_groups                       = DisplaySocketedGemGetsFlee
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedGemGetsFlee
+|tags                             = gem
+|stat1_id                         = local_display_socketed_gems_have_chance_to_flee_%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Socketed Gems have 10% chance to cause Enemies to Flee on Hit
+}}

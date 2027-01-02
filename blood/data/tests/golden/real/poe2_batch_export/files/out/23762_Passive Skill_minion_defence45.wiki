@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = minion_defence45
+|name                                = Minion Revive Speed and Energy Shield Recharge
+|icon                                = minionlife
+|stat1_id                            = minion_resummon_speed_+%
+|stat1_value                         = 3
+|stat2_id                            = energy_shield_recharge_rate_+%
+|stat2_value                         = 8
+|stat_text                           = [[Minion]]s [[Reviving|Revive]] 3% faster<br>8% increased [[Energy Shield Recharge Rate]]
+}}

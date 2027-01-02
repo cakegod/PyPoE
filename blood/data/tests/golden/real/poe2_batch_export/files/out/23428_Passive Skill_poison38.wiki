@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = poison38
+|name                                = Toxic Tolerance
+|is_notable                          = True
+|icon                                = Poison
+|stat1_id                            = immune_to_poison
+|stat1_value                         = 1
+|stat_text                           = Immune to [[Poison]]
+|tree1_id                            = Default
+|tree1_connections                   = poison6,poison8
+|connections                         = poison6,poison8
+}}

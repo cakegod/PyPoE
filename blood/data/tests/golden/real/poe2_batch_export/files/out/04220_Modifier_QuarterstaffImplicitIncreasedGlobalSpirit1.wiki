@@ -1,0 +1,12 @@
+{{Mod
+|id                               = QuarterstaffImplicitIncreasedGlobalSpirit1
+|mod_groups                       = BaseSpirit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumSpiritPercentage
+|stat1_id                         = spirit_+%
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = (10-12)% increased [[Spirit]]
+}}

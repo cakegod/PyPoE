@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Small4
+|name                                = Charm Charges
+|ascendancy_class                    = Ritualist
+|icon                                = PrimalistNode (Primalist)
+|stat1_id                            = charm_charges_gained_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Charm]] Charges gained
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Notable3_,AscendancyHuntress3Start
+|connections                         = AscendancyHuntress3Notable3_,AscendancyHuntress3Start
+}}

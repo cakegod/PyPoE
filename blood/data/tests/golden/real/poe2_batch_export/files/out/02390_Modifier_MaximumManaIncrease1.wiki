@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MaximumManaIncrease1
+|mod_groups                       = MaximumManaIncreasePercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 33
+|name                             = Cognizant
+|mod_type                         = MaximumManaIncreasePercent
+|tags                             = resource, mana
+|stat1_id                         = maximum_mana_+%
+|stat1_min                        = 3
+|stat1_max                        = 4
+|stat_text                        = (3-4)% increased maximum Mana
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

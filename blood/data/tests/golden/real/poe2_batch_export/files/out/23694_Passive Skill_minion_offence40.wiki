@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = minion_offence40
+|name                                = Growing Swarm
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_skill_area_of_effect_+%
+|stat1_value                         = 20
+|stat2_id                            = minion_cooldown_recovery_+%
+|stat2_value                         = 20
+|stat_text                           = [[Minion]]s have 20% increased Area of Effect<br>Minions have 20% increased Cooldown Recovery Rate
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minionoffence186,minion_offence3,minion_defence7
+|connections                         = mastery_minionoffence186,minion_offence3,minion_defence7
+}}

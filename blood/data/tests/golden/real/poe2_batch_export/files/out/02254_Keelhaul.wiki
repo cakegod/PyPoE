@@ -1,0 +1,14 @@
+{{Item
+|name = Keelhaul
+|class_id = Belt
+|rarity_id = unique
+|base_item = Linen Belt
+|implicit1_text = Grants Skill: Level 1 Geyser
+|implicit2_text = Has (1-3) Charm Slots
+|implicit3_text = (30-40)% increased Mana Recovery from Flasks
+|explicit1_text = 50% reduced Flask Life Recovery rate
+|explicit2_text = 50% reduced Flask Mana Recovery rate
+|explicit3_text = Life Flasks gain (1-2) charges per Second
+|explicit4_text = Mana Flasks gain (1-2) charges per Second
+|explicit5_text = Trigger Geyser Skill when you use a Flask
+}}

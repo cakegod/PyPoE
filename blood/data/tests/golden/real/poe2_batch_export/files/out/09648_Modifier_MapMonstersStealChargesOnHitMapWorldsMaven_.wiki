@@ -1,0 +1,28 @@
+{{Mod
+|id                               = MapMonstersStealChargesOnHitMapWorldsMaven__
+|mod_groups                       = MapMonstersStealChargesOnHit
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Enervation
+|mod_type                         = MapMonstersStealChargesOnHit
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 6
+|stat2_max                        = 6
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = map_monsters_steal_charges
+|stat4_min                        = 100
+|stat4_max                        = 100
+|stat_text                        = 10% increased Quantity of Items found in this Area<br>6% increased [[Rarity]] of Items found in this Area<br>Monsters steal Power, Frenzy and Endurance charges on Hit
+|spawn_weight1_tag                = maven_map
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = primordial_map
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

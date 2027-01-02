@@ -1,0 +1,14 @@
+{{Mod
+|id                               = IncursionLeg1
+|mod_groups                       = EvasionRatingPercent
+|domain                           = 39
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = GlobalEvasionRatingPercent
+|tags                             = defences, evasion
+|domain_name                      = Incursion Limb
+|stat1_id                         = evasion_rating_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Evasion Rating]]
+}}

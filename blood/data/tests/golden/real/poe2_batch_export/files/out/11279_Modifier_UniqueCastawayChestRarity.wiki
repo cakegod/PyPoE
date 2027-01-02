@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueCastawayChestRarity
+|mod_groups                       = ChestItemRarity
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestItemRarity
+|stat1_id                         = chest_item_rarity_+%
+|stat1_min                        = 32000
+|stat1_max                        = 32000
+|stat_text                        = 32000% increased Rarity of Contained Items
+}}

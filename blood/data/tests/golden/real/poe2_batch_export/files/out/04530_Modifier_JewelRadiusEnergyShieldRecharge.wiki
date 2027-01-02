@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusEnergyShieldRecharge
+|mod_groups                       = EnergyShieldRegeneration
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Fevered
+|mod_type                         = EnergyShieldRegeneration
+|tags                             = defences, energy_shield
+|stat1_id                         = energy_shield_recharge_rate_+%
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = (2-3)% increased [[Energy Shield Recharge Rate]]
+|spawn_weight1_tag                = int_radius_jewel
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Area
+|id                               = G2_7
+|name                             = The Titan Grotto
+|act                              = 2
+|area_level                       = 22
+|loading_screen                   = CaravanLandscape
+|parent_area_id                   = G2_town
+|boss_monster_ids                 = Metadata/Monsters/TitanBoss/TitanBoss
+|has_waypoint                     = True
+|connection_ids                   = G2_6
+|flavour_text                     = Eons of silence can wear away even the strongest alliances.
+}}

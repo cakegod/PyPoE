@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = marks6
+|name                                = Mark Use Speed
+|icon                                = MarkNode
+|stat1_id                            = mark_use_speed_+%
+|stat1_value                         = 10
+|stat_text                           = [[Mark]] Skills have 10% increased Use Speed
+}}

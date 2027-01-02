@@ -1,0 +1,22 @@
+{{Mod
+|id                               = MapMonsterEnergyShield1
+|mod_groups                       = MapMonstersEnergyShield
+|domain                           = 6
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Buffering
+|mod_type                         = MapMonsterEnergyShield
+|tags                             = map_item_rarity
+|stat1_id                         = map_monsters_maximum_life_%_to_add_to_maximum_energy_shield
+|stat1_min                        = 12
+|stat1_max                        = 25
+|stat2_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat2_min                        = 15
+|stat2_max                        = 15
+|stat3_id                         = map_item_drop_rarity_+%_final_from_map
+|stat3_min                        = 13
+|stat3_max                        = 13
+|stat_text                        = Monsters gain (12-25)% of maximum Life as Extra maximum [[Energy Shield]]<br>15% more [[Waystone]]s found in Area<br>13% more [[Rarity]] of Items found in this Area
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

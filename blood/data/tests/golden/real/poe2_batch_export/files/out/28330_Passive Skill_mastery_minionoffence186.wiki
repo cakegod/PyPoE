@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_minionoffence186
+|name                                = Minion Offence Mastery
+|is_icon_only                        = True
+|icon                                = MinionMastery
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = minion_defence21,minion_offence39,minion_offence40
+|connections                         = minion_defence21,minion_offence39,minion_offence40
+}}

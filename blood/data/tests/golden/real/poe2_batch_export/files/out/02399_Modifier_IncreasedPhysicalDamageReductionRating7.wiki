@@ -1,0 +1,18 @@
+{{Mod
+|id                               = IncreasedPhysicalDamageReductionRating7
+|mod_groups                       = IncreasedPhysicalDamageReductionRating
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 54
+|name                             = Encased
+|mod_type                         = PhysicalDamageReductionRating
+|tags                             = defences, armour
+|stat1_id                         = base_physical_damage_reduction_rating
+|stat1_min                        = 187
+|stat1_max                        = 225
+|stat_text                        = +(187-225) to [[Armour]]
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

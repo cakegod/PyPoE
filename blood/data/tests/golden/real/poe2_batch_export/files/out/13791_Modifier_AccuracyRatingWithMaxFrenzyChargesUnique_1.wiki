@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AccuracyRatingWithMaxFrenzyChargesUnique__1
+|mod_groups                       = AccuracyRatingWithMaxFrenzyCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AccuracyRatingWithMaxFrenzyCharges
+|tags                             = attack
+|stat1_id                         = accuracy_rating_while_at_maximum_frenzy_charges
+|stat1_min                        = 400
+|stat1_max                        = 500
+|stat_text                        = +(400-500) to Accuracy Rating while at Maximum Frenzy Charges
+}}

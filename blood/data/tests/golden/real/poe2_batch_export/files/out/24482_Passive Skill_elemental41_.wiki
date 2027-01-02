@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = elemental41_
+|name                                = Elemental Damage
+|icon                                = elementaldamage
+|stat1_id                            = elemental_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Elemental Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = fire34,elemental22,elemental45
+|connections                         = fire34,elemental22,elemental45
+}}

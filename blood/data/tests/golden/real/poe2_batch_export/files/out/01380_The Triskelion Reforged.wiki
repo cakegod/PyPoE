@@ -1,0 +1,14 @@
+{{Item
+|name = The Triskelion Reforged
+|class_id = MapFragment
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/Expedition/ExpeditionPinnacleKey
+|size_x = 2
+|size_y = 2
+|tags = default
+|drop_level = 1
+|help_text = Travel to the Ruins of Kingsmarch and speak to Makoru to reach the Fallen Star where this item can be used.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = A masterwork of runecraft.
+}}

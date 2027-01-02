@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BlockVsProjectilesUniqueShieldStr2
+|mod_groups                       = BlockVsProjectiles
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlockVsProjectiles
+|tags                             = block
+|stat1_id                         = additional_block_chance_against_projectiles_%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = +25% chance to Block Projectile [[Attack]] Damage
+}}

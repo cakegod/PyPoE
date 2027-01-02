@@ -1,0 +1,8 @@
+{{Item
+|name = Tabula Rasa
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Garment
+|explicit1_text = Has 6 Jewel Sockets (Hidden)
+|flavour_text = Coming soon
+}}

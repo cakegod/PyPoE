@@ -1,0 +1,11 @@
+{{Item
+|name = Green Mushroom
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act3/MushroomGreen
+|size_x = 1
+|size_y = 2
+|tags = quest_item, default
+|drop_level = 1
+|flavour_text = A curious find...
+}}

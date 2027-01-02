@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = YellowMagicMultichoiceB__
+|name                                = Evolving Throngs: Swarm
+|is_atlas_passive                    = True
+|icon                                = ItemQuantityandRarity (AtlasTrees)
+|stat1_id                            = map_magic_pack_size_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Magic]] Pack Size
+}}

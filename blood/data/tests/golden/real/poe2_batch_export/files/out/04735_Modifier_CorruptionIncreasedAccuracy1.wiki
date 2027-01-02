@@ -1,0 +1,19 @@
+{{Mod
+|id                               = CorruptionIncreasedAccuracy1
+|mod_groups                       = IncreasedAccuracy
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = IncreasedAccuracy
+|tags                             = attack
+|stat1_id                         = accuracy_rating
+|stat1_min                        = 50
+|stat1_max                        = 100
+|stat_text                        = +(50-100) to [[Accuracy]] Rating
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = quiver
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

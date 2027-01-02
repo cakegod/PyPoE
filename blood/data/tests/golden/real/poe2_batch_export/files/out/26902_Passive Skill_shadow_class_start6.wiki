@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = shadow_class_start6
+|name                                = Critical Damage
+|icon                                = criticalstrikechance
+|stat1_id                            = base_critical_strike_multiplier_+
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+}}

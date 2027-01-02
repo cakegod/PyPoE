@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = marauder_class_start2
+|name                                = Armour
+|icon                                = dmgreduction
+|stat1_id                            = base_physical_damage_reduction_rating
+|stat1_value                         = 20
+|stat_text                           = +20 to [[Armour]]
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PhysicalDamagePercentTakesAsChaosDamageUniqueBow5
+|mod_groups                       = PhysicalDamagePercentTakesAsChaosDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamagePercentTakesAsChaosDamage
+|tags                             = physical, chaos
+|stat1_id                         = physical_damage_taken_%_as_chaos
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% of Physical Damage from Hits taken as Chaos Damage
+}}

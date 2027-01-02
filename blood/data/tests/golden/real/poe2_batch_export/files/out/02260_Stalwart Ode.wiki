@@ -1,0 +1,12 @@
+{{Item
+|name = Stalwart Ode
+|class_id = Buckler
+|rarity_id = unique
+|base_item = Laminate Buckler
+|implicit1_text = Grants Skill: Parry
+|explicit1_text = +(80-120) to maximum Energy Shield
+|explicit2_text = (80-120)% increased Evasion Rating
+|explicit3_text = +(10-15)% to all Elemental Resistances
+|explicit4_text = Prevent +(5-10)% of Damage from Deflected Hits while you have a Magic Barrier
+|explicit5_text = Gain 1 Magic Barrier when you inflict Parried
+}}

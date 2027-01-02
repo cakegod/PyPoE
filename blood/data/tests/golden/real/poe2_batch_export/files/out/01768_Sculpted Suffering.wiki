@@ -1,0 +1,12 @@
+{{Item
+|name = Sculpted Suffering
+|class_id = One Hand Mace
+|rarity_id = unique
+|base_item = Warpick
+|implicit1_text = +(5-10)% to Critical Damage Bonus
+|explicit1_text = Adds (21-26) to (25-31) Physical Damage
+|explicit2_text = (10-15)% increased Attack Speed
+|explicit3_text = Breaks Armour equal to 40% of damage from Hits with this weapon
+|explicit4_text = Fully Armour Broken enemies you kill with Hits Shatter
+|flavour_text = The Abyssals were created, not born,<br>and every moment in the light was agony.
+}}

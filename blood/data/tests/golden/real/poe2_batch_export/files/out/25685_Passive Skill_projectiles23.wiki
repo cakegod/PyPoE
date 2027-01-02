@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = projectiles23
+|name                                = Clean Shot
+|is_notable                          = True
+|icon                                = ProjectilesNotable
+|stat1_id                            = base_chance_to_pierce_%
+|stat1_value                         = 15
+|stat2_id                            = projectile_damage_+%
+|stat2_value                         = 15
+|stat_text                           = +15% [[Surpassing]] chance to [[Pierce]] a target<br>15% increased [[Projectile]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = projectiles17,mastery_projectile_6652,projectiles16
+|connections                         = projectiles17,mastery_projectile_6652,projectiles16
+}}

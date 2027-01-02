@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = spirit23
+|name                                = Changing Times
+|is_notable                          = True
+|icon                                = WordsOfGlory
+|stat1_id                            = spirit_+%
+|stat1_value                         = 7
+|stat2_id                            = skill_effect_duration_+%
+|stat2_value                         = 14
+|stat_text                           = 7% increased [[Spirit]]<br>14% increased Skill Effect Duration
+}}

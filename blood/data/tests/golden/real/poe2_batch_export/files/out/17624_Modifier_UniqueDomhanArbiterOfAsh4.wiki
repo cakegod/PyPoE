@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanArbiterOfAsh4
+|mod_groups                       = IgnitesReflectedToSelf
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = IgnitesReflectedToSelf
+|tags                             = soul_entrapment_soul, elemental, fire, ailment
+|stat1_id                         = ignites_reflected_to_self
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Ignite]]s you cause are reflected back to you
+}}

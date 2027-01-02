@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeRings23
+|name                                = Hand in the Grave
+|is_notable                          = True
+|icon                                = KeepersMiscellaneousNotable
+|stat1_id                            = brequel_reward_enable_minion_modifiers
+|stat1_value                         = 1
+|stat_text                           = Birthed Items can roll additional [[Minion]]-related Modifiers
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings26,BrequelTreeRings1
+|connections                         = BrequelTreeRings26,BrequelTreeRings1
+}}

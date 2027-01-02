@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDruid2Small6
+|name                                = Maximum Rage
+|ascendancy_class                    = Shaman
+|icon                                = ShamanNode (Shaman)
+|stat1_id                            = maximum_rage
+|stat1_value                         = 3
+|stat_text                           = +3 to Maximum [[Rage]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid2Notable6,AscendancyDruid2Notable3
+|connections                         = AscendancyDruid2Notable6,AscendancyDruid2Notable3
+}}

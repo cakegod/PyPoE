@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength50
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = strength79,fire56,being_surrounded5,life_leech5_,criticals66,life_flasks22,strength40_,armour_and_evasion20_
+|connections                         = strength79,fire56,being_surrounded5,life_leech5_,criticals66,life_flasks22,strength40_,armour_and_evasion20_
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeCityNotable14
+|name                                = Serle's Legacy
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_city_ezomyte_additional_stone_circle_+
+|stat1_value                         = 1
+|stat_text                           = Ezomyte [[Biome|Cities]] contain a [[StoneSummoningCircle|Summoning Circle]]
+}}

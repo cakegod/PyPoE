@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSkillDetonationTime1
+|mod_groups                       = MeleeSkillDetonationTime
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MeleeSkillDetonationTime
+|stat1_id                         = melee_skill_detonation_time_+%
+|stat1_min                        = -75
+|stat1_max                        = -25
+|stat_text                        = [[Melee]] Skills have (25-75)% reduced [[Detonation Time]]
+}}

@@ -1,0 +1,14 @@
+{{Item
+|name = Agnar
+|class_id = Two Hand Sword
+|rarity_id = unique
+|base_item = Vampiric Longsword
+|implicit1_text = Grants Skill: Level 3 Fangs of Agnar
+|implicit2_text = Leeches (8-12)% of Physical Damage as Life
+|explicit1_text = Hits with this Weapon have (2-4) to (5-7) Added Cold Damage per Player Level
+|explicit2_text = +(5-8)% to Critical Hit Chance
+|explicit3_text = +(10-20)% to Critical Damage Bonus
+|explicit4_text = Hits with this Weapon Penetrate 50% Cold Resistance against Frozen Enemies
+|explicit5_text = (50-100)% increased Immobilisation Buildup
+|explicit6_text = Life Leech recovers based on your Cold damage as well as Physical damage
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = fire_penetration20
+|name                                = Fire Penetration and Stun Buildup
+|icon                                = FireDamagenode
+|stat1_id                            = base_reduce_enemy_fire_resistance_%
+|stat1_value                         = 5
+|stat2_id                            = hit_damage_stun_multiplier_+%
+|stat2_value                         = 10
+|stat_text                           = Damage [[Penetration|Penetrates]] 5% [[Fire Resistance]]<br>10% increased [[Stun]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = fire_penetration27,fire_penetration21
+|connections                         = fire_penetration27,fire_penetration21
+}}

@@ -1,0 +1,10 @@
+{{Item
+|name = Breath of the Mountains
+|class_id = UtilityFlask
+|rarity_id = unique
+|base_item = Sapphire Charm
+|implicit1_text = Used when you take Cold damage from a Hit
+|explicit1_text = (10-15)% reduced Charges per use
+|explicit2_text = Grants a Power Charge on use
+|flavour_text = "To scrape the sky,<br>to touch the clouds themselves,<br>is to know true freedom."<br>- Mutewind saying
+}}

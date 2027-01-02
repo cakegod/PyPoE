@@ -1,0 +1,11 @@
+{{Mod
+|id                               = MonsterUnique11
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterSlowPotencyFromRarity
+|stat1_id                         = slow_potency_+%_final_from_rarity
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = 
+}}

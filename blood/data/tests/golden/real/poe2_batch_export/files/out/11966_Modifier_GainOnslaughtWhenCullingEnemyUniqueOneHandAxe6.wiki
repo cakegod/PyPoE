@@ -1,0 +1,12 @@
+{{Mod
+|id                               = GainOnslaughtWhenCullingEnemyUniqueOneHandAxe6
+|mod_groups                       = OnslaughtBuffOnCull
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainOnslaughtOnCull
+|stat1_id                         = onslaught_buff_duration_on_culling_strike_ms
+|stat1_min                        = 3000
+|stat1_max                        = 3000
+|stat_text                        = You gain Onslaught for 3 seconds on [[Culling Strike]]
+}}

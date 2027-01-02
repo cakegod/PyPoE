@@ -1,0 +1,2 @@
+return {["fields"]={"Id","ActiveSkillType1","ActiveSkillType2","ActiveSkills"},["types"]={"ref|string","ref|list|ref|out","ref|list|ref|out","ref|list|ref|out"},["key"]="Id",["count"]=2,["links"]={["ActiveSkillType1"]={"ActiveSkillType",0,""},["ActiveSkillType2"]={"ActiveSkillType",0,""},["ActiveSkills"]={"ActiveSkills",0,""}},["rows"]={{"BaseDuplicantRules",{0},{312,184,318,71,70},{}},
+{"ShadeDuplicantRules",{0,37},{312,184,318,71,70},{1297}}},["ids"]={["BaseDuplicantRules"]=1,["ShadeDuplicantRules"]=2}}

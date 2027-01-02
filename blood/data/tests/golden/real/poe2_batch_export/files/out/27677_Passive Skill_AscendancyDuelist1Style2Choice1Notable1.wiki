@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice1Notable1
+|name                                = Forged in Pain
+|flavour_text                        = Feed the forge with what you seek to deliver – pain.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasterAtArmsRedblade1 (MasterAtArms)
+|stat1_id                            = titan_hand_eruption_%_chance_to_grant_redblade_forge_stack_on_hit
+|stat1_value                         = 100
+|stat_text                           = Molten Eruptions grant Redblade-Forged on [[Hit]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection2
+|connections                         = AscendancyDuelist1StyleSelection2
+}}

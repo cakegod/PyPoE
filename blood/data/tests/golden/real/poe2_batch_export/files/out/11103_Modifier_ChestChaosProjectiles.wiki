@@ -1,0 +1,23 @@
+{{Mod
+|id                               = ChestChaosProjectiles
+|mod_groups                       = ChestDelayedSkill
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Chaotic
+|mod_type                         = ChestHazardGeneric
+|stat1_id                         = chest_display_generic
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat2_id                         = chest_play_warning_sound
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = chest_item_rarity_+%_final_from_mod
+|stat3_min                        = 10
+|stat3_max                        = 20
+|stat_text                        = Casts Chaos Barrages<br>(10-20)% more Rarity of Contained Items
+|spawn_weight1_tag                = strongbox_robot_rare_guard
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

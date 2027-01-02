@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumMaximumHonourMedium2
+|mod_groups                       = SanctumMaximumHonour
+|domain                           = 8
+|generation_type                  = 1
+|required_level                   = 40
+|name                             = Moral
+|mod_type                         = SanctumMaximumHonour
+|stat1_id                         = sanctum_max_honour_+%
+|stat1_min                        = 21
+|stat1_max                        = 24
+|stat_text                        = (21-24)% increased maximum [[Honour]]
+|spawn_weight1_tag                = medium_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

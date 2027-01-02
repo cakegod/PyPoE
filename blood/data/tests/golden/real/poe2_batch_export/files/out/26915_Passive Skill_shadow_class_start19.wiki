@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = shadow_class_start19
+|name                                = Assassinate
+|is_notable                          = True
+|icon                                = DexterityCriticalchanceNode
+|stat1_id                            = base_critical_strike_multiplier_+
+|stat1_value                         = 20
+|stat2_id                            = critical_strike_chance_+%_against_low_life_monsters
+|stat2_value                         = 10
+|stat3_id                            = recover_X_mana_on_killing_blows_which_are_critical_hits
+|stat3_value                         = 10
+|stat_text                           = 20% increased [[CriticalDamageBonus|Critical Damage Bonus]]<br>10% increased [[Critical Hit]] Chance against targets that are on [[LowLife|Low Life]]<br>Recover 10 Mana when you Kill an Enemy with a [[Critical Hit]]
+}}

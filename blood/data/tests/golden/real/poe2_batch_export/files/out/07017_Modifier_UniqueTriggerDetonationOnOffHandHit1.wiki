@@ -1,0 +1,14 @@
+{{Mod
+|id                               = UniqueTriggerDetonationOnOffHandHit1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsTriggeredDetonation
+|tags                             = skill
+|granted_skill                    = TriggeredDetonationPlayer
+|stat1_id                         = local_display_triggers_level_x_detonation_on_off_hand_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Trigger Detonation on [[Hit]]
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeDesert3
+|name                                = Desert Biome: Rare Monster Modifiers Chance
+|is_atlas_passive                    = True
+|icon                                = DesertBiomeNode (AtlasTrees)
+|stat1_id                            = map_desert_rare_monster_modifiers_chance_%
+|stat1_value                         = 10
+|stat_text                           = [[Rare]] Monsters in [[Biome|Desert]] Areas have a 10% increased chance of [[Monster Modifier]]s
+}}

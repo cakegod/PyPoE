@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = elemental32
+|name                                = Harness the Elements
+|is_notable                          = True
+|icon                                = elementaldamage
+|stat1_id                            = damage_+%_per_enemy_elemental_ailment
+|stat1_value                         = 20
+|stat_text                           = 20% increased Damage for each type of [[Elemental Ailment]] on Enemy
+|tree1_id                            = Default
+|tree1_connections                   = elemental18,elemental23,elemental16,jewel_slot1963
+|connections                         = elemental18,elemental23,elemental16,jewel_slot1963
+}}

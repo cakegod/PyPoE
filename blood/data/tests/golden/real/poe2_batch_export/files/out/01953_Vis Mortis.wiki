@@ -1,0 +1,11 @@
+{{Item
+|name = Vis Mortis
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Scholar's Raiment
+|explicit1_text = (70-100)% increased Energy Shield
+|explicit2_text = +(70-100) to maximum Mana
+|explicit3_text = Minions have 50% reduced maximum Life
+|explicit4_text = Minions have Unholy Might
+|flavour_text = Reap what others have sown<br>Muster them from their graves<br>Parade them for your pleasure<br>Zealots in mortis enslaved
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueCannotBeShocked1
+|mod_groups                       = CannotBeShocked
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotBeShocked
+|stat1_id                         = base_cannot_be_shocked
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Cannot be [[Shock]]ed
+}}

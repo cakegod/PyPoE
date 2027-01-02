@@ -1,0 +1,26 @@
+{{Mod
+|id                               = MonsterBloodlinesGuardian
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Bearers of the Guardian
+|mod_type                         = MonsterBloodlinesGuardian
+|tags                             = damage, attack, speed
+|stat1_id                         = bloodlines_animate_guardian_on_death
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = bloodlines_guardian_damage_+%_on_death
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = bloodlines_guardian_attack_speed_+%_on_death
+|stat3_min                        = 3
+|stat3_max                        = 3
+|stat4_id                         = bloodlines_guardian_movement_speed_+%_on_death
+|stat4_min                        = 2
+|stat4_max                        = 2
+|stat5_id                         = bloodlines_full_guardian_size_+%_on_death
+|stat5_min                        = 4
+|stat5_max                        = 4
+|stat_text                        = 
+}}

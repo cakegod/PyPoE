@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = poison41
+|name                                = Toxic Sludge
+|is_notable                          = True
+|icon                                = Poison
+|stat1_id                            = poison_duration_+%_against_slowed_enemies
+|stat1_value                         = 40
+|stat_text                           = 40% increased Duration of [[Poison]]s you inflict against [[Slow]]ed Enemies
+|tree1_id                            = Default
+|tree1_connections                   = mastery_poison198,fire53_,poison40
+|connections                         = mastery_poison198,fire53_,poison40
+}}

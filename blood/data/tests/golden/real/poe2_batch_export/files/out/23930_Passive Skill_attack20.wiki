@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = attack20
+|name                                = Opportunist
+|is_notable                          = True
+|icon                                = CriticalStrikesNotable
+|stat1_id                            = damage_+%_if_have_crit_in_past_8_seconds
+|stat1_value                         = 40
+|stat_text                           = 40% increased Damage if you've dealt a [[Critical Hit]] in the past 8 seconds
+}}

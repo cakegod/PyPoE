@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueBeetleDropAdditionalJewelsDisplayJewellers
+|mod_groups                       = Nothing
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueBeetleDropAdditionalJewelsDisplay
+|stat1_id                         = unique_beetle_drop_additional_jewels_display
+|stat1_min                        = 5
+|stat1_max                        = 7
+|stat_text                        = 
+}}

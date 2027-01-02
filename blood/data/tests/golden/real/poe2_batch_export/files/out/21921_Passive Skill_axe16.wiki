@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = axe16
+|name                                = Axe Projectiles
+|icon                                = damageaxe
+|stat_text                           = 
+}}

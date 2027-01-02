@@ -1,0 +1,35 @@
+{{Item
+|name                                    = Quench
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemQuench
+|gem_effect_id                           = QuenchSupport
+|skill_id                                = SupportQuenchPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, AoE, Cold, Duration
+|gem_tier                                = 1
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Quench
+|gem_description                         = Supports both [[Buried Blade]] and skills which [[Trigger]] it, causing the [[Trigger]]ing Skill to consume a [[Frenzy Charge]] if possible to [[Gain]] [[Cold]] damage, and causing [[Buried Blade]] to [[Gain]] [[Cold]] damage and create [[Chilled Ground]] if a [[Frenzy Charge]] was consumed by the [[Trigger]]ing skill this way. Cannot Support Skills that already consume [[Frenzy Charge]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Consume]] a [[Frenzy Charge]] if able to cause [[Buried Blade]]s they [[Trigger]] to create [[Chilled Ground]]<br>Supported Skills [[Gain]] 20% of Damage as Extra [[Cold]] Damage if a [[Frenzy Charge]] was [[Effect Consumption|Consumed]]<br>[[Chilled Ground]] gains 50% More Radius per second, up to a maximum of 200%<br>[[Chilled Ground]] radius is 1.4 metres
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_chilly_blades_chilled_ground_duration_ms
+|static_stat1_value                      = 6000
+|static_stat2_id                         = support_consume_X_frenzy_charge_to_create_chilled_ground_around_buried_blades
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_buried_blade_%_damage_to_gain_as_cold_when_consuming_frenzy_charges_for_chilled_ground
+|static_stat3_value                      = 20
+|static_stat4_id                         = support_chilly_blade_ground_effect_radius_+%_per_second
+|static_stat4_value                      = 50
+|static_stat5_id                         = support_chilly_blade_ground_effect_radius_+%_max
+|static_stat5_value                      = 200
+|static_stat6_id                         = support_chilly_blades_chilled_ground_radius
+|static_stat6_value                      = 14
+|level1                                  = 1
+}}

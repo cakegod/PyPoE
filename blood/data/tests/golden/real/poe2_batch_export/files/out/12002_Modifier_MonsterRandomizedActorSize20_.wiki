@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterRandomizedActorSize20__
+|mod_groups                       = ActorSize
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterActorSize
+|stat1_id                         = base_actor_scale_+%
+|stat1_min                        = -20
+|stat1_max                        = 20
+|stat_text                        = (-20-20)% increased Character Size (Hidden)
+}}

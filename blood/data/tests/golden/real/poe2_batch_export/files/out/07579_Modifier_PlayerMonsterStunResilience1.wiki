@@ -1,0 +1,15 @@
+{{Mod
+|id                               = PlayerMonsterStunResilience1
+|mod_groups                       = MonsterModStunResilience
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Stone Skin
+|mod_type                         = MonsterModStunResilience
+|stat1_id                         = stun_threshold_+%
+|stat1_min                        = 250
+|stat1_max                        = 250
+|stat_text                        = 250% increased [[Stun Threshold]] (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

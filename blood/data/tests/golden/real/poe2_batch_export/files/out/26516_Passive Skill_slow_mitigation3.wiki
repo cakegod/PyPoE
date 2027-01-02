@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = slow_mitigation3
+|name                                = Movement Speed and Slow Effect on You
+|icon                                = legstrength
+|stat1_id                            = base_movement_velocity_+%
+|stat1_value                         = 1
+|stat2_id                            = base_slow_potency_+%
+|stat2_value                         = -4
+|stat_text                           = 1% increased Movement Speed<br>4% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|tree1_id                            = Default
+|tree1_connections                   = slow_mitigation8,slow_mitigation5
+|connections                         = slow_mitigation8,slow_mitigation5
+}}

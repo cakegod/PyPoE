@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowBiomeMultichoice3A
+|name                                = Grass Mastery: Greater Currency
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = GrassBiome (AtlasTrees)
+|stat1_id                            = map_grass_currency_upgrade_basic_to_greater_chance_%
+|stat1_value                         = 12
+|stat_text                           = 12% chance Basic Currencies are upgraded to Greater Currencies in [[Biome|Grass]] Areas
+}}

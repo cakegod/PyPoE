@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DisplaySupportedByIceBiteUnique__1
+|mod_groups                       = Supported
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySupportedByIceBite
+|tags                             = support, gem
+|stat1_id                         = local_display_socketed_gems_supported_by_x_ice_bite
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = Socketed Gems are Supported by Level 15 Ice Bite
+}}

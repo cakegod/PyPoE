@@ -1,0 +1,17 @@
+{{Mod
+|id                               = ExpeditionRelicUpsideSpecialSulphite
+|mod_groups                       = ExpeditionRelicModifierSpecialRemnantBonus
+|domain                           = 31
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierSpecialSulphite
+|domain_name                      = Expedition Relic
+|stat1_id                         = from_league_item_rarity_+%_permyriad
+|stat1_min                        = 2000
+|stat1_max                        = 2000
+|stat_text                        = 20% increased Rarity of Items Dropped by Monsters
+|spawn_weight1_tag                = expedition_wastes_sulphite_remnant
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

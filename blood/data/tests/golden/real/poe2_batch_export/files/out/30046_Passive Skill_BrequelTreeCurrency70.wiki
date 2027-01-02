@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency70
+|name                                = Unpredictable Production
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_3_to_7_additional_chaos_or_vaal_chance_%
+|stat1_value                         = 29
+|stat_text                           = 29% chance to Birth an additional 3 to 7 items of the same type when<br>Birthing [[VaalOrb|Vaal Orbs]] or [[ChaosOrb|Chaos Orbs]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency69
+|connections                         = BrequelTreeCurrency69
+}}

@@ -1,0 +1,22 @@
+{{Passive skill
+|id                                  = kalguur_notable12
+|name                                = Triskelion's Light
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = KalguuranStrNotable
+|stat1_id                            = empowered_attack_damage_+%
+|stat1_min                           = 50
+|stat1_max                           = 50
+|stat2_id                            = lightning_exposure_effect_+%
+|stat2_min                           = 10
+|stat2_max                           = 10
+|stat3_id                            = cold_exposure_effect_+%
+|stat3_min                           = 10
+|stat3_max                           = 10
+|stat4_id                            = fire_exposure_effect_+%
+|stat4_min                           = 10
+|stat4_max                           = 10
+|stat_text                           = [[Empowered skill|Empowered Attacks]] deal 50% increased Damage<br>10% increased [[Exposure|Lightning Exposure]] Effect<br>10% increased [[Exposure|Cold Exposure]] Effect<br>10% increased [[Exposure|Fire Exposure]] Effect
+}}

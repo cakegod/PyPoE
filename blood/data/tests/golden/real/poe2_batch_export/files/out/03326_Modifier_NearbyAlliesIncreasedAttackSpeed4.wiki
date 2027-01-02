@@ -1,0 +1,18 @@
+{{Mod
+|id                               = NearbyAlliesIncreasedAttackSpeed4
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 55
+|name                             = of Renown
+|mod_type                         = AlliesInPresenceIncreasedAttackSpeed
+|tags                             = attack, speed
+|stat1_id                         = allies_in_presence_attack_speed_+%
+|stat1_min                        = 14
+|stat1_max                        = 16
+|stat_text                        = [[Allies]] in your [[Presence]] have (14-16)% increased [[Attack]] Speed
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

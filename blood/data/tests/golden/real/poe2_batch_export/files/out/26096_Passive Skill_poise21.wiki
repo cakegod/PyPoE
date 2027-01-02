@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = poise21
+|name                                = Stun and Freeze Buildup
+|icon                                = ChannellingAttacksNode
+|stat1_id                            = hit_damage_stun_multiplier_+%
+|stat1_value                         = 15
+|stat2_id                            = hit_damage_freeze_multiplier_+%
+|stat2_value                         = 15
+|stat_text                           = 15% increased [[Stun]] Buildup<br>15% increased [[Freeze]] Buildup
+}}

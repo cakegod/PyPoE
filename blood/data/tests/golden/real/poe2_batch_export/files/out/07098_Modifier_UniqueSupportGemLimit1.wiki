@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSupportGemLimit1
+|mod_groups                       = Limit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SupportGemLimit
+|stat1_id                         = lineage_support_gem_limit_+
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = You can Socket 2 additional copies of each Lineage [[Support Gem]], in different Skills
+}}

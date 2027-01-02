@@ -1,0 +1,13 @@
+{{Monster
+|metadata_id                      = Metadata/Monsters/Goblin
+|monster_type_id                  = MonsterType1
+|name                             = Goblin
+|category                         = Undead
+|size                             = 1
+|minimum_attack_distance          = 0
+|maximum_attack_distance          = 0
+|model_size_multiplier            = 0.0
+|experience_multiplier            = 0.0
+|damage_multiplier                = 0.0
+|health_multiplier                = 0.0
+}}

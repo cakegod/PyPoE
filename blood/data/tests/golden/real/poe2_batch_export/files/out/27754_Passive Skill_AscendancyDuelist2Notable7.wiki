@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable7
+|name                                = Honourbound
+|ascendancy_class                    = Knight
+|granted_skill                       = HonourboundBladeEmpowermentPlayer
+|is_notable                          = True
+|icon                                = KnightHonourableCombatant (Knight)
+|stat1_id                            = gain_X_valour_every_2_seconds_while_rare_unique_monster_in_presence
+|stat1_value                         = 4
+|stat2_id                            = gain_X_valour_per_10_glory_consumed
+|stat2_value                         = 4
+|stat_text                           = Grants Skill: [[Honourbound Blade]]<br>Gain 4 [[Valour]] every 2 seconds while a [[Rarity|Rare or Unique]] monster is in your [[Presence]]<br>Gain 4 [[Valour]] per 10 [[Glory]] consumed
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist2Small8,AscendancyDuelist2Small7_
+|connections                         = AscendancyDuelist2Small8,AscendancyDuelist2Small7_
+}}

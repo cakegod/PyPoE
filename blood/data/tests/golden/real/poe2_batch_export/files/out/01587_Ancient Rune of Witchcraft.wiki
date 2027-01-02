@@ -1,0 +1,19 @@
+{{Item
+|name = Ancient Rune of Witchcraft
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneOfTheAncients9
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 12
+|required_level = 30
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = Foci: 40% increased Area of Effect of [[Curse]]s
+|augment_stat_text_bonded = Foci: 15% faster [[Curse]] Activation
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable1
+|name                                = Drawn to Riches
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_strongbox_monsters_chance_to_be_magic_+%
+|stat1_value                         = 50
+|stat_text                           = [[Strongbox]]es have 50% increased chance to be guarded by [[Magic]] Monster Packs
+}}

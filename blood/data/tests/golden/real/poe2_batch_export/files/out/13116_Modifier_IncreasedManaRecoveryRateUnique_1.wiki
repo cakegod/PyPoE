@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedManaRecoveryRateUnique__1
+|mod_groups                       = ManaRecoveryRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaRecoveryRate
+|tags                             = resource, mana
+|stat1_id                         = mana_recovery_rate_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Mana Recovery rate
+}}

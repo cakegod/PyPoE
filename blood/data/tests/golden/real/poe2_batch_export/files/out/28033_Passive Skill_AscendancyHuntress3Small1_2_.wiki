@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Small1_2_
+|name                                = Reduced Spirit
+|ascendancy_class                    = Ritualist
+|icon                                = PrimalistNode (Primalist)
+|stat1_id                            = spirit_+%
+|stat1_value                         = -25
+|stat_text                           = 25% reduced [[Spirit]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Notable2,AscendancyHuntress3Start
+|connections                         = AscendancyHuntress3Notable2,AscendancyHuntress3Start
+}}

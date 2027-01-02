@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeLifeRecoveryRate
+|mod_groups                       = LifeRecoveryRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRecoveryRate
+|tags                             = resource, upgraded_corruption_mod, life
+|stat1_id                         = life_recovery_rate_+%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased Life Recovery rate
+}}

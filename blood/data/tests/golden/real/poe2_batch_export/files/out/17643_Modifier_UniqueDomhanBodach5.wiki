@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanBodach5
+|mod_groups                       = DamageWithShades
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = DamageWithShades
+|tags                             = soul_entrapment_soul, damage
+|stat1_id                         = damage_with_shades_+%
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased damage with [[Shade]]s
+}}

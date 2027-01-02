@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanZalmarathEndgame3
+|mod_groups                       = ArmourPenetration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = FireDamageArmourPenetration
+|tags                             = elemental_damage, soul_entrapment_soul, damage, elemental, fire
+|stat1_id                         = armour_break_fire_damage_%_dealt_as_armour_break
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = [[Break Armour]] equal to (3-5)% of [[Fire Damage]] dealt
+}}

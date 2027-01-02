@@ -1,0 +1,14 @@
+{{Mod
+|id                               = TrapCascadeSpeed1
+|mod_groups                       = TrapCascadeSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 17
+|mod_type                         = TrapCascadeSpeed
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

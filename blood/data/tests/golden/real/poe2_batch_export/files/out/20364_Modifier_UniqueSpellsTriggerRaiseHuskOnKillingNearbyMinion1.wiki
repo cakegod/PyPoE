@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSpellsTriggerRaiseHuskOnKillingNearbyMinion1
+|mod_groups                       = SpellsTriggerRaiseHuskOnKillingNearbyMinion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellsTriggerRaiseHuskOnKillingNearbyMinion
+|tags                             = caster, minion
+|stat1_id                         = spells_trigger_raise_husk_when_they_kill_a_nearby_minion
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Trigger]] Raise Husk if a [[Minion]] is killed this way
+}}

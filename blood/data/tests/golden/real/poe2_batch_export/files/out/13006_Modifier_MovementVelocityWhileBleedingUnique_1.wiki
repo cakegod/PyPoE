@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MovementVelocityWhileBleedingUnique__1
+|mod_groups                       = MovementVelocityWhileBleeding
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MovementVelocityWhileBleeding
+|tags                             = speed
+|stat1_id                         = movement_speed_+%_while_bleeding
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% increased Movement Speed while Bleeding
+}}

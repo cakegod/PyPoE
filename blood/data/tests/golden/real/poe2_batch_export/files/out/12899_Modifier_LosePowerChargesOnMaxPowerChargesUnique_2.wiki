@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LosePowerChargesOnMaxPowerChargesUnique__2
+|mod_groups                       = LosePowerChargesOnMaxPowerCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LosePowerChargesOnMaxPowerCharges
+|tags                             = power_charge
+|stat1_id                         = lose_all_power_charges_on_reaching_maximum_power_charges
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Lose all [[Power Charge]]s on reaching maximum [[Power Charge]]s
+}}

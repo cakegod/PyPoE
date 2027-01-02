@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_hollow_palm_technique
+|name                                = Hollow Palm Technique
+|flavour_text                        = The body is a weapon waiting to be mastered.
+|is_keystone                         = True
+|icon                                = HollowPalmTechniqueKeystone
+|stat1_id                            = keystone_hollow_palm_technique
+|stat1_value                         = 1
+|stat_text                           = Can [[Attack]] as though using a [[Quarterstaff]] while both of your hand slots are empty<br>[[UnarmedAttack|Unarmed Attacks]] that would use an [[Equipped]] [[Quarterstaff]]'s damage have:<br>• Base [[UnarmedDamage|Unarmed]] [[Physical]] damage replaced with damage based on their Skill Level<br>• 1% more [[Attack]] Speed per 75 [[ItemEvasion|Item Evasion]] on [[Armour (equipment)|Equipped Armour Items]]<br>• +0.1% to [[Critical Hit Chance]] per 10 [[ItemEnergyShield|Item Energy Shield]] on [[Armour (equipment)|Equipped Armour Items]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity43
+|connections                         = dexterity43
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cold30
+|name                                = Cold Nature
+|is_notable                          = True
+|icon                                = colddamage
+|stat1_id                            = cold_damage_+%
+|stat1_value                         = 25
+|stat2_id                            = chill_duration_+%
+|stat2_value                         = 15
+|stat_text                           = 25% increased [[Cold]] Damage<br>15% increased [[Chill]] Duration on Enemies
+|tree1_id                            = Default
+|tree1_connections                   = cold20
+|connections                         = cold20
+}}

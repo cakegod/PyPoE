@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionUpgradeChanceToPierce1
+|mod_groups                       = ChanceToPierce
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToPierce
+|tags                             = upgraded_corruption_mod
+|stat1_id                         = base_chance_to_pierce_%
+|stat1_min                        = 50
+|stat1_max                        = 75
+|stat_text                        = +(50-75)% [[Surpassing]] chance to [[Pierce]] a target
+|spawn_weight1_tag                = quiver
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

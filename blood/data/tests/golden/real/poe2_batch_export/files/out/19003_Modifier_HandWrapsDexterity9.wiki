@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsDexterity9
+|mod_groups                       = AdditionalProjectileChance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Wind
+|mod_type                         = AdditionalProjectileChance
+|stat1_id                         = chance_to_fire_1_additional_projectile_%_with_rollover
+|stat1_min                        = 51
+|stat1_max                        = 60
+|stat_text                        = +(51-60)% [[Surpassing]] chance to fire an additional [[Projectile]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = GenesisTreeRingMinionAilmentMagnitudeCrafted
+|mod_groups                       = MinionDamagingAilments
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Contaminating
+|mod_type                         = MinionDamagingAilments
+|tags                             = minion
+|stat1_id                         = minion_base_damaging_ailment_effect_+%
+|stat1_min                        = 35
+|stat1_max                        = 45
+|stat_text                        = [[Minion]]s have (35-45)% increased [[Magnitude]] of [[Damaging Ailment]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinWoodenWall1
+|mod_groups                       = TotemTakeDamageBeforeYou
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Wooden Wall
+|mod_type                         = TotemTakeDamageBeforeYou
+|domain_name                      = Assassin Coin
+|stat1_id                         = damage_removed_from_your_nearest_totem_before_life_or_es_%
+|stat1_min                        = 10
+|stat1_max                        = 14
+|stat_text                        = (10-14)% of Damage from [[Hit Damage|Hits]] is taken from your nearest [[Totem|Totem's]] Life before you
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

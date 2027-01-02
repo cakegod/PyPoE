@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_evasion115
+|name                                = Armour and Evasion Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupEvasion
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = armour37,evasion38_
+|connections                         = armour37,evasion38_
+}}

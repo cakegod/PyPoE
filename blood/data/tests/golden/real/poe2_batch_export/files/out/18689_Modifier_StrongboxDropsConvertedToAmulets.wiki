@@ -1,0 +1,19 @@
+{{Mod
+|id                               = StrongboxDropsConvertedToAmulets
+|mod_groups                       = DropReplacementModifier
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Necromancer's
+|mod_type                         = DropsConvertedToAmulets
+|stat1_id                         = dropped_items_are_converted_to_amulets
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contained non-Unique items are always Amulets
+|spawn_weight1_tag                = strongbox_robot_rare_guard
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = strongbox_can_roll_jeweller_replacements
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

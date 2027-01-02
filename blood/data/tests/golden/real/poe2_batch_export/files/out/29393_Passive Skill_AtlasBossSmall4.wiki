@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBossSmall4
+|name                                = Map Boss Waystone Chance
+|is_atlas_passive                    = True
+|icon                                = BossingNode (AtlasTrees)
+|stat1_id                            = map_map_boss_bonus_map_drop_chance_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased Quantity of [[Waystone]]s dropped by [[MapBoss|Map Bosses]]
+}}

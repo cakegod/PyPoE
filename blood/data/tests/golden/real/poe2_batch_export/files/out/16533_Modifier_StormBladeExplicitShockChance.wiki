@@ -1,0 +1,15 @@
+{{Mod
+|id                               = StormBladeExplicitShockChance
+|mod_groups                       = StormBladeExplicitShockChance
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Anomalous
+|mod_type                         = StormBladeExplicitShockChance
+|stat1_id                         = base_chance_to_shock_%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

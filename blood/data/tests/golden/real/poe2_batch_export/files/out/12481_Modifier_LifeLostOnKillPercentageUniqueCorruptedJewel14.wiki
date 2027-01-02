@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeLostOnKillPercentageUniqueCorruptedJewel14
+|mod_groups                       = LifeLostOnKillPercentage
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeLostOnKillPercentage
+|tags                             = resource, life
+|stat1_id                         = maximum_life_%_lost_on_kill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Life Loss|Lose]] 1% of maximum Life on Kill
+}}

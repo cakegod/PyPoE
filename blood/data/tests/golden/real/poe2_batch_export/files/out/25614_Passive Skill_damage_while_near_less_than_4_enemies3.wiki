@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = damage_while_near_less_than_4_enemies3
+|name                                = Damage while near less than 4 enemies
+|icon                                = damage
+|stat_text                           = 
+}}

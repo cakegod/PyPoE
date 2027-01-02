@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = maximum_resistances19
+|name                                = Elemental Resistances
+|icon                                = ElementalResistance2
+|stat1_id                            = base_resist_all_elements_%
+|stat1_value                         = 2
+|stat_text                           = +2% to all [[Elemental]] [[Resistances]]
+}}

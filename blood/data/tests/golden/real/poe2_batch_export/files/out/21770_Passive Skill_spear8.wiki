@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = spear8
+|name                                = Spear Accuracy
+|icon                                = SpearsNode1
+|stat1_id                            = spear_accuracy_rating_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Accuracy]] Rating with [[Spear]]s
+}}

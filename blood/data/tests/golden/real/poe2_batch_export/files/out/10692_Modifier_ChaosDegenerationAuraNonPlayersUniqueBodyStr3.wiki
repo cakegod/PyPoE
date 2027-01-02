@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ChaosDegenerationAuraNonPlayersUniqueBodyStr3
+|mod_groups                       = ChaosDegen
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosDegen
+|tags                             = chaos_damage, damage, chaos
+|granted_buff_id                  = unique_deaths_oath_aura
+|granted_buff_value               = 30
+|stat1_id                         = base_chaos_damage_taken_per_minute
+|stat1_min                        = 15000
+|stat1_max                        = 15000
+|stat_text                        = 
+}}

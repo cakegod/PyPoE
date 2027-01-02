@@ -1,0 +1,13 @@
+{{Item
+|name = Broken Circle Artifact
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Expedition/ExpeditionVendorCurrencyFaction1
+|size_x = 1
+|size_y = 1
+|tags = expedition_currency_faction1, currency, default
+|drop_level = 1
+|help_text = This item is no longer usable.
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

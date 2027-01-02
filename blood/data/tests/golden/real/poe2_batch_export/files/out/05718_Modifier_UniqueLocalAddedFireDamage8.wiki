@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueLocalAddedFireDamage8
+|mod_groups                       = FireDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalFireDamage
+|tags                             = elemental_damage, damage, elemental, fire, attack
+|stat1_id                         = local_minimum_added_fire_damage
+|stat1_min                        = 83
+|stat1_max                        = 97
+|stat2_id                         = local_maximum_added_fire_damage
+|stat2_min                        = 123
+|stat2_max                        = 153
+|stat_text                        = Adds (83-97) to (123-153) [[Fire]] Damage
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AxeImplicitAccuracyUnaffectedByDistance1
+|mod_groups                       = IncreasedAccuracy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalAccuracyUnaffectedDistance
+|stat1_id                         = local_weapon_accuracy_is_unaffected_by_distance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Has no [[Accuracy]] Penalty from Range
+}}

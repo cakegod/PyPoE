@@ -1,0 +1,17 @@
+{{Item
+|name = Lesser Iron Rune
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneEnhanceLesser
+|size_x = 1
+|size_y = 1
+|tags = rune, rune_lesser, default
+|drop_level = 5
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_stat_text = [[Martial Weapon]]: 14% increased [[Physical]] Damage<br>Wand or Staff: 25% increased [[Spell]] Damage<br>Armour: 14% increased [[Armour]], [[Evasion]] and [[EnergyShield|Energy Shield]]
+|augment_stat_text_bonded = [[Martial Weapon]]: 20% increased effect of [[Fully Broken Armour]]<br>Wand or Staff: 15% increased [[Immobilised|Immobilisation]] Buildup<br>Armour: +20 to maximum Life<br>+20 to maximum Mana
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

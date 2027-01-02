@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ClawImplicitLifeGainPerTargetLocal1
+|mod_groups                       = LifeGainPerTarget
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeGainPerTargetLocal
+|tags                             = resource, life, attack
+|stat1_id                         = local_life_gain_per_target
+|stat1_min                        = 8
+|stat1_max                        = 8
+|stat_text                        = Grants 8 Life per Enemy [[Hit]]
+}}

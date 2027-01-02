@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AdditionalZombiesPerXStrengthUnique__1
+|mod_groups                       = AdditionalZombiesPerXStrength
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalZombiesPerXStrength
+|tags                             = minion
+|stat1_id                         = number_of_zombies_allowed_+1_per_X_strength
+|stat1_min                        = 500
+|stat1_max                        = 500
+|stat_text                        = +1 to maximum number of Raised Zombies per 500 [[Strength]]
+}}

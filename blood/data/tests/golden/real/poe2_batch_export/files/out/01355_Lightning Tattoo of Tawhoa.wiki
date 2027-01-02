@@ -1,0 +1,13 @@
+{{Item
+|name = Lightning Tattoo of Tawhoa
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act4/Tattoo1_2
+|size_x = 1
+|size_y = 1
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|description = Grants +5% to Lightning Resistance
+|help_text = Right-click to apply the Tattoo directly to your body and gain a bonus.
+|flavour_text = The forest stands tall against the storm.
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DamageTakenFromGhostsUniqueOneHandSword12
+|mod_groups                       = DamageTakenFromGhosts
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageTakenFromGhosts
+|stat1_id                         = damage_taken_+%_from_ghosts
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Damage taken from Ghosts
+}}

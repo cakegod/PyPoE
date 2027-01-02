@@ -1,0 +1,14 @@
+{{Item
+|name = Candlemass' Essence
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act1/ManorGargoyleDropCruel
+|size_x = 2
+|size_y = 2
+|tags = quest_item, quest_item, default
+|inventory_icon = Candlemass' Essence
+|drop_level = 1
+|description = Grants 5% increased maximum Life
+|help_text = Right-click to receive the blessing of the Candlemass.
+|flavour_text = A sense of gratefulness and peace radiates with warmth.
+}}

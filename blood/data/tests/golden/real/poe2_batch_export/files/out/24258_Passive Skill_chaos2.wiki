@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = chaos2
+|name                                = Chaos Damage and Duration
+|icon                                = ChaosDamagenode
+|stat1_id                            = chaos_damage_+%
+|stat1_value                         = 7
+|stat2_id                            = skill_effect_duration_+%
+|stat2_value                         = 5
+|stat_text                           = 7% increased [[Chaos]] Damage<br>5% increased Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = chaos12,chaos1
+|connections                         = chaos12,chaos1
+}}

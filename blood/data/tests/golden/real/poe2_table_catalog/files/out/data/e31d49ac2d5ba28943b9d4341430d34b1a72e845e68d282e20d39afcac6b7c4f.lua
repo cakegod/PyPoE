@@ -1,0 +1,8 @@
+return {["fields"]={"Id","Art","ArtHighlight","Unknown0"},["types"]={"ref|string","ref|string","ref|string","ref|string"},["key"]="Id",["count"]=8,["links"]={},["rows"]={{"Interact","Art/2DArt/UIImages/InGame/Mobile/Interact/Interact","Art/2DArt/UIImages/InGame/Mobile/Interact/InteractHighlight","Art/2DArt/UIImages/InGame/Mobile/Interact/Interact"},
+{"Chest","Art/2DArt/UIImages/InGame/Mobile/Interact/Chest","Art/2DArt/UIImages/InGame/Mobile/Interact/ChestHighlight","Art/2DArt/UIImages/InGame/Mobile/Interact/Chest"},
+{"Door","Art/2DArt/UIImages/InGame/Mobile/Interact/Door","Art/2DArt/UIImages/InGame/Mobile/Interact/DoorHighlight","Art/2DArt/UIImages/InGame/Mobile/Interact/Door"},
+{"DoorLocked","Art/2DArt/UIImages/InGame/Mobile/Interact/DoorLocked","Art/2DArt/UIImages/InGame/Mobile/Interact/DoorLockedHighlight","Art/2DArt/UIImages/InGame/Mobile/Interact/DoorLocked"},
+{"Item","Art/2DArt/UIImages/InGame/Mobile/Interact/Item","Art/2DArt/UIImages/InGame/Mobile/Interact/ItemHighlight","Art/2DArt/UIImages/InGame/Mobile/Interact/Item"},
+{"Lore","Art/2DArt/UIImages/InGame/Mobile/Interact/Lore","Art/2DArt/UIImages/InGame/Mobile/Interact/LoreHighlight","Art/2DArt/UIImages/InGame/Mobile/Interact/Lore"},
+{"NPC","Art/2DArt/UIImages/InGame/Mobile/Interact/NPC","Art/2DArt/UIImages/InGame/Mobile/Interact/NPCHighlight","Art/2DArt/UIImages/InGame/Mobile/Interact/NPC"},
+{"Player","Art/2DArt/UIImages/InGame/Mobile/Interact/Player","Art/2DArt/UIImages/InGame/Mobile/Interact/PlayerHighlighted","Art/2DArt/UIImages/InGame/Mobile/Interact/Player"}},["ids"]={["Interact"]=1,["Chest"]=2,["Door"]=3,["DoorLocked"]=4,["Item"]=5,["Lore"]=6,["NPC"]=7,["Player"]=8}}

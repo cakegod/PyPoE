@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSpellDamageAsExtraPhysicalPerCurse1
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamageAsExtraPhysicalPerCurse
+|tags                             = physical, caster
+|stat1_id                         = spells_gain_%_of_damage_as_extra_phys_per_curse_on_target
+|stat1_min                        = 23
+|stat1_max                        = 31
+|stat_text                        = Spell Hits [[Gain]] (23-31)% of Damage as Extra [[Physical]] Damage per [[Curse]] on target
+}}

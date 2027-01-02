@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable16
+|name                                = Constant Crossroads
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNode2 (AtlasTrees)
+|stat1_id                            = map_map_item_drop_chance_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Quantity of [[Waystone]]s found
+}}

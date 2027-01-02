@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanOlroth4
+|mod_groups                       = MaxRunicWardFromPercentMaxLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = MaxRunicWardFromPercentMaxLife
+|tags                             = soul_entrapment_soul
+|stat1_id                         = base_maximum_life_%_to_gain_as_maximum_ward
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = [[Gain]] (6-10)% of maximum Life as Extra maximum [[Runic Ward]]
+}}

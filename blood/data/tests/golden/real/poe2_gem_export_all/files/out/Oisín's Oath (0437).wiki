@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Oisín's Oath
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemOisinsOath
+|gem_effect_id                           = OisinsOathSupport
+|skill_id                                = SupportOisinsOathPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Mana Leech
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing it to [[Leech Mana]] based on [[Elemental]] damage instead of [[Physical]] damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = The first Warden of Eaves swore to patrol the border twixt the worlds forevermore, so that the tragedy of Gruthkul's stampede would never recur. In time, his vigil on the edge began to... change him.
+|stat_text                               = [[Mana Leech]] from Supported Skills recovers based on [[Elemental damage|Elemental Damage Types]] instead of [[Physical]] Damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = mana_leech_from_elemental_instead
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

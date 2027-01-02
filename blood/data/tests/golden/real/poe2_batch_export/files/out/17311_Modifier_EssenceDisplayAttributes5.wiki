@@ -1,0 +1,12 @@
+{{Mod
+|id                               = EssenceDisplayAttributes5
+|mod_groups                       = EssenceDisplayAttributes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EssenceDisplayAttributesIncrease
+|stat1_id                         = essence_grants_additional_attributes_increase
+|stat1_min                        = 7
+|stat1_max                        = 10
+|stat_text                        = (7-10)% increased [[Strength]], [[Dexterity]] or [[Intelligence]]
+}}

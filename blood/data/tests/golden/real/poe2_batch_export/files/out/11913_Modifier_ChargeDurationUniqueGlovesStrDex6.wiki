@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChargeDurationUniqueGlovesStrDex6
+|mod_groups                       = ChargeDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChargeDuration
+|tags                             = endurance_charge, frenzy_charge, power_charge
+|stat1_id                         = charge_duration_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

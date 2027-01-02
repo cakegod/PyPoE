@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AbyssChasmSpawnRadiusModifierSmall_
+|mod_groups                       = Nothing
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SummonSpecificMonsterInFrontSpawnRadius
+|stat1_id                         = summon_specific_monsters_in_front_offset
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 
+}}

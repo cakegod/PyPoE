@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = oracle_totems8
+|name                                = Mighty Trunk
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = totem_skill_area_of_effect_+%
+|stat1_value                         = 20
+|stat2_id                            = totem_maximum_all_elemental_resistances_%
+|stat2_value                         = 3
+|stat_text                           = 20% increased Area of Effect for Skills used by Totems<br>[[Totem]]s gain +3% to all [[Maximum Resistance|Maximum Elemental Resistances]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_totems5,oracle_totems_mastery1,oracle_totems3_
+|connections                         = oracle_totems5,oracle_totems_mastery1,oracle_totems3_
+}}

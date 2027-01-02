@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapChasm
+|name                             = Chasm
+|act                              = 10
+|area_level                       = 65
+|tags                             = map, area_with_water
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/SirenMonster/SirenBoss
+|is_map_area                      = True
+|flavour_text                     = Haunting echoes carry a song of sorrow...
+}}

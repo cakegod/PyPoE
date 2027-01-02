@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = life_leech1
+|name                                = Life Leech, Armour and Evasion while Leeching
+|icon                                = lifeleech
+|stat1_id                            = armour_evasion_+%_while_leeching
+|stat1_value                         = 8
+|stat2_id                            = base_life_leech_amount_+%
+|stat2_value                         = 6
+|stat_text                           = 8% increased [[Armour]] and [[Evasion]] Rating while Leeching<br>6% increased amount of Life [[Leech]]ed
+|tree1_id                            = Default
+|tree1_connections                   = life_leech4,life_leech2
+|connections                         = life_leech4,life_leech2
+}}

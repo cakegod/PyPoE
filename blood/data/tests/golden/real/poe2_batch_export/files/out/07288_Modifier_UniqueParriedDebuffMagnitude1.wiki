@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueParriedDebuffMagnitude1
+|mod_groups                       = ParriedDebuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ParriedDebuffMagnitude
+|tags                             = block
+|stat1_id                         = parried_magnitude_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased [[Parried Debuff]] [[Magnitude]]
+}}

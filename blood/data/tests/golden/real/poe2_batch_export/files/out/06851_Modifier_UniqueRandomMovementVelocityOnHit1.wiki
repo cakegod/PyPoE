@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueRandomMovementVelocityOnHit1
+|mod_groups                       = MovementVelocity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RandomMovementVelocityOnHit
+|stat1_id                         = maximum_random_movement_velocity_+%_when_hit
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = Gain 0% to 40% increased Movement Speed at random when [[Hit]], until [[Hit]] again
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = GainLifeOnBlock4
+|mod_groups                       = GainLifeOnBlock
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 48
+|name                             = of Revival
+|mod_type                         = GainLifeOnBlock
+|tags                             = block, resource, life
+|stat1_id                         = life_gained_on_block
+|stat1_min                        = 41
+|stat1_max                        = 60
+|stat_text                        = (41-60) Life gained when you [[Block]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

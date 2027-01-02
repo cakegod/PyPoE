@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BodyArmourImplicitInspiring1
+|mod_groups                       = Inspiring
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = Inspiring
+|stat1_id                         = local_%_of_item_armour_granted_to_allies_in_presence
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = Grants (10-15)% of this item's [[Item Armour|Armour]] to [[Allies]] in your [[Presence]]
+}}

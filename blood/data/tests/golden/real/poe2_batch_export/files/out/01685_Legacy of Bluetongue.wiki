@@ -1,0 +1,20 @@
+{{Item
+|name = Legacy of Bluetongue
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneOlrothsLegacyBluetongue
+|size_x = 1
+|size_y = 1
+|tags = rune, aldurs_legacy_int, default
+|drop_level = 65
+|required_level = 65
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[AldursLegacy|Aldur's Legacy]]
+|augment_stat_text = One Hand Swords: 75% increased Damage while on [[LowMana|Low Mana]]
+|augment_stat_text_bonded = One Hand Swords: 5% increased maximum Mana
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = Unfailingly devoted to both the First Ones<br>and his people, Varric became the example<br>to which all future Thanes would aspire.
+}}

@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Romira's Requital
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemRomirasRequital
+|gem_effect_id                           = RomirasRequitalSupport
+|skill_id                                = SupportRomirasRequitalPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Minion
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Loyalty
+|gem_description                         = Supports Skills that create damageable [[Companion]]s. [[Minion]]s created by Supported Skills take a portion of [[Hit Damage|Hit damage]] you would otherwise have taken, but have lowered maximum Life. A percentage of the redirected damage is [[Recoup]]ed by you as Life.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "Come, my faithful wife," he crooned. "Sit. Eat. I wanted to<br>reward you for your loyalty. I even cooked this myself..."<br>She looked 'round for her sons, but hers was the only chair.
+|stat_text                               = 10% of Damage you take from [[Hit Damage|Hits]] is taken from Supported [[Companion]]s' Life before you<br>You [[Recoup]] 200% of Damage taken from Supported [[Minion]]s' Life this way as Life<br>[[Minion]]s from Supported Skills have 30% less maximum Life
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_loyalty_parent_damage_takes_%_from_companion_life
+|static_stat1_value                      = 10
+|static_stat2_id                         = loyalty_%_of_redirected_damage_recouped_as_life_for_owner
+|static_stat2_value                      = 200
+|static_stat3_id                         = support_trusty_companion_minion_life_+%_final
+|static_stat3_value                      = -30
+|level1                                  = 1
+}}

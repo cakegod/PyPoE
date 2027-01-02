@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssMod1HSwordAmanamuSuffixSkillFromReadyStanceEchoChance
+|mod_groups                       = ReadiedSkillEchoChance
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = ReadiedSkillEchoChance
+|tags                             = unveiled_mod, amanamu_mod, attack
+|stat1_id                         = sword_skills_used_from_readied_stance_gain_additional_echoing_strike_chance_%
+|stat1_min                        = 12
+|stat1_max                        = 15
+|stat_text                        = [[Sword]] Skills used from [[Ready Stance]] have (12-15)% chance to be [[Echoing Skills|Echoed]]
+|spawn_weight1_tag                = two_hand_weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = sword
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = amanamu_mod
+|spawn_weight4_value              = 1
+}}

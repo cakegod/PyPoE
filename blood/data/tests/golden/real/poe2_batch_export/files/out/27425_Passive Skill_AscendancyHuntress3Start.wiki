@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Start
+|name                                = Ritualist
+|ascendancy_class                    = Ritualist
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Small4,AscendancyHuntress3Small5,AscendancyHuntress3Small8,AscendancyHuntress3Small1_3,AscendancyHuntress3Small1_2_,AscendancyHuntress3Small1_1,AscendancyHuntress3Small6,ranger596
+|connections                         = AscendancyHuntress3Small4,AscendancyHuntress3Small5,AscendancyHuntress3Small8,AscendancyHuntress3Small1_3,AscendancyHuntress3Small1_2_,AscendancyHuntress3Small1_1,AscendancyHuntress3Small6,ranger596
+}}

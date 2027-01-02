@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ExpeditionRelicDownsideRegenerateLifeEveryFourSeconds
+|mod_groups                       = ExpeditionRelicModifierElitesRegenerateLifeEveryFourSeconds
+|domain                           = 31
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierElitesRegenerateLifeEveryFourSeconds
+|domain_name                      = Expedition Relic
+|stat1_id                         = guardian_gain_life_regeneration_per_minute_%_for_1_second_every_10_seconds
+|stat1_min                        = 900
+|stat1_max                        = 900
+|stat_text                        = Every 4 seconds, [[Runic]] Monsters Regenerate 15% of maximum Life over one second
+|spawn_weight1_tag                = expedition_atoll_remnant_logbook
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = expedition_tundra_remnant_logbook
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

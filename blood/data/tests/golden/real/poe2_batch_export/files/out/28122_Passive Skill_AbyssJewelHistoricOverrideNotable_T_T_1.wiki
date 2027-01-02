@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_1
+|name                                = Ephemeral Contact
+|is_notable                          = True
+|icon                                = AbyssStrNotableConverted
+|stat1_id                            = additional_maximum_all_resistances_%_if_you_have_at_least_100_tribute
+|stat1_value                         = 1
+|stat_text                           = +1% to all maximum Resistances if you have at least 100 Tribute
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = dual_wielding5
+|name                                = Dual Wielding Damage
+|icon                                = NodeDualWieldingDamage
+|stat1_id                            = damage_while_dual_wielding_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Attack]] Damage while [[Dual Wielding]]
+|tree1_id                            = Default
+|tree1_connections                   = dual_wielding6_,dual_wielding1,dual_wielding9,dual_wielding3
+|connections                         = dual_wielding6_,dual_wielding1,dual_wielding9,dual_wielding3
+}}

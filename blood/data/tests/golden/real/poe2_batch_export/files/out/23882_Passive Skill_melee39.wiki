@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = melee39
+|name                                = Deadly Flourish
+|is_notable                          = True
+|icon                                = ReadyStanceNotable
+|stat1_id                            = critical_strike_multiplier_+_if_used_from_readied
+|stat1_value                         = 50
+|stat_text                           = Skills used while [[ReadyStance|Readied]] have 50% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_dualwield90,melee28,melee42
+|connections                         = mastery_dualwield90,melee28,melee42
+}}

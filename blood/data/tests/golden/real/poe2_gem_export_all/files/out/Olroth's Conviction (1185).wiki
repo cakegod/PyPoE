@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Olroth's Conviction
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportOlrothsConviction
+|gem_effect_id                           = OlrothsConvictionSupport
+|skill_id                                = SupportOlrothsConvictionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = runeforged, support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Olroth's Conviction
+|gem_description                         = Supports Skills that can [[Empower]] a specific number of other Skills, causing them to apply to more Skill uses.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = The Empty-Eyed Fiend emerged from darkness.<br>Olroth raised his sword, gem in its pommel. <br>The Fiend smiled. Olroth swung. <br>Its head rolled, sockets ablaze with delight.<br>
+|stat_text                               = Supported Skills Cost +500 [[Runic Ward]]<br>Supported Skills [[Empower]] 2 additional Skill uses
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_ward_cost_+
+|static_stat1_value                      = 500
+|static_stat2_id                         = support_empowers_x_additional_other_skills
+|static_stat2_value                      = 2
+|level1                                  = 1
+}}

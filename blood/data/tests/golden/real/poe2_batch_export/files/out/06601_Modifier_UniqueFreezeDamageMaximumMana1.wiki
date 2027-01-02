@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueFreezeDamageMaximumMana1
+|mod_groups                       = FreezeDamageIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FreezeDamageMaximumMana
+|stat1_id                         = added_thorns_cold_base_damage_%_of_maximum_mana
+|stat1_min                        = 10
+|stat1_max                        = 18
+|stat_text                        = Gain [[Cold]] [[Thorns|Thorns Damage]] equal to (10-18)% of your maximum Mana
+}}

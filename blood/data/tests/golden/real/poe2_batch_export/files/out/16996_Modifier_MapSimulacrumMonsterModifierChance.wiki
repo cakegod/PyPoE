@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapSimulacrumMonsterModifierChance
+|mod_groups                       = MapSimulacrumMonsterModifierChance
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumMonsterModifierChance
+|stat1_id                         = map_rare_monster_modifiers_chance_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 
+}}

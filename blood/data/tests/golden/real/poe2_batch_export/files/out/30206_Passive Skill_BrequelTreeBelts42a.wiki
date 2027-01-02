@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts42a
+|name                                = Extract the Elements: Erupting
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_fire_damage_+%_if_fire_infusion_collected_last_8_seconds_crafted_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have 5% chance to be crafted with [[GenesisTreeBeltFireDamageIfFireInfusionCollectedLast8SecondsCrafted|''Erupting'']]
+}}

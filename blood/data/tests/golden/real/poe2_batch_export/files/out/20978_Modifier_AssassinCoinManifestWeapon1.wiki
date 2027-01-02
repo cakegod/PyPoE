@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinManifestWeapon1
+|mod_groups                       = CompanionDamage
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Manifest Weapon
+|mod_type                         = DamageWhileInPresenceOfCompanion
+|tags                             = minion_damage, damage, minion
+|domain_name                      = Assassin Coin
+|stat1_id                         = damage_+%_while_in_presence_of_companion
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased Damage while your [[Companion]] is in your [[Presence]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

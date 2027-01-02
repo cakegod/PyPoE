@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = wolf10
+|name                                = Shapeshifted Elemental Damage
+|icon                                = DruidShapeshiftWolfNode
+|stat1_id                            = elemental_damage_+%_while_shapeshifted
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Elemental]] Damage while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = wolf6
+|connections                         = wolf6
+}}

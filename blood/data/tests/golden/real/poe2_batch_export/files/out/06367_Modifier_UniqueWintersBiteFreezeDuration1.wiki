@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueWintersBiteFreezeDuration1
+|mod_groups                       = FreezeDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WintersBiteFreezeDurationPercentFinal
+|tags                             = elemental, cold, ailment
+|stat1_id                         = unique_dagger_freeze_duration_+%_final
+|stat1_min                        = -50
+|stat1_max                        = -40
+|stat_text                        = (40-50)% less [[Freeze]] Duration on Enemies
+}}

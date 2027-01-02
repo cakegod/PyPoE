@@ -1,0 +1,19 @@
+{{Item
+|name = Golden Mail
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrDex6Cruel
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, body_armour, armour, default
+|drop_level = 62
+|required_level = 62
+|required_strength = 54
+|required_dexterity = 54
+|armour_max = 261
+|armour_min = 261
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 237
+|evasion_min = 237
+|movement_speed = -4
+}}

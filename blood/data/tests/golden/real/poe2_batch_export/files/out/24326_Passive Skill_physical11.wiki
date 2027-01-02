@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = physical11
+|name                                = Physical as Extra Chaos Damage
+|icon                                = WitchBoneStorm
+|stat1_id                            = non_skill_base_physical_damage_%_to_gain_as_chaos
+|stat1_value                         = 3
+|stat_text                           = [[Gain]] 3% of [[Physical]] Damage as extra [[Chaos]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = physical10,physical13
+|connections                         = physical10,physical13
+}}

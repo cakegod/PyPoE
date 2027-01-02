@@ -1,0 +1,34 @@
+{{Mod
+|id                               = MapConsecratedGround3MapWorldsMaven
+|mod_groups                       = MapGroundEffect
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Consecration
+|mod_type                         = MapConsecratedGround
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 6
+|stat2_max                        = 6
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = map_ground_consecrated_life_regeneration_rate_per_minute_%
+|stat4_min                        = 300
+|stat4_max                        = 300
+|stat5_id                         = map_ground_effect_patches_per_100_tiles
+|stat5_min                        = 28
+|stat5_max                        = 28
+|stat6_id                         = map_ground_effect_radius
+|stat6_min                        = 18
+|stat6_max                        = 18
+|stat_text                        = 10% increased Quantity of Items found in this Area<br>6% increased [[Rarity]] of Items found in this Area<br>Area has patches of Consecrated Ground
+|spawn_weight1_tag                = maven_map
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = primordial_map
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

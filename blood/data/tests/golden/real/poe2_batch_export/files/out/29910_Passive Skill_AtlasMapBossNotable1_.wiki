@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasMapBossNotable1_
+|name                                = Overlord's Domain
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableGrantMoreExperience (AtlasTrees)
+|stat1_id                            = dummy_display_powerful_map_boss_added_content
+|stat1_value                         = 1
+|stat_text                           = Add additional content to areas with [[PowerfulMapBoss|Powerful Map Bosses]]
+}}

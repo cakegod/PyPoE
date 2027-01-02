@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = bleed7
+|name                                = Critical Bleeding Damage and Bleeding Damage
+|icon                                = Blood2
+|stat1_id                            = critical_hit_bleeding_effect_+%
+|stat1_value                         = 10
+|stat2_id                            = base_bleeding_effect_+%
+|stat2_value                         = 8
+|stat_text                           = 10% increased [[Magnitude]] of [[Bleeding]] you inflict with [[Critical Hit]]s<br>8% increased [[Magnitude]] of [[Bleeding]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = bleed8_,bleed12,bleed3
+|connections                         = bleed8_,bleed12,bleed3
+}}

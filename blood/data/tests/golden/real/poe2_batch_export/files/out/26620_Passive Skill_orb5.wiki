@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = orb5
+|name                                = Secrets of the Orb
+|is_notable                          = True
+|icon                                = AuraNotable
+|stat1_id                            = orb_skill_limit_+
+|stat1_value                         = 1
+|stat_text                           = [[Orb]] Skills have +1 to [[Limit]]
+|tree1_id                            = Default
+|tree1_connections                   = orb4
+|connections                         = orb4
+}}

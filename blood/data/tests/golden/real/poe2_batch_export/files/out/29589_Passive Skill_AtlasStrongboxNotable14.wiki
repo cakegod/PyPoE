@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable14
+|name                                = Inlaid Inscriptions
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_rare_strongboxes_have_+X_maximum_suffixes_mods
+|stat1_value                         = 1
+|stat_text                           = +1 to maximum Suffixes and total Modifiers on [[Rare]] [[Strongbox]]es
+}}

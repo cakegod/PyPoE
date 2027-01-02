@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PerandusCoinStacksToDropChest2
+|mod_groups                       = PerandusCoinStacksToDrop
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PerandusCoinStacksToDrop
+|stat1_id                         = number_of_perandus_coin_stacks_to_drop
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = 
+}}

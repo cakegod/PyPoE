@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueKnockbackBleedingEnemiesChance1
+|mod_groups                       = KnockbackBleedingEnemies
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = KnockbackBleedingEnemies
+|stat1_id                         = knockback_chance_%_against_bleeding_enemies_with_hits
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% chance to [[Knock Back]] [[Bleeding]] Enemies with [[Hit Damage|Hits]]
+}}

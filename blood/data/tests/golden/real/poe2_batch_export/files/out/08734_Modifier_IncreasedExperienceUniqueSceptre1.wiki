@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncreasedExperienceUniqueSceptre1
+|mod_groups                       = ExperienceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ExperienceIncrease
+|stat1_id                         = experience_gain_+%
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 3% increased Experience gain
+}}

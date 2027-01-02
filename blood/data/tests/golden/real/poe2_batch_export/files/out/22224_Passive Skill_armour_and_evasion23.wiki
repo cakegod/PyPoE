@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = armour_and_evasion23
+|name                                = Armour and Evasion
+|icon                                = ArmourAndEvasionNode
+|stat1_id                            = evasion_and_physical_damage_reduction_rating_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Armour]] and [[Evasion]] Rating
+|tree1_id                            = Default
+|tree1_connections                   = armour37,armour_and_evasion21
+|connections                         = armour37,armour_and_evasion21
+}}

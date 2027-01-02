@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueManaFlaskRecovery1
+|mod_groups                       = BeltFlaskRecovery
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BeltFlaskManaRecovery
+|tags                             = flask, resource, mana
+|stat1_id                         = flask_mana_to_recover_+%
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = (80-100)% increased Mana Recovery from [[Flask]]s
+}}

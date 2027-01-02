@@ -1,0 +1,18 @@
+{{Item
+|name = Giant Maul
+|class_id = Two Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace13
+|size_x = 2
+|size_y = 4
+|tags = thebeast_basetype, mace, two_hand_weapon, twohand, weapon, default
+|drop_level = 61
+|required_level = 61
+|required_strength = 108
+|attack_speed = 1
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 156
+|physical_damage_min = 104
+|weapon_range = 1.5
+}}

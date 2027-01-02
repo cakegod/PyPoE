@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = criticals51_
+|name                                = Sundering
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = armour_break_+%_on_critical_strikes
+|stat1_value                         = 25
+|stat2_id                            = critical_strike_damage_+%_against_enemies_with_fully_broken_armour
+|stat2_value                         = 40
+|stat_text                           = [[Critical Hit]]s [[Break]] 25% increased [[Armour]]<br>40% increased [[CriticalDamageBonus|Critical Damage Bonus]] against Enemies with [[Fully Broken Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = duelist109
+|connections                         = duelist109
+}}

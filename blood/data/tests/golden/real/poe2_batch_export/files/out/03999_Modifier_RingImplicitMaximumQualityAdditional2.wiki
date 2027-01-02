@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RingImplicitMaximumQualityAdditional2
+|mod_groups                       = LocalMaximumQuality
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 50
+|mod_type                         = LocalMaximumQuality
+|stat1_id                         = local_maximum_quality_+
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = +25% to Maximum [[Quality]]
+}}

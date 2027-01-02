@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Notable9
+|name                                = The Soul Springs Eternal
+|ascendancy_class                    = Invoker
+|is_notable                          = True
+|icon                                = InvokerEnergyDoubled (Invoker)
+|stat1_id                            = ascendancy_energy_generated_+%_final
+|stat1_value                         = 35
+|stat2_id                            = reservation_efficiency_+%_of_meta_skills
+|stat2_value                         = 50
+|stat_text                           = [[Meta]] Skills gain 35% more [[Energy]]<br>[[Meta]] Skills have 50% increased [[Reservation]] [[Efficiency]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Small10_
+|connections                         = AscendancyMonk2Small10_
+}}

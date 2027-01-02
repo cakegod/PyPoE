@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = poison10
+|name                                = Faster Poison
+|icon                                = Poison
+|stat1_id                            = faster_poison_%
+|stat1_value                         = 5
+|stat_text                           = [[Poison]]s you inflict deal Damage 5% faster
+|tree1_id                            = Default
+|tree1_connections                   = poison12,poison7
+|connections                         = poison12,poison7
+}}

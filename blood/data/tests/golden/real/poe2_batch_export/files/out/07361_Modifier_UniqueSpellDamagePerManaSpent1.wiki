@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSpellDamagePerManaSpent1
+|mod_groups                       = SpellDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamagePerManaSpent
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%_per_200_mana_spent_recently
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% increased [[Spell]] damage for each 200 total Mana you have Spent [[Recently]]
+}}

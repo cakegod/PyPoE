@@ -1,0 +1,10 @@
+{{Item
+|name = Grand Spectrum
+|class_id = Jewel
+|rarity_id = unique
+|base_item = Ruby
+|drop_text = Dropped by Zarokh, the Temporal
+|explicit1_text = 2% increased Maximum Life per socketed Grand Spectrum
+|explicit2_text = number of stackable unique jewels [1]
+|flavour_text = A wellspring of vitality bubbling from within.
+}}

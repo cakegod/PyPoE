@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Notable5
+|name                                = Waking Dream
+|ascendancy_class                    = Acolyte of Chayula
+|granted_skill                       = IntoTheBreachPlayer
+|is_notable                          = True
+|icon                                = AcolyteOfChayulaBreachWalk (AcolyteofChayula)
+|stat_text                           = Grants Skill: [[Into the Breach]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk3Small6,AscendancyMonk3Small2,AscendancyMonk3Small5
+|connections                         = AscendancyMonk3Small6,AscendancyMonk3Small2,AscendancyMonk3Small5
+}}

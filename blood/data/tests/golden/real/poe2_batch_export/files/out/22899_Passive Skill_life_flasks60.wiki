@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = life_flasks60
+|name                                = The Cup Runneth Over
+|is_notable                          = True
+|icon                                = flaskint
+|stat1_id                            = mana_flask_effects_not_removed_at_full_mana_if_used_while_on_low_mana
+|stat1_value                         = 1
+|stat2_id                            = mana_flasks_generate_x_charges_per_minute_while_below_10_charges
+|stat2_value                         = 30
+|stat_text                           = Mana [[Flask]] Effects are not removed when Unreserved Mana is Filled if used while on Low Mana<br>Mana [[Flask]]s gain 0.5 charges per Second while they have less than 10 charges
+|tree1_id                            = Default
+|tree1_connections                   = life_flasks62
+|connections                         = life_flasks62
+}}

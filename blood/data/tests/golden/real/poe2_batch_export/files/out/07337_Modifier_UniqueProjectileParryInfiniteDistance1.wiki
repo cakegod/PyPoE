@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueProjectileParryInfiniteDistance1
+|mod_groups                       = ParriedDebuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ProjectileParryInfiniteDistance
+|tags                             = block
+|stat1_id                         = infinite_active_block_distance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = parry_skill_art_variation_from_item
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Infinite [[Parry]] Range
+}}

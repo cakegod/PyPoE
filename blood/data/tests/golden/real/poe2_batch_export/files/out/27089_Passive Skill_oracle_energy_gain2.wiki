@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_energy_gain2
+|name                                = Energy
+|icon                                = auraeffect
+|stat1_id                            = energy_generated_+%
+|stat1_value                         = 20
+|stat_text                           = [[Meta]] Skills gain 20% increased [[Energy]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_energy_gain3,oracle_energy_gain1
+|connections                         = oracle_energy_gain3,oracle_energy_gain1
+}}

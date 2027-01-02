@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable13
+|name                                = Those Who Hear
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_azmeri_spirit_idol_drop_chance_+%
+|stat1_value                         = 50
+|stat_text                           = [[SpiritPossessed|Possessed]] Monsters have 50% increased chance to drop [[Idol]]s
+}}

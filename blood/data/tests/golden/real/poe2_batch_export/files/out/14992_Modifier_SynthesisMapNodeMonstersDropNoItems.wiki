@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SynthesisMapNodeMonstersDropNoItems
+|mod_groups                       = SynthesisMapCellMod
+|domain                           = 21
+|generation_type                  = 17
+|required_level                   = 1
+|mod_type                         = SynthesisMapNodeMonstersDropNoItems
+|stat1_id                         = synthesis_map_node_monsters_drop_no_items
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Monsters Slain within Memories placed on this location drop no Items
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_Paragon
+|name                                = Paragon
+|is_notable                          = True
+|icon                                = plusattribute
+|stat1_id                            = all_skill_gem_quality_+
+|stat1_value                         = 5
+|stat2_id                            = additional_all_attributes
+|stat2_value                         = 5
+|stat_text                           = +5% to [[Quality]] of all Skills<br>+5 to all [[Attributes]]
+}}

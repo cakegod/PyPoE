@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = life_recoup35
+|name                                = Flow of Life
+|is_notable                          = True
+|icon                                = LifeRecoupNotable
+|stat1_id                            = damage_taken_goes_to_life_over_4_seconds_%
+|stat1_value                         = 10
+|stat2_id                            = debuff_time_passed_+%
+|stat2_value                         = 10
+|stat_text                           = 10% of Damage taken [[Recoup]]ed as Life<br>[[Debuff]]s on you expire 10% faster
+|tree1_id                            = Default
+|tree1_connections                   = life_recoup30,life_recoup33,mastery_recovery_6673
+|connections                         = life_recoup30,life_recoup33,mastery_recovery_6673
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist69
+|name                                = Life Flask Charges
+|icon                                = flaskstr
+|stat1_id                            = life_flask_charges_gained_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Life [[Flask]] Charges gained
+|tree1_id                            = Default
+|tree1_connections                   = duelist66,duelist68,strength85
+|connections                         = duelist66,duelist68,strength85
+}}

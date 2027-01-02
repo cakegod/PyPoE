@@ -1,0 +1,20 @@
+{{Item
+|name = Legacy of Greentusk
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneOlrothsLegacyGreentusk
+|size_x = 1
+|size_y = 1
+|tags = rune, aldurs_legacy_dex, default
+|drop_level = 65
+|required_level = 65
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[AldursLegacy|Aldur's Legacy]]
+|augment_stat_text = One Hand Swords: [[Parried]] [[Debuff]] lasts for an additional +1 second
+|augment_stat_text_bonded = One Hand Swords: 20% increased [[Parry]] [[Hit]] Area of Effect
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = "As we stand amidst the ashes of empire, we must<br>remember by whose grace they were repelled,<br>and give of ourselves unto the First Ones."
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FireDamageAsPortionOfPhysicalDamageEssence1
+|mod_groups                       = FireDamageAsPortionOfDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 63
+|name                             = Essences
+|mod_type                         = FireDamageAsPortionOfDamage
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, fire
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_fire
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = [[Gain]] 10% of [[Physical]] Damage as Extra [[Fire]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

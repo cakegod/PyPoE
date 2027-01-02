@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeIgniteEffect
+|mod_groups                       = IgniteEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IgniteEffect
+|tags                             = elemental_damage, upgraded_corruption_mod, damage, elemental, fire, ailment
+|stat1_id                         = base_ignite_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Ignite]] [[Magnitude]]
+}}

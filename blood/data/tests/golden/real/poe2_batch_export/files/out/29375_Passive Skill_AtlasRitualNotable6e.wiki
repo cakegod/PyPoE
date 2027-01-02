@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable6e
+|name                                = Traveller's Woe: Sapping
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RitualNotable2 (AtlasTrees)
+|stat1_id                            = map_ritual_type_sapping_chance_+%
+|stat1_value                         = 100
+|stat2_id                            = map_ritual_type_queen_chance_+%
+|stat2_value                         = 20
+|stat_text                           = Sapping
+}}

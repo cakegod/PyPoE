@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duelist34
+|name                                = Champion of Sarn
+|is_notable                          = True
+|icon                                = ReadyStanceNotable
+|stat1_id                            = gain_skilled_gladiator_for_x_ms_when_enterring_sand_stance
+|stat1_value                         = 8000
+|stat_text                           = Gain [[SandGladiator|Champion of Sarn]] for 8 seconds when you enter a [[ReadyStance|Sand Stance]]
+|tree1_id                            = Default
+|tree1_connections                   = duelist78,duelist16,duelist20,duelist17
+|connections                         = duelist78,duelist16,duelist20,duelist17
+}}

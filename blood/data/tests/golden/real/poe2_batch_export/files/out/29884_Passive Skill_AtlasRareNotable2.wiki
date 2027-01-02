@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRareNotable2
+|name                                = To the Strong Go the Spoils
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = map_monster_dropped_item_rarity_+%_per_monster_modifier
+|stat1_value                         = 2
+|stat_text                           = 2% increased Rarity of Items Dropped by Monsters per [[Monster Modifier]]
+}}

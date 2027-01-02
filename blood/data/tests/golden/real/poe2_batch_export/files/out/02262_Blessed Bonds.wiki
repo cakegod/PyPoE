@@ -1,0 +1,13 @@
+{{Item
+|name = Blessed Bonds
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Linen Wraps
+|drop_enabled = false
+|explicit1_text = +(60-100) to Evasion Rating
+|explicit2_text = +(30-50) to maximum Energy Shield
+|explicit3_text = Gain (25-35) Mana per enemy killed
+|explicit4_text = Inflict Cold Exposure on Igniting an Enemy
+|explicit5_text = Inflict Fire Exposure on Shocking an Enemy
+|explicit6_text = Inflict Lightning Exposure on Critical Hit
+}}

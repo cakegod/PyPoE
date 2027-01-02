@@ -1,0 +1,19 @@
+{{Mod
+|id                               = TormentTouchedMonsterCorrupter
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Vaal Cultist's Touch
+|mod_type                         = TormentTouchedMonsterCorrupter
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_random_element
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat2_id                         = dummy_stat_display_nothing
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Gain]] 25% of [[Physical]] Damage as Extra Damage of a random [[Elemental damage|Element]] (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

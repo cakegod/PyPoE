@@ -1,0 +1,19 @@
+{{Mod
+|id                               = HandWrapsColdResist6
+|mod_groups                       = ColdResistance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Polar Bear
+|mod_type                         = ColdResistanceAndMax
+|tags                             = cold_resistance, elemental_resistance, elemental, cold, resistance
+|stat1_id                         = base_cold_damage_resistance_%
+|stat1_min                        = 31
+|stat1_max                        = 35
+|stat2_id                         = base_maximum_cold_damage_resistance_%
+|stat2_min                        = 2
+|stat2_max                        = 2
+|stat_text                        = +(31-35)% to [[Cold Resistance]]<br>+2% to [[Maximum Cold Resistance]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

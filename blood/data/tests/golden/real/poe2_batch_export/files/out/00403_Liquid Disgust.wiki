@@ -1,0 +1,16 @@
+{{Item
+|name = Liquid Disgust
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/DistilledEmotion6
+|size_x = 1
+|size_y = 1
+|tags = mushrune, currency, default
+|drop_level = 1
+|description = Removes a random modifer and Augments a [[Rare]] [[Basic Jewel]] with a<br>new guaranteed [[Crafted]] modifier<br><br>Ruby Suffix: (6-9)% increased Life Regeneration rate<br>Sapphire Suffix: Recover (1-2)% of maximum Mana on Kill<br>Emerald Suffix: Recover (1-2)% of maximum Life on Kill
+|help_text = Can be used at The Withered Willow to Instil Amulets with a Notable Passive Skill.<br>Right click this item then left click a Rare Jewel to apply it.
+|liquid_emotion_mod = InstilledMapDelirium6
+|liquid_emotion_tier = 6
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

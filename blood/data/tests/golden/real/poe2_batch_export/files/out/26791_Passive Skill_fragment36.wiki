@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = fragment36
+|name                                = Congelation
+|is_notable                          = True
+|icon                                = RangerShearingBolts
+|stat1_id                            = fragment_skill_detonation_time_+%
+|stat1_value                         = 30
+|stat2_id                            = fragment_skill_damage_+%
+|stat2_value                         = 50
+|stat_text                           = [[Fragment]] Skills have 30% increased [[DetonationTime|Detonation Time]]<br>[[Fragment]] Skills deal 50% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = fragment9
+|connections                         = fragment9
+}}

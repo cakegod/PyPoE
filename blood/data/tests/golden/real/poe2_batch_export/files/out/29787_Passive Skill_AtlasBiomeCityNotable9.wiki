@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeCityNotable9
+|name                                = Guild Craftsmen
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_city_humanoid_items_drop_exceptional_chance_+%
+|stat1_value                         = 30
+|stat_text                           = [[Monster category|Humanoids]] have 30% increased chance to drop [[ExceptionalItem|Exceptional Items]] in [[Biome|City]] Areas
+}}

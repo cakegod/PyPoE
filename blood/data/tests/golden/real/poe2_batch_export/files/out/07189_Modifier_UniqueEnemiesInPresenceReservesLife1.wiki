@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueEnemiesInPresenceReservesLife1
+|mod_groups                       = ReservesLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemiesInPresenceReservesLife
+|stat1_id                         = unique_blood_price_enemies_in_presence_have_at_least_%_life_reserved
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Enemies in your [[Presence]] have at least 10% of Life [[Reservation|Reserved]]
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = spell_criticals16
+|name                                = Spell Critical Chance
+|icon                                = spellcritical
+|stat1_id                            = fishing_line_strength_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Fishing Line [[Strength]]
+}}

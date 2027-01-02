@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_mana6175
+|name                                = Mana Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupMana
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = mana18,energy_shield_recovery14,energy_shield37
+|connections                         = mana18,energy_shield_recovery14,energy_shield37
+}}

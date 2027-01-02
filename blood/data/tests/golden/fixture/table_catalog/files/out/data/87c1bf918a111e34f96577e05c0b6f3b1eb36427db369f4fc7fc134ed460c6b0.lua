@@ -1,0 +1,1 @@
+return {["fields"]={"RogueExile","Slot","Visual"},["types"]={"ref|out","int","ref|out"},["key"]="",["count"]=1,["links"]={["RogueExile"]={"RogueExiles",0,""},["Visual"]={"ItemVisualIdentity",0,""}},["rows"]={{0,0,0}},["ids"]={}}

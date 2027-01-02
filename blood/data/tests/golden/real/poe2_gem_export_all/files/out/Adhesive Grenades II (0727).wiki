@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Adhesive Grenades II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemAdhereTwo
+|gem_effect_id                           = AdhesiveGrenadesSupportTwo
+|skill_id                                = SupportAdhesiveGrenadesPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Grenade
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Adhesive Grenades
+|gem_description                         = Supports [[Grenade]] Skills. [[Grenade]]s from Supported Skills do not bounce, instead halting movement where they initially land, and deal more damage the longer they've been halted.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported [[Grenade]] Skills stop where they initially land<br>[[Grenade]]s fired by Supported Skills deal 10% more Damage for each Second they've been stationary, up to a maximum of 40%
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = grenade_skill_does_not_bounce_off_ground
+|static_stat1_value                      = 1
+|static_stat2_id                         = grenade_hit_damage_+%_final_per_500_ms_stopped_up_to_cap
+|static_stat2_value                      = 10
+|static_stat3_id                         = grenade_hit_damage_+%_final_per_500_ms_stopped_cap
+|static_stat3_value                      = 40
+|level1                                  = 1
+}}

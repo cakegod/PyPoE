@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = WhiteGenericNotable1
+|name                                = Eons of Contamination
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ItemQuantityandRarity (AtlasTrees)
+|stat1_id                            = map_number_of_magic_packs_+%
+|stat1_value                         = 110
+|stat2_id                            = map_can_drop_irradiated_tablets
+|stat2_value                         = 1
+|stat3_id                            = map_magic_monster_dropped_item_rarity_+%_per_monster_modifier
+|stat3_value                         = 5
+|stat4_id                            = map_map_boss_bonus_map_drop_chance_+%
+|stat4_value                         = 10
+|stat_text                           = 110% increased [[Magic]] Monsters<br>[[GenericAugment|Irradiated Precursor Tablets]] may now be found<br>5% increased [[Rarity]] of Items Dropped by Magic Monsters per [[Monster Modifier]]<br>10% increased Quantity of [[Waystone]]s dropped by [[MapBoss|Map Bosses]]
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowBiomeNotable2_,YellowBiomeNotable4,WhiteStrongboxNotable,WhiteShrinesNotable
+|connections                         = YellowBiomeNotable2_,YellowBiomeNotable4,WhiteStrongboxNotable,WhiteShrinesNotable
+}}

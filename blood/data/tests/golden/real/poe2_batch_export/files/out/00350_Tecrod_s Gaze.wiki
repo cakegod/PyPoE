@@ -1,0 +1,17 @@
+{{Item
+|name = Tecrod's Gaze
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/TecrodsGaze
+|size_x = 1
+|size_y = 1
+|tags = abyssal_eye, default
+|drop_level = 65
+|required_level = 60
+|help_text = Place into an empty [[Augment]] Socket in an Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[Ancient|Ancient Augment]]
+|augment_stat_text = Body Armours: Regenerate 1.5% of maximum Life per second<br>Gloves: 25% increased Life Cost [[Efficiency]]<br>Boots: 10% increased Movement Speed when on [[LowLife|Low Life]]
+|augment_type = Abyssal Eye
+|augment_type_id = AbyssalEye
+|flavour_text = The Hated Slave seeks dominion for the revenge it enables.
+}}

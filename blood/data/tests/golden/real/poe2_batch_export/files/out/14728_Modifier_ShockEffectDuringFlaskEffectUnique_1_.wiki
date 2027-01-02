@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ShockEffectDuringFlaskEffectUnique__1__
+|mod_groups                       = ShockEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ShockEffectDuringFlaskEffect
+|tags                             = flask, elemental, lightning, ailment
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 25
+|stat1_max                        = 40
+|stat_text                        = 
+}}

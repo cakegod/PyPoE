@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shapeshifting12
+|name                                = Sharpened Claw
+|is_notable                          = True
+|icon                                = DruidGenericShapeshiftNotable
+|stat1_id                            = physical_damage_+%_while_shapeshifted
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Physical]] Damage while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_shapeshifting_6682,shapeshifting2,shapeshifting3
+|connections                         = mastery_shapeshifting_6682,shapeshifting2,shapeshifting3
+}}

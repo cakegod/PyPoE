@@ -1,0 +1,9 @@
+{{Area
+|id                               = PrecursorVault
+|name                             = Precursor Vault
+|act                              = 10
+|area_level                       = 65
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|is_map_area                      = True
+}}

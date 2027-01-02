@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Stunforged
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemStunforged
+|gem_effect_id                           = StunforgedSupport
+|skill_id                                = SupportStunforgedPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Strike
+|gem_tier                                = 1
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Stunforged
+|gem_description                         = Supports [[Strike]]s you use yourself, causing enemies [[Heavily Stun]]ned by those [[Strike]]s to grant [[Forged in Flame]] when [[Strike|Struck]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Targets grant [[Forged in Flame]] when [[Heavily Stun]]ned by Supported Skills, or when [[Hit]] by [[Strike]]s while [[Heavily Stun]]ned by Supported Skills<br>Each Targets can grant [[Forged in Flame]] this way no more than once per different [[Strike]] every 0.5 seconds<br>[[Normal]] and [[Magic]] targets grant 1 [[Forged in Flame]]<br>[[Rare]] targets grant 2 [[Forged in Flame]]<br>[[Unique]] targets grant 3 [[Forged in Flame]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_stunforged_forged_in_flame_base_gain_cooldown_ms
+|static_stat1_value                      = 500
+|static_stat2_id                         = support_stunforged_gain_X_forged_in_flame_on_striking_anvil_enemy
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_stunforged_gain_X_forged_in_flame_on_striking_rare_anvil_enemy
+|static_stat3_value                      = 2
+|static_stat4_id                         = support_stunforged_gain_X_forged_in_flame_on_striking_unique_anvil_enemy
+|static_stat4_value                      = 3
+|level1                                  = 1
+}}

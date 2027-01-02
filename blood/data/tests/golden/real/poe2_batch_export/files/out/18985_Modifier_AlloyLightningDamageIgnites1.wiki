@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyLightningDamageIgnites1
+|mod_groups                       = LightningDamageCanIgnite
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of the Stars
+|mod_type                         = LightningDamageCanIgnite
+|tags                             = elemental, fire, ailment
+|stat1_id                         = lightning_damage_can_ignite
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Lightning]] Damage from [[Hit Damage|Hits]] also [[Contributes]] to [[Flammability]] and [[Ignite]] [[Magnitude]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

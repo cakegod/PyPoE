@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = minion_defence9
+|name                                = Gravedigger
+|is_notable                          = True
+|icon                                = minionlife
+|stat1_id                            = minion_resummon_speed_+%
+|stat1_value                         = 15
+|stat2_id                            = you_gain_%_life_when_one_of_your_minions_is_revived
+|stat2_value                         = 2
+|stat_text                           = [[Minion]]s [[Reviving|Revive]] 15% faster<br>Recover 2% of maximum Life when one of your [[Minion]]s is [[Reviving|Revived]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minion_defence_6611,minion_defence18
+|connections                         = mastery_minion_defence_6611,minion_defence18
+}}

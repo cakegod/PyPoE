@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets20
+|name                                = Fire Resistance Modifier Level
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_minimum_fire_resistance_modifier_level
+|stat1_value                         = 60
+|stat_text                           = [[Fire Resistance]] Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 60
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets18
+|connections                         = BrequelTreeAmulets18
+}}

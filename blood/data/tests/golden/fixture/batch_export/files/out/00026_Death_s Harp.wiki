@@ -1,0 +1,13 @@
+{{Item
+|name = Death's Harp
+|class_id = Bow
+|rarity_id = unique
+|base_item = Dualstring Bow
+|implicit1_text = Bow Attacks have +50% Surpassing chance to fire an additional Projectile
+|explicit1_text = +(20-25)% to Critical Damage Bonus
+|explicit2_text = Gain (20-30) Life per enemy killed
+|explicit3_text = Gain (12-18) Mana per enemy killed
+|explicit4_text = Bow Attacks have +(250-330)% Surpassing chance to fire an additional Projectile
+|explicit5_text = Projectile Attacks with this weapon advance Death's Chords
+|flavour_text = The mournful music of the strings,<br>The creaking arch, the arrow sings.<br>A choking cry, a rattled breath,<br>The Reaper's Song, the Harp of Death.
+}}

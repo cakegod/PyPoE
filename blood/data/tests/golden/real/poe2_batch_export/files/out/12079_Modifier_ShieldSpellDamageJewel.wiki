@@ -1,0 +1,26 @@
+{{Mod
+|id                               = ShieldSpellDamageJewel
+|mod_groups                       = SpellTypeDamage
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Battlemage's
+|mod_type                         = ShieldSpellDamageForJewel
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%_while_holding_shield
+|stat1_min                        = 14
+|stat1_max                        = 16
+|stat_text                        = (14-16)% increased Spell Damage while holding a Shield
+|spawn_weight1_tag                = two_handed_mod
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = dual_wielding_mod
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = bow
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = staff
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = not_int
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 1
+}}

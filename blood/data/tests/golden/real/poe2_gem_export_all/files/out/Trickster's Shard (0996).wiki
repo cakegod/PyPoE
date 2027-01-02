@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Trickster's Shard
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemTrickstersShard
+|gem_effect_id                           = TrickstersShardSupport
+|skill_id                                = SupportTrickstersShardPlayer
+|additional_skill_ids                    = TriggeredFracturedSelfPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Spell, Trigger, AoE, Duration
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Spell Echo
+|gem_description                         = Supports non-instant [[Spell]]s you cast yourself. Supported [[Spell]]s will [[Trigger]] Fragment Self, creating a Fractured Mimic which will cast that [[Spell]] if you get enough of them.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = They'd cast him out, declared him a dark omen. Their judgement<br>rattled in his head. He'd no control over crops, or herds, but<br>that mattered little. Upon his return, their fear was his weapon.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported [[Spell]]s [[Trigger]] Fragment Self<br>Supported [[Spell]]s deal 50% less Damage when<br>cast by Fractured Mimics<br><br><big>{{c|gem|Fragment Self}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Creates a Fractured Mimic of yourself, suspended in time at the point of casting the [[Trigger]]ing [[Spell]]. If you reach the [[Limit]] of Fractured Mimics, they will all finish casting their [[Spell]]s and disappear.<br>Fractured Mimics are created within 1.5 metres<br>Fractured Mimic duration is 5 seconds<br>[[Limit]] 4 Fractured Mimics
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_tricksters_shard_trigger_fractured_self_on_cast
+|static_stat1_value                      = 1
+|static_stat2_id                         = skill_used_by_fractured_mimic_spell_damage_+%_final
+|static_stat2_value                      = -50
+|level1                                  = 1
+}}

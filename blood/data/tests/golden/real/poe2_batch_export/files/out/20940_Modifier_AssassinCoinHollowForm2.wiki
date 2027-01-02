@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinHollowForm2
+|mod_groups                       = ChannelledSkillDamage
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Hollow Form
+|mod_type                         = DamageWhileChanneling
+|tags                             = damage
+|domain_name                      = Assassin Coin
+|stat1_id                         = damage_+%_while_channelling
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased Damage while Channelling
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style1Choice3Small1
+|name                                = Evasion Rating
+|ascendancy_class                    = Master at Arms
+|icon                                = WeaponMasterNode (MasterAtArms)
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 18
+|stat_text                           = 18% increased [[Evasion Rating]]
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedAdditionalNormalAmbushChest
+|mod_groups                       = MapSynthesisedAdditionalChest
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 1
+|mod_type                         = MapSynthesisedAdditionalNormalAmbushChest
+|stat1_id                         = map_synthesis_spawn_additional_normal_ambush_chest
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Area contains 5 additional Synthesised Chests which contain Normal Monsters
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

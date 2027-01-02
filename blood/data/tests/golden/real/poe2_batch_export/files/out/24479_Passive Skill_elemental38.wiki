@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = elemental38
+|name                                = Harmony of Elements
+|is_notable                          = True
+|icon                                = elementaldamage
+|stat1_id                            = additional_maximum_all_elemental_resistances_%
+|stat1_value                         = 1
+|stat2_id                            = exposure_effect_+%
+|stat2_value                         = 25
+|stat_text                           = +1% to all [[Maximum Resistance|Maximum Elemental Resistances]]<br>25% increased [[Exposure]] Effect
+|tree1_id                            = Default
+|tree1_connections                   = elemental48,mastery_elemental_6473,elemental63
+|connections                         = elemental48,mastery_elemental_6473,elemental63
+}}

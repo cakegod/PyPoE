@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueDomhanXyclucianEndgame2
+|mod_groups                       = ColdDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = LocalColdDamage
+|tags                             = elemental_damage, soul_entrapment_soul, damage, elemental, cold, attack
+|stat1_id                         = local_minimum_added_cold_damage
+|stat1_min                        = 58
+|stat1_max                        = 64
+|stat2_id                         = local_maximum_added_cold_damage
+|stat2_min                        = 79
+|stat2_max                        = 86
+|stat_text                        = Adds (58-64) to (79-86) [[Cold]] Damage
+}}

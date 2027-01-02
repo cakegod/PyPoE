@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence77
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = power_charges2,intelligence10,stun_threshold_if_no_recent_stun4,unarmed9,intelligence78
+|connections                         = power_charges2,intelligence10,stun_threshold_if_no_recent_stun4,unarmed9,intelligence78
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist13
+|name                                = Sand Disk Area
+|icon                                = SandStanceNode
+|stat1_id                            = sand_disk_area_of_effect_+%
+|stat1_value                         = 6
+|stat_text                           = Sand Disks have 6% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = duelist31,duelist14
+|connections                         = duelist31,duelist14
+}}

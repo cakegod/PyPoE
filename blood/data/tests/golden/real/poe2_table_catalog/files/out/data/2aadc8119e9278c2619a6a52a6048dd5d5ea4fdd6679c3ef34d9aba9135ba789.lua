@@ -1,0 +1,2 @@
+return {["fields"]={"Id","MonsterVarieties"},["types"]={"ref|string","ref|list|ref|out"},["key"]="Id",["count"]=2,["links"]={["MonsterVarieties"]={"MonsterVarieties",0,""}},["rows"]={{"QuillCrab",{226,227}},
+{"HuhuGrub",{268,271,275}}},["ids"]={["QuillCrab"]=1,["HuhuGrub"]=2}}

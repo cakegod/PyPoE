@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapRarePackIncrease3
+|mod_groups                       = MapRarePackIncrease
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Brimming
+|mod_type                         = MapRarePackIncrease
+|stat1_id                         = map_number_of_rare_packs_+%
+|stat1_min                        = 55
+|stat1_max                        = 65
+|stat_text                        = (55-65)% increased number of [[Rare]] Monsters
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

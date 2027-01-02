@@ -1,0 +1,12 @@
+{{Area
+|id                               = G5_10
+|name                             = Fallen Estates
+|act                              = 5
+|area_level                       = 57
+|tags                             = area_with_water
+|loading_screen                   = Plaza
+|parent_area_id                   = G5_town
+|has_waypoint                     = True
+|connection_ids                   = G5_9, G5_11, G5_4
+|flavour_text                     = Sprawling homes of the deceased nobility.
+}}

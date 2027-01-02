@@ -1,0 +1,13 @@
+{{Mod
+|id                               = OnslaughtOnVaalSkillUseUniqueGlovesStrDex4
+|mod_groups                       = OnslaughtOnVaalSkillUse
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OnslaughtOnVaalSkillUse
+|tags                             = vaal
+|stat1_id                         = onslaught_on_vaal_skill_use_duration_ms
+|stat1_min                        = 20000
+|stat1_max                        = 20000
+|stat_text                        = You gain Onslaught for 20 seconds on using a Vaal Skill
+}}

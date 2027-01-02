@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = axe12
+|name                                = Axe Rage on Hit
+|icon                                = damageaxe
+|stat1_id                            = gain_x_rage_on_hit_with_axes
+|stat1_value                         = 1
+|stat_text                           = Gain 1 [[Rage]] on [[Melee]] [[Axe]] [[Hit]]
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot1988,axe14
+|connections                         = jewel_slot1988,axe14
+}}

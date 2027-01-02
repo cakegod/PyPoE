@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist20
+|name                                = Blind Effect
+|icon                                = ReadyStanceNode
+|stat1_id                            = blind_effect_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Blind]] Effect
+|tree1_id                            = Default
+|tree1_connections                   = duelist34,duelist15
+|connections                         = duelist34,duelist15
+}}

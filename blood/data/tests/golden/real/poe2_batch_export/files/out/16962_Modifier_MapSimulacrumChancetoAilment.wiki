@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MapSimulacrumChancetoAilment
+|mod_groups                       = MapSimulacrumMonsterOffence
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumChanceToAilment
+|stat1_id                         = map_monsters_ignite_chance_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = map_monsters_hit_damage_freeze_multiplier_+%
+|stat2_min                        = 100
+|stat2_max                        = 100
+|stat3_id                         = map_monsters_shock_chance_+%
+|stat3_min                        = 100
+|stat3_max                        = 100
+|stat_text                        = Monsters inflict 100% increased [[Flammability]] [[Magnitude]] (Hidden)<br>Monsters have 100% increased Freeze Buildup (Hidden)<br>Monsters have 100% increased Shock Chance (Hidden)
+}}

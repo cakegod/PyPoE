@@ -1,0 +1,15 @@
+{{Item
+|name = Greater Essence of the Infinite
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyGreaterEssenceAttribute
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 60
+|description = Upgrades a [[Magic]] item to a [[Rare]] item, adding a guaranteed modifier<br>[[Equipment]]: +(25-27) to [[Strength]], [[Dexterity]] or [[Intelligence]]
+|help_text = Right click this item then left click a Magic item to apply it.
+|essence_monster_modifier_ids = MonsterGreaterEssenceModAttribute1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

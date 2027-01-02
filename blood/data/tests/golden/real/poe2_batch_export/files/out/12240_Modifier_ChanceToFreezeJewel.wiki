@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ChanceToFreezeJewel
+|mod_groups                       = ChanceToFreeze
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = FIX ME
+|mod_type                         = ChanceToFreezeForJewel
+|tags                             = elemental, cold, ailment
+|stat1_id                         = base_chance_to_freeze_%
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = (2-3)% chance to Freeze
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

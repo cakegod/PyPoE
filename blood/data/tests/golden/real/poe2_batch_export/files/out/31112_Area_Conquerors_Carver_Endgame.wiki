@@ -1,0 +1,12 @@
+{{Area
+|id                               = Conquerors_Carver_Endgame
+|name                             = Merciless Tribe
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = CastleLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/Conquerors/Bosses/BloodPriestessConquerorsBossEndGame, Metadata/Monsters/Conquerors/Bosses/BloodPriestConquerorsBossEndGame
+|is_map_area                      = True
+|flavour_text                     = Your flesh will be flayed for all to see.
+}}

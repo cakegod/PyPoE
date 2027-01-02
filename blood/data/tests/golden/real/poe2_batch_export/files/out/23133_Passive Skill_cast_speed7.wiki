@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = cast_speed7
+|name                                = Echoed Spell Area of Effect
+|icon                                = castspeed
+|stat1_id                            = echoed_spell_area_of_effect_+%
+|stat1_value                         = 8
+|stat_text                           = Echoed [[Spell]]s have 8% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = cast_speed39,cast_speed5
+|connections                         = cast_speed39,cast_speed5
+}}

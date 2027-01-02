@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = kalguur_notable11
+|name                                = Steel and Sorcery
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = KalguuranStrNotable
+|stat1_id                            = base_bleeding_effect_+%
+|stat1_min                           = 20
+|stat1_max                           = 20
+|stat2_id                            = arcane_surge_effect_on_self_+%
+|stat2_min                           = 10
+|stat2_max                           = 10
+|stat_text                           = 20% increased [[Magnitude]] of [[Bleeding]] you inflict<br>10% increased [[Buff|effect]] of [[ArcaneSurge|Arcane Surge]] on you
+}}

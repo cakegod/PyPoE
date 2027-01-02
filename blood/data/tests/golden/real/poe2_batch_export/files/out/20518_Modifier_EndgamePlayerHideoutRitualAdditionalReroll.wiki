@@ -1,0 +1,18 @@
+{{Mod
+|id                               = EndgamePlayerHideoutRitualAdditionalReroll
+|mod_groups                       = RitualAdditionalReroll
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Ritual
+|mod_type                         = RitualAdditionalReroll
+|stat1_id                         = map_ritual_additional_reward_rerolls
+|stat1_min                        = 1
+|stat1_max                        = 3
+|stat2_id                         = ritual_additional_core_league_level
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Ritual|Ritual Altars]] in Area allow rerolling Favours (1-3) additional times
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

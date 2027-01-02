@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = armour_break25
+|name                                = Armour Break
+|icon                                = ArmourBreak1BuffIcon
+|stat1_id                            = armour_break_amount_+%
+|stat1_value                         = 20
+|stat_text                           = [[Break]] 20% increased [[Armour]]
+}}

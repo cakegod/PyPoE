@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueArmourOvercappedFireResistance1
+|mod_groups                       = IncreasedPhysicalDamageReductionRatingPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArmourUncappedFireResistance
+|tags                             = defences, armour
+|stat1_id                         = armour_increased_by_uncapped_fire_resistance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Armour]] is increased by [[Uncapped Resistance|Uncapped]] [[Fire Resistance]]
+}}

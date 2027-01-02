@@ -1,0 +1,14 @@
+{{Item
+|name = Riptide
+|class_id = Spear
+|rarity_id = unique
+|base_item = Seaglass Spear
+|implicit1_text = Grants Skill: Spear Throw
+|implicit2_text = Grants Skill: Level 15 Tasalio's Charge
+|implicit3_text = Strikes are Ancestrally Boosted, no more than once every 6 seconds
+|explicit1_text = Adds (118-138) to (212-242) Cold Damage
+|explicit2_text = Gain (15-25)% of Damage as Extra Cold Damage against Frozen targets
+|explicit3_text = +(5-7)% to Critical Hit Chance
+|explicit4_text = +(20-30) to Dexterity
+|explicit5_text = (200-300)% increased Freeze Buildup inflicted on Parried targets
+}}

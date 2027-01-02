@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFlaskEffectNotRemovedOnFullLife__1
+|mod_groups                       = FlaskEffectNotRemovedOnFullLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskEffectNotRemovedOnFullLife
+|tags                             = flask, resource, life
+|stat1_id                         = local_flask_effect_not_removed_at_full_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Effect is not removed when Unreserved Life is Filled
+}}

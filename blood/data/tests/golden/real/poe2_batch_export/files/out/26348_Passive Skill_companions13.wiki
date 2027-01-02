@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = companions13
+|name                                = Companion Reservation
+|icon                                = CompanionsNode1
+|stat1_id                            = reservation_efficiency_+%_of_companion_skills
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Reservation]] [[Efficiency]] of [[Companion]] Skills
+}}

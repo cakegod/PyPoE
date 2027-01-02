@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_bleeding_6328_
+|name                                = Physical Witch Mastery
+|is_icon_only                        = True
+|icon                                = AltMasteryGroupMinions
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = physical_witch12,physical_witch13,physical_witch8
+|connections                         = physical_witch12,physical_witch13,physical_witch8
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BodyArmourImplicitIncreasedLife1
+|mod_groups                       = IncreasedLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedLife
+|tags                             = resource, life
+|stat1_id                         = base_maximum_life
+|stat1_min                        = 60
+|stat1_max                        = 80
+|stat_text                        = +(60-80) to maximum Life
+}}

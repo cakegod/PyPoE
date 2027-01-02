@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = decay1
+|name                                = Necrolyte
+|is_notable                          = True
+|icon                                = ChaosDamageOverTimeNotable
+|stat1_id                            = inflict_%_of_killed_targets_decay_to_another_target
+|stat1_value                         = 20
+|stat_text                           = Enemies you Kill inflict 20% of their [[Decay]] on another enemy within 3 metres
+|tree1_id                            = Default
+|tree1_connections                   = decay6,mastery_chaos_resistance_6372
+|connections                         = decay6,mastery_chaos_resistance_6372
+}}

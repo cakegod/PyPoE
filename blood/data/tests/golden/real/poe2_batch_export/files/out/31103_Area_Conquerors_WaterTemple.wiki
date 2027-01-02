@@ -1,0 +1,8 @@
+{{Area
+|id                               = Conquerors_WaterTemple
+|name                             = Sacred Temple
+|act                              = 2
+|area_level                       = 28
+|loading_screen                   = MarakethLoadingScreen
+|parent_area_id                   = G2_town
+}}

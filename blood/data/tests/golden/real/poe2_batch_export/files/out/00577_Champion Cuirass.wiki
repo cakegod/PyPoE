@@ -1,0 +1,17 @@
+{{Item
+|name = Champion Cuirass
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStr12
+|size_x = 2
+|size_y = 3
+|tags = str_armour, oriath_basetype, body_armour, armour, default
+|drop_level = 58
+|required_level = 58
+|required_strength = 92
+|armour_max = 446
+|armour_min = 446
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = BodyArmourImplicitInspiring1
+|movement_speed = -5
+}}

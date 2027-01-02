@@ -1,0 +1,21 @@
+{{Mod
+|id                               = BleedChanceAndDurationForJewel__
+|mod_groups                       = AilmentChanceAndDuration
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Bleeding
+|mod_type                         = BleedChanceAndDurationForJewel
+|tags                             = bleed, physical, attack, ailment
+|stat1_id                         = bleed_on_hit_with_attacks_%
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat2_id                         = base_bleed_duration_+%
+|stat2_min                        = 12
+|stat2_max                        = 16
+|stat_text                        = [[Attack]]s have (3-5)% chance to inflict [[Bleeding]]<br>(12-16)% increased [[Bleeding]] Duration
+|spawn_weight1_tag                = not_str
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

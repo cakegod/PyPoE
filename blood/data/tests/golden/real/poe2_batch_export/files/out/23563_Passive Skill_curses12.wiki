@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = curses12
+|name                                = Curse Duration
+|icon                                = CurseEffectNode
+|stat1_id                            = base_curse_duration_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Curse]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = curses13,curses11
+|connections                         = curses13,curses11
+}}

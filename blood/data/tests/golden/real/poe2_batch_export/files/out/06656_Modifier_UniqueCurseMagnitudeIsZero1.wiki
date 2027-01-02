@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCurseMagnitudeIsZero1
+|mod_groups                       = CurseEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueCurseMagnitudeMultiplier
+|tags                             = caster, curse
+|stat1_id                         = coil_of_undoing_curse_magnitude_+%_final
+|stat1_min                        = -100
+|stat1_max                        = -100
+|stat_text                        = [[Magnitude]]s of [[Curse]]s you inflict are zero
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HeraldBonusAshReservationEfficiency__
+|mod_groups                       = HeraldBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeraldBonusAshReservationEfficiency
+|tags                             = resource, mana
+|stat1_id                         = herald_of_ash_mana_reservation_efficiency_+%
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = Herald of Ash has (30-40)% increased Mana Reservation Efficiency
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DelveChestTwoAdditionalRareImplicit
+|mod_groups                       = ChestExtraRareItems
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestExtraRareItems
+|stat1_id                         = chest_drop_additional_rare_items_up_to
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = 
+}}

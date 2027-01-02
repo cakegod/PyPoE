@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueIncreasedMaximumDivinity1
+|mod_groups                       = DivinityResource
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedMaximumDivinity
+|stat1_id                         = maximum_divinity_+%
+|stat1_min                        = 0
+|stat1_max                        = 100
+|stat_text                        = (0-100)% increased maximum [[Divinity]]
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = BreachstoneAdditionalRewardAndModifierCrafted1
+|mod_groups                       = BreachstoneAdditionalRewardAndModifierCrafted
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = BreachstoneAdditionalRewardAndModifierCrafted
+|stat1_id                         = breachstone_drop_X_additional_random_reward_types
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = breachstone_X_additional_random_map_modifiers
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DaggerImplicitMaximumDarkness1
+|mod_groups                       = MaximumDarkness
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumDarkness
+|stat1_id                         = maximum_darkness
+|stat1_min                        = 5
+|stat1_max                        = 7
+|stat_text                        = +(5-7) to Maximum [[Darkness]]
+}}

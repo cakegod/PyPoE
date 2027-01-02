@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistNPCLockdownTimer4_
+|mod_groups                       = HeistContractLockdownTimer
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 81
+|name                             = Interrupting
+|mod_type                         = HeistNPCLockdownTimerHalved
+|stat1_id                         = heist_contract_lockdown_timer_+%_halved
+|stat1_min                        = 18
+|stat1_max                        = 20
+|stat_text                        = (9-10)% increased time before Lockdown
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

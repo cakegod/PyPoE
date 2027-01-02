@@ -1,0 +1,13 @@
+return {["fields"]={"Id","Name"},["types"]={"ref|string","ref|string"},["key"]="Id",["count"]=13,["links"]={},["rows"]={{"damage_types","Damage Types"},
+{"offensive","Offensive"},
+{"defensive","Defensive"},
+{"caster","Caster"},
+{"ailments","Ailments"},
+{"influences","Influences"},
+{"primary_stat","Primary Stats"},
+{"weapon_types","Weapon Types"},
+{"actions","Actions"},
+{"terms","Terms"},
+{"attribute","Attributes"},
+{"charges","Charges"},
+{"item_types","Item Types"}},["ids"]={["damage_types"]=1,["offensive"]=2,["defensive"]=3,["caster"]=4,["ailments"]=5,["influences"]=6,["primary_stat"]=7,["weapon_types"]=8,["actions"]=9,["terms"]=10,["attribute"]=11,["charges"]=12,["item_types"]=13}}

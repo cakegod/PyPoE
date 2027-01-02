@@ -1,0 +1,13 @@
+{{Item
+|name = Emerald Ring
+|class_id = Ring
+|rarity_id = normal
+|metadata_id = Metadata/Items/Rings/FourRing7
+|size_x = 1
+|size_y = 1
+|tags = ring, default
+|drop_level = 26
+|required_level = 26
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = RingImplicitIncreasedAccuracy1
+}}

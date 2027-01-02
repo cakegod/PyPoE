@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Longshot II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemLongshotTwo
+|gem_effect_id                           = FarCombatSupportTwo
+|skill_id                                = SupportFarCombatPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Longshot
+|gem_description                         = Supports [[Attack]]s that [[Hit]], causing them to deal more damage from farther away.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills deal 35% more [[Attack]] Damage to <br>enemies further than 7 metres from you, scaling down to<br>no bonus at 3.5 metres or closer
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_far_combat_attack_damage_+%_final_from_distance
+|static_stat1_value                      = 35
+|level1                                  = 1
+}}

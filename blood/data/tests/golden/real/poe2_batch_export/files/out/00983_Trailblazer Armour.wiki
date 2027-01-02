@@ -1,0 +1,19 @@
+{{Item
+|name = Trailblazer Armour
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrDex5Cruel
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, body_armour, armour, default
+|drop_level = 59
+|required_level = 59
+|required_strength = 52
+|required_dexterity = 52
+|armour_max = 249
+|armour_min = 249
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 226
+|evasion_min = 226
+|movement_speed = -4
+}}

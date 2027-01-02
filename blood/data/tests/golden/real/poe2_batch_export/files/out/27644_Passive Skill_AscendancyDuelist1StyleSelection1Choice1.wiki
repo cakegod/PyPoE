@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1StyleSelection1Choice1
+|name                                = Blackguard Training
+|flavour_text                        = The Blackguard offered discipline,<br>and the right to enforce justice as you deemed fit.
+|ascendancy_class                    = Master at Arms
+|granted_skill                       = WeaponmasterTriggeredBladePillarPlayer
+|is_notable                          = True
+|icon                                = MasterAtArmsUpbringingBlackguard (MasterAtArms)
+|stat1_id                            = weaponmaster_trigger_buried_blade_once_every_X_meters_squared_of_slam_area
+|stat1_value                         = 250
+|stat2_id                            = weaponmaster_skills_can_only_trigger_up_to_X_buried_blades
+|stat2_value                         = 5
+|stat_text                           = Grants Skill: [[Blades of the Blackguard]]
+}}

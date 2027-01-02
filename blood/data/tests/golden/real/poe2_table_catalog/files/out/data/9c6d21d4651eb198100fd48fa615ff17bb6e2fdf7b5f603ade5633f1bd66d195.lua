@@ -1,0 +1,10 @@
+return {["fields"]={"Id","Rarity","Data0","Data1","Unknown0","Flag0","Data2","Unknown1","Flag1","Data3","Stats"},["types"]={"ref|string","ref|list|ref|out","ref|list|byte","ref|list|byte","int","bool","ref|list|int","int","bool","ref|list|byte","ref|list|ref|out"},["key"]="Id",["count"]=10,["links"]={["Rarity"]={"Rarity",0,""},["Stats"]={"Stats",0,""}},["rows"]={{"MicrotransactionBreachHandOnKill",{2,3},{},{},1,false,{50,100},0,false,{},{}},
+{"MicrotransactionRareUnique",{2,3},{},{},1,false,{},0,false,{},{}},
+{"MicrotransactionRare",{2},{},{},1,false,{},0,false,{},{}},
+{"MicrotransactionAllRarities",{0,1,2,3},{},{},1,false,{},0,false,{},{}},
+{"MicrotransactionUnique",{3},{},{},1,false,{},0,false,{},{}},
+{"MicrotransactionCursedRare",{2},{},{},1,false,{},0,false,{},{745}},
+{"MicrotransactionCursedUnique",{3},{},{},1,false,{},0,false,{},{745}},
+{"TriggeredFromCode",{},{},{},1,false,{0},0,false,{},{}},
+{"SandwraithMastodon",{0,1,2,3},{},{},40,false,{},0,false,{},{}},
+{"MicrotransactionAllRaritiesPhrecian",{0,1,2,3},{},{},1,false,{30,60,100,100},0,false,{},{}}},["ids"]={["MicrotransactionBreachHandOnKill"]=1,["MicrotransactionRareUnique"]=2,["MicrotransactionRare"]=3,["MicrotransactionAllRarities"]=4,["MicrotransactionUnique"]=5,["MicrotransactionCursedRare"]=6,["MicrotransactionCursedUnique"]=7,["TriggeredFromCode"]=8,["SandwraithMastodon"]=9,["MicrotransactionAllRaritiesPhrecian"]=10}}

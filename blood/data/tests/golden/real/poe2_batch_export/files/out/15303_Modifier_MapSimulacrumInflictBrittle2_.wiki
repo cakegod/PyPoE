@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapSimulacrumInflictBrittle2_
+|mod_groups                       = MapSimulacrumMonsterAilmentsPlus
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumInflictBrittle
+|tags                             = elemental, cold, ailment
+|stat1_id                         = map_monsters_chance_to_inflict_brittle_%
+|stat1_min                        = 80
+|stat1_max                        = 80
+|stat_text                        = Monsters have 80% chance to inflict Brittle
+}}

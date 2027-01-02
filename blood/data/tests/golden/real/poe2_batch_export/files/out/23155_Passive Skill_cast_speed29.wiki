@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = cast_speed29
+|name                                = Cast Speed
+|icon                                = castspeed
+|stat1_id                            = base_cast_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased Cast Speed
+|tree1_id                            = Default
+|tree1_connections                   = cast_speed40,cast_speed24
+|connections                         = cast_speed40,cast_speed24
+}}

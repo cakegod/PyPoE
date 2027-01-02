@@ -1,0 +1,12 @@
+{{Area
+|id                               = G3_10_Airlock
+|name                             = The Temple of Chaos
+|act                              = 3
+|area_level                       = 38
+|tags                             = area_with_water
+|loading_screen                   = ChaosTempleTrial
+|parent_area_id                   = G3_town
+|has_waypoint                     = True
+|connection_ids                   = G3_5, G3_10
+|flavour_text                     = Here, all challengers were welcome, regardless of wealth or station.
+}}

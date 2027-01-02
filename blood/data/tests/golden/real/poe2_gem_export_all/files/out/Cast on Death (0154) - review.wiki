@@ -1,0 +1,37 @@
+{{Item
+|name                                    = Cast on Death
+|class_id                                = Meta Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SkillGemCastOnDeath
+|gem_effect_id                           = CastOnDeath
+|skill_id                                = MetaCastOnDeathPlayer
+|active_skill_name                       = Cast on Death
+|additional_skill_ids                    = SupportMetaCastOnDeathPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = gem, default
+|gem_tags                                = Buff, Persistent, Trigger, Meta
+|gem_tier                                = 0
+|dexterity_percent                       = 50
+|intelligence_percent                    = 50
+|cast_time                               = 0.0
+|help_text                               = Place one or more Skill Gems into this Meta Gem's sockets in the Skills Panel. The socketed Skills will be incorporated into the Meta Gem's effect.
+|stat_text                               = <big>{{c|gem|Cast on Death}}</big><br>Triggers all Socketed Spells when you Die<br>Maximum [[Energy]] is 100<br>Trigger all Socketed [[Spell]]s and loses all [[Energy]] on reaching maximum [[Energy]]<br><br><big>{{c|gem|Support}}</big><br>Socketed Skills deal 150% more Damage
+|static_attack_speed_multiplier          = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 100
+|static_stat1_id                         = base_deal_no_damage
+|static_stat1_value                      = 1
+|static_stat2_id                         = display_generic_ongoing_trigger_hide_energy_stats
+|static_stat2_value                      = 1
+|static_stat3_id                         = cast_on_death_gain_X_centienergy_on_death
+|static_stat3_value                      = 100
+|static_stat4_id                         = generic_ongoing_trigger_maximum_energy
+|static_stat4_value                      = 100
+|static_stat5_id                         = generic_ongoing_trigger_triggers_at_maximum_energy
+|static_stat5_value                      = 1
+|level1                                  = 14
+|level1_level_requirement                = 58
+|level1_dexterity_requirement            = 57
+|level1_intelligence_requirement         = 57
+}}

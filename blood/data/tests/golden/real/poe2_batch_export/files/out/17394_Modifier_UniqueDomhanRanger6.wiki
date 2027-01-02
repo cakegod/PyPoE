@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanRanger6
+|mod_groups                       = IncreasedProjectileDamageForEachChain
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = IncreasedProjectileDamageForEachChain
+|tags                             = soul_entrapment_soul, damage
+|stat1_id                         = projectile_damage_+%_per_chain
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Projectiles deal 20% increased Damage with Hits for each time they have Chained
+}}

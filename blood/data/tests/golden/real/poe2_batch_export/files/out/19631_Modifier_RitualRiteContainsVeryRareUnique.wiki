@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RitualRiteContainsVeryRareUnique
+|mod_groups                       = RitualRiteContainsVeryRareUnique
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualRiteContainsVeryRareUnique
+|stat1_id                         = map_ritual_contains_very_rare_unique
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

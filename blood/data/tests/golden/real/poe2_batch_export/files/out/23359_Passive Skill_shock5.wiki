@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shock5
+|name                                = Branching Bolts
+|is_notable                          = True
+|icon                                = lightningint
+|stat1_id                            = lightning_skill_additional_chain_chance_%
+|stat1_value                         = 60
+|stat_text                           = 60% chance for [[Lightning]] Skills to [[Chain]] an additional time
+|tree1_id                            = Default
+|tree1_connections                   = shock2
+|connections                         = shock2
+}}

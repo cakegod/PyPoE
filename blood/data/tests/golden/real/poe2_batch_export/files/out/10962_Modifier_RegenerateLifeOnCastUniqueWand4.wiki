@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RegenerateLifeOnCastUniqueWand4
+|mod_groups                       = LifeRegeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RegenerateLifeOnCast
+|tags                             = resource, life
+|stat1_id                         = regenerate_X_life_over_1_second_on_cast
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = Regenerate (6-8) Life over 1 second when you Cast a Spell
+}}

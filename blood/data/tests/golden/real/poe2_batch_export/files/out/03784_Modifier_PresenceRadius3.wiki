@@ -1,0 +1,18 @@
+{{Mod
+|id                               = PresenceRadius3
+|mod_groups                       = PresenceRadius
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 56
+|name                             = of Guidance
+|mod_type                         = PresenceRadius
+|tags                             = aura
+|stat1_id                         = presence_area_+%
+|stat1_min                        = 56
+|stat1_max                        = 65
+|stat_text                        = (56-65)% increased [[Presence]] Area of Effect
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

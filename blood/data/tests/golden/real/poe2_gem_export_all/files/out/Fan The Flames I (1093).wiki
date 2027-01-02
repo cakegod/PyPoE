@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Fan The Flames I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFanTheFlames
+|gem_effect_id                           = FanTheFlamesSupport
+|skill_id                                = SupportFanTheFlamesPlayer
+|additional_skill_ids                    = TriggeredFanTheFlamesSpellPlayer, TriggeredFanTheFlamesPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Attack, Trigger, AoE, Fire
+|gem_tier                                = 2
+|support_item_level                      = 16
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Fan The Flames
+|gem_description                         = Supports [[Wind]] Skills which [[Hit]]. [[Hit Damage|Hits]] with Supported Skills against [[Ignite]]d targets [[Trigger]] a fiery explosion, dealing damage to that target and targets in a cone behind them.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>[[Trigger]] the [[Matching]] Fan the Flames skill when [[Hit Damage|Hitting]] an [[Ignite]]d enemy with Supported Skills<br><br><big>{{c|gem|Fan the Flames (Spell)}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: 0.1s (5 uses)<br>Cast Time: Instant<br>[[Critical Hit]] Chance: 7%<br>Causes a fiery explosion in a cone behind the target.<br>Deals (7-196) to (11-294) [[Fire]] Damage<br>Cannot [[Ignite]]<br>Explosion radius is 3.5 metres<br><br><big>{{c|gem|Fan the Flames (Attack)}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: 0.1s (5 uses)<br>Attack Damage: (45-163)% of base<br>[[Critical Hit]] Chance: 7%<br>Causes a fiery explosion in a cone behind the target, dealing [[Attack]] damage which is not based on your [[Martial Weapons|Weapon]].<br>(7-196) to (11-294) base [[Fire]] Damage<br>Cannot [[Ignite]]<br>Explosion radius is 3.5 metres
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_fan_the_flames_trigger_explosion_on_hit_vs_ignited_enemies
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

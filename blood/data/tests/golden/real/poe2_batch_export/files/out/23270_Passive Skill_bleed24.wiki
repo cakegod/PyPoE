@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = bleed24
+|name                                = Bleeding Duration
+|icon                                = Blood2
+|stat1_id                            = base_bleed_duration_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased [[Bleeding]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = bleed16,bleed17
+|connections                         = bleed16,bleed17
+}}

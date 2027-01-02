@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SynthesisMapNodePackSizeIncreasesDoubled_
+|mod_groups                       = SynthesisMapCellMod
+|domain                           = 21
+|generation_type                  = 17
+|required_level                   = 1
+|mod_type                         = SynthesisMapNodePackSizeIncreasesDoubled
+|stat1_id                         = synthesis_map_node_pack_size_increases_doubled
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Doubles bonuses to Monster Pack Size in Memories placed on this location
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSacrificeLifeForBolts1
+|mod_groups                       = SacrificeLifeForBolts
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 65
+|mod_type                         = SacrificeLifeInsteadOfBolts
+|stat1_id                         = consume_X_life_instead_of_last_crossbow_bolt
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat_text                        = [[Sacrifice (keyword)|Sacrifice]] 300 Life to not consume the last bolt when firing
+}}

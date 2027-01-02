@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UltimatumUniqueMapBuffExpiry
+|mod_groups                       = UltimatumUniqueMapBuffExpiry
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UltimatumUniqueMapBuffExpiry
+|stat1_id                         = map_ultimatum_unique_map_boss_buff_expiry
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

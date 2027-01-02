@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsIncreasedMana8
+|mod_groups                       = AttackDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Gentian
+|mod_type                         = HandWrapsAttackDamageOnLowMana
+|stat1_id                         = hand_wraps_attack_damage_+%_final_on_low_mana
+|stat1_min                        = 24
+|stat1_max                        = 25
+|stat_text                        = (24-25)% more [[Attack]] damage while on [[Low Mana]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

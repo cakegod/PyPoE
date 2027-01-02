@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketItemsHaveElderInfluence1_
+|mod_groups                       = HeistTrinketItemsHaveElderInfluence
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Lucky
+|mod_type                         = HeistTrinketItemsHaveElderInfluence
+|stat1_id                         = heist_items_have_elder_influence_%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% chance in Heists for Items to drop with Elder Influence
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

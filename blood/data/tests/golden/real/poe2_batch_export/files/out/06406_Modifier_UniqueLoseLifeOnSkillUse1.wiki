@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoseLifeOnSkillUse1
+|mod_groups                       = LoseLifeOnKillUse
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LoseLifeOnKillUse
+|stat1_id                         = lose_x_life_when_you_use_skill
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Lose 5 Life when you use a Skill
+}}

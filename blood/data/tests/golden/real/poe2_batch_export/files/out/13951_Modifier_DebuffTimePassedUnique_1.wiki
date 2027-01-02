@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DebuffTimePassedUnique__1
+|mod_groups                       = DebuffTime
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DebuffTimePassed
+|stat1_id                         = debuff_time_passed_+%
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = [[Debuff]]s on you expire (15-20)% faster
+}}

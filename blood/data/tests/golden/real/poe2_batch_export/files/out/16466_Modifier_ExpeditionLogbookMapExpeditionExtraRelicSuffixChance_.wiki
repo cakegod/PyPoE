@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ExpeditionLogbookMapExpeditionExtraRelicSuffixChance__
+|mod_groups                       = MapExpeditionExtraRelicSuffixChance
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 1
+|mod_type                         = MapExpeditionExtraRelicSuffixChance
+|stat1_id                         = map_expedition_extra_relic_suffix_chance_%
+|stat1_min                        = 10
+|stat1_max                        = 40
+|stat_text                        = Remnants have (10-40)% chance to have an additional Suffix Modifier
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

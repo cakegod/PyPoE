@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency
+|mod_groups                       = SpiritReservationEfficiency
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = SpiritReservationEfficiency
+|tags                             = unveiled_mod, amanamu_mod
+|stat1_id                         = base_spirit_reservation_efficiency_+%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = (5-10)% increased [[Spirit]] [[Reservation]] [[Efficiency]] of Skills
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

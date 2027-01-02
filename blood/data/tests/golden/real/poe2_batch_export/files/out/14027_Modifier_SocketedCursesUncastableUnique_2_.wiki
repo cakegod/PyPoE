@@ -1,0 +1,9 @@
+{{Mod
+|id                               = SocketedCursesUncastableUnique__2_
+|mod_groups                       = Nothing
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SocketedCursesUncastableUnique
+|stat_text                        = 
+}}

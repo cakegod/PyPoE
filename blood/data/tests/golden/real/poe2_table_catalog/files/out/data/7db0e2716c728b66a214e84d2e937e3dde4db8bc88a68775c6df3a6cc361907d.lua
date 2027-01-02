@@ -1,0 +1,1 @@
+return {["fields"]={"InfluenceMod","UpgradedMod","HighestTier"},["types"]={"ref|out","ref|out","bool"},["key"]="",["count"]=0,["links"]={["InfluenceMod"]={"Mods",0,""},["UpgradedMod"]={"Mods",0,""}},["rows"]={},["ids"]={}}

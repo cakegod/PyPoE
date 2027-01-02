@@ -1,0 +1,19 @@
+{{Item
+|name = Idol of Thruldana
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/TalismanSpecial2
+|size_x = 1
+|size_y = 1
+|tags = idol, primal_idol, default
+|drop_level = 65
+|required_level = 50
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = [[Martial Weapon]]: Targets can be affected by +1 of your [[Poison]]s at the same time<br>[[Poison]]s you inflict deal Damage 10% slower<br>Sceptres: [[Allies]] in your [[Presence]] deal 13 to 27 added [[Attack]] [[Chaos]] Damage
+|augment_stat_text_bonded = [[Martial Weapon]]: [[Gain]] 13% of [[Physical]] Damage as extra [[Chaos]] Damage<br>Sceptres: 15% increased [[Withered]] [[Magnitude]]
+|augment_type = Idol
+|augment_type_id = Idol
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

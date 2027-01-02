@@ -1,0 +1,13 @@
+return {["fields"]={"GenericItemContainerLayout","Unknown0","Unknown1","Unknown2","Flag0","Unknown3","Unknown4","Unknown5","Unknown6","GenericItemContainerSlotId"},["types"]={"ref|out","int","int","int","bool","int","int","int","int","ref|out"},["key"]="",["count"]=13,["links"]={["GenericItemContainerLayout"]={"GenericItemContainerLayout",0,""},["GenericItemContainerSlotId"]={"GenericItemContainerSlotId",0,""}},["rows"]={{1,407,312,78,true,2,3,0,0,1},
+{1,101,156,78,true,2,4,2,0,2},
+{1,713,156,78,true,2,4,4,0,3},
+{1,407,136,78,true,2,2,6,0,4},
+{1,599,292,78,true,1,1,6,2,5},
+{1,293,389,78,true,1,1,6,3,6},
+{1,599,389,78,true,1,1,7,3,7},
+{1,407,564,78,true,2,1,6,4,8},
+{1,215,486,78,true,2,2,8,0,9},
+{1,599,486,78,true,2,2,8,2,10},
+{0,16,160,78,false,12,12,0,0,0},
+{2,25,23,78,false,12,12,0,0,0},
+{3,25,23,78,false,8,5,0,0,0}},["ids"]={}}

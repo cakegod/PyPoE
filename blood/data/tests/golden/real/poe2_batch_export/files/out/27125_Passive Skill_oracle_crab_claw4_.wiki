@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_crab_claw4__
+|name                                = Armour
+|icon                                = dmgreduction
+|stat1_id                            = armour_+%_while_stationary
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Armour]] while stationary
+|tree1_id                            = Default
+|tree1_connections                   = oracle_crab_claw5,oracle_crab_claw3
+|connections                         = oracle_crab_claw5,oracle_crab_claw3
+}}

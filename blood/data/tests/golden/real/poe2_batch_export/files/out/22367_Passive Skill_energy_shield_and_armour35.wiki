@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = energy_shield_and_armour35
+|name                                = Ruinic Helm
+|is_notable                          = True
+|icon                                = ArmourAndEnergyShieldNode
+|stat1_id                            = energy_shield_+_per_8_helmet_armour
+|stat1_value                         = 1
+|stat_text                           = +1 to Maximum [[EnergyShield|Energy Shield]] per 8 [[ItemArmour|Item Armour]] on Equipped Helmet
+|tree1_id                            = Default
+|tree1_connections                   = mastery_armour_and_energy_shield_6275,energy_shield_and_armour33,energy_shield_and_armour34
+|connections                         = mastery_armour_and_energy_shield_6275,energy_shield_and_armour33,energy_shield_and_armour34
+}}

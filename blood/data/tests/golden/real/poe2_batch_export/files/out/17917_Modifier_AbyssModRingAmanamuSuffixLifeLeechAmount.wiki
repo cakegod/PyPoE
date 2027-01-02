@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModRingAmanamuSuffixLifeLeechAmount
+|mod_groups                       = LifeLeech
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = LifeLeechAmount
+|tags                             = resource, unveiled_mod, amanamu_mod, life
+|stat1_id                         = base_life_leech_amount_+%
+|stat1_min                        = 12
+|stat1_max                        = 20
+|stat_text                        = (12-20)% increased amount of Life [[Leech]]ed
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

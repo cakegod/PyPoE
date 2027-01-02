@@ -1,0 +1,23 @@
+{{Mod
+|id                               = HeistNPCHitResistance1
+|mod_groups                       = HeistNPCHitResistance
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Devious
+|mod_type                         = HeistNPCHitResistance
+|stat1_id                         = heist_interruption_resistance_%
+|stat1_min                        = 9
+|stat1_max                        = 11
+|stat_text                        = (9-11)% chance to Avoid being Interrupted
+|spawn_weight1_tag                = heist_equipment_lockpick
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = heist_equipment_engineering
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = heist_equipment_demolition
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = heist_equipment_trapdisarmament
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+}}

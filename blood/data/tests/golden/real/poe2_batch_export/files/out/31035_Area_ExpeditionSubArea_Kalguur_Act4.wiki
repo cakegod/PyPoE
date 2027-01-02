@@ -1,0 +1,8 @@
+{{Area
+|id                               = ExpeditionSubArea_Kalguur_Act4
+|name                             = Deserted Post
+|act                              = 4
+|area_level                       = 53
+|loading_screen                   = Act4Trade
+|parent_area_id                   = G4_town
+}}

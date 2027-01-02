@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BetrayalUpgradeMonsterCannotBeLeeched
+|mod_groups                       = EnemiesCantLifeLeech
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemiesCantLifeLeech
+|stat1_id                         = base_cannot_have_life_leeched_from
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

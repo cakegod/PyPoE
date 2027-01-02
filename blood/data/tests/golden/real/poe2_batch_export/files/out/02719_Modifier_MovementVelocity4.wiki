@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MovementVelocity4
+|mod_groups                       = MovementVelocity
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 46
+|name                             = Gazelle's
+|mod_type                         = MovementVelocity
+|tags                             = speed
+|stat1_id                         = base_movement_velocity_+%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% increased Movement Speed
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

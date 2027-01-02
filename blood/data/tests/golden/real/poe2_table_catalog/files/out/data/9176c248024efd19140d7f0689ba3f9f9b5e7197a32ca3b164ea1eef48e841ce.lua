@@ -1,0 +1,1 @@
+return {["fields"]={"Id","StoredItem","XOffset","YOffset","FirstSlotIndex","Width","Height","SlotSize","Unknown0","Unknown1"},["types"]={"ref|string","ref|out","int","int","int","int","int","int","ref|string","ref|string"},["key"]="Id",["count"]=0,["links"]={["StoredItem"]={"BaseItemTypes",0,""}},["rows"]={},["ids"]={}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = heralds9
+|name                                = Herald Reservation
+|icon                                = HeraldBuffEffectNode2
+|stat1_id                            = reservation_efficiency_+%_of_herald_skills
+|stat1_value                         = 6
+|stat_text                           = 6% increased [[Reservation]] [[Efficiency]] of [[Herald]] Skills
+}}

@@ -1,0 +1,2 @@
+return {["fields"]={"Id","Unknown0","Unknown1","Unknown2"},["types"]={"ref|string","ref|string","ref|string","ref|string"},["key"]="Id",["count"]=2,["links"]={},["rows"]={{"Bloodmoon","[DNT] Bloodmoon","[DNT] <<conquerors_event_bloodmoon>>The Bloodmoon event is present","Art/2DArt/UIImages/InGame/Conquerors/FactionPanel/IconBloodmoon"},
+{"Templars","[DNT] Templars","[DNT] <<conquerors_event_templars>>The Templars event is present","Art/2DArt/UIImages/InGame/Conquerors/FactionPanel/IconTemplars"}},["ids"]={["Bloodmoon"]=1,["Templars"]=2}}

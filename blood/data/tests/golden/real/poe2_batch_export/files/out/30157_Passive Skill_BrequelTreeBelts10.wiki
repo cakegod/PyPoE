@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts10
+|name                                = Modifier Values
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_modifier_value_lucky_rolls_+
+|stat1_value                         = 2
+|stat_text                           = Modifiers on Birthed Items roll their values an additional 2 times, keeping the highest value
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeBelts16,BrequelTreeBelts11,BrequelTreeBelts1_
+|connections                         = BrequelTreeBelts16,BrequelTreeBelts11,BrequelTreeBelts1_
+}}

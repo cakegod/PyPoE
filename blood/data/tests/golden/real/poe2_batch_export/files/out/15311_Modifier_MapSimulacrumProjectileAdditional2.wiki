@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapSimulacrumProjectileAdditional2
+|mod_groups                       = MapSimulacrumMonsterOther
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumProjectileAdditional
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = map_monsters_additional_number_of_projecitles
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Monsters fire 3 additional Projectiles
+}}

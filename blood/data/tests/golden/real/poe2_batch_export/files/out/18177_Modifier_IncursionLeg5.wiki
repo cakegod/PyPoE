@@ -1,0 +1,14 @@
+{{Mod
+|id                               = IncursionLeg5
+|mod_groups                       = ManaRegenerationRateWhileMoving
+|domain                           = 39
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = ManaRegenerationRateWhileMoving
+|tags                             = resource, mana
+|domain_name                      = Incursion Limb
+|stat1_id                         = mana_regeneration_rate_+%_while_moving
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Mana Regeneration Rate while moving
+}}

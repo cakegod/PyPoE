@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = lightning30
+|name                                = Electrifying Nature
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = lightning_damage_+%
+|stat1_value                         = 25
+|stat2_id                            = shock_duration_+%
+|stat2_value                         = 15
+|stat_text                           = 25% increased [[Lightning]] Damage<br>15% increased [[Shock]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = oracle_flat_lightning1,lightning1_
+|connections                         = oracle_flat_lightning1,lightning1_
+}}

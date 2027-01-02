@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Shock Siphon
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemShockSiphon
+|gem_effect_id                           = EnergyShieldOnShockKillSupport
+|skill_id                                = SupportEnergyShieldOnShockKillPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lightning
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Shock Siphon
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing you to recover [[Energy Shield]] when it kills a [[Shock]]ed target.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Recover 4% of maximum [[Energy Shield]] when a Supported Skill deals a [[Killing Blow]] to a [[Shock]]ed enemy
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_recover_%_maximum_energy_shield_killing_shocked_enemies
+|static_stat1_value                      = 4
+|level1                                  = 1
+}}

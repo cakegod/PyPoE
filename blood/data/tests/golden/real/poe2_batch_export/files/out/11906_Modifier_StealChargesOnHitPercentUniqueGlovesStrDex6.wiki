@@ -1,0 +1,13 @@
+{{Mod
+|id                               = StealChargesOnHitPercentUniqueGlovesStrDex6
+|mod_groups                       = StealCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StealChargesOnHitPercent
+|tags                             = endurance_charge, frenzy_charge, power_charge
+|stat1_id                         = base_steal_power_frenzy_endurance_charges_on_hit_%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% chance to Steal Power, Frenzy, and Endurance Charges on Hit
+}}

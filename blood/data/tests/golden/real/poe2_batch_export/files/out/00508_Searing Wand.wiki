@@ -1,0 +1,15 @@
+{{Item
+|name = Searing Wand
+|class_id = Wand
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand9b
+|size_x = 1
+|size_y = 3
+|tags = no_cold_spell_mods, no_lightning_spell_mods, no_chaos_spell_mods, no_physical_spell_mods, fire_implicit_skill, wand, onehand, default
+|drop_level = 45
+|required_level = 45
+|required_intelligence = 80
+|drop_rarities_ids = normal, magic, rare, unique
+|inherent_skill1_id = FlameEffigyPlayer
+|inherent_skill1_max_level = 20
+}}

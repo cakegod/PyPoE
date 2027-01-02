@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinMysticAttunement1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Mystic Attunement
+|mod_type                         = AssassinRingEffect
+|domain_name                      = Assassin Coin
+|stat1_id                         = equipped_jewellery_effect_of_bonuses_+%
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = (10-12)% increased bonuses gained from Equipped Rings and Amulets
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

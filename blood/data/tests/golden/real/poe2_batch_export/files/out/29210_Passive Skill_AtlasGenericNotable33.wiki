@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable33
+|name                                = Shrine Type Selector
+|is_notable                          = True
+|is_multiple_choice                  = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat_text                           = 
+}}

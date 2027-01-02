@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedArmourAndEvasionIfKilledTauntedEnemyRecentlyUnique__1
+|mod_groups                       = IncreasedArmourAndEvasionIfKilledTauntedEnemyRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedArmourAndEvasionIfKilledTauntedEnemyRecently
+|tags                             = defences, armour, evasion
+|stat1_id                         = armour_and_evasion_rating_+%_if_killed_a_taunted_enemy_recently
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% increased [[Armour]] and [[Evasion]] Rating if you've killed a Taunted Enemy [[Recently]]
+}}

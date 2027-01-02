@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsAddedPhysicalDamage9
+|mod_groups                       = AddedPhysicalDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Flaring
+|mod_type                         = AttackDamageGainedAsPhysical
+|tags                             = physical, attack
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_physical_with_attacks
+|stat1_min                        = 21
+|stat1_max                        = 23
+|stat_text                        = [[Attack]]s [[Gain]] (21-23)% of Damage as Extra [[Physical]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModBowSpearAmanamuSuffixChancePierceAdditionalTime
+|mod_groups                       = ChanceToPierce
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = ChanceToPierce
+|tags                             = unveiled_mod, amanamu_mod
+|stat1_id                         = base_chance_to_pierce_%
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = +(40-60)% [[Surpassing]] chance to [[Pierce]] a target
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = spear
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = amanamu_mod
+|spawn_weight4_value              = 1
+}}

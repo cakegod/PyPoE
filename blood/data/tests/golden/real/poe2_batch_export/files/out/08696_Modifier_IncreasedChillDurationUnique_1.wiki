@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedChillDurationUnique__1
+|mod_groups                       = IncreasedChillDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedChillDuration
+|tags                             = elemental, cold, ailment
+|stat1_id                         = chill_duration_+%
+|stat1_min                        = 35
+|stat1_max                        = 50
+|stat_text                        = (35-50)% increased [[Chill]] Duration on Enemies
+}}

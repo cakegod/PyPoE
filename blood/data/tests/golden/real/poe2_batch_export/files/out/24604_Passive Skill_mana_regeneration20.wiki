@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana_regeneration20
+|name                                = Aspiring Genius
+|is_notable                          = True
+|icon                                = manaregeneration
+|stat1_id                            = mana_regeneration_rate_+%
+|stat1_value                         = 20
+|stat2_id                            = gain_arcane_surge_on_crit_%_chance
+|stat2_value                         = 10
+|stat_text                           = 20% increased Mana Regeneration Rate<br>10% chance to Gain [[ArcaneSurge|Arcane Surge]] when you deal a [[Critical Hit]]
+|tree1_id                            = Default
+|tree1_connections                   = mana_regeneration3,mastery_mana_6596
+|connections                         = mana_regeneration3,mastery_mana_6596
+}}

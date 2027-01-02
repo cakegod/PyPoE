@@ -1,0 +1,29 @@
+{{Mod
+|id                               = MapMonstersChanceToInflictStatusAilments2MapWorldsExpedition
+|mod_groups                       = MapMonstersChanceToInflictStatusAilments
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 78
+|name                             = Empowered
+|mod_type                         = MapMonstersChanceToInflictStatusAilmentsMapWorlds
+|tags                             = elemental, fire, cold, lightning, ailment
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 13
+|stat1_max                        = 13
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 8
+|stat2_max                        = 8
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 5
+|stat3_max                        = 5
+|stat4_id                         = map_monsters_%_chance_to_inflict_status_ailments
+|stat4_min                        = 20
+|stat4_max                        = 20
+|stat_text                        = 13% increased Quantity of Items found in this Area<br>8% increased [[Rarity]] of Items found in this Area<br>5% increased Pack size<br>Monsters have a 20% chance to cause Elemental Ailments on Hit
+|spawn_weight1_tag                = top_tier_map
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = expedition_logbook
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

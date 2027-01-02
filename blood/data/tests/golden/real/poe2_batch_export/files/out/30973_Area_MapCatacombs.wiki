@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapCatacombs
+|name                             = Catacombs
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/PrimordialBlightedCore/PrimordialBlightedCoreMAP_
+|is_map_area                      = True
+|flavour_text                     = The bones of the rich, unworthy of the ossuary.
+}}

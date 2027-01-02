@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = slowed_enemies6
+|name                                = Duration
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = skill_effect_duration_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = intelligence38,slowed_enemies8
+|connections                         = intelligence38,slowed_enemies8
+}}

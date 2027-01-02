@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChargeBonusCriticalStrikeChancePerEnduranceCharge
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalStrikeChancePerEnduranceCharge
+|tags                             = critical
+|stat1_id                         = critical_strike_chance_+%_per_endurance_charge
+|stat1_min                        = 6
+|stat1_max                        = 6
+|stat_text                        = 6% increased [[Critical Hit]] Chance per Endurance Charge
+}}

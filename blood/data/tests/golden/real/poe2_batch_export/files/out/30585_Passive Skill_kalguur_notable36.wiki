@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = kalguur_notable36
+|name                                = Oaken Form
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = KalguuranIntNotable
+|stat1_id                            = damage_taken_goes_to_life_over_4_seconds_%
+|stat1_min                           = 10
+|stat1_max                           = 10
+|stat2_id                            = charm_duration_+%
+|stat2_min                           = 10
+|stat2_max                           = 10
+|stat_text                           = 10% of Damage taken [[Recoup]]ed as Life<br>10% increased [[Charm]] Effect Duration
+}}

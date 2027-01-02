@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSunderOnKnockback1
+|mod_groups                       = UniqueSunderOnKnockback
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueSunderOnKnockback
+|stat1_id                         = inflict_sundered_armour_on_knock_back
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Inflict [[Sundered Armour]] on [[Knockback|Knocking back]] enemies with<br>[[Fully Broken Armour]]
+}}

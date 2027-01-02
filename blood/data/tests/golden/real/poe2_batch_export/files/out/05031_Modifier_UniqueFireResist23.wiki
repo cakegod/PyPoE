@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFireResist23
+|mod_groups                       = FireResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FireResistance
+|tags                             = elemental_resistance, fire_resistance, elemental, fire, resistance
+|stat1_id                         = base_fire_damage_resistance_%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = +(10-20)% to [[Fire Resistance]]
+}}

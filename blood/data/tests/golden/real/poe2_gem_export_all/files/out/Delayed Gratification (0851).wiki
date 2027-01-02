@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Delayed Gratification
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDelayedGratification
+|gem_effect_id                           = DelayedGratificationSupport
+|skill_id                                = SupportDelayedGratificationPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 2
+|support_item_level                      = 16
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Delayed Gratification
+|gem_description                         = Supports Skills with a [[Conditional|Usage Condition]]. Supported Skills can be used an additional time after their [[Condition]] has been met, but meeting that [[Condition]] is harder.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported [[Conditional]] Skills can be used an additional time within 10 seconds of using them after meeting their requirements<br>[[Conditional]] requirements of Supported Skills are 150% harder to meet
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = conditional_skill_additional_usages_after_meeting_requirement
+|static_stat1_value                      = 1
+|static_stat2_id                         = conditional_skill_additional_usages_duration_ms
+|static_stat2_value                      = 10000
+|static_stat3_id                         = difficulty_of_meeting_conditional_requirement_+%
+|static_stat3_value                      = 150
+|level1                                  = 1
+}}

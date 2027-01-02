@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowBiomeMultichoice4B
+|name                                = Mountain Mastery: Runes
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = MountainBiome (AtlasTrees)
+|stat1_id                            = map_mountain_rune_drop_chance_+%
+|stat1_value                         = 60
+|stat_text                           = 60% increased Quantity of [[Rune]]s found in [[Biome|Mountain]] Areas
+}}

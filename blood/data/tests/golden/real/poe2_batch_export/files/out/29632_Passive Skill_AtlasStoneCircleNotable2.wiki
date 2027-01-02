@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStoneCircleNotable2
+|name                                = Challenging Foe
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StoneCircles (AtlasTrees)
+|stat1_id                            = map_stone_circle_boss_additional_modifier_chance_%
+|stat1_value                         = 25
+|stat_text                           = [[StoneSummoningCircle|Summoning Circle]] Bosses have a 25% chance to have an additional [[Monster Modifier]]
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = Idle Hands
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Sectioned Bracers
+|implicit1_text = Grants Skill: Level 8 Idle Hands
+|explicit1_text = +(30-50) to Evasion Rating
+|explicit2_text = +(30-50) to maximum Energy Shield
+|explicit3_text = +(15-25) to Intelligence
+|explicit4_text = You count as on Full Mana while at 90% of maximum Mana or above
+|explicit5_text = 12% increased Skill Speed while on Full Mana
+|flavour_text = The devil finds work for idle hands.
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Start
+|name                                = Master of the Elements
+|ascendancy_class                    = Invoker
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Small1,AscendancyMonk2Small8,AscendancyMonk2Small10_,AscendancyMonk2Small9,AscendancyMonk2Small4,AscendancyMonk2Small3,six704
+|connections                         = AscendancyMonk2Small1,AscendancyMonk2Small8,AscendancyMonk2Small10_,AscendancyMonk2Small9,AscendancyMonk2Small4,AscendancyMonk2Small3,six704
+}}

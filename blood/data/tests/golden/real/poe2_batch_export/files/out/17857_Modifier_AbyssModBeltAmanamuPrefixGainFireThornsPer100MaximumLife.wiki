@@ -1,0 +1,23 @@
+{{Mod
+|id                               = AbyssModBeltAmanamuPrefixGainFireThornsPer100MaximumLife
+|mod_groups                       = Thorns
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = ThornsFirePerOneHundredLife
+|tags                             = unveiled_mod, amanamu_mod, elemental, fire
+|stat1_id                         = thorns_maximum_fire_damage_per_100_life
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat2_id                         = thorns_minimum_fire_damage_per_100_life
+|stat2_min                        = 4
+|stat2_max                        = 4
+|stat_text                        = 2 to 4 [[Fire]] [[Thorns]] damage per 100 maximum Life
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

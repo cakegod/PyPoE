@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanArbiterOfDivinity5
+|mod_groups                       = DealNoNonLightningDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = DealNoNonLightningDamage
+|tags                             = soul_entrapment_soul, damage
+|stat1_id                         = deal_no_non_lightning_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Deal no Non-Lightning Damage
+}}

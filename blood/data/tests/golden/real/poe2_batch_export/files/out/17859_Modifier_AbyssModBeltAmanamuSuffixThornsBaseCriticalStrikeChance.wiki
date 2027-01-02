@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModBeltAmanamuSuffixThornsBaseCriticalStrikeChance
+|mod_groups                       = Thorns
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = ThornsCriticalStrikeChance
+|tags                             = unveiled_mod, amanamu_mod, damage, critical
+|stat1_id                         = base_thorns_critical_strike_chance
+|stat1_min                        = 200
+|stat1_max                        = 400
+|stat_text                        = +(2-4)% to Thorns [[Critical Hit]] Chance
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

@@ -1,0 +1,30 @@
+{{Mod
+|id                               = CannotBeAugmented
+|mod_groups                       = Nothing
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotBeAugmented
+|stat1_id                         = cannot_have_azmeri_dust
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = cant_possess_this
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = cant_touch_this
+|stat3_min                        = 1
+|stat3_max                        = 1
+|stat4_id                         = cannot_be_tagged_by_sentinel
+|stat4_min                        = 1
+|stat4_max                        = 1
+|stat5_id                         = cannot_be_afflicted
+|stat5_min                        = 1
+|stat5_max                        = 1
+|stat6_id                         = cannot_have_affliction_mods
+|stat6_min                        = 1
+|stat6_max                        = 1
+|stat7_id                         = monster_no_talismans
+|stat7_min                        = 1
+|stat7_max                        = 1
+|stat_text                        = 
+}}

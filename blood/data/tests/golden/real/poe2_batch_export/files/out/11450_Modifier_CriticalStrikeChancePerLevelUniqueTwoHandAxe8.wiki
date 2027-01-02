@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CriticalStrikeChancePerLevelUniqueTwoHandAxe8
+|mod_groups                       = CriticalStrikeChancePerLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalStrikeChancePerLevel
+|tags                             = critical
+|stat1_id                         = critical_strike_chance_+%_per_level
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 3% increased Global [[Critical Hit]] Chance per Level
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress2Notable6
+|name                                = Unbound Encore
+|ascendancy_class                    = Chronomancer
+|granted_skill                       = TimeSnapPlayer
+|is_notable                          = True
+|icon                                = TemporalistGrantsReloadCooldownsSkill (Temporalist)
+|stat_text                           = Grants Skill: [[Time Snap]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress2Small5,AscendancySorceress2Small6
+|connections                         = AscendancySorceress2Small5,AscendancySorceress2Small6
+}}

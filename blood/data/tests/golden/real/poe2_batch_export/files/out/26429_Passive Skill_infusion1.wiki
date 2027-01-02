@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = infusion1
+|name                                = Infused Limits
+|is_notable                          = True
+|icon                                = InstillationsNotable1
+|stat1_id                            = additional_maximum_infusion_stacks
+|stat1_value                         = 1
+|stat_text                           = +1 to maximum number of [[Elemental Infusion]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_infusion294,infusion9
+|connections                         = mastery_infusion294,infusion9
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = The Honoured Dead
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Closed Helm
+|explicit1_text = 10% increased Movement Speed
+|explicit2_text = (100-150)% increased Armour and Evasion
+|explicit3_text = +(115-155) to maximum Life
+|explicit4_text = +(11-17)% to Chaos Resistance
+|explicit5_text = Targets you Fully Armour Break count as on Full Life
+|explicit6_text = Critical Hits Break (500-750) Armour
+|explicit7_text = banished knight armour break art variation [1]
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasTowerRadius
+|name                                = Atop the World
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = KiracNotable4 (AtlasTrees)
+|stat1_id                            = dummy_display_tower_extra_reveal_radius_+%
+|stat1_value                         = 33
+|stat2_id                            = map_map_boss_bonus_map_drop_chance_+%
+|stat2_value                         = 10
+|stat_text                           = 33% increased [[PrecursorTower|Precursor Tower]] reveal radius<br>10% increased Quantity of [[Waystone]]s dropped by [[MapBoss|Map Bosses]]
+}}

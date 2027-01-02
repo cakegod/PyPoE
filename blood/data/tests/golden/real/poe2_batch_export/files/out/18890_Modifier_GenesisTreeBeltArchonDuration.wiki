@@ -1,0 +1,21 @@
+{{Mod
+|id                               = GenesisTreeBeltArchonDuration
+|mod_groups                       = ArchonDuration
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Exertion
+|mod_type                         = ArchonDuration
+|stat1_id                         = archon_duration_+%
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased [[Archon]] Buff duration
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = breach_desecration
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

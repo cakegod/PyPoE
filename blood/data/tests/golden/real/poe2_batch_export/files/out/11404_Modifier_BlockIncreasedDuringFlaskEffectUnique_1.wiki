@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BlockIncreasedDuringFlaskEffectUnique__1
+|mod_groups                       = BlockDuringFlaskEffect
+|domain                           = 2
+|generation_type                  = 3
+|required_level                   = 85
+|mod_type                         = BlockDuringFlaskEffect
+|tags                             = block, flask
+|stat1_id                         = local_unique_flask_block_%_while_healing
+|stat1_min                        = 35
+|stat1_max                        = 50
+|stat_text                        = +(35-50)% Chance to Block [[Attack]] Damage during Effect
+}}

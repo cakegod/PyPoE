@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinMartialMaster2
+|mod_groups                       = ShareCombo
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Martial Master
+|mod_type                         = ShareComboAcrossWeaponSetsAndTypes
+|domain_name                      = Assassin Coin
+|stat1_id                         = share_combo_across_weapon_sets_and_weapon_types
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Skills can build and retain [[Combo]] regardless of [[Weapon Set]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,21 @@
+{{Mod
+|id                               = FlaskExtraLifeCostsMana1
+|mod_groups                       = FlaskRecoveryAmount
+|domain                           = 2
+|generation_type                  = 1
+|required_level                   = 13
+|name                             = Impairing
+|mod_type                         = FlaskExtraLifeCostsMana
+|tags                             = flask, resource, life, mana
+|stat1_id                         = local_flask_life_to_recover_+%
+|stat1_min                        = 61
+|stat1_max                        = 68
+|stat2_id                         = local_flask_removes_%_of_life_recovery_from_mana_on_use
+|stat2_min                        = 15
+|stat2_max                        = 15
+|stat_text                        = (61-68)% increased Life Recovered<br>Removes 15% of Life Recovered from Mana when used
+|spawn_weight1_tag                = life_flask
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

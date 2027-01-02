@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanXyclucianEndgame6
+|mod_groups                       = ElementalDamageContributesToCoreEleAilments
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = ElementalDamageContributesToCoreEleAilments
+|tags                             = soul_entrapment_soul, elemental
+|stat1_id                         = elemental_damage_also_contributes_to_flammability_ignite_chill_freeze_and_shock
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Elemental Damage]] from [[Hit Damage|Hits]] [[Contributes]] to [[Flammability]], [[Ignite]], and [[Chill]] [[Magnitude]]s, [[Freeze]] Buildup, and [[Shock]] Chance
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PlayerMonsterLifeRegenerationRatePercentage1
+|mod_groups                       = LifeRegenerationRatePercentage
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Hydra
+|mod_type                         = LifeRegenerationRatePercentage
+|tags                             = resource, life
+|stat1_id                         = life_regeneration_rate_per_minute_%
+|stat1_min                        = 120
+|stat1_max                        = 120
+|stat_text                        = Regenerate 2% of maximum Life per second (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

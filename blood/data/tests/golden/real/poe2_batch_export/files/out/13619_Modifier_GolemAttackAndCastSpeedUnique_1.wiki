@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GolemAttackAndCastSpeedUnique__1
+|mod_groups                       = GolemAttackAndCastSpeedUnique
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GolemAttackAndCastSpeedUnique
+|tags                             = caster_speed, minion_speed, attack, caster, speed, minion
+|stat1_id                         = golem_attack_and_cast_speed_+%
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = Golems have (16-20)% increased [[Attack]] and Cast Speed
+}}

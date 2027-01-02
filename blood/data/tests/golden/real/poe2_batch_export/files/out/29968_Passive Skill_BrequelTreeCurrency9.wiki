@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency9
+|name                                = Curse of the Abyss
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_desecration_chance_%
+|stat1_value                         = 2
+|stat_text                           = 2% chance for Birthed Currency to be an [[AlteredCollarbone|Altered Collarbone]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency4_
+|connections                         = BrequelTreeCurrency4_
+}}

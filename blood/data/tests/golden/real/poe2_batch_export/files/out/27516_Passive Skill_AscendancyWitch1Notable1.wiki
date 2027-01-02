@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Notable1
+|name                                = Beidat's Gaze
+|ascendancy_class                    = Infernalist
+|is_notable                          = True
+|icon                                = InfernalistConvertLifeToMana (Infernalist)
+|stat1_id                            = ascendancy_beidats_gaze_mana_+_per_X_maximum_life
+|stat1_value                         = 6
+|stat2_id                            = life_reserved_by_stat_only_for_midnight_bargain_and_infernalist_%
+|stat2_value                         = 33
+|stat_text                           = +1 to Maximum Mana per 6 Maximum Life<br>[[Reservation|Reserves]] 33% of Life
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Small1
+|connections                         = AscendancyWitch1Small1
+}}

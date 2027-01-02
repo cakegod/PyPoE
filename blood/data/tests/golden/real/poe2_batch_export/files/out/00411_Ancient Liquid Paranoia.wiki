@@ -1,0 +1,14 @@
+{{Item
+|name = Ancient Liquid Paranoia
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/DistilledEmotionTimeLost4
+|size_x = 1
+|size_y = 1
+|tags = mushrune, currency, default
+|drop_level = 1
+|description = Removes a random modifer and Augments a [[Rare]] Time-Lost [[Jewel]] with a<br>new guaranteed [[Crafted]] modifier<br><br>Ruby Prefix: Small Passive Skills in Radius also grant (1-2)% increased Attack Damage<br>Sapphire Suffix: Notable Passive Skills in Radius also grant (1-2)% increased Cast Speed<br>Emerald Suffix: Notable Passive Skills in Radius also grant (1-2)% increased Attack Speed
+|help_text = Right click this item then left click a Rare Time-Lost Jewel to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

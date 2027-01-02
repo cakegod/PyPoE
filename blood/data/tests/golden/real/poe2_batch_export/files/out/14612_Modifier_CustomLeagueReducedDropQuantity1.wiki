@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CustomLeagueReducedDropQuantity1
+|mod_groups                       = Other
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CustomLeagueDropQuantity
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = -20
+|stat1_max                        = -20
+|stat_text                        = 20% reduced Quantity of Items found in this Area
+}}

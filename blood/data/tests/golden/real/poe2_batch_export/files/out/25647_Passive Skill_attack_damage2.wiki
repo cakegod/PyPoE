@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = attack_damage2
+|name                                = Attack Damage
+|icon                                = damage
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Attack]] Damage
+}}

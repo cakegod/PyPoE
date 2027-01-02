@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = stun_threshold3
+|name                                = Stun Recovery
+|icon                                = life1
+|stat1_id                            = base_stun_recovery_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[StunRecovery|Stun Recovery]]
+|tree1_id                            = Default
+|tree1_connections                   = stun_threshold10,stun_threshold6
+|connections                         = stun_threshold10,stun_threshold6
+}}

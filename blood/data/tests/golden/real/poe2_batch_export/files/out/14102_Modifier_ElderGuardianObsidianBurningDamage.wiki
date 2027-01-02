@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ElderGuardianObsidianBurningDamage
+|mod_groups                       = BurnDamage
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BurnDamage
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = burn_damage_+%
+|stat1_min                        = 518
+|stat1_max                        = 518
+|stat_text                        = 518% increased Burning Damage (Hidden)
+}}

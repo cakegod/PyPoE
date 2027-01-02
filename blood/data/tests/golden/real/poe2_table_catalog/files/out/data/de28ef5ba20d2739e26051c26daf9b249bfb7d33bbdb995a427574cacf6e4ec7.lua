@@ -1,0 +1,10 @@
+return {["fields"]={"Id","Unknown0","Message"},["types"]={"int","int","ref|string"},["key"]="Id",["count"]=10,["links"]={},["rows"]={{6,1,"The Divination Card Stash is currently not supported in this game version."},
+{12,1,"The Delve Stash is currently not supported in this game version."},
+{13,1,"The Blight Stash currently is not supported in this game version."},
+{14,1,"The Ultimatum Stash currently is not supported in this game version."},
+{19,2,"The Socketable Stash currently is not supported in this game version."},
+{20,2,"The Expedition Stash currently is not supported in this game version."},
+{21,2,"The Ritual Stash currently is not supported in this game version."},
+{22,0,"The Breach Stash currently is not supported in this game version."},
+{23,2,"The Abyss Stash currently is not supported in this game version."},
+{24,2,"The Relic Stash currently is not supported in this game version."}},["ids"]={["6"]=1,["12"]=2,["13"]=3,["14"]=4,["19"]=5,["20"]=6,["21"]=7,["22"]=8,["23"]=9,["24"]=10}}

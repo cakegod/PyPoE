@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedDamageToIgnitedTargetsUniqueBootsStrInt3
+|mod_groups                       = IncreasedDamageToIgnitedTargets
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedDamageToIgnitedTargets
+|tags                             = damage
+|stat1_id                         = hit_damage_+%_vs_ignited_enemies
+|stat1_min                        = 25
+|stat1_max                        = 40
+|stat_text                        = (25-40)% increased Damage with [[Hit Damage|Hits]] against [[Ignite]]d Enemies
+}}

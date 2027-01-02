@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapClassicLeague
+|mod_groups                       = MapClassicLeague
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapClassicLeague
+|stat1_id                         = map_spawn_leaguestones
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = PhysicalDamagePrefixOnTwoHandWeapon1
+|mod_groups                       = WeaponDamageTypePrefix
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 2
+|name                             = Punishing
+|mod_type                         = PhysicalSpellDamageWeaponPrefix
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = spell_physical_damage_+%
+|stat1_min                        = 50
+|stat1_max                        = 68
+|stat_text                        = (50-68)% increased [[Spell]] [[Physical]] Damage
+|spawn_weight1_tag                = no_physical_spell_mods
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = staff
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

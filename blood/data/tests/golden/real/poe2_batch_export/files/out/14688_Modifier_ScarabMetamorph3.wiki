@@ -1,0 +1,21 @@
+{{Mod
+|id                               = ScarabMetamorph3
+|mod_groups                       = ScarabMod
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ScarabModMetamorph
+|stat1_id                         = map_area_contains_metamorphs
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_metamorph_all_metamorphs_have_rewards
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = map_metamorph_boss_drops_additional_itemised_organs
+|stat3_min                        = 1
+|stat3_max                        = 1
+|stat4_id                         = map_extra_content_weighting
+|stat4_min                        = 1
+|stat4_max                        = 1
+|stat_text                        = Area contains Metamorph Monsters<br>All Metamorph Monsters have Rewards<br>Metamorph Bosses which drop an Itemised Sample drop an additional Itemised Sample
+}}

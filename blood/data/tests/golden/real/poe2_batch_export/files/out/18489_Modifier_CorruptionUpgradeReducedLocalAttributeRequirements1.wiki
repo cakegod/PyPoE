@@ -1,0 +1,25 @@
+{{Mod
+|id                               = CorruptionUpgradeReducedLocalAttributeRequirements1
+|mod_groups                       = LocalAttributeRequirements
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalAttributeRequirements
+|tags                             = upgraded_corruption_mod
+|stat1_id                         = local_attribute_requirements_+%
+|stat1_min                        = -50
+|stat1_max                        = -30
+|stat_text                        = (30-50)% reduced [[Attribute]] Requirements
+|spawn_weight1_tag                = armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = weapon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = wand
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = staff
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = sceptre
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

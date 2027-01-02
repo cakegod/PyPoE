@@ -1,0 +1,12 @@
+{{Mod
+|id                               = EssenceDisplayDefences1Amulet
+|mod_groups                       = EssenceDisplayDefences
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EssenceDisplayDefences
+|stat1_id                         = essence_grants_armour_evasion_energy_shield_+%
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% increased [[Armour]], [[Evasion]] and [[Energy Shield]]
+}}

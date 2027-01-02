@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable6a
+|name                                = Shape the Chains: Empower Rares
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = MapsAdditionalBreaches (AtlasTrees)
+|stat1_id                            = map_breach_rare_monster_potency_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[MonsterEffectiveness|Effectiveness]] of [[Rare]] [[ContainsBreach|Breach]] Monsters
+}}

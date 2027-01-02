@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRogueExilesNotable5
+|name                                = Famous Locals
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_city_rogue_exiles_are_doubled_chance_%
+|stat1_value                         = 15
+|stat_text                           = 15% chance for Rogue Exiles in [[Biome|City]] Areas to appear in Pairs
+}}

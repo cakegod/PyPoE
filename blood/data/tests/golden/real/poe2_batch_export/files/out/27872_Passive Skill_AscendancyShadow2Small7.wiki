@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Small7
+|name                                = Shade Life
+|ascendancy_class                    = Infiltrator
+|icon                                = InflitratorNode (Infiltrator)
+|stat1_id                            = shade_maximum_life_+%
+|stat1_value                         = 20
+|stat_text                           = [[Shade]]s have 20% increased maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow2Notable7,AscendancyShadow2Notable5
+|connections                         = AscendancyShadow2Notable7,AscendancyShadow2Notable5
+}}

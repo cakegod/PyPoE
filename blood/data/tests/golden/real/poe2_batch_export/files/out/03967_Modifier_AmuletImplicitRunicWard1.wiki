@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AmuletImplicitRunicWard1
+|mod_groups                       = BaseRunicWard
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 23
+|mod_type                         = GlobalMaximumRunicWard
+|tags                             = runic_ward
+|stat1_id                         = base_maximum_ward
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = +(30-40) to maximum [[Runic Ward]]
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCharmGrantsPowerCharge1
+|mod_groups                       = CharmUniqueBonuses
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmGrantsPowerCharge
+|tags                             = charm, power_charge
+|stat1_id                         = charm_grants_power_charge_when_used
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Grants a [[Power Charge]] on use
+}}

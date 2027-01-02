@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = corpses7
+|name                                = Corpses
+|icon                                = CorpseDamage
+|stat1_id                            = base_chance_to_not_consume_corpse_%
+|stat1_value                         = 5
+|stat_text                           = 5% chance to not destroy [[Corpse]]s when Consuming them
+|tree1_id                            = Default
+|tree1_connections                   = corpses8,corpses5
+|connections                         = corpses8,corpses5
+}}

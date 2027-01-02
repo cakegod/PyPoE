@@ -1,0 +1,11 @@
+return {["fields"]={"BaseUnique","UpgradeCurrency"},["types"]={"ref|out","ref|out"},["key"]="",["count"]=11,["links"]={["BaseUnique"]={"Words",0,""},["UpgradeCurrency"]={"BaseItemTypes",0,""}},["rows"]={{1118,233},
+{1095,229},
+{1098,230},
+{1100,231},
+{1103,237},
+{1105,236},
+{1106,236},
+{1107,236},
+{1111,235},
+{1114,232},
+{1116,234}},["ids"]={}}

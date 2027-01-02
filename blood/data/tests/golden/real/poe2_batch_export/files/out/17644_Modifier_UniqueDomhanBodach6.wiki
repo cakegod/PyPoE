@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanBodach6
+|mod_groups                       = GainDarkness
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = DarknessGainedOnEnteringStealth
+|tags                             = soul_entrapment_soul
+|stat1_id                         = support_enter_shadow_gain_darkness_on_entering_stealth
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = Gain (10-15) [[Darkness]] when you enter [[Stealth]]
+}}

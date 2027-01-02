@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueChanceToAvoidProjectiles1
+|mod_groups                       = ChanceToAvoidProjectiles
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToAvoidProjectiles
+|stat1_id                         = base_avoid_projectiles_%_chance
+|stat1_min                        = 33
+|stat1_max                        = 33
+|stat_text                        = 33% chance to avoid Projectiles
+}}

@@ -1,0 +1,12 @@
+{{Item
+|name = Blackheart
+|class_id = Ring
+|rarity_id = unique
+|base_item = Iron Ring
+|implicit1_text = Adds 1 to 4 Physical Damage to Attacks
+|explicit1_text = (3-6) Life Regeneration per second
+|explicit2_text = Adds (4-6) to (8-10) Chaos Damage to Attacks
+|explicit3_text = +(10-20)% of Armour also applies to Chaos Damage
+|explicit4_text = 25% chance to Intimidate Enemies for 4 seconds on Hit
+|flavour_text = If evil must always exist, so be it.<br>Embrace it. Become its master.
+}}

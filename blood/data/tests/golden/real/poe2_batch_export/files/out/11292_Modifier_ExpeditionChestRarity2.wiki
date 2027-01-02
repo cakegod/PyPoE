@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ExpeditionChestRarity2
+|mod_groups                       = ChestItemRarity
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestItemRarity
+|stat1_id                         = chest_item_rarity_+%
+|stat1_min                        = 786
+|stat1_max                        = 786
+|stat_text                        = 786% increased Rarity of Contained Items
+}}

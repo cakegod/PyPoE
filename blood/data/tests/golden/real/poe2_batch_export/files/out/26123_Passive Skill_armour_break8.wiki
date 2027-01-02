@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = armour_break8
+|name                                = Damage vs Armour Broken Enemies
+|icon                                = ArmourBreak1BuffIcon
+|stat1_id                            = damage_+%_against_enemies_with_fully_broken_armour
+|stat1_value                         = 20
+|stat_text                           = 20% increased Damage against Enemies with [[Fully Broken Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = armour_break35,armour_break39
+|connections                         = armour_break35,armour_break39
+}}

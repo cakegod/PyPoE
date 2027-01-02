@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = getting_hit15
+|name                                = Thorns
+|icon                                = ThornsNode1
+|stat1_id                            = thorns_damage_+%
+|stat1_value                         = 16
+|stat_text                           = 16% increased [[Thorns]] damage
+}}

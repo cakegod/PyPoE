@@ -1,0 +1,20 @@
+{{Item
+|name = Pious Quarterstaff
+|class_id = Warstaff
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Staves/FourQuarterstaff11Endgame
+|size_x = 2
+|size_y = 4
+|tags = oriath_basetype, warstaff, two_hand_weapon, twohand, weapon, default
+|drop_level = 76
+|required_level = 76
+|required_dexterity = 112
+|required_intelligence = 68
+|attack_speed = 1.3
+|critical_strike_chance = 10
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = QuarterstaffImplicitIncreasedGlobalSpirit1
+|physical_damage_max = 98
+|physical_damage_min = 59
+|weapon_range = 1.4
+}}

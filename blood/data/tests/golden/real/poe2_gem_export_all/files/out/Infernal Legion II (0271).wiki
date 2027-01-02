@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Infernal Legion II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemInfernalLegionTwo
+|gem_effect_id                           = InfernalLegionSupportTwo
+|skill_id                                = SupportInfernalLegionPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Minion, AoE, Fire
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Infernal Legion
+|gem_description                         = Supports Skills which create damageable [[Minion]]s, causing them and targets near them to [[Ignite]]. The damage of the [[Ignite]] is based on the Life of the Supported [[Minion]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Minion]]s from Supported Skills take 10% of their maximum Life as [[Fire]] Damage per second<br>[[Minion]]s from Supported Skills have +20% to Fire [[Resistance]]<br>[[Minion]]s from Supported Skills [[Ignite]] Enemies within a radius of 2 metres as though dealing Base [[Fire]] Damage equal to 10% of [[Minion|Minion's]] Maximum Life
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = minion_fire_damage_%_of_maximum_life_taken_per_minute
+|static_stat1_value                      = 600
+|static_stat2_id                         = minion_fire_damage_resistance_%
+|static_stat2_value                      = 20
+|static_stat3_id                         = support_minions_ignite_for_%_max_life
+|static_stat3_value                      = 10
+|static_stat4_id                         = infernal_legion_minion_burning_effect_radius
+|static_stat4_value                      = 20
+|level1                                  = 1
+}}

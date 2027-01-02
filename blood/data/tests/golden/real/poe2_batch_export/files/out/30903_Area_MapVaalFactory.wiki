@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapVaalFactory
+|name                             = The Assembly
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/VaalBossStatue/VaalStatueBossMAP
+|is_map_area                      = True
+|flavour_text                     = Remnants of Vaal artifice still remain.
+}}

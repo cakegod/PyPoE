@@ -1,0 +1,18 @@
+{{Item
+|name = Saintly Crown
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStrInt4Endgame
+|size_x = 2
+|size_y = 2
+|tags = str_int_armour, helmet, armour, default
+|drop_level = 70
+|required_level = 70
+|required_strength = 54
+|required_intelligence = 54
+|armour_max = 188
+|armour_min = 188
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 52
+|energy_shield_min = 52
+}}

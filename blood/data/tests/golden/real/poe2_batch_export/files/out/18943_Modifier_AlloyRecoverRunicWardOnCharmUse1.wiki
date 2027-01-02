@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AlloyRecoverRunicWardOnCharmUse1
+|mod_groups                       = RecoverRunicWardOnCharmUse
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 25
+|name                             = Verisium
+|mod_type                         = RecoverRunicWardOnCharmUse
+|stat1_id                         = recover_X_ward_on_charm_use
+|stat1_min                        = 32
+|stat1_max                        = 45
+|stat_text                        = Recover (32-45) [[Runic Ward]] when a [[Charm]] is used
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

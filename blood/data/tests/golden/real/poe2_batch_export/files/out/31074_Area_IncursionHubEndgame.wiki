@@ -1,0 +1,10 @@
+{{Area
+|id                               = IncursionHubEndgame
+|name                             = Vaal Ruins
+|act                              = 10
+|area_level                       = 65
+|loading_screen                   = AtziriLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|is_map_area                      = True
+|flavour_text                     = The secrets of the Vaal await an intrepid explorer.
+}}

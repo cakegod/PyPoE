@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainPetrifiedBloodOnMaxCorruptedBlood1
+|mod_groups                       = ItemGrantsBuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainPetrifiedBloodOnMaxCorruptedBlood
+|stat1_id                         = remove_corrupted_blood_when_corrupted_blood_reaches_maximum_to_gain_petrified_blood
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = When [[Corrupted Blood]] reaches half your maximum Life, remove it to gain [[Petrified Blood]]
+}}

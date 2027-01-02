@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_glory_elemental5_
+|name                                = Call Upon the Deep
+|is_notable                          = True
+|icon                                = elementaldamage
+|stat1_id                            = damage_penetrates_x%_of_elemental_resistances_per_glory_skill_used_in_last_6_seconds
+|stat1_value                         = 20
+|stat_text                           = Damage Penetrates 20% [[Elemental]] [[Resistances]] for each time you've used a Skill that Requires [[Glory]] in the past 6 seconds
+|tree1_id                            = Default
+|tree1_connections                   = oracle_glory_elemental1,oracle_glory_elemental_mastery1,oracle_glory_elemental4
+|connections                         = oracle_glory_elemental1,oracle_glory_elemental_mastery1,oracle_glory_elemental4
+}}

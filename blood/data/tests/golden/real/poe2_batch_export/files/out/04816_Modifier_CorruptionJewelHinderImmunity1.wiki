@@ -1,0 +1,15 @@
+{{Mod
+|id                               = CorruptionJewelHinderImmunity1
+|mod_groups                       = YouCannotBeHindered
+|domain                           = 11
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = YouCannotBeHindered
+|tags                             = blue_herring
+|stat1_id                         = you_cannot_be_hindered
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You cannot be Hindered
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

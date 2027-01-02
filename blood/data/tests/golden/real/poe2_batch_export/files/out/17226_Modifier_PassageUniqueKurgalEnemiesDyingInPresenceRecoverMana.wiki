@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PassageUniqueKurgalEnemiesDyingInPresenceRecoverMana
+|mod_groups                       = EnemiesDyingInPresenceRecoverMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemiesDyingInPresenceRecoverMana
+|stat1_id                         = recover_mana_%_on_enemy_death_in_presence
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = Recover (3-5)% of your maximum Mana when an Enemy dies in your [[Presence]]
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = druid_class_start14
+|name                                = Skill Speed while Shapeshifted
+|icon                                = AzmeriWildBear
+|stat1_id                            = skill_speed_+%_while_shapeshifted
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[SkillSpeed|Skill Speed]] while [[Shapeshift]]ed
+}}

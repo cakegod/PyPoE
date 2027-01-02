@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DamageOverTimeUnique___1
+|mod_groups                       = DegenerationDamage
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageOverTimeForJewel
+|tags                             = damage
+|stat1_id                         = damage_over_time_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased Damage over Time
+}}

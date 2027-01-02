@@ -1,0 +1,15 @@
+{{Item
+|name = Ancient Mitts
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesStr4Cruel
+|size_x = 2
+|size_y = 2
+|tags = str_armour, gloves, armour, default
+|drop_level = 54
+|required_level = 54
+|required_strength = 67
+|armour_max = 137
+|armour_min = 137
+|drop_rarities_ids = normal, magic, rare, unique
+}}

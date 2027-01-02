@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = wyvern5
+|name                                = Spirit of the Wyvern
+|is_notable                          = True
+|icon                                = DruidShapeshiftWyvernNotable
+|stat1_id                            = elemental_damage_+%_while_shapeshifted
+|stat1_value                         = 25
+|stat2_id                            = accuracy_rating_+%_while_shapeshifted
+|stat2_value                         = 20
+|stat_text                           = 25% increased [[Elemental]] Damage while [[Shapeshift]]ed<br>20% increased [[Accuracy]] Rating while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = wyvern6,wyvern7,wyvern8,wyvern12__,mastery_shapeshifting_6687
+|connections                         = wyvern6,wyvern7,wyvern8,wyvern12__,mastery_shapeshifting_6687
+}}

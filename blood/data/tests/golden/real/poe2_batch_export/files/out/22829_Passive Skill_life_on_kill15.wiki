@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = life_on_kill15
+|name                                = Taste for Blood
+|is_notable                          = True
+|icon                                = HiredKiller2
+|stat1_id                            = base_life_gained_on_enemy_death
+|stat1_value                         = 20
+|stat2_id                            = recover_maximum_life_on_enemy_killed_chance_%
+|stat2_value                         = 2
+|stat_text                           = Gain 20 Life per enemy killed<br>2% chance to Recover all Life when you Kill an Enemy
+|tree1_id                            = Default
+|tree1_connections                   = life_on_kill11,mastery_dagger80
+|connections                         = life_on_kill11,mastery_dagger80
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = minion_defence22_
+|name                                = Fleshcrafting
+|is_notable                          = True
+|icon                                = minionlife
+|stat1_id                            = minion_maximum_life_%_to_gain_as_maximum_energy_shield
+|stat1_value                         = 15
+|stat2_id                            = maximum_life_%_to_convert_to_maximum_energy_shield
+|stat2_value                         = 4
+|stat_text                           = [[Minion]]s gain 15% of their maximum Life as Extra maximum [[EnergyShield|Energy Shield]]<br>4% of Maximum Life [[Stat conversion|Converted]] to [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minion_defence_6610,minion_defence1,minion_defence3
+|connections                         = mastery_minion_defence_6610,minion_defence1,minion_defence3
+}}

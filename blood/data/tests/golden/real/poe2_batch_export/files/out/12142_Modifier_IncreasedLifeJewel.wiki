@@ -1,0 +1,16 @@
+{{Mod
+|id                               = IncreasedLifeJewel
+|mod_groups                       = IncreasedLife
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Healthy
+|mod_type                         = IncreasedLifeForJewel
+|tags                             = resource, life
+|stat1_id                         = base_maximum_life
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = +(8-12) to maximum Life
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinUnboundAvatar1
+|mod_groups                       = ElementalDamagePercent
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Unbound Avatar
+|mod_type                         = ElementalDamagePercent
+|tags                             = elemental_damage, damage, elemental, fire, cold, lightning
+|domain_name                      = Assassin Coin
+|stat1_id                         = elemental_damage_+%
+|stat1_min                        = 40
+|stat1_max                        = 45
+|stat_text                        = (40-45)% increased [[Elemental Damage]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

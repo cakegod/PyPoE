@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_Unfettered
+|name                                = Unfettered
+|is_notable                          = True
+|icon                                = Blood2
+|stat1_id                            = base_unaffected_by_bleeding
+|stat1_value                         = 1
+|stat2_id                            = sprint_movement_speed_+%
+|stat2_value                         = 10
+|stat3_id                            = armour_+%_while_bleeding
+|stat3_value                         = 50
+|stat_text                           = Unaffected by [[Bleeding]]<br>10% increased Movement Speed while [[Sprint]]ing<br>50% increased [[Armour]] while Bleeding
+}}

@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Eternal Mark
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemEternalMark
+|gem_effect_id                           = EternalMarkSupport
+|skill_id                                = SupportEternalMarkPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Mark
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Eternal Mark
+|gem_description                         = Supports [[Mark]] Skills, causing them to not be [[Effect Consumption|Consumed]] the first time they are [[Activating Marks|Activated]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Mark]]s from Supported Skills are not [[Effect Consumption|Consumed]] the<br>first time they [[Activating Marks|Activate]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = marks_avoid_consumption_when_first_activated
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

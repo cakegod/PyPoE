@@ -1,0 +1,9 @@
+{{Mod
+|id                               = ItemActsAsAddedLightningDamageSupportUniqueBow18
+|mod_groups                       = DisplaySocketedGemsGetAddedLightningDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedGemsGetAddedLightningDamage
+|stat_text                        = 
+}}

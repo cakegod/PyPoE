@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeOnCorpseRemovalUniqueJewel14
+|mod_groups                       = LifeOnCorpseRemoval
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeOnCorpseRemoval
+|tags                             = resource, life
+|stat1_id                         = recover_%_maximum_life_when_corpse_destroyed_or_consumed
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Recover 2% of maximum Life when you Consume a corpse
+}}

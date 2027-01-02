@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = azmerianimals66
+|name                                = Distilled Power
+|is_notable                          = True
+|icon                                = flaskint
+|stat1_id                            = attack_mana_cost_efficiency_+%_if_used_mana_flask_in_past_8_seconds
+|stat1_value                         = 25
+|stat2_id                            = base_intelligence
+|stat2_value                         = 10
+|stat_text                           = 25% increased Mana Cost [[Efficiency]] of [[Attack]]s if you've<br>used a Mana [[Flask]] in the past 8 seconds<br>+10 to [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals62,azmerianimals63
+|connections                         = azmerianimals62,azmerianimals63
+}}

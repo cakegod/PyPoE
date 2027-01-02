@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = abyss_notable_13
+|name                                = Ravenous Mind
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = AbyssIntNotable
+|stat1_id                            = mana_recovery_rate_+%_per_10_tribute
+|stat1_min                           = 2
+|stat1_max                           = 2
+|stat_text                           = 2% increased Mana Recovery rate per 10 Tribute
+}}

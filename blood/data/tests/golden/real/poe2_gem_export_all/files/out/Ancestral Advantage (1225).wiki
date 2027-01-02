@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Ancestral Advantage
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemAncestralAdvantage
+|gem_effect_id                           = AncestralAdvantageSupport
+|skill_id                                = SupportAncestralAdvantagePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee
+|gem_tier                                = 3
+|support_item_level                      = 33
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Ancestral Advantage
+|gem_description                         = Supports Skills which can [[Consume]] [[Parried]], causing your next [[Strike]] or [[Slam]] after doing so to be [[Ancestrally Boosted]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Effect Consumption|Consuming]] [[Parried]] with a Supported Skill causes your next [[Strike]] or [[Slam]] to be [[Ancestrally Boosted]], no more than once every 2 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = ancestral_advantage_duration_ms
+|static_stat1_value                      = 8000
+|static_stat2_id                         = ancestral_advantage_ancestrally_boost_next_X_attacks_on_consuming_parried
+|static_stat2_value                      = 1
+|static_stat3_id                         = ancestral_advantage_cooldown_ms
+|static_stat3_value                      = 2000
+|level1                                  = 1
+}}

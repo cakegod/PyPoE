@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ChestItemLevelGrandmasterGeneric
+|mod_groups                       = ChestItemLevel
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestItemLevel
+|stat1_id                         = chest_dropped_item_level_+
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2 Chest level
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

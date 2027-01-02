@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = RedCorruptedMultichoiceC
+|name                                = Heart of Corruption: Strongboxes
+|is_atlas_passive                    = True
+|icon                                = Blood2
+|stat1_id                            = map_corrupted_strongbox_chance_+%
+|stat1_value                         = 100
+|stat2_id                            = map_corrupted_strongboxes_are_rare_corrupted_and_have_max_mods
+|stat2_value                         = 1
+|stat3_id                            = map_corrupted_strongboxes_have_+%_quantity_per_mod
+|stat3_value                         = 2
+|stat_text                           = [[ContainsCorruption|Corruption]] Areas have 100% increased chance of [[Strongbox]]es<br>[[Strongbox]]es in [[ContainsCorruption|Corruption]] Areas are [[Rare]], [[Corrupted]] and have maximum Modifiers<br>[[Strongbox]]es in [[ContainsCorruption|Corruption]] Areas have 2% increased Item Quantity per Modifier
+}}

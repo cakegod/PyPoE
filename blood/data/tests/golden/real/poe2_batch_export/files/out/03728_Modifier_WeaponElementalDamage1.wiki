@@ -1,0 +1,20 @@
+{{Mod
+|id                               = WeaponElementalDamage1
+|mod_groups                       = IncreasedWeaponElementalDamagePercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 4
+|name                             = Catalysing
+|mod_type                         = IncreasedWeaponElementalDamagePercent
+|tags                             = elemental_damage, has_attack_mod, damage, elemental, fire, cold, lightning
+|stat1_id                         = elemental_damage_with_attack_skills_+%
+|stat1_min                        = 19
+|stat1_max                        = 35
+|stat_text                        = (19-35)% increased [[Elemental]] Damage with [[Attack]]s
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = one_hand_weapon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

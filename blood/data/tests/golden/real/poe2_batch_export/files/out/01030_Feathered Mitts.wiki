@@ -1,0 +1,15 @@
+{{Item
+|name = Feathered Mitts
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesStr5Cruel
+|size_x = 2
+|size_y = 2
+|tags = str_armour, gloves, armour, default
+|drop_level = 59
+|required_level = 59
+|required_strength = 73
+|armour_max = 149
+|armour_min = 149
+|drop_rarities_ids = normal, magic, rare, unique
+}}

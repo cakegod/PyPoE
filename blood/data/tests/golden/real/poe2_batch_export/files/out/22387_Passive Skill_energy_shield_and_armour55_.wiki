@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = energy_shield_and_armour55_
+|name                                = Armour and Energy Shield
+|icon                                = ElementalResistance2
+|stat1_id                            = armour_%_applies_to_fire_cold_lightning_damage
+|stat1_value                         = 8
+|stat_text                           = +8% of [[Armour]] also applies to [[Elemental Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = energy_shield_and_armour56_,energy_shield_and_armour53,energy_shield_and_armour52
+|connections                         = energy_shield_and_armour56_,energy_shield_and_armour53,energy_shield_and_armour52
+}}

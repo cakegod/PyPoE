@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = flail5
+|name                                = Ball and Chain
+|is_notable                          = True
+|icon                                = macedmg
+|stat1_id                            = flail_damage_+%
+|stat1_value                         = 15
+|stat2_id                            = flail_attack_speed_+%
+|stat2_value                         = 6
+|stat_text                           = 15% increased Damage with [[Flail]]s<br>6% increased [[Attack]] Speed with [[Flail]]s
+|tree1_id                            = Default
+|tree1_connections                   = flail4,flail3
+|connections                         = flail4,flail3
+}}

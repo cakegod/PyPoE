@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = accuracy10
+|name                                = Rage Decay Rate
+|icon                                = Rage
+|stat1_id                            = rage_decay_speed_+%
+|stat1_value                         = -10
+|stat_text                           = Inherent loss of [[Rage]] is 10% slower
+|tree1_id                            = Default
+|tree1_connections                   = accuracy11,accuracy31
+|connections                         = accuracy11,accuracy31
+}}

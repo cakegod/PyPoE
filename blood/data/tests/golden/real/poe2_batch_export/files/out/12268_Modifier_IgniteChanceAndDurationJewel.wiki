@@ -1,0 +1,21 @@
+{{Mod
+|id                               = IgniteChanceAndDurationJewel
+|mod_groups                       = AilmentChanceAndDuration
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Burning
+|mod_type                         = IgniteChanceAndDurationForJewel
+|tags                             = elemental, fire, ailment
+|stat1_id                         = base_chance_to_ignite_%
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat2_id                         = ignite_duration_+%
+|stat2_min                        = 6
+|stat2_max                        = 8
+|stat_text                        = (6-8)% increased Ignite Duration on Enemies
+|spawn_weight1_tag                = not_str
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

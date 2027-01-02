@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueChanceToAvoidDeath1
+|mod_groups                       = ChanceToAvoidDeath
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToAvoidDeath
+|stat1_id                         = chance_to_avoid_death_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% chance to Avoid Death from [[Hit Damage|Hits]]
+}}

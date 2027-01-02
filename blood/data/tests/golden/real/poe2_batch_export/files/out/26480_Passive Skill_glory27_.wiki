@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = glory27_
+|name                                = Craving Slaughter
+|is_notable                          = True
+|icon                                = IncreasedPhysicalDamage
+|stat1_id                            = max_rage_+_if_glory_skill_used_in_last_20_seconds
+|stat1_value                         = 15
+|stat_text                           = +15 maximum [[Rage]] if you've used a Skill that Requires [[Glory]] in the past 20 seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack4,glory22,glory26
+|connections                         = mastery_attack4,glory22,glory26
+}}

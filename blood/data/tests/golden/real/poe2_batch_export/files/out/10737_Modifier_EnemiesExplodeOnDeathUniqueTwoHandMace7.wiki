@@ -1,0 +1,13 @@
+{{Mod
+|id                               = EnemiesExplodeOnDeathUniqueTwoHandMace7
+|mod_groups                       = EnemiesExplodeOnDeath
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemiesExplodeOnDeath
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = explode_on_kill_%_fire_damage_to_deal
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Enemies Killed with [[Attack]] or Spell Hits Explode, dealing 10% of their Life as Fire Damage
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = IncreasedManaTwoHandWeapon6
+|mod_groups                       = IncreasedMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 38
+|name                             = Aqua
+|mod_type                         = IncreasedMana
+|tags                             = resource, mana
+|stat1_id                         = base_maximum_mana
+|stat1_min                        = 129
+|stat1_max                        = 158
+|stat_text                        = +(129-158) to maximum Mana
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

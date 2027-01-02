@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = jagged_ground26
+|name                                = Spike Pit
+|is_notable                          = True
+|icon                                = icongroundslam
+|stat1_id                            = jagged_ground_enemy_damage_taken_+%
+|stat1_value                         = 10
+|stat_text                           = Enemies in [[JaggedGround|Jagged Ground]] you create take 10% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = jagged_ground6,jagged_ground5,mastery_mace152
+|connections                         = jagged_ground6,jagged_ground5,mastery_mace152
+}}

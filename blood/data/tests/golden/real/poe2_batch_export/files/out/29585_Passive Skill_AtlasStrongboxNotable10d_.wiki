@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable10d_
+|name                                = Craftsman's Creed: Starkness of Heart
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = dummy_display_strongbox_no_attribute_replacements
+|stat1_value                         = 1
+|stat_text                           = No additional Prefix Modifiers
+}}

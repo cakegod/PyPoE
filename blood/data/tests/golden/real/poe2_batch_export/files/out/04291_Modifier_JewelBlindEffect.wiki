@@ -1,0 +1,17 @@
+{{Mod
+|id                               = JewelBlindEffect
+|mod_groups                       = BlindEffect
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Stifling
+|mod_type                         = BlindEffect
+|stat1_id                         = blind_effect_+%
+|stat1_min                        = 6
+|stat1_max                        = 9
+|stat_text                        = (6-9)% increased [[Blind]] Effect
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

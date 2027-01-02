@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MemoryLinesMapContainsStrongboxes
+|mod_groups                       = StrongBoxNum
+|domain                           = 34
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapExtraStrongBoxesMemoryLine
+|domain_name                      = Memory Line
+|stat1_id                         = map_num_extra_strongboxes
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Area contains 5 additional [[Strongbox]]es
+}}

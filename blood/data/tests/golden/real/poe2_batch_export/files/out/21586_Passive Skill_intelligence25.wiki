@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence25
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes41,chaos8,dexterity9,monkchakra25,shadow_impale15,life_on_kill4
+|connections                         = attributes41,chaos8,dexterity9,monkchakra25,shadow_impale15,life_on_kill4
+}}

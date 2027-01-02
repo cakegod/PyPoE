@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CorruptedVaalMonsterBaseCorruptedDrop___
+|mod_groups                       = CowardsTrial
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CorruptedVaalMonsterCorruptedDrop
+|stat1_id                         = monster_items_drop_corrupted_%
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = 
+}}

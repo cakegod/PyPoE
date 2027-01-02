@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Small2
+|name                                = Chaos Damage
+|ascendancy_class                    = Acolyte of Chayula
+|icon                                = AcolyteOfChayulaNode (AcolyteofChayula)
+|stat1_id                            = chaos_damage_+%
+|stat1_value                         = 11
+|stat_text                           = 11% increased [[Chaos]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk3Notable2,AscendancyMonk3Notable5
+|connections                         = AscendancyMonk3Notable2,AscendancyMonk3Notable5
+}}

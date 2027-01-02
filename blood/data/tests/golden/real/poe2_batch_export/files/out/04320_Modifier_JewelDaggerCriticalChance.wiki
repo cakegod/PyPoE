@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelDaggerCriticalChance
+|mod_groups                       = SpecificWeaponCritChance
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Backstabbing
+|mod_type                         = CritChanceWithDaggerForJewel
+|tags                             = attack, critical
+|stat1_id                         = dagger_critical_strike_chance_+%
+|stat1_min                        = 9
+|stat1_max                        = 12
+|stat_text                        = (9-12)% increased [[Critical Hit Chance]] with [[Dagger]]s
+|spawn_weight1_tag                = intjewel
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

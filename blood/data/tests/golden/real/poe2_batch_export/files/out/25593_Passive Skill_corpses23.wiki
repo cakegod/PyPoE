@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = corpses23
+|name                                = Offering Duration
+|icon                                = CorpseDamage
+|stat1_id                            = offering_duration_+%
+|stat1_value                         = 20
+|stat_text                           = [[Offering]] Skills have 20% increased Duration
+}}

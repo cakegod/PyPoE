@@ -1,0 +1,19 @@
+{{Mod
+|id                               = StunDamageIncrease3
+|mod_groups                       = StunDamageIncrease
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 30
+|name                             = of the Boxer
+|mod_type                         = LocalStunDamageIncrease
+|stat1_id                         = local_hit_damage_stun_multiplier_+%
+|stat1_min                        = 41
+|stat1_max                        = 50
+|stat_text                        = Causes (41-50)% increased [[Stun]] Buildup
+|spawn_weight1_tag                = ranged
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = weapon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

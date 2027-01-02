@@ -1,0 +1,14 @@
+{{Mod
+|id                               = BreachStrongholdModBreachFruitChanceAmulet
+|mod_groups                       = BreachFruitChanceAmulet
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BreachFruitChanceAmulet
+|stat1_id                         = map_breach_fruit_amulet_chance_+%
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat_text                        = 300% increased chance to find Ornate Wombgifts
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

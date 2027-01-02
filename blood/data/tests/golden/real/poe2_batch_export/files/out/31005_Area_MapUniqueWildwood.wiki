@@ -1,0 +1,13 @@
+{{Area
+|id                               = MapUniqueWildwood
+|name                             = The Viridian Wildwood
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapUniqueWildwood
+|is_map_area                      = True
+|is_unique_map_area               = True
+|flavour_text                     = As separate worlds draw ever closer, the Nameless gather at the edge of existence.
+}}

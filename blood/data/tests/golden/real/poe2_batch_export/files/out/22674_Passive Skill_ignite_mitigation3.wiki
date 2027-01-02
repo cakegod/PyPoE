@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ignite_mitigation3
+|name                                = Fire Penetration
+|icon                                = firedamagestr
+|stat1_id                            = base_reduce_enemy_fire_resistance_%
+|stat1_value                         = 8
+|stat_text                           = Damage [[Penetration|Penetrates]] 8% [[Fire Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = ignite_mitigation1,fire49_
+|connections                         = ignite_mitigation1,fire49_
+}}

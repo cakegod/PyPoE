@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = azmerianimals30
+|name                                = The Frenzied Bear
+|is_notable                          = True
+|icon                                = AzmeriWildBearNotable
+|stat1_id                            = damage_+%_if_consumed_frenzy_charge_in_past_8_seconds
+|stat1_value                         = 25
+|stat2_id                            = skill_speed_+%_if_consumed_frenzy_charge_in_past_8_seconds
+|stat2_value                         = 5
+|stat3_id                            = base_strength
+|stat3_value                         = 10
+|stat_text                           = 25% increased Damage if you've consumed a [[Frenzy Charge]] in the past 8 seconds<br>5% increased [[SkillSpeed|Skill Speed]] if you've consumed a [[Frenzy Charge]] in the past 8 seconds<br>+10 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals27,azmerianimals29
+|connections                         = azmerianimals27,azmerianimals29
+}}

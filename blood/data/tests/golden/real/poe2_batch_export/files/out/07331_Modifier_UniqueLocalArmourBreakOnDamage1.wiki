@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalArmourBreakOnDamage1
+|mod_groups                       = ArmourBreak
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalArmourBreakOnDamage
+|tags                             = attack
+|stat1_id                         = local_armour_break_damage_%_dealt_as_armour_break
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = [[Breaks Armour]] equal to 40% of damage from [[Hit Damage|Hits]] with this weapon
+}}

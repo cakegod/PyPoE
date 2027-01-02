@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable10b
+|name                                = Atziri's Assets: Designs
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable3 (AtlasTrees)
+|stat1_id                            = map_incursion_atziri_primary_chest_drop_medallion
+|stat1_value                         = 1
+|stat_text                           = [[IncursionMedallions|Medallion]]
+}}

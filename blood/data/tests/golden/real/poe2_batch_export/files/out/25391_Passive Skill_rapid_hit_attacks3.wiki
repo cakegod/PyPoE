@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = rapid_hit_attacks3
+|name                                = Rapid Hit Attacks
+|icon                                = dualwieldblock
+|stat_text                           = 
+}}

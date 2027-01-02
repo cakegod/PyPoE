@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = corpses13
+|name                                = Offering Area
+|icon                                = CorpseDamage
+|stat1_id                            = offering_area_of_effect_+%
+|stat1_value                         = 20
+|stat_text                           = [[Offering]] Skills have 20% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = corpses14,intelligence56
+|connections                         = corpses14,intelligence56
+}}

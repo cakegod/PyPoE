@@ -1,0 +1,13 @@
+{{Mod
+|id                               = VoidShotOnSkillUseUnique__1_
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = VoidShotOnSkillUse
+|tags                             = skill
+|stat1_id                         = local_display_trigger_level_x_void_shot_on_arrow_fire_while_you_have_void_arrow
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Consumes a Void Charge to Trigger Level 20 Void Shot when you fire Arrows with a Non-Triggered Skill
+}}

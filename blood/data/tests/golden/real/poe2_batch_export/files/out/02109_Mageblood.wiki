@@ -1,0 +1,14 @@
+{{Item
+|name = Mageblood
+|class_id = Belt
+|rarity_id = unique
+|base_item = Utility Belt
+|implicit1_text = Has (1-3) Charm Slots
+|implicit2_text = 20% of Flask Recovery applied Instantly
+|explicit1_text = Legacy of Mage's Legacy
+|explicit2_text = Legacy of Mage's Legacy
+|explicit3_text = Legacy of Mage's Legacy
+|explicit4_text = Legacy of Mage's Legacy
+|explicit5_text = All Mage's Legacies have (25-50)% increased effect per duplicate Mage's Legacy you have
+|flavour_text = Rivers of power coursed through their veins.<br>Now, that power is yours, for good or ill.
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable7_1
+|name                                = Explosive Concoction
+|ascendancy_class                    = Pathfinder
+|granted_skill                       = ExplosiveConcoctionPlayer
+|is_notable                          = True
+|icon                                = PathfinderBrewConcoctionFire (PathFinder)
+|stat_text                           = Grants Skill: [[Explosive Concoction]]
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = witch_sorceress_notable2
+|name                                = Pure Energy
+|is_notable                          = True
+|icon                                = deepwisdom
+|stat1_id                            = maximum_energy_shield_+%
+|stat1_value                         = 30
+|stat2_id                            = base_intelligence
+|stat2_value                         = 10
+|stat_text                           = 30% increased maximum [[EnergyShield|Energy Shield]]<br>+10 to [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence19,energy_shield_recovery20,energy_shield10_,cast_speed15_,mana_regeneration21,energy_shield27,mastery_energyshield105,energy_shield_recovery24
+|connections                         = intelligence19,energy_shield_recovery20,energy_shield10_,cast_speed15_,mana_regeneration21,energy_shield27,mastery_energyshield105,energy_shield_recovery24
+}}

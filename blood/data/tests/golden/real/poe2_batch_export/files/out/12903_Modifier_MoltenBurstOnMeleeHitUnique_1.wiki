@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MoltenBurstOnMeleeHitUnique__1
+|mod_groups                       = MoltenBurstOnMeleeHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MoltenBurstOnMeleeHit
+|tags                             = skill, attack
+|stat1_id                         = local_display_molten_burst_on_melee_hit_%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% chance to Trigger Level 16 Molten Burst on [[Melee]] Hit
+}}

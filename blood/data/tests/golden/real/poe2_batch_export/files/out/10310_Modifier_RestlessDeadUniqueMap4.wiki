@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RestlessDeadUniqueMap4
+|mod_groups                       = RestlessDead
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RestlessDead
+|stat1_id                         = map_undead_monsters_get_up_after_X_seconds
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 
+}}

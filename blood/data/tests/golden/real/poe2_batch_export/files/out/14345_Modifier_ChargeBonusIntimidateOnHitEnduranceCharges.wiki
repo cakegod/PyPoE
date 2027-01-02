@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ChargeBonusIntimidateOnHitEnduranceCharges
+|mod_groups                       = IntimidateOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IntimidateOnHitMaximumEnduranceCharge
+|stat1_id                         = intimidate_on_hit_chance_with_attacks_while_at_maximum_endurance_charges_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Intimidate Enemies for 4 seconds on Hit with [[Attack]]s while at maximum Endurance Charges
+}}

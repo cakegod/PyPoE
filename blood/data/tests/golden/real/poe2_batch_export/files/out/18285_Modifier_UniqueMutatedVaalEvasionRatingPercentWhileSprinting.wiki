@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalEvasionRatingPercentWhileSprinting
+|mod_groups                       = EvasionRatingPercentWhileSprinting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EvasionRatingPercentWhileSprinting
+|tags                             = mutatedunique_vaal
+|stat1_id                         = evasion_rating_+%_if_sprinting
+|stat1_min                        = 100
+|stat1_max                        = 150
+|stat_text                        = (100-150)% increased [[Evasion Rating]] while [[Sprint]]ing
+}}

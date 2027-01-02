@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_eldritch_battery__
+|name                                = Eldritch Battery
+|flavour_text                        = What need have I for defence when my enemies<br>are reduced to ash and splinters?
+|is_keystone                         = True
+|icon                                = KeystoneEldritchBattery
+|stat1_id                            = keystone_eldritch_battery
+|stat1_value                         = 1
+|stat_text                           = [[Stat conversion|Convert]] 100% of maximum [[EnergyShield|Energy Shield]] to maximum Mana<br>Mana Costs are Doubled
+|tree1_id                            = Default
+|tree1_connections                   = attributes61
+|connections                         = attributes61
+}}

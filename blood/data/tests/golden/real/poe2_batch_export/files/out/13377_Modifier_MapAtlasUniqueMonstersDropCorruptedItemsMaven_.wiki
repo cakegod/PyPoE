@@ -1,0 +1,21 @@
+{{Mod
+|id                               = MapAtlasUniqueMonstersDropCorruptedItemsMaven_
+|mod_groups                       = MapAtlasUniqueMonstersDropCorruptedItems
+|domain                           = 12
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = MapAtlasUniqueMonstersDropCorruptedItems
+|stat1_id                         = sextant_uses_remaining
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat2_id                         = map_unique_monsters_drop_corrupted_items
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 15 uses remaining<br>Unique Monsters drop Corrupted Items
+|spawn_weight1_tag                = vaults_of_atziri
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = hall_of_grandmasters
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 1
+}}

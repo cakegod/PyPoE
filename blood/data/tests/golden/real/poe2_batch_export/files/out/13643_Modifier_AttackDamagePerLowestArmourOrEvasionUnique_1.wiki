@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AttackDamagePerLowestArmourOrEvasionUnique__1
+|mod_groups                       = AttackDamagePerLowestArmourOrEvasion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 98
+|mod_type                         = AttackDamagePerLowestArmourOrEvasion
+|tags                             = damage, attack
+|stat1_id                         = attack_damage_+1%_per_300_of_min_of_armour_or_evasion
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% increased [[Attack]] Damage per 200 of the lowest of [[Armour]] and [[Evasion]] Rating
+}}

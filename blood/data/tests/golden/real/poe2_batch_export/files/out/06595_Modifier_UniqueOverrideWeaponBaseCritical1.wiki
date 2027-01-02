@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueOverrideWeaponBaseCritical1
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OverrideWeaponBaseCritical
+|stat1_id                         = override_weapon_base_critical_strike_chance
+|stat1_min                        = 700
+|stat1_max                        = 700
+|stat_text                        = Base [[Critical Hit]] Chance for [[Attack]]s with [[Martial Weapons|Weapons]] is 7%
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinOnewithWinter1
+|mod_groups                       = ColdDamagePerFreezeConsume
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - One with Winter
+|mod_type                         = ColdDamageTakenPerFreezeConsume
+|domain_name                      = Assassin Coin
+|stat1_id                         = enemy_cold_damage_taken_+%_per_freeze_consumed_in_past_8_seconds
+|stat1_min                        = 4
+|stat1_max                        = 5
+|stat_text                        = Enemies take (4-5)% increased Cold Damage for each time you have [[Effect Consumption|Consumed]] [[Freeze]] from them in the past 8 seconds
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

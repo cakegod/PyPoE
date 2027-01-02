@@ -1,0 +1,15 @@
+{{Item
+|name = The Bringer of Rain
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Decorated Helm
+|explicit1_text = (600-800)% increased Armour and Evasion
+|explicit2_text = +(200-300) to Accuracy Rating
+|explicit3_text = 100% increased Critical Hit Chance
+|explicit4_text = (30-60) Life Regeneration per second
+|explicit5_text = Can't use Body Armour
+|explicit6_text = You can wield Two-Handed Axes, Maces and Swords in one hand
+|explicit7_text = This item gains bonuses from Socketed Items as though it was a Body Armour
+|explicit8_text = Has 4 Augment Sockets (Hidden)
+|flavour_text = "What lies beneath your feet?!"<br>"Sacred ground, watered with tears of blood!"
+}}

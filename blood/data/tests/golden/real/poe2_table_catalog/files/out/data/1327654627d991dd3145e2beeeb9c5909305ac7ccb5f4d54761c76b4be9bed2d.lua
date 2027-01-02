@@ -1,0 +1,1 @@
+return {["fields"]={"BaseItemTypesKey","SpawnWeight","ModsKey","Tier","Flag0","Flag1","Key0","Key1","Unknown0"},["types"]={"ref|out","int","ref|out","int","bool","bool","ref|out","ref|out","int"},["key"]="BaseItemTypesKey",["count"]=0,["links"]={["BaseItemTypesKey"]={"BaseItemTypes",0,""},["ModsKey"]={"Mods",0,""}},["rows"]={},["ids"]={}}

@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Aftershock II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemAftershockTwo
+|gem_effect_id                           = AftershockChanceSupportTwo
+|skill_id                                = SupportAftershockChancePlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Slam
+|gem_tier                                = 4
+|support_item_level                      = 45
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Aftershock
+|gem_description                         = Supports [[Slam]]s you use yourself, giving them a chance to create an [[Aftershock]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported skills have 35% [[Surpassing]] chance to cause an [[Aftershock]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = slam_aftershock_chance_%
+|static_stat1_value                      = 35
+|level1                                  = 1
+}}

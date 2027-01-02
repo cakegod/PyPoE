@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ShockEffectOnYouJewel
+|mod_groups                       = ShockEffect
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of the Stormdweller
+|mod_type                         = ReducedShockEffectOnSelf
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = shocked_effect_on_self_+%
+|stat1_min                        = -35
+|stat1_max                        = -30
+|stat_text                        = (30-35)% reduced [[Buff|effect]] of [[Shock]] on you
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

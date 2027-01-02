@@ -1,0 +1,24 @@
+{{Mod
+|id                               = DelveMoreCurrencyChests_
+|mod_groups                       = DelveSidePassageChests
+|domain                           = 18
+|generation_type                  = 14
+|required_level                   = 200
+|max_level                        = 65536
+|mod_type                         = DelveMoreCurrencyChests
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 6
+|stat2_max                        = 6
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 4
+|stat3_max                        = 4
+|stat4_id                         = delve_biome_off_path_reward_chests_currency_chance_+%_final
+|stat4_min                        = 50
+|stat4_max                        = 100
+|stat_text                        = 10% increased Quantity of Items found in this Area<br>6% increased [[Rarity]] of Items found in this Area<br>4% increased Pack size<br>Side passages contain (50-100)% more Currency Chests
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

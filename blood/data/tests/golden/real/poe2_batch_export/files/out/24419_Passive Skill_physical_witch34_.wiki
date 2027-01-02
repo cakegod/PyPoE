@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = physical_witch34_
+|name                                = Excruciation
+|is_notable                          = True
+|icon                                = WitchBoneStorm
+|stat1_id                            = pinned_enemies_have_impale_magnitude_on_self_+%
+|stat1_value                         = 50
+|stat2_id                            = hit_damage_+%_against_pinned_enemies
+|stat2_value                         = 30
+|stat_text                           = [[Impale]]s inflicted on targets [[Pinned]] by you have 50% increased [[Magnitude]]<br>30% increased Damage with [[Hit]]s against [[Pinned]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = physical_witch28,mastery_minion_offence_6618,physical_witch32
+|connections                         = physical_witch28,mastery_minion_offence_6618,physical_witch32
+}}

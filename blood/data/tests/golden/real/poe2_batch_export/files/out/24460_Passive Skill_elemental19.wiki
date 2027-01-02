@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = elemental19
+|name                                = Fire and Cold Damage
+|icon                                = ColdAndFireHybridNotable
+|stat1_id                            = cold_damage_+%
+|stat1_value                         = 10
+|stat2_id                            = fire_damage_+%
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Cold]] Damage<br>10% increased [[Fire]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = fire76,cold58
+|connections                         = fire76,cold58
+}}

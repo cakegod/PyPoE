@@ -1,0 +1,13 @@
+{{Mod
+|id                               = EvasionOnFullLifeUnique__1_
+|mod_groups                       = EvasionOnFullLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EvasionOnFullLife
+|tags                             = defences, evasion
+|stat1_id                         = evasion_rating_+_when_on_full_life
+|stat1_min                        = 1500
+|stat1_max                        = 1500
+|stat_text                        = +1500 to [[Evasion]] Rating while on Full Life
+}}

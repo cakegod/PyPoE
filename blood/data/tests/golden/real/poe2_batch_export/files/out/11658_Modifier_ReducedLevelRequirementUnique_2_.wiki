@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ReducedLevelRequirementUnique__2_
+|mod_groups                       = ReducedLevelRequirement
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedLevelRequirement
+|stat1_id                         = local_level_requirement_+
+|stat1_min                        = -100
+|stat1_max                        = -100
+|stat_text                        = 
+}}

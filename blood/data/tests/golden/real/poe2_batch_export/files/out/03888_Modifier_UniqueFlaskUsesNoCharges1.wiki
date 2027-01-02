@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFlaskUsesNoCharges1
+|mod_groups                       = FlaskChargeGeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 76
+|mod_type                         = UniqueFlaskUsesNoCharges
+|tags                             = flask
+|stat1_id                         = unique_local_flask_uses_no_charges
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Requires no charge to use<br>Cannot be used more than once per second
+}}

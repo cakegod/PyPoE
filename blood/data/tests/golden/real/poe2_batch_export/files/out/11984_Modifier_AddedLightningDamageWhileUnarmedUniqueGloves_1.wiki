@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AddedLightningDamageWhileUnarmedUniqueGloves_1
+|mod_groups                       = LightningDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AddedLightningDamageWhileUnarmed
+|tags                             = elemental_damage, damage, elemental, lightning, attack
+|stat1_id                         = attack_minimum_added_melee_lightning_damage_while_unarmed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = attack_maximum_added_melee_lightning_damage_while_unarmed
+|stat2_min                        = 77
+|stat2_max                        = 111
+|stat_text                        = Adds 1 to (77-111) Lightning Damage to Unarmed [[Melee]] Hits
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = ballista15
+|name                                = Trained Turrets
+|is_notable                          = True
+|icon                                = RangedTotemDamage
+|stat1_id                            = ballista_critical_damage_+%
+|stat1_value                         = 30
+|stat2_id                            = totem_duration_+%
+|stat2_value                         = 20
+|stat_text                           = 30% increased [[Ballista]] [[CriticalDamageBonus|Critical Damage Bonus]]<br>20% increased [[Totem]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = ballista11,ballista12,ballista9
+|connections                         = ballista11,ballista12,ballista9
+}}

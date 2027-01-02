@@ -1,0 +1,11 @@
+{{Area
+|id                               = MapHideoutEstate_Claimable
+|name                             = Estate Hideout
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|is_map_area                      = True
+|flavour_text                     = A fragment of a glorious past.
+}}

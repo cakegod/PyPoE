@@ -1,0 +1,22 @@
+{{Mod
+|id                               = MaceAttackSpeedJewel
+|mod_groups                       = SpecificWeaponSpeed
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Beating
+|mod_type                         = MaceAttackSpeedForJewel
+|tags                             = attack, speed
+|stat1_id                         = mace_attack_speed_+%
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = (6-8)% increased [[Attack]] Speed with Maces or Sceptres
+|spawn_weight1_tag                = mace
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = specific_weapon
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = not_str
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 1
+}}

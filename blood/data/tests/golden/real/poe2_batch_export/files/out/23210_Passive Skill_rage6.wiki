@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = rage6
+|name                                = Battle Trance
+|is_notable                          = True
+|icon                                = Rage
+|stat1_id                            = maximum_rage
+|stat1_value                         = 8
+|stat_text                           = +8 to Maximum [[Rage]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_rage_6667,rage1
+|connections                         = mastery_rage_6667,rage1
+}}

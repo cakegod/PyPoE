@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalHitsInfinitePenLightningRes1
+|mod_groups                       = HitsIgnoreLightningResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalHitsInfinitePenLightningResAgainstShockedEnemies
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = local_hits_with_this_weapon_penetrate_infinite_lightning_resistance_on_shocked_monsters
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Hit Damage|Hits]] with this weapon [[Resistance Penetration|Penetrate]] infinite [[Lightning]] [[Resistance]] of [[Shock]]ed monsters
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueWitherOnHitChance1
+|mod_groups                       = WitherOnHitChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WitherOnHitChance
+|stat1_id                         = withered_on_hit_for_4_seconds_%_chance
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% chance to inflict [[Withered]] for 4 seconds on [[Hit]]
+}}

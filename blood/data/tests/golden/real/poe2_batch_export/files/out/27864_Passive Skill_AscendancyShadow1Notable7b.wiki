@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Notable7b
+|name                                = Elusive Shade
+|flavour_text                        = I am but a shade, ephemeral and fleeting.
+|ascendancy_class                    = Assassin
+|granted_skill                       = IntoTheShadowsPlayer
+|icon                                = AssassinIntoTheShadowsSubNode1 (Assassin)
+|stat1_id                            = deflect_all_hits_while_in_stealth
+|stat1_value                         = 1
+|stat_text                           = Grants Skill: [[Into The Shadows]]<br>[[Deflect]] all [[Hit]]s while in [[Stealth]]
+}}

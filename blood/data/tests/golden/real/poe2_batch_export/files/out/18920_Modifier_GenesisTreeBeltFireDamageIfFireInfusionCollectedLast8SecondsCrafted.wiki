@@ -1,0 +1,18 @@
+{{Mod
+|id                               = GenesisTreeBeltFireDamageIfFireInfusionCollectedLast8SecondsCrafted
+|mod_groups                       = FireDamageIfFireInfusionCollectedLast8Seconds
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Erupting
+|mod_type                         = FireDamageIfFireInfusionCollectedLast8Seconds
+|tags                             = elemental, fire
+|stat1_id                         = fire_damage_+%_if_fire_infusion_collected_last_8_seconds
+|stat1_min                        = 41
+|stat1_max                        = 59
+|stat_text                        = (41-59)% increased [[Fire]] Damage if you've collected a [[Infusion|Fire Infusion]] in the past 8 seconds
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 0
+}}

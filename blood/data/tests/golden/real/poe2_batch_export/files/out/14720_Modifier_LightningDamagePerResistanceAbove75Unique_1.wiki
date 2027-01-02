@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LightningDamagePerResistanceAbove75Unique__1
+|mod_groups                       = LightningDamagePercentage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningDamagePerResistanceAbove75
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = lightning_damage_+%_per_lightning_resistance_above_75
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% increased Lightning Damage per 1% Lightning Resistance above 75%
+}}

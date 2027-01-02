@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueFallenFormationLifeAndManaRegenAura1
+|mod_groups                       = AuraLifeAndManaRegenPerYourLifeAndManaRegen
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeAndManaRegenAura
+|tags                             = resource, life, mana, aura
+|stat1_id                         = allies_in_your_presence_gain_x_mana_regen_per_second_equal_to_%_of_your_maximum_mana
+|stat1_min                        = 2
+|stat1_max                        = 4
+|stat2_id                         = allies_in_your_presence_gain_x_life_regen_per_second_equal_to_%_of_your_maximum_life
+|stat2_min                        = 2
+|stat2_max                        = 4
+|stat_text                        = [[Allies]] in your [[Presence]] Regenerate Mana equal to (2-4)% of your maximum Mana per second<br>[[Allies]] in your [[Presence]] Regenerate Life equal to (2-4)% of your maximum Life per second
+}}

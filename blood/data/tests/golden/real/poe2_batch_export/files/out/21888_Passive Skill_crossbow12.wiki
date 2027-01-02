@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = crossbow12
+|name                                = Crossbow Reload Speed
+|icon                                = CrossbowNode
+|stat1_id                            = reload_speed_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Crossbow]] [[Reload]] speed
+|tree1_id                            = Default
+|tree1_connections                   = crossbow13,crossbow11
+|connections                         = crossbow13,crossbow11
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BetrayalUpgradeMonsterBlindOnHit
+|mod_groups                       = BlindOnHit
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalChanceToBlindOnHit
+|stat1_id                         = global_chance_to_blind_on_hit_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Blind]] Enemies on [[Hit]] (Hidden)
+}}

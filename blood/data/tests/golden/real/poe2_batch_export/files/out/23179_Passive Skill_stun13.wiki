@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = stun13
+|name                                = Hulking Smash
+|is_notable                          = True
+|icon                                = stunstr
+|stat1_id                            = hit_damage_stun_multiplier_+%
+|stat1_value                         = 30
+|stat2_id                            = base_strength
+|stat2_value                         = 15
+|stat_text                           = 30% increased [[Stun]] Buildup<br>+15 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = stun2,mastery_attack_6302
+|connections                         = stun2,mastery_attack_6302
+}}

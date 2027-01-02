@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapAreaContainsGuardedVaalVessels
+|mod_groups                       = MapAreaContainsGuardedVaalVessels
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapAreaContainsGuardedVaalVessels
+|stat1_id                         = map_expedition_encounter_additional_chance_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Contains an additional [[Expedition|Expedition Encounter]]
+}}

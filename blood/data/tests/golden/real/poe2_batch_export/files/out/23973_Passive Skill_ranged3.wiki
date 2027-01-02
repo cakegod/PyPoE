@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ranged3
+|name                                = Stun Buildup
+|icon                                = projectilespeed
+|stat1_id                            = hit_damage_stun_multiplier_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Stun]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = ranged1,ranged32
+|connections                         = ranged1,ranged32
+}}

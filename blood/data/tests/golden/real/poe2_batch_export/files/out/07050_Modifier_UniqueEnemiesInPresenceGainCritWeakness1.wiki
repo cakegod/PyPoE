@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueEnemiesInPresenceGainCritWeakness1
+|mod_groups                       = PresenceRadius
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemiesInPresenceGainCritWeakness
+|stat1_id                         = enemies_in_presence_gain_critical_weakness_every_second_for_seconds
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = Every second, inflicts [[Critical Weakness]] on enemies in your [[Presence]] for (15-20) seconds
+}}

@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = trap15_
+|name                                = Trap Arming Speed
+|icon                                = trapdamage
+|stat_text                           = 
+}}

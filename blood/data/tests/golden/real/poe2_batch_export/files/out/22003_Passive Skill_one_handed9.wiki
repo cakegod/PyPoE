@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = one_handed9
+|name                                = One Handed Attack Speed
+|icon                                = onehanddamage
+|stat1_id                            = one_handed_melee_attack_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed with One Handed [[Melee]] Weapons
+|tree1_id                            = Default
+|tree1_connections                   = one_handed7,one_handed6
+|connections                         = one_handed7,one_handed6
+}}

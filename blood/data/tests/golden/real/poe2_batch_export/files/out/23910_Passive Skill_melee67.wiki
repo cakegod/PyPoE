@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = melee67
+|name                                = Melee
+|icon                                = MeleeAoENode
+|stat_text                           = 
+}}

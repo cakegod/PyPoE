@@ -1,0 +1,10 @@
+{{Item
+|name = Megalomaniac
+|class_id = Jewel
+|rarity_id = unique
+|base_item = Diamond
+|drop_text = Dropped by Kosis, The Revelation
+|is_corrupted = true
+|jewel_limit = 1
+|explicit1_text = Allocates 2-3 random Notable Passive Skills
+}}

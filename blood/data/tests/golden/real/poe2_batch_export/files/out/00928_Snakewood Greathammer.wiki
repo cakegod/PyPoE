@@ -1,0 +1,19 @@
+{{Item
+|name = Snakewood Greathammer
+|class_id = Two Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace2Cruel
+|size_x = 2
+|size_y = 4
+|tags = mace, two_hand_weapon, twohand, weapon, default
+|drop_level = 45
+|required_level = 45
+|required_strength = 80
+|attack_speed = 1.05
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitStunDamageIncrease1
+|physical_damage_max = 105
+|physical_damage_min = 57
+|weapon_range = 1.5
+}}

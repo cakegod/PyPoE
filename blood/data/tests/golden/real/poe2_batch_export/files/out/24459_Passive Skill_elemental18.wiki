@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = elemental18
+|name                                = Elemental Damage and Shock Chance
+|icon                                = elementaldamage
+|stat1_id                            = elemental_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = shock_chance_+%
+|stat2_value                         = 10
+|stat_text                           = 8% increased [[Elemental Damage]]<br>10% increased chance to [[Shock]]
+|tree1_id                            = Default
+|tree1_connections                   = elemental25,elemental32
+|connections                         = elemental25,elemental32
+}}

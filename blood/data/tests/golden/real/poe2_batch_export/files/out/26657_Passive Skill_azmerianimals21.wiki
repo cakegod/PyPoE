@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = azmerianimals21
+|name                                = Reduced Attribute Requirements
+|icon                                = AzmeriSacredFox
+|stat1_id                            = global_item_attribute_requirements_+%
+|stat1_value                         = -4
+|stat_text                           = Equipment and Skill Gems have 4% reduced [[Attribute]] Requirements
+}}

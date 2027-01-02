@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PlayerExpeditionMonsterModRuneWisdom
+|mod_groups                       = PlayerExpeditionMonsterModRuneWisdom
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Wisdom Rune
+|mod_type                         = PlayerExpeditionMonsterModRuneWisdom
+|tags                             = expedition_monster_mod_rune
+|stat1_id                         = experience_gain_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased Experience gain (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

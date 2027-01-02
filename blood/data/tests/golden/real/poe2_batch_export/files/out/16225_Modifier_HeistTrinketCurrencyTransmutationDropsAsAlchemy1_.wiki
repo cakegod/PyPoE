@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketCurrencyTransmutationDropsAsAlchemy1_
+|mod_groups                       = HeistTrinketCurrencyTransmutationDropsAsAlchemy
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Lucky
+|mod_type                         = HeistTrinketCurrencyTransmutationDropsAsAlchemy
+|stat1_id                         = heist_currency_transmutation_drops_as_alchemy_%
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 3% chance in Heists for Orbs of Transmutation to drop as Orbs of Alchemy instead
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

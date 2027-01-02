@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RitualRiteContainsOmenDextralAnnulment
+|mod_groups                       = RitualRiteContainsOmenDextralAnnulment
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualRiteContainsOmenDextralAnnulment
+|stat1_id                         = map_ritual_contains_omen_dextral_annulment
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Foretold Bounty]]: Omen of Dextral Annulment
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapTotemsUniqueMap15
+|mod_groups                       = MapTotems
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapTotems
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_packs_are_totems
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Area contains many Totems
+}}

@@ -1,0 +1,4 @@
+return {["fields"]={"Id","Unknown0","Flag0","Name","Flag1","ConquerorsFaction","Unknown1"},["types"]={"ref|string","ref|string","bool","ref|string","bool","ref|out","ref|string"},["key"]="Id",["count"]=4,["links"]={["ConquerorsFaction"]={"ConquerorsFactions",0,""}},["rows"]={{"Gold","Art/2DArt/UIImages/InGame/Market/MarketIconGold",true,"Gold",true,nil,"<ErrorTextColour>{Not enough Gold}"},
+{"Supplies","Art/2DArt/UIImages/InGame/Conquerors/ConquerorsSupplies",true,"Supplies",true,nil,"<ErrorTextColour>{Not enough Supplies}"},
+{"Jade","Art/2DArt/UIImages/InGame/Conquerors/IconJade",true,"Jade",false,1,"<ErrorTextColour>{Not enough Jade}"},
+{"Power","Art/2DArt/UIImages/InGame/Conquerors/IconPower",false,"Army Power",true,nil,"<ErrorTextColour>{Not enough Army Power}"}},["ids"]={["Gold"]=1,["Supplies"]=2,["Jade"]=3,["Power"]=4}}

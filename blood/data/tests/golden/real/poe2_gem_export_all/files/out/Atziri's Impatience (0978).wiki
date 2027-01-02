@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Atziri's Impatience
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemAtzirisImpatience
+|gem_effect_id                           = AtzirisImpatienceSupport
+|skill_id                                = SupportAtzirisImpatiencePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Cooldown Recovery
+|gem_description                         = Supports Skills you use yourself that have Cooldowns, dramatically increasing the rate at which those [[Cooldowns Recover]], but causing you to lose Life, Mana, and Energy Shield when they are used. Cannot Support [[Meta]] Skills or [[Persistent]] Skills, or Skills used by [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "Those who bored the Queen suffered an excessive punishment:<br>everyone they had ever known would be killed, effectively<br>erasing their life. So, no matter the cost... none kept her waiting."
+|stat_text                               = Lose 25% of maximum Life, Mana, and [[Energy Shield]] when you use Supported Skills<br>Supported Skills have 100% increased cooldown recovery rate
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = lose_%_of_life_es_and_mana_when_skill_is_used
+|static_stat1_value                      = 25
+|static_stat2_id                         = support_cooldown_reduction_cooldown_recovery_+%
+|static_stat2_value                      = 100
+|level1                                  = 1
+}}

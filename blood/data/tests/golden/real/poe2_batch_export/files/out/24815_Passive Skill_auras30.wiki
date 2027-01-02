@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = auras30
+|name                                = Lone Warrior
+|is_notable                          = True
+|icon                                = auraeffect
+|stat1_id                            = aura_effect_+%
+|stat1_value                         = 14
+|stat2_id                            = buff_auras_dont_affect_allies
+|stat2_value                         = 1
+|stat_text                           = [[Aura]] Skills have 14% increased [[Magnitude]]s<br>Your [[Aura]] [[Buff]]s do not affect [[Allies]]
+|tree1_id                            = Default
+|tree1_connections                   = auras29
+|connections                         = auras29
+}}

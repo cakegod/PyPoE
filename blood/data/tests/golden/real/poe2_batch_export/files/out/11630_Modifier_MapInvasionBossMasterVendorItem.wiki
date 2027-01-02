@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapInvasionBossMasterVendorItem
+|mod_groups                       = MapInvasionMonsterPacks
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Kirac's
+|mod_type                         = MapExtraInvasionBosses
+|stat1_id                         = map_num_extra_invasion_bosses
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = dummy_stat_display_nothing
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_item_drop_quantity_+%
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = map_extra_content_weighting
+|stat4_min                        = 1
+|stat4_max                        = 1
+|stat_text                        = Area is inhabited by an additional Invasion Boss
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

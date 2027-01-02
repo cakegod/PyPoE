@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterNecromancerRaisesMagics
+|mod_groups                       = MonsterNecromancerRaritiesRaised
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterNecromancerRaritiesRaised
+|stat1_id                         = necromancer_additional_rarity_levels_can_be_raised
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Can raise Magic monsters
+}}

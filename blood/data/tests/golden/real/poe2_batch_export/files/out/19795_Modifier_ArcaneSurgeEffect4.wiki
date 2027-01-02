@@ -1,0 +1,20 @@
+{{Mod
+|id                               = ArcaneSurgeEffect4
+|mod_groups                       = ArcaneSurgeEffect
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 79
+|name                             = Passionate
+|mod_type                         = ArcaneSurgeEffect
+|tags                             = resource, mana, caster
+|stat1_id                         = arcane_surge_effect_on_self_+%
+|stat1_min                        = 33
+|stat1_max                        = 39
+|stat_text                        = (33-39)% increased [[Buff|effect]] of [[Arcane Surge]] on you
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_caster
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyMarauder1Start
+|name                                = Warlord
+|ascendancy_class                    = [DNT-UNUSED] Bait Fisher
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMarauder1Small3,AscendancyMarauder1Small1,AscendancyMarauder1Small5,AscendancyMarauder1Small6,AscendancyMarauder1Small7,marauder594
+|connections                         = AscendancyMarauder1Small3,AscendancyMarauder1Small1,AscendancyMarauder1Small5,AscendancyMarauder1Small6,AscendancyMarauder1Small7,marauder594
+}}

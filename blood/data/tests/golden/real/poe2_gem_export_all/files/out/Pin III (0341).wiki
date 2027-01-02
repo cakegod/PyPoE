@@ -1,0 +1,33 @@
+{{Item
+|name                                    = Pin III
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemPinThree
+|gem_effect_id                           = PinSupportThree
+|skill_id                                = SupportPinPlayerThree
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Physical
+|gem_tier                                = 0
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Pin
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], allowing its [[Physical]] damage to [[Pinned|Pin]] targets but making it unable to [[Stun]]. [[Pinned|Pin]] buildup caused by Supported Skill is lessened, but [[Pinned|Pin]] duration is significantly longer.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Modifiers to [[Heavy Stun|Stun Buildup]] for Supported Skills instead apply to [[Pinned|Pin Buildup]]<br>Supported Skills cannot cause [[Heavy Stun|Stun Buildup]]<br>Physical Damage from Supported Skill is [[Pinned|Pinning]]<br>[[Hit Damage|Hits]] with Supported Skills cause 60% less [[Pinned|Pin]] buildup<br>[[Pinned|Pin]] caused by Supported Skills has 30% more duration
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_pin_spell_pinned_art_variation
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_pin_buildup_pin_instead_of_stun
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_pin_physical_damage_can_pin
+|static_stat3_value                      = 1
+|static_stat4_id                         = support_pin_pin_buildup_+%_final
+|static_stat4_value                      = -60
+|static_stat5_id                         = support_pin_pin_duration_+%_final
+|static_stat5_value                      = 30
+|level1                                  = 1
+}}

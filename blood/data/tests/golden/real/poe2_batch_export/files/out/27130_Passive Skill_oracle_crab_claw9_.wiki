@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = oracle_crab_claw9_
+|name                                = Shelter from the Rain
+|is_notable                          = True
+|icon                                = blockstr
+|stat1_id                            = block_chance_+%
+|stat1_value                         = 15
+|stat2_id                            = energy_shield_delay_-%
+|stat2_value                         = 20
+|stat_text                           = 15% increased [[Block]] chance<br>20% [[Energy Shield|faster start of Energy Shield Recharge]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_crab_claw_mastery1,oracle_crab_claw8
+|connections                         = oracle_crab_claw_mastery1,oracle_crab_claw8
+}}

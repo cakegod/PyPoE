@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ExpeditionLogbookMapExpeditionSagaContainsBoss3
+|mod_groups                       = MapExpeditionSagaContainsBoss
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 75
+|mod_type                         = MapExpeditionSagaContainsBoss
+|stat1_id                         = map_expedition_saga_contains_boss
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Area contains Uhtred, Covetous Traitor
+|spawn_weight1_tag                = expedition_faction_order_of_the_chalice
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

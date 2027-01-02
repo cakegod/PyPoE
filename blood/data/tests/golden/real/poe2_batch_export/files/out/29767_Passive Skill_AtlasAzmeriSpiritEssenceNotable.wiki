@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritEssenceNotable
+|name                                = Burst of Energy
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = HarvestNotable4 (AtlasTrees)
+|stat1_id                            = map_essence_tormented_spirit_release_chance_%
+|stat1_value                         = 50
+|stat_text                           = [[SpiritPossessed|Possessed]] [[Essence (encounter)|Essence]] Monsters have 0.5% chance per empowerment to [[ReleaseAzmeriSpirits|Release Spirits]] on death
+}}

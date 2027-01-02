@@ -1,0 +1,15 @@
+{{Mod
+|id                               = InstilledMapDelirium6
+|mod_groups                       = AfflictionMapDeliriumStacks
+|domain                           = 6
+|generation_type                  = 33
+|required_level                   = 1
+|mod_type                         = InstilledMapDelirium6
+|stat1_id                         = map_endgame_fog_depth
+|stat1_min                        = 18
+|stat1_max                        = 18
+|stat2_id                         = map_tower_augment_quantity_+%
+|stat2_min                        = 30
+|stat2_max                        = 30
+|stat_text                        = Players in Area are 18% [[Delirious]]<br>30% increased [[Precursor tablet|Tablets]] found in Area
+}}

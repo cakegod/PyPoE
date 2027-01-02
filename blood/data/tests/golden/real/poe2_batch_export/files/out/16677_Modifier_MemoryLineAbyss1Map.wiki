@@ -1,0 +1,27 @@
+{{Mod
+|id                               = MemoryLineAbyss1Map
+|mod_groups                       = MemoryLineMap
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MemoryLineAbyss1Map
+|stat1_id                         = map_disable_abyss_from_chance
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = memory_line_number_of_abyss_scourge_cracks
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_abyss_jewels_%_chance_to_drop_corrupted_with_more_mods
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = memory_line_abyss_scourge_spawn_boss_chance_%
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat5_id                         = map_hellscape_monster_life_+%_final
+|stat5_min                        = 0
+|stat5_max                        = 0
+|stat6_id                         = map_hellscape_monster_damage_+%_final
+|stat6_min                        = 0
+|stat6_max                        = 0
+|stat_text                        = 
+}}

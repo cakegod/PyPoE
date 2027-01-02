@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeArmourAppliesToElementalDamage
+|mod_groups                       = ArmourAppliesToElementalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArmourAppliesToElementalDamage
+|tags                             = defences, upgraded_corruption_mod, armour, elemental
+|stat1_id                         = armour_%_applies_to_fire_cold_lightning_damage
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = +(30-50)% of [[Armour]] also applies to [[Elemental Damage]]
+}}

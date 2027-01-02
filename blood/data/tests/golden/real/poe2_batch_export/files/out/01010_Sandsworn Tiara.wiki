@@ -1,0 +1,15 @@
+{{Item
+|name = Sandsworn Tiara
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetInt4Cruel
+|size_x = 2
+|size_y = 2
+|tags = int_armour, helmet, armour, default
+|drop_level = 54
+|required_level = 54
+|required_intelligence = 77
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 78
+|energy_shield_min = 78
+}}

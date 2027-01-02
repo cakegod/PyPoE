@@ -1,0 +1,11 @@
+{{Area
+|id                               = G2_1
+|name                             = Vastiri Outskirts
+|act                              = 2
+|area_level                       = 16
+|loading_screen                   = CaravanLandscape
+|boss_monster_ids                 = Metadata/Monsters/HyenaMonster/RathbreakerBoss
+|has_waypoint                     = True
+|connection_ids                   = G1_town, G2_town
+|flavour_text                     = Corruption has come to the desert, but these sands have always been red.
+}}

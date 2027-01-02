@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Scattered Fragments
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemScatteredFragments
+|gem_effect_id                           = ScatteredFragmentsSupport
+|skill_id                                = SupportScatteredFragmentsPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Projectile
+|gem_tier                                = 5
+|support_item_level                      = 55
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Scattered Fragments
+|gem_description                         = Supports Skills which create [[Fragment]]s, causing those [[Fragment]]s to be ejected with highly variable angle and speed to spread over a wider area.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 30% more [[Projectile]] speed<br>Each [[Fragment]] fired by Supported Skills has random<br>[[Projectile]] speed and angle variation
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = skill_fragment_max_firing_distance_override
+|static_stat1_value                      = 90
+|static_stat2_id                         = skill_fragment_min_firing_distance_override
+|static_stat2_value                      = 1
+|static_stat3_id                         = skill_fragments_use_normal_distribution
+|static_stat3_value                      = 1
+|static_stat4_id                         = support_scattered_fragments_projectile_speed_+%_final
+|static_stat4_value                      = 30
+|static_stat5_id                         = support_scattered_fragments_projectile_speed_+%_variation_final
+|static_stat5_value                      = 90
+|level1                                  = 1
+}}

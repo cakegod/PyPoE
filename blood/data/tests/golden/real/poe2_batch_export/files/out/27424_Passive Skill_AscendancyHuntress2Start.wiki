@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyHuntress2Start
+|name                                = Spirit Walker
+|ascendancy_class                    = Spirit Walker
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress2Small1,AscendancyHuntress2Small3,AscendancyHuntress2Small7,AscendancyHuntress2Small8,AscendancyHuntress2Small5,AscendancyHuntress2Notable9,ranger596
+|connections                         = AscendancyHuntress2Small1,AscendancyHuntress2Small3,AscendancyHuntress2Small7,AscendancyHuntress2Small8,AscendancyHuntress2Small5,AscendancyHuntress2Notable9,ranger596
+}}

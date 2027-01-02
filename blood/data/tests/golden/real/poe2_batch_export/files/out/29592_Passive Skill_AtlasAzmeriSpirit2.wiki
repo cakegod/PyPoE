@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpirit2
+|name                                = Azmeri Spirit Chance
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_tormented_spirit_chance_+%
+|stat1_value                         = 40
+|stat_text                           = 40% increased chance of [[Azmeri Spirit]]s
+}}

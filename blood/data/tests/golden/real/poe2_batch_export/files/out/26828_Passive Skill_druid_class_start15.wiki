@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = druid_class_start15
+|name                                = Primal Spirit
+|is_notable                          = True
+|icon                                = AzmeriWildBearNotable
+|stat1_id                            = skill_speed_+%_while_shapeshifted
+|stat1_value                         = 8
+|stat2_id                            = physical_damage_+%_while_shapeshifted
+|stat2_value                         = 15
+|stat_text                           = 8% increased [[SkillSpeed|Skill Speed]] while [[Shapeshift]]ed<br>15% increased [[Physical]] Damage while [[Shapeshift]]ed
+}}

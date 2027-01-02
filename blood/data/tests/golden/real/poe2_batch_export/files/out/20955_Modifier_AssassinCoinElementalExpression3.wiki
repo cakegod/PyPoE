@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinElementalExpression3
+|mod_groups                       = PercentageIntelligence
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Elemental Expression
+|mod_type                         = PercentageIntelligence
+|tags                             = attribute
+|domain_name                      = Assassin Coin
+|stat1_id                         = intelligence_+%
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = (10-12)% increased [[Intelligence]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

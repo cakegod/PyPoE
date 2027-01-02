@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PlayerMonsterBlindingAura1
+|mod_groups                       = NearbyEnemiesAreBlinded
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = BlindAura
+|granted_buff_id                  = generic_buff_aura
+|granted_buff_value               = 35
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanMidwife3
+|mod_groups                       = TemporaryMinionLimit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 54
+|mod_type                         = TemporaryMinionLimit
+|tags                             = soul_entrapment_soul, minion
+|stat1_id                         = temporary_minion_limit_+
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = [[Temporary Minion]] Skills have +3 to [[Limit]] of [[Minion]]s summoned
+}}

@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Assassin
+|flavour_text = ''The Silent Brotherhood taught<br>you the fine art of murder.<br>Prospero shall have the<br>souls you owe.''
+}}

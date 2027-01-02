@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinPrefixAreaOfEffect2
+|mod_groups                       = AreaOfEffect
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = AreaOfEffect
+|domain_name                      = Assassin Coin
+|stat1_id                         = base_skill_area_of_effect_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased Area of Effect
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

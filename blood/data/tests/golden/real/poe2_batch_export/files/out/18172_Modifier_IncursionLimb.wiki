@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncursionLimb
+|mod_groups                       = Incursion
+|domain                           = 39
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = IncursionLimb
+|domain_name                      = Incursion Limb
+|stat1_id                         = has_incursion_limb
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

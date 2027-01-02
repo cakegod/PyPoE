@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CharmImplicitUseOnSlow1
+|mod_groups                       = FlaskEnchantment
+|domain                           = 2
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskUseOnAffectedBySlow
+|stat1_id                         = local_flask_use_on_affected_by_slow
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Used when you are affected by a [[Slow]]
+}}

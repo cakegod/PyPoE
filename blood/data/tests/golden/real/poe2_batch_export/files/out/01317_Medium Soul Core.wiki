@@ -1,0 +1,10 @@
+{{Item
+|name = Medium Soul Core
+|class_id = InstanceLocalItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGemMedium
+|size_x = 2
+|size_y = 2
+|tags = quest_item, default
+|flavour_text = Somewhere, a distant scream echoes.
+}}

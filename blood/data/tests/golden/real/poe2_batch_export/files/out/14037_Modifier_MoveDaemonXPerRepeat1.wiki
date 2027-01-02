@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MoveDaemonXPerRepeat1
+|mod_groups                       = Nothing
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MoveDaemonXPerRepeat
+|stat1_id                         = move_daemon_x_offset_per_repeat
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 
+}}

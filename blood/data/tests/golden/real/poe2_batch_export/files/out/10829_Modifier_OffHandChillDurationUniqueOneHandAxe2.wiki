@@ -1,0 +1,13 @@
+{{Mod
+|id                               = OffHandChillDurationUniqueOneHandAxe2
+|mod_groups                       = OffHandChillDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OffHandChillDuration
+|tags                             = elemental, cold, ailment
+|stat1_id                         = unique_chill_duration_+%_when_in_off_hand
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased Chill Duration on Enemies when in Off Hand
+}}

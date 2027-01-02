@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = oracle_movement_cooldown5_
+|name                                = Limitless Pursuit
+|is_notable                          = True
+|icon                                = MovementSpeedandEvasion
+|stat1_id                            = base_movement_velocity_+%
+|stat1_value                         = 4
+|stat2_id                            = base_cooldown_speed_+%
+|stat2_value                         = 14
+|stat_text                           = 4% increased Movement Speed<br>14% increased [[Cooldown Recovery Rate]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_movement_cooldown_mastery1,oracle_movement_cooldown4
+|connections                         = oracle_movement_cooldown_mastery1,oracle_movement_cooldown4
+}}

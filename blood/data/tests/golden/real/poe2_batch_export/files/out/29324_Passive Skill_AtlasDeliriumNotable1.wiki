@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable1
+|name                                = The mirrors... the mirrors!
+|atlas_sub_tree                      = Delirium
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable1 (AtlasTrees)
+|stat1_id                            = map_delirium_doodads_+%_final
+|stat1_value                         = 50
+|stat_text                           = 50% increased [[FracturingMirror|Fracturing Mirrors]] manifested within [[ContainsDelirium|Delirium Fog]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasDeliriumSmall1,AtlasDeliriumSmall9,AtlasDeliriumSmall18
+|connections                         = AtlasDeliriumSmall1,AtlasDeliriumSmall9,AtlasDeliriumSmall18
+}}

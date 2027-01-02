@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Notable1_
+|name                                = Lead me through Grace...
+|ascendancy_class                    = Invoker
+|is_notable                          = True
+|icon                                = InvokerEvasionEnergyShieldGrantsSpirit (Invoker)
+|stat1_id                            = cannot_gain_spirit_from_equipment
+|stat1_value                         = 1
+|stat2_id                            = +1_spirit_per_X_evasion_rating_on_body_armour
+|stat2_value                         = 20
+|stat3_id                            = +1_spirit_per_X_energy_shield_on_body_armour
+|stat3_value                         = 8
+|stat_text                           = Cannot gain [[Spirit]] from [[Equipment]]<br>+1 to [[Spirit]] for every 20 [[Evasion Rating]] on Equipped Body Armour<br>+1 to [[Spirit]] for every 8 [[ItemEnergyShield|Item Energy Shield]] on Equipped Body Armour
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Small2,AscendancyMonk2Small1
+|connections                         = AscendancyMonk2Small2,AscendancyMonk2Small1
+}}

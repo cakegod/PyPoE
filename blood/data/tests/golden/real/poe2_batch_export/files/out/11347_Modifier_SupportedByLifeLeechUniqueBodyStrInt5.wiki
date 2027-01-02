@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SupportedByLifeLeechUniqueBodyStrInt5
+|mod_groups                       = SupportedByLifeLeech
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SupportedByLifeLeech
+|tags                             = support, gem
+|stat1_id                         = local_display_socketed_gems_get_life_leech_level
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = Socketed Gems are supported by Level 15 Life Leech
+}}

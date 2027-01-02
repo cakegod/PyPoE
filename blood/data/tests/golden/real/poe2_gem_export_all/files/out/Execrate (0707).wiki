@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Execrate
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemExecrate
+|gem_effect_id                           = ExecrateSupport
+|skill_id                                = SupportExecratePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Grants Cooldown
+|gem_description                         = Supports any damaging Skill that you use yourself, granting it significantly higher chance to inflict [[Ailments]] but causing it to gain a long Cooldown. Cannot Support Skills which already have a Cooldown.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 100% more chance to inflict [[Ailments]]<br>Supported Skills have a Cooldown of 8 seconds
+|static_attack_speed_multiplier          = 100
+|static_cooldown                         = 8
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stored_uses                      = 1
+|static_stat1_id                         = support_ailment_cooldown_ailment_chance_+%_final
+|static_stat1_value                      = 100
+|static_stat2_id                         = support_hourglass_display_cooldown_time_ms
+|static_stat2_value                      = 8000
+|level1                                  = 1
+}}

@@ -1,0 +1,18 @@
+{{Item
+|name = Bound Leggings
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsStrInt2Cruel
+|size_x = 2
+|size_y = 2
+|tags = str_int_armour, boots, armour, default
+|drop_level = 51
+|required_level = 51
+|required_strength = 38
+|required_intelligence = 38
+|armour_max = 107
+|armour_min = 107
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 31
+|energy_shield_min = 31
+}}

@@ -1,0 +1,24 @@
+{{Mod
+|id                               = ArmourAppliesToElementalDamage4
+|mod_groups                       = ArmourAppliesToElementalDamage
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 48
+|name                             = of Padding
+|mod_type                         = ArmourAppliesToElementalDamage
+|tags                             = defences, armour, elemental
+|stat1_id                         = armour_%_applies_to_fire_cold_lightning_damage
+|stat1_min                        = 32
+|stat1_max                        = 37
+|stat_text                        = +(32-37)% of [[Armour]] also applies to [[Elemental Damage]]
+|spawn_weight1_tag                = str_dex_int_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = str_int_armour
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = str_dex_armour
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = str_armour
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+}}

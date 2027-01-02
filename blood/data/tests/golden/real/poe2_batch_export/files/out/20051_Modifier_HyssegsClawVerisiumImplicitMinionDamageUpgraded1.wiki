@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HyssegsClawVerisiumImplicitMinionDamageUpgraded1
+|mod_groups                       = MinionDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionDamage
+|tags                             = minion_damage, damage, minion
+|stat1_id                         = minion_damage_+%
+|stat1_min                        = 51
+|stat1_max                        = 100
+|stat_text                        = [[Minion]]s deal (51-100)% increased Damage
+}}

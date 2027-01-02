@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana_flasks10
+|name                                = Altered Brain Chemistry
+|is_notable                          = True
+|icon                                = flaskint
+|stat1_id                            = flask_mana_to_recover_+%
+|stat1_value                         = 40
+|stat2_id                            = mana_recovery_rate_+%_if_used_mana_flask_in_past_8_seconds
+|stat2_value                         = 10
+|stat_text                           = 40% increased Mana Recovery from [[Flask]]s<br>10% increased Mana Recovery Rate if you've used a Mana [[Flask]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = mana_flasks13,mastery_mana6177,jewel_slot2001,mana_flasks4_
+|connections                         = mana_flasks13,mastery_mana6177,jewel_slot2001,mana_flasks4_
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBossNotable16
+|name                                = Drawn to the Light
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableAzmeriSpirit (AtlasTrees)
+|stat1_id                            = maps_with_powerful_bosses_additional_spirit_+
+|stat1_value                         = 1
+|stat_text                           = Areas with [[PowerfulMapBoss|Powerful Map Bosses]] contain an additional [[Azmeri Spirit]]
+}}

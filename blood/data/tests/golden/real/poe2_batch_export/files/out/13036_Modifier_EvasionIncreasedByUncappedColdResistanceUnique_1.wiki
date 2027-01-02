@@ -1,0 +1,13 @@
+{{Mod
+|id                               = EvasionIncreasedByUncappedColdResistanceUnique__1
+|mod_groups                       = EvasionIncreasedByUncappedColdResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EvasionIncreasedByUncappedColdResistance
+|tags                             = defences, evasion
+|stat1_id                         = evasion_rating_increased_by_overcapped_cold_resistance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Evasion]] Rating is increased by Overcapped Cold Resistance
+}}

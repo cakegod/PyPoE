@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = energy_shield_and_armour9
+|name                                = Armour and Energy Shield
+|icon                                = ArmourAndEnergyShieldNode
+|stat1_id                            = physical_damage_reduction_rating_+%
+|stat1_value                         = 12
+|stat2_id                            = maximum_energy_shield_+%
+|stat2_value                         = 12
+|stat_text                           = 12% increased [[Armour]]<br>12% increased maximum [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = energy_shield_and_armour4,energy_shield_and_armour16_
+|connections                         = energy_shield_and_armour4,energy_shield_and_armour16_
+}}

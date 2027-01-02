@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedRareMonsterAdditionalDivinationCardDrops1
+|mod_groups                       = MapSynthesisedMonsterAdditionalDivinationCardDrops
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 40
+|mod_type                         = MapSynthesisedRareMonsterAdditionalDivinationCardDrops
+|stat1_id                         = map_synthesised_rare_monster_additional_divination_card_drop_chance_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = Synthesised Rare Monsters have 50% chance to drop a Divination Card
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

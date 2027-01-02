@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueChanceForSpellCriticalHitsToBeLucky1
+|mod_groups                       = DamageIsLucky
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceForSpellCriticalHitDamageToBeLucky
+|tags                             = caster_critical, caster, critical
+|stat1_id                         = spell_critical_hit_chance_%_for_lucky_damage
+|stat1_min                        = 15
+|stat1_max                        = 30
+|stat_text                        = (15-30)% chance for [[Spell]] Damage with [[Critical]] [[Hit Damage|Hits]] to be [[Lucky]]
+}}

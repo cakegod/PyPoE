@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency37d
+|name                                = Rejection of One: Uul-Netol's Catalysts
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_physical_catalysts
+|stat1_value                         = 1
+|stat_text                           = Cannot Birth Uul-Netol's [[Catalyst]]s
+}}

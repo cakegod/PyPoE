@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AvoidIgniteJewel
+|mod_groups                       = AvoidIgnite
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Dousing FIX ME
+|mod_type                         = AvoidIgniteForJewel
+|tags                             = elemental, fire, ailment
+|stat1_id                         = base_avoid_ignite_%
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = (6-8)% chance to Avoid being [[Ignite]]d
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

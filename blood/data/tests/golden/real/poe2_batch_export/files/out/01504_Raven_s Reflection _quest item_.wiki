@@ -1,0 +1,13 @@
+{{Item
+|name = Raven's Reflection
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Endgame/DeliriumPinnacleKeyQuest
+|size_x = 1
+|size_y = 1
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|description = Bring this to the Mirror in the Withered Willow.
+|help_text = Bring this to the Mirror in the Withered Willow.
+|flavour_text = Witness the genesis of madness.
+}}

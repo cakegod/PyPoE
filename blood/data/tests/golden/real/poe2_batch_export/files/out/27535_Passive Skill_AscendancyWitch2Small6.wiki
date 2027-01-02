@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Small6
+|name                                = Life Leech
+|ascendancy_class                    = Blood Mage
+|icon                                = BloodMageNode (Bloodmage)
+|stat1_id                            = base_life_leech_amount_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased amount of Life [[Leech]]ed
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch2Notable6,AscendancyWitch2Notable3
+|connections                         = AscendancyWitch2Notable6,AscendancyWitch2Notable3
+}}

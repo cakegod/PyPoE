@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ranged8
+|name                                = Chaining Projectiles
+|icon                                = projectilespeed
+|stat1_id                            = projectile_chance_to_chain_1_extra_time_from_terrain_%
+|stat1_value                         = 5
+|stat_text                           = [[Projectile]]s have 5% chance to [[Chain]] an additional time from terrain
+|tree1_id                            = Default
+|tree1_connections                   = ranged33,projectiles43,ranged35,ranged5
+|connections                         = ranged33,projectiles43,ranged35,ranged5
+}}

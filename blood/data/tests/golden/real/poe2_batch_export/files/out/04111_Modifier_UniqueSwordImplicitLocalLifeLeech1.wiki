@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSwordImplicitLocalLifeLeech1
+|mod_groups                       = LifeLeech
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeLeechLocalPermyriad
+|tags                             = resource, life, physical, attack
+|stat1_id                         = local_life_leech_from_physical_damage_permyriad
+|stat1_min                        = 1500
+|stat1_max                        = 2000
+|stat_text                        = [[Leech]]es (15-20)% of [[Physical]] Damage as Life
+}}

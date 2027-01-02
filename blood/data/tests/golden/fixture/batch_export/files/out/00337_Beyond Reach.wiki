@@ -1,0 +1,13 @@
+{{Item
+|name = Beyond Reach
+|class_id = Quiver
+|rarity_id = unique
+|base_item = Visceral Quiver
+|drop_text = Dropped by Xesht, We That Are One
+|implicit1_text = (20-30)% increased Critical Hit Chance for Attacks
+|explicit1_text = Attacks Gain (10-20)% of Physical Damage as extra Chaos Damage
+|explicit2_text = (10-15)% reduced Attack Speed
+|explicit3_text = Chaos Damage from Hits also Contributes to Freeze Buildup
+|explicit4_text = Chaos Damage from Hits also Contributes to Electrocute Buildup
+|flavour_text = The limit of our knowledge is a barrier<br>that protects us from ourselves.
+}}

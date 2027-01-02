@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = life_costs10
+|name                                = Sacrificial Blood
+|is_notable                          = True
+|icon                                = manastr
+|stat1_id                            = spell_damage_+%_with_spells_that_cost_life
+|stat1_value                         = 40
+|stat2_id                            = base_life_cost_+%
+|stat2_value                         = 15
+|stat_text                           = 40% increased [[Spell]] Damage with [[Spell]]s that cost Life<br>15% increased Life Cost of Skills
+|tree1_id                            = Default
+|tree1_connections                   = mastery_life147,life_costs7
+|connections                         = mastery_life147,life_costs7
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable23
+|name                                = Remnants of Power
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable1 (AtlasTrees)
+|stat1_id                            = double_tablet_effect_chance_%_when_opening_a_map
+|stat1_value                         = 20
+|stat_text                           = 20% chance for double effect of Explicit Modifiers on [[Precursor tablet|Tablets]]
+}}

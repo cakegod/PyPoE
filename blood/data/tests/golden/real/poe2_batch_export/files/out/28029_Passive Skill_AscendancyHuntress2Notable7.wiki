@@ -1,0 +1,21 @@
+{{Passive skill
+|id                                  = AscendancyHuntress2Notable7
+|name                                = The Natural Order
+|ascendancy_class                    = Spirit Walker
+|is_notable                          = True
+|icon                                = WildspeakerTameBeastTargetUnique (Wildspeaker)
+|stat1_id                            = tame_beast_can_target_unique_beasts
+|stat1_value                         = 1
+|stat2_id                            = tamed_beasts_randomly_possessed_every_x_ms
+|stat2_value                         = 20000
+|stat3_id                            = tame_beasts_unique_damage_+%_final
+|stat3_value                         = 0
+|stat4_id                            = tame_beasts_unique_skill_speed_+%
+|stat4_value                         = 0
+|stat5_id                            = tame_beasts_unique_movement_velocity_+%
+|stat5_value                         = 30
+|stat_text                           = Tame Beast can capture [[Unique]] Beasts<br>Can have up to one Unique Tamed Beast summoned<br>[[Unique]] Tamed Beasts are [[SpiritPossessed|Possessed]] by random [[Azmeri Spirit]]s, changing every 20 seconds<br>[[Unique]] Tamed Beasts have 30% increased movement speed
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress2Small7
+|connections                         = AscendancyHuntress2Small7
+}}

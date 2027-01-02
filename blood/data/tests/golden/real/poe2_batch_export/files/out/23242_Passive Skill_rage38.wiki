@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = rage38
+|name                                = Rage Decay
+|icon                                = Rage
+|stat1_id                            = rage_decay_speed_+%
+|stat1_value                         = -15
+|stat_text                           = Inherent loss of [[Rage]] is 15% slower
+|tree1_id                            = Default
+|tree1_connections                   = rage40,rage37
+|connections                         = rage40,rage37
+}}

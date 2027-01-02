@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = elemental_attacks8
+|name                                = Catalysis
+|is_notable                          = True
+|icon                                = ElementalDamagewithAttacks2
+|stat1_id                            = elemental_damage_with_attack_skills_+%
+|stat1_value                         = 20
+|stat2_id                            = physical_damage_from_hits_%_taken_as_random_element
+|stat2_value                         = 5
+|stat_text                           = 20% increased [[Elemental]] Damage with [[Attack]]s<br>5% of [[Physical]] Damage from [[Hit]]s taken as Damage of a Random [[Elemental damage|Element]]
+|tree1_id                            = Default
+|tree1_connections                   = elemental_attacks12,mastery_elemental98,elemental_attacks6
+|connections                         = elemental_attacks12,mastery_elemental98,elemental_attacks6
+}}

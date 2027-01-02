@@ -1,0 +1,17 @@
+{{Mod
+|id                               = FishingLineStrength
+|mod_groups                       = FishingLineStrength
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Filigree
+|mod_type                         = FishingLineStrength
+|stat1_id                         = fishing_line_strength_+%
+|stat1_min                        = 20
+|stat1_max                        = 40
+|stat_text                        = (20-40)% increased Fishing Line [[Strength]]
+|spawn_weight1_tag                = fishing_rod
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

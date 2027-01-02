@@ -1,0 +1,16 @@
+{{Mod
+|id                               = TrapCritMultiplier
+|mod_groups                       = FormCritMultiplier
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Debilitating
+|mod_type                         = TrapCritMultiplierForJewel
+|tags                             = damage, critical
+|stat1_id                         = trap_critical_strike_multiplier_+
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = +(8-10)% to [[Critical Damage Bonus]] with [[Trap]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

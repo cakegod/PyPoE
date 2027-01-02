@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = triggers16
+|name                                = Energise
+|is_notable                          = True
+|icon                                = auraeffect
+|stat1_id                            = trigger_skills_refund_half_energy_spent_chance_%
+|stat1_value                         = 25
+|stat_text                           = 25% chance for [[Trigger]] skills to refund half of [[Energy]] Spent
+|tree1_id                            = Default
+|tree1_connections                   = mastery_caster_6353,triggers9
+|connections                         = mastery_caster_6353,triggers9
+}}

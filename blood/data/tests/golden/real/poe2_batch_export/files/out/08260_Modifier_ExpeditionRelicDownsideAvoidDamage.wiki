@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ExpeditionRelicDownsideAvoidDamage
+|mod_groups                       = ExpeditionRelicModifierAcrobatic
+|domain                           = 31
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierAcrobatic
+|domain_name                      = Expedition Relic
+|stat1_id                         = avoid_damage_%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Monsters have 30% chance to Avoid All Damage from [[Hit Damage|Hits]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

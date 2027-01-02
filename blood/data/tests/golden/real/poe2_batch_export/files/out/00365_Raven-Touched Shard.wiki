@@ -1,0 +1,19 @@
+{{Item
+|name = Raven-Touched Shard
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/AugmentAnoint
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 65
+|required_level = 60
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = Helmets: [[RavenTouched|Raven-Touched]]
+|augment_type = Congealed Mist
+|augment_type_id = CongealedMist
+|stack_size = 10
+|stack_size_currency_tab = 5000
+|flavour_text = It reached out a long, horrific limb, and touched it<br>to my forehead. Awareness grew there. The truth.<br>A window into limitless darkness... and loneliness.
+}}

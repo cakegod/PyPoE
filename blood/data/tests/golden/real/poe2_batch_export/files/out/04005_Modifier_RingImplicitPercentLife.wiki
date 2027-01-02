@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RingImplicitPercentLife
+|mod_groups                       = IncreasedLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 50
+|mod_type                         = IncreasedLifePercent
+|tags                             = resource, life
+|stat1_id                         = maximum_life_+%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% increased maximum Life
+}}

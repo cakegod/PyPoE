@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AllAttributes2
+|mod_groups                       = AllAttributes
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 11
+|name                             = of the Sky
+|mod_type                         = AllAttributes
+|tags                             = attribute
+|stat1_id                         = additional_all_attributes
+|stat1_min                        = 5
+|stat1_max                        = 7
+|stat_text                        = +(5-7) to all [[Attributes]]
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

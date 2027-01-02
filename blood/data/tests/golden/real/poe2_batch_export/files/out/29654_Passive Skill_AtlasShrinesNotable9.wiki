@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasShrinesNotable9
+|name                                = Curious Spirits
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = map_shrine_%_chance_to_release_spirit_refresh_on_possess
+|stat1_value                         = 10
+|stat_text                           = [[Shrine]]s have a 10% chance to manifest an [[Azmeri Spirit]], the Shrine Buff is reapplied when it [[SpiritPossessed|Possesses]] a monster
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets19a_
+|name                                = Imbue the Body: Fire Resistance
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_guarantee_fire_resistance_modifier
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have a [[Fire Resistance]] Modifier
+}}

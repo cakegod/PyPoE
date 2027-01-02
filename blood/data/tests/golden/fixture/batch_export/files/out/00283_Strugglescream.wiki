@@ -1,0 +1,10 @@
+{{Item
+|name = Strugglescream
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Stellar Amulet
+|drop_text = Dropped by Kosis, The Revelation
+|implicit1_text = +(5-7) to all Attributes
+|explicit1_text = Can have 3 additional Instilled Modifiers
+|flavour_text = There is no light at the end of this inner strife,<br>but the shadows eventually become home.
+}}

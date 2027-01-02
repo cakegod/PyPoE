@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency74
+|name                                = Twinned Fruit
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_additional_regal_orb_chance_%
+|stat1_value                         = 100
+|stat_text                           = Birth an additional item of the same type when Birthing [[RegalOrb|Regal Orbs]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency71
+|connections                         = BrequelTreeCurrency71
+}}

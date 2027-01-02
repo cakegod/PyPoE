@@ -1,0 +1,1 @@
+return {["fields"]={"Id","AOFile"},["types"]={"int","ref|string"},["key"]="Id",["count"]=1,["links"]={},["rows"]={{0,"Metadata/Items/Quivers/CrossbowBolt.ao"}},["ids"]={["0"]=1}}

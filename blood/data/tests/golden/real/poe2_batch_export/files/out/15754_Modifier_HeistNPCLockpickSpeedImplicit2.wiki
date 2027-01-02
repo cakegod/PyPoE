@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HeistNPCLockpickSpeedImplicit2
+|mod_groups                       = HeistNPCJobSpeed
+|domain                           = 24
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeistNPCLockpickSpeed
+|tags                             = speed
+|stat1_id                         = heist_job_lockpicking_speed_+%
+|stat1_min                        = 7
+|stat1_max                        = 9
+|stat_text                        = (7-9)% increased Lockpicking speed
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MemoryLineMapBaseStats
+|mod_groups                       = MemoryLineMapBaseStats
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MemoryLineMapBaseStats
+|stat1_id                         = local_explicit_mod_effect_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

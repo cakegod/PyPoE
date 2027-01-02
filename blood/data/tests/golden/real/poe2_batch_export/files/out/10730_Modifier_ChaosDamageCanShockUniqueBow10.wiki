@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChaosDamageCanShockUniqueBow10
+|mod_groups                       = ChaosDamageCanShock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosDamageCanShock
+|tags                             = poison, elemental, lightning, chaos, ailment
+|stat1_id                         = chaos_damage_can_shock
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Chaos]] Damage from [[Hit Damage|Hits]] also [[Contributes]] to [[Shock]] Chance
+}}

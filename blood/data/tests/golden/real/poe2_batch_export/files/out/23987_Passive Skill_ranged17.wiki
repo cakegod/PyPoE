@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ranged17
+|name                                = Projectile Damage if Melee Hit
+|icon                                = projectilespeed
+|stat1_id                            = projectile_damage_+%_if_youve_dealt_melee_hit_recently
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Projectile]] Damage if you've dealt a [[Melee]] [[Hit]] in the past eight seconds
+|tree1_id                            = Default
+|tree1_connections                   = ranged18,deflect15,dexterity20
+|connections                         = ranged18,deflect15,dexterity20
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyRanger1Notable2_2
+|name                                = Point Blank
+|ascendancy_class                    = Deadeye
+|is_notable                          = True
+|icon                                = DeadeyeDealMoreProjectileDamageClose (DeadEye)
+|stat1_id                            = deadeye_projectile_damage_+%_final_max_as_distance_travelled_decreases
+|stat1_value                         = 20
+|stat_text                           = [[Projectile]]s deal 20% more [[Hit]] damage to targets in the first 3.5 metres of their movement, scaling down with distance travelled to reach 0% after 7 metres
+}}

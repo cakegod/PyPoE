@@ -1,0 +1,20 @@
+{{Mod
+|id                               = DamageRemovedFromManaBeforeLife1
+|mod_groups                       = DamageRemovedFromManaBeforeLife
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 23
+|name                             = Taxing
+|mod_type                         = DamageRemovedFromManaBeforeLife
+|tags                             = resource, life, mana
+|stat1_id                         = base_damage_removed_from_mana_before_life_%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% of Damage is taken from Mana before Life
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_caster
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

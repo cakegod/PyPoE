@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterDropAdditionalMaps2
+|mod_groups                       = MapBossMod
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterDropAdditionalMaps
+|stat1_id                         = monster_drop_additional_map_items
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 
+}}

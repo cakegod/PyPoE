@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapAddsExtraSynthesisSpecialModsCortex
+|mod_groups                       = MapAddsExtraSynthesisSpecialMods
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapAddsExtraSynthesisSpecialMods
+|stat1_id                         = map_adds_X_extra_synthesis_special_mods
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = Map has (4-6) additional Synthesis Global Modifiers
+}}

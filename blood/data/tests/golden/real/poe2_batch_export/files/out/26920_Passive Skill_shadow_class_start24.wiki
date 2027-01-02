@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = shadow_class_start24
+|name                                = Life on Kill
+|icon                                = LifeRegenerationLowlifeBonusNotable
+|stat1_id                            = base_life_gained_on_enemy_death
+|stat1_value                         = 3
+|stat_text                           = Gain 3 Life per enemy killed
+}}

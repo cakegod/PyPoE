@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasEssenceNotable12d
+|name                                = Corrupted Lattices: Ruptured Flesh
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_immediate_kill_corrupted_rare
+|stat1_value                         = 1
+|stat_text                           = When Corrupting [[Essence (encounter)|Essences]] would release [[Rare]] Monsters they are instead immediately killed
+}}

@@ -1,0 +1,16 @@
+{{Item
+|name = Scout's Vest
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyDex7
+|size_x = 2
+|size_y = 3
+|tags = dex_armour, vaal_basetype, body_armour, armour, default
+|drop_level = 33
+|required_level = 33
+|required_dexterity = 54
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 240
+|evasion_min = 240
+|movement_speed = -3
+}}

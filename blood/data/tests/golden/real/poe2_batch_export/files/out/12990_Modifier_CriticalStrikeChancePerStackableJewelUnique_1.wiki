@@ -1,0 +1,16 @@
+{{Mod
+|id                               = CriticalStrikeChancePerStackableJewelUnique__1
+|mod_groups                       = StackableJewelBonuses
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalStrikeChancePerStackableJewel
+|tags                             = critical
+|stat1_id                         = critical_strike_chance_+%_per_stackable_unique_jewel
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat2_id                         = number_of_stackable_unique_jewels
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 25% increased [[Critical Hit]] Chance per Grand Spectrum
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = BurningGroundWhileMovingEssence1
+|mod_groups                       = DummyStatDisplayNothing
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = DummyStatDisplayNothing
+|granted_buff_id                  = essence_burning_ground
+|granted_buff_value               = 0
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 2500
+|stat1_max                        = 2500
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

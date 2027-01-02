@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSorceress6
+|mod_groups                       = SanddiskTravelDistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = SanddiskTravelDistance
+|tags                             = soul_entrapment_soul, physical
+|stat1_id                         = sand_disk_movement_speed_+%
+|stat1_min                        = -20
+|stat1_max                        = -20
+|stat_text                        = 20% reduced Sand Disk Travel Distance
+}}

@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = maim2
+|name                                = Maim Effect
+|icon                                = Blood2
+|stat_text                           = 
+}}

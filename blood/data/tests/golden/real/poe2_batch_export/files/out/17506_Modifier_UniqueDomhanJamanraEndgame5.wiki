@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanJamanraEndgame5
+|mod_groups                       = BlindOnCondition
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = BlindEnemiesYouShockForDuration
+|tags                             = soul_entrapment_soul
+|stat1_id                         = blind_on_shock_inflicted
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Enemies you [[Shock]] are [[Blind]]ed for 4 seconds
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueBaseBlockDamageTaken3
+|mod_groups                       = AdditionalBlock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BaseBlockDamageTaken
+|stat1_id                         = base_block_%_damage_taken
+|stat1_min                        = 0
+|stat1_max                        = 20
+|stat_text                        = You take (0-20)% of damage from [[Block]]ed [[Hit Damage|Hits]]
+}}

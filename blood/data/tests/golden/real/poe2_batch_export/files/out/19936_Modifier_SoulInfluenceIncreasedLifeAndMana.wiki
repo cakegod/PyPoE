@@ -1,0 +1,21 @@
+{{Mod
+|id                               = SoulInfluenceIncreasedLifeAndMana
+|mod_groups                       = IncreasedLife
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Medved's
+|mod_type                         = BaseLifeAndMana
+|tags                             = resource, life, mana
+|stat1_id                         = base_maximum_life
+|stat1_min                        = 19
+|stat1_max                        = 189
+|stat2_id                         = base_maximum_mana
+|stat2_min                        = 19
+|stat2_max                        = 189
+|stat_text                        = +(19-189) to maximum Life<br>+(19-189) to maximum Mana
+|spawn_weight1_tag                = soul
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueTowerBreachDensityIncrease
+|mod_groups                       = BreachDensityIncrease
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BreachDensityIncrease
+|domain_name                      = Tablet
+|stat1_id                         = map_breach_monster_quantity_+%
+|stat1_min                        = -20
+|stat1_max                        = 10
+|stat_text                        = [[Breach]]es in Map have (-20-10)% increased Pack Size
+}}

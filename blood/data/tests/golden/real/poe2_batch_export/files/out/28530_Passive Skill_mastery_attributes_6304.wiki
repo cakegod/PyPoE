@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = mastery_attributes_6304
+|name                                = Attributes Mastery
+|is_icon_only                        = True
+|icon                                = WarcryMastery
+|stat_text                           = 
+}}

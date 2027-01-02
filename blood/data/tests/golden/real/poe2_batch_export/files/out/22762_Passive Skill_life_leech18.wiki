@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = life_leech18
+|name                                = Vial of Tainted Blood
+|is_notable                          = True
+|icon                                = flaskstr
+|stat1_id                            = next_strike_is_vampirically_boosted_after_using_life_flask
+|stat1_value                         = 1
+|stat_text                           = Your next [[Strike]] Skill is [[VampiricBoost|Vampirically Boosted]] after using a Life [[Flask]]
+|tree1_id                            = Default
+|tree1_connections                   = life_leech26,duelist54
+|connections                         = life_leech26,duelist54
+}}

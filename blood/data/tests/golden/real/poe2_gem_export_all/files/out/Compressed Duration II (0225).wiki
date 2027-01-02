@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Compressed Duration II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFastForwardTwo
+|gem_effect_id                           = CompressedDurationSupportTwo
+|skill_id                                = CompressedDurationSupportPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Duration
+|gem_tier                                = 3
+|support_item_level                      = 33
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Compressed Duration
+|gem_description                         = Supports any Skill with a duration, making that duration shorter.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 35% less Skill Effect Duration
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_reduced_duration_skill_effect_duration_+%_final
+|static_stat1_value                      = -35
+|level1                                  = 1
+}}

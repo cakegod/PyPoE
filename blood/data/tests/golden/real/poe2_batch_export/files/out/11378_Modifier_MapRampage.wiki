@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapRampage
+|mod_groups                       = Other
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = MapRampage
+|stat1_id                         = map_players_gain_rampage_stacks
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Slaying Enemies in a kill streak grants Rampage bonuses
+}}

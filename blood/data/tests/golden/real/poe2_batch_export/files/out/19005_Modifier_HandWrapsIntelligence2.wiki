@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsIntelligence2
+|mod_groups                       = CooldownRecovery
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Student
+|mod_type                         = GlobalCooldownRecovery
+|stat1_id                         = base_cooldown_speed_+%
+|stat1_min                        = 9
+|stat1_max                        = 12
+|stat_text                        = (9-12)% increased [[Cooldown Recovery Rate]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

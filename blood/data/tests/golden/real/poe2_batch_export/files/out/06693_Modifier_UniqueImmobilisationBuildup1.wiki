@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueImmobilisationBuildup1
+|mod_groups                       = Immobilise
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ImmobilisationBuildup
+|stat1_id                         = hit_damage_immobilisation_multiplier_+%
+|stat1_min                        = 50
+|stat1_max                        = 100
+|stat_text                        = (50-100)% increased [[Immobilised|Immobilisation]] Buildup
+}}

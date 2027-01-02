@@ -1,0 +1,16 @@
+{{Mod
+|id                               = LocalIncreasedMeleeWeaponRangeEssence7
+|mod_groups                       = MeleeWeaponAndUnarmedRange
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 82
+|name                             = of the Essence
+|mod_type                         = LocalMeleeWeaponRange
+|tags                             = attack
+|stat1_id                         = local_weapon_range_+
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = +3 to Weapon Range
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

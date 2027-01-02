@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ColdDamagePercent4
+|mod_groups                       = ColdDamagePercentage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 46
+|name                             = Snowy
+|mod_type                         = ColdDamagePercentage
+|tags                             = elemental_damage, damage, elemental, cold
+|stat1_id                         = cold_damage_+%
+|stat1_min                        = 24
+|stat1_max                        = 28
+|stat_text                        = (24-28)% increased [[Cold]] Damage
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

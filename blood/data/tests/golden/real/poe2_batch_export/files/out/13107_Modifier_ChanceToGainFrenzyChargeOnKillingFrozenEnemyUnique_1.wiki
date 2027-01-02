@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChanceToGainFrenzyChargeOnKillingFrozenEnemyUnique__1
+|mod_groups                       = ChanceToGainFrenzyChargeOnKillingFrozenEnemy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToGainFrenzyChargeOnKillingFrozenEnemy
+|tags                             = frenzy_charge
+|stat1_id                         = chance_to_gain_frenzy_charge_on_killing_frozen_enemy_%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% chance to gain a [[Frenzy Charge]] on killing a [[Freeze|Frozen]] enemy
+}}

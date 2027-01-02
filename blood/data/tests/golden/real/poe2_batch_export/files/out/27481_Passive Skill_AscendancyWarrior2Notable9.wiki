@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyWarrior2Notable9
+|name                                = Turtle Charm
+|ascendancy_class                    = Warbringer
+|is_notable                          = True
+|icon                                = WarbringerCanBlockAllDamageShieldNotRaised (Warbringer)
+|stat1_id                            = base_block_%_damage_taken
+|stat1_value                         = 15
+|stat2_id                            = maximum_block_chance_override
+|stat2_value                         = 75
+|stat_text                           = You take 15% of damage from [[Block]]ed [[Hit]]s<br>Maximum [[Block]] chance is 75%
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior2Small9
+|connections                         = AscendancyWarrior2Small9
+}}

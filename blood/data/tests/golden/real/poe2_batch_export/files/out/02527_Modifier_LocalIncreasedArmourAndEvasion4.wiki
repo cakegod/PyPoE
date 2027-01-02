@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LocalIncreasedArmourAndEvasion4
+|mod_groups                       = DefencesPercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 46
+|name                             = Gladiator's
+|mod_type                         = LocalArmourAndEvasion
+|tags                             = defences, armour, evasion
+|stat1_id                         = local_armour_and_evasion_+%
+|stat1_min                        = 56
+|stat1_max                        = 67
+|stat_text                        = (56-67)% increased [[Armour]] and [[Evasion]]
+|spawn_weight1_tag                = str_dex_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shield18_
+|name                                = Defensive Stance
+|is_notable                          = True
+|icon                                = shieldblock
+|stat1_id                            = additional_maximum_block_%
+|stat1_value                         = 4
+|stat_text                           = +4% to maximum [[Block]] chance
+|tree1_id                            = Default
+|tree1_connections                   = shield7,mastery_armour_and_energy_shield_6274,shield12
+|connections                         = shield7,mastery_armour_and_energy_shield_6274,shield12
+}}

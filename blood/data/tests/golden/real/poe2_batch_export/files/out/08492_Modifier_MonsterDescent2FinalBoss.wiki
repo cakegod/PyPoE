@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterDescent2FinalBoss
+|mod_groups                       = MonsterDescent2FinalBoss
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterDescent2FinalBoss
+|stat1_id                         = monster_slain_experience_+%
+|stat1_min                        = 20000
+|stat1_max                        = 20000
+|stat_text                        = 
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = minion_reservation7_
+|name                                = Minion Damage and Duration
+|icon                                = MinionsandManaNode
+|stat1_id                            = minion_damage_+%
+|stat1_value                         = 6
+|stat2_id                            = base_minion_duration_+%
+|stat2_value                         = 6
+|stat_text                           = [[Minion]]s deal 6% increased Damage<br>6% increased Minion Duration
+|tree1_id                            = Default
+|tree1_connections                   = minion_reservation2___,minion_reservation3_,minion_reservation6
+|connections                         = minion_reservation2___,minion_reservation3_,minion_reservation6
+}}

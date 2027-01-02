@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanTheBeast4
+|mod_groups                       = CorruptedBloodLifeLossPrevention
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 64
+|mod_type                         = PreventPercentAdditionalLifeLostFromCorruptedBlood
+|tags                             = resource, soul_entrapment_soul, life
+|stat1_id                         = extra_life_loss_+%_from_corrupted_blood
+|stat1_min                        = -30
+|stat1_max                        = -30
+|stat_text                        = 30% reduced additional [[Life Loss]] from [[Corrupted Blood]]
+}}

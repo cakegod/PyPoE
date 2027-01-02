@@ -1,0 +1,14 @@
+{{Item
+|name = Call of the Shadows
+|class_id = PinnacleKeyStackable
+|rarity_id = normal
+|metadata_id = Metadata/Items/Pinnacle/RitualPinnacleEffigyPiece
+|size_x = 1
+|size_y = 1
+|tags = default
+|drop_level = 1
+|help_text = Attach five of this item to the effigy in Caer Tarth to be able to perform the [[Rite of the Nameless]].
+|stack_size = 5
+|stack_size_currency_tab = 5000
+|flavour_text = Answer the whispers... as they did.
+}}

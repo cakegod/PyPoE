@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Small1_3
+|name                                = Reduced Resistances
+|ascendancy_class                    = Ritualist
+|icon                                = PrimalistNode (Primalist)
+|stat1_id                            = base_resist_all_elements_%
+|stat1_value                         = -20
+|stat_text                           = -20% to all [[Elemental]] [[Resistances]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Notable2,AscendancyHuntress3Start
+|connections                         = AscendancyHuntress3Notable2,AscendancyHuntress3Start
+}}

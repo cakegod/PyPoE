@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = caster_staff4
+|name                                = Implement of the Weaver
+|is_notable                          = True
+|icon                                = damagestaff
+|stat1_id                            = spell_staff_damage_+%
+|stat1_value                         = 18
+|stat2_id                            = cast_speed_+%_while_holding_staff
+|stat2_value                         = 5
+|stat_text                           = 18% increased Spell Damage while wielding a Staff<br>5% increased Cast Speed while wielding a Staff
+}}

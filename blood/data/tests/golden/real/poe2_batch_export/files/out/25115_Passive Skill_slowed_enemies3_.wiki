@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = slowed_enemies3_
+|name                                = Slow Effect
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = base_debuff_slow_magnitude_+%
+|stat1_value                         = 5
+|stat_text                           = [[Debuff]]s you inflict have 5% increased [[SlowMagnitudeModifier|Slow Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity63,slowed_enemies5
+|connections                         = dexterity63,slowed_enemies5
+}}

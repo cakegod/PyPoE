@@ -1,0 +1,11 @@
+return {["fields"]={"Kills","MonsterVarietiesKey","AchievementItemsKey","Stats","StatValues","Keys0"},["types"]={"int","ref|out","ref|out","ref|list|ref|out","ref|list|int","ref|list|ref|out"},["key"]="",["count"]=11,["links"]={["MonsterVarietiesKey"]={"MonsterVarieties",0,""},["AchievementItemsKey"]={"AchievementItems",0,""},["Stats"]={"Stats",0,""},["Keys0"]={"BuffTemplates",0,""}},["rows"]={{25,nil,nil,{29471},{15},{}},
+{60,nil,nil,{},{},{706}},
+{100,nil,nil,{28322},{10},{}},
+{150,nil,nil,{24},{30},{}},
+{200,nil,nil,{29772},{4000},{}},
+{250,nil,nil,{19625},{8},{}},
+{350,nil,nil,{10594},{100},{}},
+{450,nil,nil,{172},{10},{}},
+{600,nil,nil,{29794,29795,29797},{1,5,40},{}},
+{800,nil,nil,{28306},{50},{}},
+{1000,nil,nil,{27835,29478},{1,100},{}}},["ids"]={}}

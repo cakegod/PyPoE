@@ -1,0 +1,18 @@
+{{Item
+|name = Astrid's Creativity
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneWarpingAdditionalCraftedMod
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 65
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = All Equipment: Can have 1 additional Crafted Modifier
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 10
+|stack_size_currency_tab = 5000
+|flavour_text = To become a Runefather - an Artificer of standing - one<br>must create something truly new. Astrid was the youngest<br>smith to ever succeed. Hers was not a work of supreme<br>power or strength, but simple flexibility and control.
+}}

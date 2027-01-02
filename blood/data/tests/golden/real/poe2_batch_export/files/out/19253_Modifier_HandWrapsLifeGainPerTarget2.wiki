@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsLifeGainPerTarget2
+|mod_groups                       = LifeGainPerTarget
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Restoration
+|mod_type                         = LifeOnHitIfCritRecently
+|tags                             = resource, life
+|stat1_id                         = life_gained_on_attack_hit_if_crit_recently
+|stat1_min                        = 7
+|stat1_max                        = 9
+|stat_text                        = Gain (7-9) Life per Enemy Hit with [[Attack]]s if you have dealt a [[Critical Hit]] [[Recently]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusQuarterstaffSpeed
+|mod_groups                       = SpecificWeaponSpeed
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Sequencing
+|mod_type                         = StaffAttackSpeedForJewel
+|tags                             = attack, speed
+|stat1_id                         = quarterstaff_attack_speed_+%
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = (1-2)% increased [[Attack]] Speed with [[Quarterstaves]]
+|spawn_weight1_tag                = dex_radius_jewel
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

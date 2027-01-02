@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable9
+|name                                = Enemy's Hoard
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_strongbox_monsters_chance_to_be_rare_+%
+|stat1_value                         = 25
+|stat_text                           = [[Strongbox]]es have 25% increased chance to be guarded by [[Rare]] Monster Packs
+}}

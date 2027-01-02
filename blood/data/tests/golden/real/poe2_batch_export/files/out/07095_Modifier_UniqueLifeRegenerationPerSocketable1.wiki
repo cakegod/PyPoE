@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLifeRegenerationPerSocketable1
+|mod_groups                       = SoulCore
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRegenerationPerSocketable
+|stat1_id                         = local_base_life_regeneration_rate_per_minute_+_per_rune_or_soul_core
+|stat1_min                        = 480
+|stat1_max                        = 720
+|stat_text                        = (8-12) Life Regeneration per second per Socket filled
+}}

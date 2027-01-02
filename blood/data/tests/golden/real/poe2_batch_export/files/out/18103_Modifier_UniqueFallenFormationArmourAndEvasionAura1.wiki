@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFallenFormationArmourAndEvasionAura1
+|mod_groups                       = AuraDefensesFromEquippedItems
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArmourAndEvasionAura
+|tags                             = defences, aura
+|stat1_id                         = allies_in_your_presence_gain_armour_and_evasion_rating_equal_to_%_of_respective_stats_from_your_armour_items
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = [[Allies]] in your [[Presence]] gain (15-25)% of the total [[Armour]] on your equipped [[Armour (equipment)|Armour Items]]<br>[[Allies]] in your [[Presence]] gain (15-25)% of the total [[Evasion]] on your equipped [[Armour (equipment)|Armour Items]]
+}}

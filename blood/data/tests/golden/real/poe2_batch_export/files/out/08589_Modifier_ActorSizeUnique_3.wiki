@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ActorSizeUnique__3
+|mod_groups                       = ActorSize
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ActorSize
+|stat1_id                         = base_actor_scale_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Character Size
+}}

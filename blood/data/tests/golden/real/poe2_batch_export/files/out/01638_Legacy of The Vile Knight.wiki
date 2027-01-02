@@ -1,0 +1,20 @@
+{{Item
+|name = Legacy of The Vile Knight
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneOlrothsLegacyTheVileKnight
+|size_x = 1
+|size_y = 1
+|tags = rune, aldurs_legacy_dex, default
+|drop_level = 65
+|required_level = 65
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[AldursLegacy|Aldur's Legacy]]
+|augment_stat_text = Helmets: Deal 4% increased [[Hit|Damage with Hits]] to [[Rarity|Rare or Unique]] Enemies for each second they've ever been in your [[Presence]], up to a maximum of 200%
+|augment_stat_text_bonded = Helmets: 20% increased [[Presence]] Area of Effect
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = "Our histories are full of knights banished<br>for slaying their own kings. In most cases,<br>we understood, but still, there's a price."
+}}

@@ -1,0 +1,12 @@
+{{Item
+|name = The Three Dragons
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Solid Mask
+|explicit1_text = (40-60)% increased Evasion and Energy Shield
+|explicit2_text = +(10-20)% to all Elemental Resistances
+|explicit3_text = Fire Damage from Hits Contributes to Shock Chance instead of Flammability and Ignite Magnitudes
+|explicit4_text = Cold Damage from Hits Contributes to Flammability and Ignite Magnitudes instead of Chill Magnitude or Freeze Buildup
+|explicit5_text = Lightning Damage from Hits Contributes to Freeze Buildup instead of Shock Chance
+|flavour_text = "The ice seared his naked feet<br>As the lightning stilled his heart,<br>But it was the flames upon his lover's face<br>That roused him to vengeance."<br>- From 'The Three Dragons' by Victario of Sarn
+}}

@@ -1,0 +1,21 @@
+{{Mod
+|id                               = MayhemEventDifficultyMonsterPhysicalAsAddedFire
+|mod_groups                       = MayhemEventDifficulty
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MayhemEventDifficultyPhysicalDamageAsAdded
+|stat1_id                         = map_monsters_%_physical_damage_to_gain_as_fire
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat2_id                         = map_monsters_%_physical_damage_to_gain_as_cold
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_monsters_%_physical_damage_to_gain_as_lightning
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = map_monsters_%_physical_damage_to_gain_as_chaos
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat_text                        = Monsters deal 40% of Physical Damage as Extra Fire
+}}

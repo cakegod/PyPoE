@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable5
+|name                                = Glorious Entrance
+|ascendancy_class                    = Knight
+|granted_skill                       = MountedChargePlayer
+|is_notable                          = True
+|icon                                = KnightChariotCharge (Knight)
+|stat_text                           = Grants Skill: [[Liberator's Chariot]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist2Small4,AscendancyDuelist2Small5
+|connections                         = AscendancyDuelist2Small4,AscendancyDuelist2Small5
+}}

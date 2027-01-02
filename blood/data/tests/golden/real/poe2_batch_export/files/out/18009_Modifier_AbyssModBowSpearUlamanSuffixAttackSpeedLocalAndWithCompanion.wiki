@@ -1,0 +1,25 @@
+{{Mod
+|id                               = AbyssModBowSpearUlamanSuffixAttackSpeedLocalAndWithCompanion
+|mod_groups                       = CompanionDamage, IncreasedAttackSpeed
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = LocalAttackSpeedAndAttackSpeedWithCompanion
+|tags                             = unveiled_mod, ulaman_mod
+|stat1_id                         = local_attack_speed_+%
+|stat1_min                        = 8
+|stat1_max                        = 13
+|stat2_id                         = attack_speed_+%_while_in_presence_of_companion
+|stat2_min                        = 8
+|stat2_max                        = 13
+|stat_text                        = (8-13)% increased [[Attack]] Speed<br>(8-13)% increased [[Attack]] Speed while your [[Companion]] is in your [[Presence]]
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = spear
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = ulaman_mod
+|spawn_weight4_value              = 1
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = attacks_and_spells4
+|name                                = Skill Speed
+|icon                                = IncreasedElementalDamageAttackCasteSpeed (Inquistitor)
+|stat1_id                            = skill_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[SkillSpeed|Skill Speed]]
+|tree1_id                            = Default
+|tree1_connections                   = attacks_and_spells6,attacks_and_spells7
+|connections                         = attacks_and_spells6,attacks_and_spells7
+}}

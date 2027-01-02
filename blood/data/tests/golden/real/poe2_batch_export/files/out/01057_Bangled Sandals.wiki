@@ -1,0 +1,15 @@
+{{Item
+|name = Bangled Sandals
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsInt3Cruel
+|size_x = 2
+|size_y = 2
+|tags = int_armour, boots, armour, default
+|drop_level = 51
+|required_level = 51
+|required_intelligence = 68
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 56
+|energy_shield_min = 56
+}}

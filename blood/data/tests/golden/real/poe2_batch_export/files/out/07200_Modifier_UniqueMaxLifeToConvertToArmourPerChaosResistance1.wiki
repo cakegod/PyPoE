@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMaxLifeToConvertToArmourPerChaosResistance1
+|mod_groups                       = MaximumLifeConvertedToArmour
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueMaxLifeToConvertToArmourPerChaosResistance
+|tags                             = defences, armour
+|stat1_id                         = maximum_life_%_to_convert_to_twice_as_much_armour_per_1%_chaos_resistance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Stat conversion|Convert]] 1% of maximum Life to twice as much [[Armour]] per 1% [[Chaos]] [[Resistance]] above 0%
+}}

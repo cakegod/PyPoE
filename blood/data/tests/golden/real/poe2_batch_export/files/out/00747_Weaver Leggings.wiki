@@ -1,0 +1,18 @@
+{{Item
+|name = Weaver Leggings
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsStrInt4
+|size_x = 2
+|size_y = 2
+|tags = str_int_armour, karui_basetype, boots, armour, default
+|drop_level = 45
+|required_level = 45
+|required_strength = 34
+|required_intelligence = 34
+|armour_max = 96
+|armour_min = 96
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 28
+|energy_shield_min = 28
+}}

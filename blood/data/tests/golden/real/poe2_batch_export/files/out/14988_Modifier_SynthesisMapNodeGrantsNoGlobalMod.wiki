@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SynthesisMapNodeGrantsNoGlobalMod
+|mod_groups                       = SynthesisMapCellMod
+|domain                           = 21
+|generation_type                  = 17
+|required_level                   = 1
+|mod_type                         = SynthesisMapNodeGrantsNoGlobalMod
+|stat1_id                         = synthesis_map_node_grants_no_global_mod
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Memories placed on this location are unaffected by Global Mods
+}}

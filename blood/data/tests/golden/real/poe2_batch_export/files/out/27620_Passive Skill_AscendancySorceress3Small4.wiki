@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Small4
+|name                                = Cast Speed
+|ascendancy_class                    = Disciple of Varashta
+|icon                                = DjinnNode (DiscipleoftheDjinn)
+|stat1_id                            = base_cast_speed_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased Cast Speed
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Notable5_,AscendancySorceress3Start
+|connections                         = AscendancySorceress3Notable5_,AscendancySorceress3Start
+}}

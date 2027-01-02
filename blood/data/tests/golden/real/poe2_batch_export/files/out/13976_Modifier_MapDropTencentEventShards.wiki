@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapDropTencentEventShards
+|mod_groups                       = MapDropTencentEventShards
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapDropTencentEventShards
+|stat1_id                         = map_tencent_event_shards_drop_rate
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 
+}}

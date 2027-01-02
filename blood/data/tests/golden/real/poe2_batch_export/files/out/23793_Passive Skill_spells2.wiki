@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = spells2
+|name                                = Spell Damage
+|icon                                = damagespells
+|stat1_id                            = spell_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Spell]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = spell_criticals6,spell_criticals7
+|connections                         = spell_criticals6,spell_criticals7
+}}

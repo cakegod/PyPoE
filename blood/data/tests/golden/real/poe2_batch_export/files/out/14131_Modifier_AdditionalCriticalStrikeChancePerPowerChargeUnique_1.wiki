@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AdditionalCriticalStrikeChancePerPowerChargeUnique__1
+|mod_groups                       = AdditionalCriticalStrikeChancePerPowerCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalCriticalStrikeChancePerPowerCharge
+|tags                             = critical
+|stat1_id                         = additional_critical_strike_chance_per_power_charge_permyriad
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = +0.3% [[Critical Hit]] Chance per Power Charge
+}}

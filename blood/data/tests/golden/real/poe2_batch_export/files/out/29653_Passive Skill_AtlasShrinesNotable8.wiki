@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasShrinesNotable8
+|name                                = Gathered Masses
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = map_shrines_additional_packs_+
+|stat1_value                         = 1
+|stat_text                           = Shrines are [[ShrineMonster|Worshipped]] by an additional Pack of Monsters
+}}

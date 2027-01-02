@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ItemActsAsSupportBlindUniqueHelmetStrDex4
+|mod_groups                       = DisplaySocketedGemGetsBlindLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedGemGetsBlindLevel
+|stat1_id                         = local_display_socketed_gems_get_blind_level
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Socketed Gems are supported by Level 30 Blind
+}}

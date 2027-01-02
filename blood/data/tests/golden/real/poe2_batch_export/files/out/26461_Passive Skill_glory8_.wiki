@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = glory8_
+|name                                = Presence Area
+|icon                                = IncreasedPhysicalDamage
+|stat1_id                            = presence_area_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Presence]] Area of Effect
+}}

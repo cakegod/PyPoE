@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets8___
+|name                                = Intelligence Modifier Level
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_minimum_intelligence_modifier_level
+|stat1_value                         = 60
+|stat_text                           = [[Intelligence]] Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 60
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets6
+|connections                         = BrequelTreeAmulets6
+}}

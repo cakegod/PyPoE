@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyWarrior1Start
+|name                                = Titan
+|ascendancy_class                    = Titan
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior1Small1,AscendancyWarrior1Small5,AscendancyWarrior1Small3,AscendancyWarrior1Small7,AscendancyWarrior1Small8,marauder594
+|connections                         = AscendancyWarrior1Small1,AscendancyWarrior1Small5,AscendancyWarrior1Small3,AscendancyWarrior1Small7,AscendancyWarrior1Small8,marauder594
+}}

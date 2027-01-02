@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionLocalIncreasedAttackSpeed1
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = LocalIncreasedAttackSpeed
+|tags                             = attack, speed
+|stat1_id                         = local_attack_speed_+%
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = (6-8)% increased [[Attack]] Speed
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

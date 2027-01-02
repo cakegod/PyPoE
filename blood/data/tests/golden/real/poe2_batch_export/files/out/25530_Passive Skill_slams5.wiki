@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = slams5
+|name                                = Aftershocks
+|is_notable                          = True
+|icon                                = AreaDmgNode
+|stat1_id                            = your_aftershock_area_of_effect_+%
+|stat1_value                         = 30
+|stat_text                           = [[Slam]] Skills you use yourself have 30% increased [[Aftershock]] Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = slams1
+|connections                         = slams1
+}}

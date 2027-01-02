@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_twohand243
+|name                                = Two Hand Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupTwoHands
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = slaying11,slaying12_
+|connections                         = slaying11,slaying12_
+}}

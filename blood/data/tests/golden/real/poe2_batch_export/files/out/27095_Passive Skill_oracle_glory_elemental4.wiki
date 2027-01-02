@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_glory_elemental4
+|name                                = Glory Generation
+|icon                                = IncreasedPhysicalDamage
+|stat1_id                            = glory_generation_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Glory]] generation
+|tree1_id                            = Default
+|tree1_connections                   = oracle_glory_elemental5_,oracle_glory_elemental3_
+|connections                         = oracle_glory_elemental5_,oracle_glory_elemental3_
+}}

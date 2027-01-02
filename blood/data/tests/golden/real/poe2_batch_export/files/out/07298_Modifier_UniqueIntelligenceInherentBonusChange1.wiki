@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueIntelligenceInherentBonusChange1
+|mod_groups                       = AllAttributes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IntelligenceInherentBonusChange
+|stat1_id                         = intelligence_inherently_grants_life_instead_of_mana
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Inherent bonus of [[Intelligence]] grants +2 to Life per [[Intelligence]] instead
+}}

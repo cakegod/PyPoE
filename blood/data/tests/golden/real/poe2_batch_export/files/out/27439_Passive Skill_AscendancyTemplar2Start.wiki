@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyTemplar2Start
+|name                                = Heretic
+|ascendancy_class                    = [DNT-UNUSED] Trawler
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyTemplar2Small1,AscendancyTemplar2Small6,AscendancyTemplar2Small7,AscendancyTemplar2Small8,AscendancyTemplar2Small3,templar598
+|connections                         = AscendancyTemplar2Small1,AscendancyTemplar2Small6,AscendancyTemplar2Small7,AscendancyTemplar2Small8,AscendancyTemplar2Small3,templar598
+}}

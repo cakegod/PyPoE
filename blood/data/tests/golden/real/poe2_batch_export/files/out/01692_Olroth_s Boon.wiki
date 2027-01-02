@@ -1,0 +1,13 @@
+{{Item
+|name = Olroth's Boon
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Endgame/LogbookQuestRune1
+|size_x = 1
+|size_y = 1
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|description = Grants one [[Weapon Set Passive Skill Points|Weapon Set Passive Skill Point]]
+|help_text = Right-click to imbue yourself with ancient Kalguuran power
+|flavour_text = For leading the expedition in search of that crimson omen,<br>Cadigan III gifted Olroth a royal boon of power. Should he<br>succeed, the Knights of the Sun would be forever lauded.
+}}

@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Hourglass
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemHourglass
+|gem_effect_id                           = HourglassSupport
+|skill_id                                = SupportHourglassPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 1
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Grants Cooldown
+|gem_description                         = Supports any damaging Skill that you use yourself, causing it to deal significantly more damage but gain a long Cooldown. Cannot Support Skills which already have a Cooldown.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills deal 30% more Damage<br>Supported Skills have a Cooldown of 10 seconds
+|static_attack_speed_multiplier          = 100
+|static_cooldown                         = 10
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stored_uses                      = 1
+|static_stat1_id                         = support_hourglass_damage_+%_final
+|static_stat1_value                      = 30
+|static_stat2_id                         = support_hourglass_display_cooldown_time_ms
+|static_stat2_value                      = 10000
+|level1                                  = 1
+}}

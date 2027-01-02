@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = WhiteStrongboxMultichoiceD_
+|name                                = Craftsman's Creed: Starkness of Heart
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = dummy_display_strongbox_no_attribute_replacements
+|stat1_value                         = 1
+|stat2_id                            = map_strongbox_can_roll_drop_type_replacements
+|stat2_value                         = 0
+|stat_text                           = No additional Prefix Modifiers
+}}

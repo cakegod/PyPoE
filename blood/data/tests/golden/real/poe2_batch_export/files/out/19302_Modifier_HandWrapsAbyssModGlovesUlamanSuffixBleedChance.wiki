@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsAbyssModGlovesUlamanSuffixBleedChance
+|mod_groups                       = PoisonChanceAppliesToBleed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Ulaman
+|mod_type                         = BasePoisonChanceAppliesToBleed
+|tags                             = bleed, poison, physical, chaos, ailment
+|stat1_id                         = base_bleed_chance_is_poison_chance_instead
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Chance to inflict [[Bleeding]] is calculated from your base chance to [[Poison]] instead
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

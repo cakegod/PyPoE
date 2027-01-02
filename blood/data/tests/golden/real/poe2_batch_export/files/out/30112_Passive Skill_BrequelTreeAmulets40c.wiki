@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets40c
+|name                                = Burn the Harvest: Lunar Amulet
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_no_lunar_amulets
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot be Lunar Amulets
+}}

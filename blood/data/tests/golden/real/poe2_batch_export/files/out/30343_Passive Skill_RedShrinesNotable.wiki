@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = RedShrinesNotable
+|name                                = Gathered Masses
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = map_shrines_chance_to_be_worshipped_by_rogue_exiles_%
+|stat1_value                         = 10
+|stat2_id                            = map_city_faridun_additional_shrine_+
+|stat2_value                         = 1
+|stat3_id                            = map_shrines_have_guaranteed_rare_pack
+|stat3_value                         = 1
+|stat_text                           = [[Shrine]]s have 10% chance to be be [[ShrineMonster|Worshipped]] by a [[RogueExile|Rogue Exile]]<br>Faridun [[Biome|Cities]] contain an additional [[Shrine]]<br>[[Shrine]]s are [[ShrineMonster|Worshipped]] by at least one [[Rare]] Monster Pack
+|tree1_id                            = Atlas
+|tree1_connections                   = RedMatriarchNotable,RedCityNotable1
+|connections                         = RedMatriarchNotable,RedCityNotable1
+}}

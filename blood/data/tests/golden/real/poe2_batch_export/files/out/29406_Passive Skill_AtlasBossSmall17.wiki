@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBossSmall17
+|name                                = Arbiter Difficulty
+|is_atlas_passive                    = True
+|icon                                = BossingNode (AtlasTrees)
+|stat1_id                            = map_pinnacle_boss_difficulty_+
+|stat1_value                         = 1
+|stat_text                           = +1 to Arbiter [[AtlasDifficulty|Difficulty]]<br>Reduced number of [[LimitedRespawn|Respawn Attempts]]
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = deflect58
+|name                                = Trained Deflection
+|is_notable                          = True
+|icon                                = EvasionNode
+|stat1_id                            = base_damage_%_deflected
+|stat1_value                         = 6
+|stat_text                           = Prevent +6% of Damage from [[Deflect]]ed [[Hit]]s
+|tree1_id                            = Default
+|tree1_connections                   = deflect57_
+|connections                         = deflect57_
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = GainLifeOnBlock3
+|mod_groups                       = GainLifeOnBlock
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 36
+|name                             = of Renewal
+|mod_type                         = GainLifeOnBlock
+|tags                             = block, resource, life
+|stat1_id                         = life_gained_on_block
+|stat1_min                        = 26
+|stat1_max                        = 40
+|stat_text                        = (26-40) Life gained when you [[Block]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

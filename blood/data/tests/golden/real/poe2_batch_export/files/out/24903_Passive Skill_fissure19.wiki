@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = fissure19
+|name                                = Kaom's Roar
+|is_notable                          = True
+|icon                                = UpheavalSupport
+|stat1_id                            = warcries_cause_molten_fissures_to_aftershock
+|stat1_value                         = 1
+|stat_text                           = Your [[Warcries]] cause your [[Molten Fissure]]s to [[Aftershock]]
+|tree1_id                            = Default
+|tree1_connections                   = fissure10
+|connections                         = fissure10
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveTattoo2_2Used
+|name                                = Cold Tattoo of Tasalio
+|is_free                             = True
+|stat1_id                            = base_cold_damage_resistance_%
+|stat1_value                         = 5
+|stat_text                           = +5% to [[Cold Resistance]]
+}}

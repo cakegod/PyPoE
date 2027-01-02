@@ -1,0 +1,13 @@
+{{Mod
+|id                               = NoEnergyShieldRegenerationUnique__1
+|mod_groups                       = Keystone
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 60
+|mod_type                         = SoulTether
+|tags                             = defences, resource, life, energy_shield
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

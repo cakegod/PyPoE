@@ -1,0 +1,12 @@
+{{Item
+|name = Journey to the East
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Endgame/OneHundredWaysToWeaveALore
+|size_x = 1
+|size_y = 1
+|tags = quest_item, quest_item, default
+|drop_level = 65
+|help_text = Can be brought to Dannig in the Ruins of Kingsmarch
+|flavour_text = A collector travelled the world and<br>wove a fabled garment of rings... 
+}}

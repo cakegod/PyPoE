@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = AscendancyAltWitch3Small2
+|name                                = Curse Area
+|icon                                = AbyssalLichNode (Lich)
+|stat1_id                            = curse_area_of_effect_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Area of Effect of [[Curse]]s
+}}

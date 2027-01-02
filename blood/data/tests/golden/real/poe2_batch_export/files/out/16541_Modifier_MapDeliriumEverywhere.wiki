@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapDeliriumEverywhere
+|mod_groups                       = MapDeliriumEverywhere
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapDeliriumEverywhere
+|stat1_id                         = map_affliction_everywhere_seed
+|stat1_min                        = 12345
+|stat1_max                        = 12345
+|stat2_id                         = map_area_stats_per_level_index
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = 
+}}

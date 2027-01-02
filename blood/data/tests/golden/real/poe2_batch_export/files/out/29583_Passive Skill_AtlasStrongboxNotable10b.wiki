@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable10b
+|name                                = Craftsman's Creed: Skill of Hand
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_strongbox_can_roll_attribute_replacements_dexterity
+|stat1_value                         = 1
+|stat_text                           = Blacksmith's, Armourer's and [[BasicStrongbox|Basic]] [[Strongbox]]es can roll additional Prefix Modifiers that cause dropped items to require Dexterity if possible
+}}

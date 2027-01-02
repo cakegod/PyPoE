@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = enemies_on_full_life9
+|name                                = First Approach
+|is_notable                          = True
+|icon                                = DexterityAttackDamageNotable
+|stat1_id                            = opening_strike_damage_+%
+|stat1_value                         = 60
+|stat2_id                            = cannot_be_blinded_while_on_full_life
+|stat2_value                         = 1
+|stat_text                           = [[OpeningBlow|Opening Blows]] deal 60% increased Damage<br>Cannot be [[Blind]]ed while on Full Life
+|tree1_id                            = Default
+|tree1_connections                   = enemies_on_full_life1,mastery_attack_6303,enemies_on_full_life7
+|connections                         = enemies_on_full_life1,mastery_attack_6303,enemies_on_full_life7
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PlayerMonsterBombardier1
+|mod_groups                       = MonsterModFireMortar
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Ethereal
+|mod_type                         = MonsterModFireMortar
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

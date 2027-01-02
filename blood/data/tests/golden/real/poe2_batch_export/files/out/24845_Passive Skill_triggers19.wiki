@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = triggers19
+|name                                = Invocated Limit
+|is_notable                          = True
+|icon                                = auraeffect
+|stat1_id                            = invocation_skill_maximum_energy_+%
+|stat1_value                         = 30
+|stat_text                           = [[Invocation|Invocated]] skills have 30% increased Maximum [[Energy]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_caster_6362,triggers14
+|connections                         = mastery_caster_6362,triggers14
+}}

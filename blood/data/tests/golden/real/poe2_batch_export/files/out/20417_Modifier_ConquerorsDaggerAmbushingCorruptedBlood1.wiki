@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsDaggerAmbushingCorruptedBlood1
+|mod_groups                       = CorruptedBloodFromAmbush
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = CorruptedBloodFromAmbushGlobal
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|stat1_id                         = ambushing_strikes_inflict_corrupted_blood_%_damage_dealt
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = [[Ambushing]] [[Hit Damage|Hits]] inflict [[Corrupted Blood]] equal to (30-50)% of Damage
+|spawn_weight1_tag                = dagger
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MonsterImplicitAuraCannotDie2
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 4
+|mod_type                         = MonsterAuraCannotDie
+|granted_buff_id                  = monster_aura_cannot_die
+|granted_buff_value               = 16
+|stat1_id                         = cannot_die
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable7_Choice
+|name                                = Brew Concoction
+|ascendancy_class                    = Pathfinder
+|is_notable                          = True
+|icon                                = PathfinderBrewConcoction (PathFinder)
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger3Small7
+|connections                         = AscendancyRanger3Small7
+}}

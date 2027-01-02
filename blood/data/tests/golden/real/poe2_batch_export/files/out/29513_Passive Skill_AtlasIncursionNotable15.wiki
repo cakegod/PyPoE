@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable15
+|name                                = Loyal Gatekeepers
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNode2 (AtlasTrees)
+|stat1_id                            = map_incursion_vaal_beacon_miniboss_essences_chance_%
+|stat1_value                         = 50
+|stat_text                           = 50% chance [[ContainsIncursion|Vaal Beacon]] [[Unique]] Monsters have an [[Essence (encounter)|Essence]] Modifier
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall15
+|connections                         = AtlasIncursionSmall15
+}}

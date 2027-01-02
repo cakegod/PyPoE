@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = spear11
+|name                                = Spear Attack Speed
+|icon                                = SpearsNode1
+|stat1_id                            = spear_attack_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed with [[Spear]]s
+|tree1_id                            = Default
+|tree1_connections                   = spear7,spear9,spear6
+|connections                         = spear7,spear9,spear6
+}}

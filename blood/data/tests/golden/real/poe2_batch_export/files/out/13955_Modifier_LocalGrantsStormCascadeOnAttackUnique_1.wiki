@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LocalGrantsStormCascadeOnAttackUnique__1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalDisplayGrantsStormCascadeOnAttack
+|tags                             = skill
+|stat1_id                         = local_display_trigger_level_x_storm_cascade_on_attack
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Trigger Level 20 Storm Cascade when you [[Attack]]
+}}

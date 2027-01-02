@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = WhiteRogueExilesSmall
+|name                                = Fellow Outcasts
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_chance_+%
+|stat1_value                         = 300
+|stat2_id                            = map_rogue_exile_drops_additional_waystone_chance_%
+|stat2_value                         = 10
+|stat_text                           = 300% increased chance of [[Rogue Exiles]]<br>10% chance for [[Rogue Exiles]] to drop an additional [[Waystone]]
+|tree1_id                            = Atlas
+|tree1_connections                   = WhiteRogueExilesNotable,AtlasGenericStart
+|connections                         = WhiteRogueExilesNotable,AtlasGenericStart
+}}

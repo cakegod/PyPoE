@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapExpeditionVendorRerollCurrencyQuantity_
+|mod_groups                       = MapExpeditionVendorRerollCurrencyQuantity
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 1
+|mod_type                         = MapExpeditionVendorRerollCurrencyQuantity
+|stat1_id                         = map_expedition_vendor_reroll_currency_quantity_+%
+|stat1_min                        = 10
+|stat1_max                        = 30
+|stat_text                        = (10-30)% increased Quantity of Exotic Coinage dropped by Monsters in Area
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

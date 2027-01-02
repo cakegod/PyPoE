@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = minion_defence35
+|name                                = Vile Mending
+|is_notable                          = True
+|icon                                = MinionChaosResistanceNode
+|stat1_id                            = minion_maximum_life_+%
+|stat1_value                         = 20
+|stat2_id                            = minion_life_regeneration_rate_per_minute_%
+|stat2_value                         = 180
+|stat3_id                            = minion_chaos_resistance_%
+|stat3_value                         = 13
+|stat_text                           = [[Minion]]s have 20% increased maximum Life<br>[[Minion]]s Regenerate 3% of maximum Life per second<br>[[Minion]]s have +13% to [[Chaos]] [[Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_chaos6172,minion_defence33
+|connections                         = mastery_chaos6172,minion_defence33
+}}

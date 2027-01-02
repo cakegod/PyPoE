@@ -1,0 +1,19 @@
+{{Item
+|name = Tawhoan Greatclub
+|class_id = Two Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace10Endgame
+|size_x = 2
+|size_y = 4
+|tags = karui_basetype, mace, two_hand_weapon, twohand, weapon, default
+|drop_level = 78
+|required_level = 78
+|required_strength = 163
+|attack_speed = 1.1
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitWarcryExert1
+|physical_damage_max = 140
+|physical_damage_min = 103
+|weapon_range = 1.5
+}}

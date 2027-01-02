@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style1Choice2Small1
+|name                                = Attack Damage
+|ascendancy_class                    = Master at Arms
+|icon                                = WeaponMasterNode (MasterAtArms)
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Attack]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection1,AscendancyDuelist1StyleSelection3
+|connections                         = AscendancyDuelist1StyleSelection1,AscendancyDuelist1StyleSelection3
+}}

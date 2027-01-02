@@ -1,0 +1,18 @@
+{{Mod
+|id                               = EndgamePlayerHideoutBreachMonsterQuantity
+|mod_groups                       = BreachMonsterQuantity
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Breach
+|mod_type                         = BreachMonsterQuantity
+|stat1_id                         = map_breach_monster_quantity_+%
+|stat1_min                        = 5
+|stat1_max                        = 15
+|stat2_id                         = breach_additional_core_league_level
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Breach]]es have (5-15)% increased Monster density
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

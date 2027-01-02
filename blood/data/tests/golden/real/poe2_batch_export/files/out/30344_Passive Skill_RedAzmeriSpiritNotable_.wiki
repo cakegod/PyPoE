@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = RedAzmeriSpiritNotable__
+|name                                = Spirit-Touched Spoils
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_azmeri_spirit_idol_and_special_unique_drop_chance_+%
+|stat1_value                         = 50
+|stat2_id                            = map_tormented_spirit_release_chance
+|stat2_value                         = 10
+|stat3_id                            = map_tormented_spirits_minimum_power
+|stat3_value                         = 50
+|stat_text                           = [[SpiritPossessed|Possessed]] Monsters have 50% increased chance to drop [[Idol]]s and [[RiteOfPassage|Rites of Passage]]<br>[[SpiritPossessed|Possessed]] Monsters have 0.1% chance per empowerment to [[ReleaseAzmeriSpirits|Release Spirits]] on death<br>+50% to minimum empowerment of [[Azmeri Spirit]]s
+|tree1_id                            = Atlas
+|tree1_connections                   = RedAzmeriSpiritMultichoice_,RedMatriarchNotable,RedCityNotable1
+|connections                         = RedAzmeriSpiritMultichoice_,RedMatriarchNotable,RedCityNotable1
+}}

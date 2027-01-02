@@ -1,0 +1,13 @@
+{{Item
+|name = Blood of the Warrior
+|class_id = LifeFlask
+|rarity_id = unique
+|base_item = Gargantuan Life Flask
+|explicit1_text = 90% less Life Recovered
+|explicit2_text = Effect is not removed when Unreserved Life is Filled
+|explicit3_text = (15-30)% of Damage taken during effect Recouped as Life
+|explicit4_text = Gain (3-5) Rage when Hit by an Enemy during effect
+|explicit5_text = No Inherent loss of Rage during effect
+|explicit6_text = (25-50)% increased Duration
+|flavour_text = "Tukohama may be asleep, but he still gives us his strength. A small<br>needle, an offering, and a vial... drink deeply, my son, and you<br>will more than survive the coming battle... you will thrive."
+}}

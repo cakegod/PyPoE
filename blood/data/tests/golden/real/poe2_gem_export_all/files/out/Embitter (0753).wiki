@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Embitter
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemEmbitter
+|gem_effect_id                           = EmbitterSupport
+|skill_id                                = SupportEmbitterPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Cold
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Embitter
+|gem_description                         = Supports Skills which can damage targets with [[Hit Damage|Hits]], causing all sources of damage [[Damage Gained as extra X|Gained]] to instead be treated as damage [[Damage Gained as extra X|Gained]] as extra [[Cold]] for Supported Skills.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = If Supported Skills would [[Damage Gained as extra X|gain extra]] [[Hit Damage|Damage]] of any [[Damage type|Type]] other than [[Cold]], they [[Damage Gained as extra X|gain extra]] [[Cold Damage]] instead
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = all_damage_gained_as_cold_instead
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

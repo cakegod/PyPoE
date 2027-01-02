@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable10d
+|name                                = Atziri's Assets: Heirlooms
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable3 (AtlasTrees)
+|stat1_id                            = map_incursion_atziri_chest_drops_extra_atziri_unique_chance_%
+|stat1_value                         = 20
+|stat_text                           = 20% chance of an extra Atziri [[Unique]]
+}}

@@ -1,0 +1,1 @@
+return {["fields"]={"Achievement","Mods"},["types"]={"ref|out","ref|list|ref|out"},["key"]="",["count"]=0,["links"]={["Achievement"]={"AchievementItems",0,""},["Mods"]={"ArchnemesisMods",0,""}},["rows"]={},["ids"]={}}

@@ -1,0 +1,2 @@
+return {["fields"]={"Id","StrGemAnimation","DexGemAnimation","IntGemAnimation","OtherGemAnimation"},["types"]={"ref|string","ref|out","ref|out","ref|out","ref|out"},["key"]="Id",["count"]=2,["links"]={["StrGemAnimation"]={"MiscAnimated",0,""},["DexGemAnimation"]={"MiscAnimated",0,""},["IntGemAnimation"]={"MiscAnimated",0,""},["OtherGemAnimation"]={"MiscAnimated",0,""}},["rows"]={{"PathOfExileOne",97,98,99,99},
+{"GemlingArtificerMtx",7494,7495,7496,7496}},["ids"]={["PathOfExileOne"]=1,["GemlingArtificerMtx"]=2}}

@@ -1,0 +1,13 @@
+{{Area
+|id                               = Abyss_Pinnacle
+|name                             = The Well of Souls
+|act                              = 10
+|area_level                       = 79
+|tags                             = pinnacle_boss
+|loading_screen                   = AlternateWellofSoulsLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapPinnacleNoExperienceGainOrLoss, MapForceHumanFormLoad, MapDropNoLeagueTablets
+|boss_monster_ids                 = Metadata/Monsters/LeagueAbyss/LichBoss/KulemakBoss
+|is_map_area                      = True
+|flavour_text                     = From anywhere, and everywhere, it is... down.
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapDroppedItemLevel
+|mod_groups                       = MapDroppedItemLevel
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Kirac's
+|mod_type                         = MapDroppedItemLevel
+|stat1_id                         = map_monster_drop_higher_level_gear
+|stat1_min                        = 1
+|stat1_max                        = 5
+|stat_text                        = Monsters drop items (1-5) Levels higher
+}}

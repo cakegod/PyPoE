@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ExpeditionLogbookMapExpeditionSagaContainsBoss4
+|mod_groups                       = MapExpeditionSagaContainsBoss
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 81
+|mod_type                         = MapExpeditionSagaContainsBoss
+|stat1_id                         = map_expedition_saga_contains_boss
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = Area contains Olroth, Origin of the Fall
+|spawn_weight1_tag                = expedition_faction_knights_of_the_sun
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

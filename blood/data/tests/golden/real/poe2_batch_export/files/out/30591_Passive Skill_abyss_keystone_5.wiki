@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = abyss_keystone_5
+|name                                = Sacrifice of Sight
+|flavour_text                        = I pledge my soul to you, Sovereign of the Well, and vow to bring eternal night!
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_keystone                         = True
+|icon                                = UlamansVision
+|stat1_id                            = keystone_ulamans_vision
+|stat1_min                           = 1
+|stat1_max                           = 1
+|stat_text                           = [[Projectile]]s do one of the following at random:<br>• [[Fork]] an additional time<br>• [[Chain]] an additional time<br>• [[Chain]] from Terrain an additional time<br>• Cannot collide with targets
+}}

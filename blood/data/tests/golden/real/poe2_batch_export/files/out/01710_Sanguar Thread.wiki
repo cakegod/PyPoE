@@ -1,0 +1,15 @@
+{{Item
+|name = Sanguar Thread
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/ConquerorsReforgeArmourModTier
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 9
+|description = Apply an [[Upgrading Forgemarks|Upgrading Forgemark]] to a modifier of your choice on an [[Armour (equipment)|Armour]] or Belt, allowing you to upgrade the tier of the modifier at the Reforging Bench
+|help_text = Right click this item then left click an armour or belt to apply it.
+|crafting_item_level_max = 35
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

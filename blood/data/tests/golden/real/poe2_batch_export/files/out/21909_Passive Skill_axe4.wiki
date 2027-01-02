@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = axe4
+|name                                = Axe Damage
+|icon                                = damageaxe
+|stat1_id                            = axe_damage_+%
+|stat1_value                         = 14
+|stat_text                           = 14% increased Damage with [[Axe]]s
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinWildwoodPersistence1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Wildwood Persistence
+|mod_type                         = LifeRecoveryPerMissingLife
+|domain_name                      = Assassin Coin
+|stat1_id                         = life_recovery_rate_+%_per_5%_missing_life
+|stat1_min                        = 5
+|stat1_max                        = 6
+|stat_text                        = (5-6)% increased Life Recovery rate per 5% missing Unreserved Life
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

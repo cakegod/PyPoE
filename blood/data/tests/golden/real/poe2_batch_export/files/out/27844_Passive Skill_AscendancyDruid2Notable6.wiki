@@ -1,0 +1,21 @@
+{{Passive skill
+|id                                  = AscendancyDruid2Notable6
+|name                                = Furious Wellspring
+|ascendancy_class                    = Shaman
+|is_notable                          = True
+|icon                                = ShamanRageonHit (Shaman)
+|stat1_id                            = base_rage_regeneration_rate_per_minute_%
+|stat1_value                         = 360
+|stat2_id                            = mana_regeneration_rate_modifiers_apply_to_rage_regeneration
+|stat2_value                         = 1
+|stat3_id                            = natures_sustenance_added_rage_cost
+|stat3_value                         = 5
+|stat4_id                            = natures_sustenance_additional_maximum_rage
+|stat4_value                         = 7
+|stat5_id                            = no_inherent_rage_loss
+|stat5_value                         = 1
+|stat_text                           = Regenerate 6% of your maximum [[Rage]] per second<br>Increases and Reductions to Mana Regeneration Rate also apply to [[Rage]] Regeneration Rate<br>Skills have +5 to [[Rage]] cost<br>+7 to Maximum [[Rage]]<br>No Inherent loss of [[Rage]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid2Small6
+|connections                         = AscendancyDruid2Small6
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = EssenceReducedCriticalDamageAgainstYou1
+|mod_groups                       = ReducedCriticalStrikeDamageTaken
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 72
+|name                             = of the Essence
+|mod_type                         = EssenceReducedCriticalDamageAgainstYou
+|stat1_id                         = base_self_critical_strike_multiplier_-%
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = [[Hit Damage|Hits]] against you have (40-50)% reduced [[Critical Damage Bonus]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

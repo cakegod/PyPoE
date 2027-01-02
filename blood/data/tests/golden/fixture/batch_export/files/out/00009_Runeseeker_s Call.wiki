@@ -1,0 +1,11 @@
+{{Item
+|name = Runeseeker's Call
+|class_id = Wand
+|rarity_id = unique
+|base_item = Runic Fork
+|implicit1_text = Grants Skill: Level 15 The Stars Answer
+|explicit1_text = Only Runes can be Socketed in this item
+|explicit2_text = 100% increased effect of Socketed Runes
+|explicit3_text = Has 5 Augment Sockets (Hidden)
+|flavour_text = Smithed from ancient metal<br>wrought from the very stars.<br>It is a means to call upon them,<br>for one capable of wielding it.
+}}

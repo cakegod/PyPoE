@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = fortify_flasks6
+|name                                = Fortified Brews
+|is_notable                          = True
+|icon                                = flaskstr
+|stat1_id                            = guard_flask_effect_+%
+|stat1_value                         = 25
+|stat2_id                            = gain_guard_flask_charge_when_hit_by_enemy_chance_%
+|stat2_value                         = 20
+|stat_text                           = Guard [[Flask]]s applied to you have 25% increased Effect<br>20% chance for Guard [[Flask]]s to gain a charge when [[Hit]] by an Enemy
+}}

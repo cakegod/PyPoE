@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePresenceRadius6
+|mod_groups                       = PresenceRadius
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PresenceRadius
+|tags                             = aura
+|stat1_id                         = presence_area_+%
+|stat1_min                        = -40
+|stat1_max                        = -20
+|stat_text                        = (20-40)% reduced [[Presence]] Area of Effect
+}}

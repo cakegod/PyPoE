@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice2Small2
+|name                                = Attack Speed
+|ascendancy_class                    = Master at Arms
+|icon                                = WeaponMasterNode (MasterAtArms)
+|stat1_id                            = attack_speed_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased [[Attack]] Speed
+}}

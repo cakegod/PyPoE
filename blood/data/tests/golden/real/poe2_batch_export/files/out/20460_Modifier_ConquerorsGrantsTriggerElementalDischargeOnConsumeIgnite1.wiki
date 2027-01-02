@@ -1,0 +1,22 @@
+{{Mod
+|id                               = ConquerorsGrantsTriggerElementalDischargeOnConsumeIgnite1
+|mod_groups                       = GrantedSkill
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = GrantsTriggerElementalDischargeOnConsumeIgnite
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|granted_skill                    = TriggeredElementalDischargeOnConsumeIgnitePlayer
+|stat1_id                         = trigger_elemental_discharge_on_consume_ignite
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Trigger]] Elemental Discharge when you [[Consume]] [[Ignite]]
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = staff
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

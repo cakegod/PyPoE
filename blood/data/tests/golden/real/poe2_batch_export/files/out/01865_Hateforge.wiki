@@ -1,0 +1,13 @@
+{{Item
+|name = Hateforge
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Moulded Mitts
+|drop_text = Dropped by The Trialmaster
+|explicit1_text = (300-400)% increased Armour
+|explicit2_text = Gain (3-6) Rage on Hit
+|explicit3_text = Gain a random Charge on reaching Maximum Rage, no more than once every (3-6) seconds
+|explicit4_text = Lose all Rage on reaching Maximum Rage
+|explicit5_text = (-10-10) to Maximum Rage
+|flavour_text = The first Karui born on the fringes of the Vaal empire developed a blood fever born of corruption.
+}}

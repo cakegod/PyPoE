@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ExpeditionLogbookMapExpeditionHasAtLeast1RemnantWithAPowerRune
+|mod_groups                       = MapExpeditionHasAtLeast1RemnantWithAPowerRune
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 1
+|mod_type                         = MapExpeditionHasAtLeast1RemnantWithAPowerRune
+|stat1_id                         = map_logbook_has_at_least_1_expedition2_remnant_with_a_power_rune
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = A [[Verisium Remnant]] in Area will contain a Power Rune
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

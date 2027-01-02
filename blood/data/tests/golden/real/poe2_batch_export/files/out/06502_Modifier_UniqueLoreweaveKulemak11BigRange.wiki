@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveKulemak11BigRange
+|mod_groups                       = CooldownRecovery
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = YouAndAlliesInPresenceCooldownRecovery
+|stat1_id                         = you_and_allies_in_presence_cooldown_speed_+%
+|stat1_min                        = 0
+|stat1_max                        = 25
+|stat_text                        = You and [[Allies]] in your [[Presence]] have (0-25)% increased [[Cooldown Recovery Rate]]
+}}

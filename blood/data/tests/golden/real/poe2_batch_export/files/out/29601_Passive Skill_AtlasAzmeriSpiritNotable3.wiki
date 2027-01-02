@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable3
+|name                                = Light of the Draíocht
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = VividPrimalWildWisps (AtlasTrees)
+|stat1_id                            = map_tormented_spirits_touch_area_+%
+|stat1_value                         = 50
+|stat2_id                            = map_tormented_spirits_touched_+%_power_when_slain
+|stat2_value                         = 25
+|stat_text                           = [[Azmeri Spirit]]s have 50% increased [[SpiritTouched|Influence]] Area<br>25% increased [[Azmeri Spirit]] empowerment when defeating [[SpiritTouched|Spirit-Influenced]] Monsters
+}}

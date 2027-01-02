@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueInstantLifeFlaskOnLowLife1
+|mod_groups                       = BeltFlaskRecoveryRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = InstantLifeFlaskOnLowLife
+|stat1_id                         = life_flask_recovery_is_instant_while_on_low_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Life [[Flask]]s used while on [[Low Life]] apply Recovery Instantly
+}}

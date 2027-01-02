@@ -1,0 +1,15 @@
+{{Item
+|name = Perfect Essence of Electricity
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyPerfectEssenceLightning
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 72
+|description = Removes a random modifier and augments a [[Rare]] item with a new guaranteed modifier<br>One Handed [[Melee]] [[MartialWeapon|Weapon]] or [[Bow]]: [[Gain]] (15-20)% of Damage as Extra [[Lightning]] Damage<br>Two Handed [[Melee]] [[MartialWeapon|Weapon]], [[Trap]] or [[Crossbow]]: [[Gain]] (25-33)% of Damage as Extra [[Lightning]] Damage
+|help_text = Right click this item then left click a Rare item to apply it.
+|essence_monster_modifier_ids = MonsterPerfectEssenceModLightning1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

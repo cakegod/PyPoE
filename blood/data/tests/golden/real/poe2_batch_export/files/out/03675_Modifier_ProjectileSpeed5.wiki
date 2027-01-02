@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ProjectileSpeed5
+|mod_groups                       = ProjectileSpeed
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 82
+|name                             = Nimble
+|mod_type                         = ProjectileSpeed
+|tags                             = speed
+|stat1_id                         = base_projectile_speed_+%
+|stat1_min                        = 36
+|stat1_max                        = 40
+|stat_text                        = (36-40)% increased [[Projectile]] Speed
+|spawn_weight1_tag                = quiver
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

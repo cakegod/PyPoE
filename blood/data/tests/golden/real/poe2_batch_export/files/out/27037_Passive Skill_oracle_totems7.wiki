@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = oracle_totems7
+|name                                = Rustle of the Leaves
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = totem_skill_cast_speed_+%
+|stat1_value                         = 6
+|stat2_id                            = totem_skill_attack_speed_+%
+|stat2_value                         = 6
+|stat3_id                            = summon_totem_cast_speed_+%
+|stat3_value                         = 40
+|stat_text                           = [[Spell]]s Cast by [[Totem]]s have 6% increased Cast Speed<br>[[Attack]]s used by Totems have 6% increased [[Attack]] Speed<br>40% increased [[Totem]] Placement speed
+|tree1_id                            = Default
+|tree1_connections                   = oracle_totems2,oracle_totems_mastery1,oracle_totems6
+|connections                         = oracle_totems2,oracle_totems_mastery1,oracle_totems6
+}}

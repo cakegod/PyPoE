@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency37c
+|name                                = Rejection of One: Esh's Catalysts
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_lightning_catalysts
+|stat1_value                         = 1
+|stat_text                           = Cannot Birth Esh's [[Catalyst]]s
+}}

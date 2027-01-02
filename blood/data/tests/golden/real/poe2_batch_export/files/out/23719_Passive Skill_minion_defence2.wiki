@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = minion_defence2
+|name                                = Minion Life
+|icon                                = minionlife
+|stat1_id                            = minion_maximum_life_+%
+|stat1_value                         = 10
+|stat2_id                            = minion_chaos_resistance_%
+|stat2_value                         = 0
+|stat_text                           = [[Minion]]s have 10% increased maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = strength46,minion_defence3,minion_defence4
+|connections                         = strength46,minion_defence3,minion_defence4
+}}

@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Window of Opportunity II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemWindowOfOpportunityTwo
+|gem_effect_id                           = WindowOfOpportunitySupportTwo
+|skill_id                                = SupportWindowOfOpportunityPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Channelling
+|gem_tier                                = 5
+|support_item_level                      = 55
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Window of Opportunity
+|gem_description                         = Supports [[Channelling]] Skills that have special effects if released with [[Perfect Timing]], causing them to deal much more damage if released with [[Perfect Timing]] but reducing the [[Perfect Timing]] window.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have a 35% shorter [[Perfect Timing]] window<br>Supported Skills deal 45% more Damage when released with [[Perfect Timing]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = perfect_timing_window_ms_+%
+|static_stat1_value                      = -35
+|static_stat2_id                         = support_window_of_opportunity_perfect_timing_damage_+%_final
+|static_stat2_value                      = 45
+|level1                                  = 1
+}}

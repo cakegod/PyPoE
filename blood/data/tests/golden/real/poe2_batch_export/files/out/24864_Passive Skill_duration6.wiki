@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duration6
+|name                                = Preservation
+|is_notable                          = True
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = skill_effect_duration_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = duration10,mastery_duration92
+|connections                         = duration10,mastery_duration92
+}}

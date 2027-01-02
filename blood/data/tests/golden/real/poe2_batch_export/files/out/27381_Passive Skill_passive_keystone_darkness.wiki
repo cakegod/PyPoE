@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_darkness
+|name                                = Embrace the Night
+|flavour_text                        = Darkness comes for us all. Why fight the inevitable?
+|is_keystone                         = True
+|icon                                = AcolyteOfChayulaReplaceSpiritWithDarkness (AcolyteofChayula)
+|stat1_id                            = keystone_darkness
+|stat1_value                         = 1
+|stat_text                           = You have no [[Spirit]]<br>Base Maximum Nightguard is 100<br>+10 to Maximum Nightguard per Level<br>If you would lose [[EnergyShield|Energy Shield]] or Life from taking Damage, [[Reservation|Reserve]] that much Nightguard instead if able<br>Nightguard [[Reservation]] lasts for 5 seconds
+|tree1_id                            = Default
+|tree1_connections                   = dexterity7
+|connections                         = dexterity7
+}}

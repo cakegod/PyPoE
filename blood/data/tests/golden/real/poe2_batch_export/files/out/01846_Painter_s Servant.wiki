@@ -1,0 +1,13 @@
+{{Item
+|name = Painter's Servant
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Torn Gloves
+|explicit1_text = 33% of Elemental Damage Converted to Fire Damage
+|explicit2_text = 33% of Elemental Damage Converted to Lightning Damage
+|explicit3_text = 33% of Elemental Damage Converted to Cold Damage
+|explicit4_text = Gain (5-10)% of Elemental Damage as Extra Cold Damage
+|explicit5_text = Gain (5-10)% of Elemental Damage as Extra Fire Damage
+|explicit6_text = Gain (5-10)% of Elemental Damage as Extra Lightning Damage
+|flavour_text = Bloodshed on the crimson shores,<br>longing for the endless sea.<br>Treasures, life, I'd give it all<br>just to capture thee.
+}}

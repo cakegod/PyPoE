@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowLeagueWeightingMultichoiceEssences
+|name                                = The Chosen Path: Essences
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_monolith_chance_+%
+|stat1_value                         = 300
+|stat_text                           = 300% increased chance of [[Essence (encounter)|Essences]]
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ChaosDamageOverTimeTakenEssence1
+|mod_groups                       = ChaosDamageOverTimeTaken
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = ChaosDamageOverTimeTaken
+|tags                             = chaos
+|stat1_id                         = chaos_damage_taken_over_time_+%
+|stat1_min                        = -25
+|stat1_max                        = -25
+|stat_text                        = 25% reduced Chaos Damage taken over time
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

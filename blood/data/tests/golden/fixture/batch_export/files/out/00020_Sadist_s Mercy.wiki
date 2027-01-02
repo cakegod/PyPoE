@@ -1,0 +1,14 @@
+{{Item
+|name = Sadist's Mercy
+|class_id = One Hand Mace
+|rarity_id = unique
+|base_item = Flanged Mace
+|drop_text = Dropped by The Raven Trickster
+|implicit1_text = Grants Skill: Level 16 Harbinger of Madness
+|explicit1_text = (240-300)% increased Physical Damage
+|explicit2_text = +(5-8)% to Critical Hit Chance
+|explicit3_text = (14-22)% increased Attack Speed
+|explicit4_text = Hits with this Weapon inflict (2-5) Gruelling Madness
+|explicit5_text = Enemies in your Presence have additional Power equal to their Gruelling Madness
+|flavour_text = "You mortals are insidious. You repress your<br>evil, or deny it exists. Liars! When I open<br>your heads, that violence floods out."<br>- The Raven Trickster
+}}

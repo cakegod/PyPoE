@@ -1,0 +1,17 @@
+{{Item
+|name = Ulaman's Gaze
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/UlamansGaze
+|size_x = 1
+|size_y = 1
+|tags = abyssal_eye, default
+|drop_level = 65
+|required_level = 60
+|help_text = Place into an empty [[Augment]] Socket in an Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[Ancient|Ancient Augment]]
+|augment_stat_text = Helmets: +1 to [[Accuracy]] Rating per 1 [[ItemEvasion|Item Evasion Rating]] on Equipped Helmet<br>Gloves: [[Critical Hit]] chance is [[Lucky]] against [[Parried]] enemies<br>Body Armours: Prevent +3% of Damage from [[Deflect]]ed [[Hit]]s
+|augment_type = Abyssal Eye
+|augment_type_id = AbyssalEye
+|flavour_text = The Sovereign of the Well seeks dominion to banish the Light.
+}}

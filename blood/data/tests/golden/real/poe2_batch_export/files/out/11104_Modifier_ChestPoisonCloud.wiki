@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ChestPoisonCloud
+|mod_groups                       = ChestDelayedSkill
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 8
+|name                             = Contaminated
+|mod_type                         = ChestPoisonCloud
+|stat1_id                         = chest_display_caustic_clouds
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = chest_play_warning_sound
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Spreads Caustic Ground
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

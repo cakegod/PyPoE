@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FirePenetrationIfBlockedRecentlyUnique__1
+|mod_groups                       = FirePenetrationIfBlockedRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FirePenetrationIfBlockedRecently
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = fire_penetration_%_if_you_have_blocked_recently
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = Damage Penetrates 15% of Fire Resistance if you have Blocked [[Recently]]
+}}

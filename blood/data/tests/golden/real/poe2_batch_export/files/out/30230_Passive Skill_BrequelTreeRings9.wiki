@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeRings9
+|name                                = Refined Grip
+|is_notable                          = True
+|icon                                = KeepersMiscellaneousNotable
+|stat1_id                            = brequel_reward_breach_ring_additional_quality
+|stat1_value                         = 5
+|stat_text                           = Birthed [[BreachRing|Breach Rings]] have 5% chance to instead Birth as a [[RefinedBreachRing|Refined Breach Ring]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings8
+|connections                         = BrequelTreeRings8
+}}

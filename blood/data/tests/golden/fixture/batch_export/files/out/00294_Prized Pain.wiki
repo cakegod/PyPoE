@@ -1,0 +1,12 @@
+{{Item
+|name = Prized Pain
+|class_id = Ring
+|rarity_id = unique
+|base_item = Iron Ring
+|implicit1_text = Adds 1 to 4 Physical Damage to Attacks
+|explicit1_text = +(20-30) to Strength
+|explicit2_text = Skills Gain 10% of Mana Cost as Extra Life Cost
+|explicit3_text = (24-35) to (36-53) Physical Thorns damage
+|explicit4_text = (15-25)% chance to deal your Thorns Damage to Enemies you Hit with Melee Attacks
+|flavour_text = Agony brings clarity to those of pure mind.
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = aftershock12
+|name                                = Physical Damage
+|icon                                = AreaDmgNode
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = aftershock9,aftershock8,strength54
+|connections                         = aftershock9,aftershock8,strength54
+}}

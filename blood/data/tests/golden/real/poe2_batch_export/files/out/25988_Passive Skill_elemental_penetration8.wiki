@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = elemental_penetration8
+|name                                = Elemental Penetration
+|icon                                = ElementalDamagenode
+|stat1_id                            = reduce_enemy_elemental_resistance_%
+|stat1_value                         = 3
+|stat_text                           = Damage [[Penetration|Penetrates]] 3% [[Elemental]] [[Resistances]]
+}}

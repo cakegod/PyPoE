@@ -1,0 +1,12 @@
+{{Mod
+|id                               = TakePhysicalDamagePerWarcryExertingUnique__1
+|mod_groups                       = TakePhysicalDamagePerWarcryExerting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TakePhysicalDamagePerWarcryExerting
+|stat1_id                         = self_physical_damage_on_skill_use_%_max_life_per_warcry_exerting_action
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = When you [[Attack]], take (15-20)% of Life as [[Physical]] Damage for<br>each [[Warcry]] [[Empower]]ing the [[Attack]]
+}}

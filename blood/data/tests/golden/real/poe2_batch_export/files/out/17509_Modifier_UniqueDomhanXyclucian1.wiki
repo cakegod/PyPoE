@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueDomhanXyclucian1
+|mod_groups                       = FireDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 36
+|mod_type                         = LocalFireDamage
+|tags                             = elemental_damage, soul_entrapment_soul, damage, elemental, fire, attack
+|stat1_id                         = local_minimum_added_fire_damage
+|stat1_min                        = 19
+|stat1_max                        = 19
+|stat2_id                         = local_maximum_added_fire_damage
+|stat2_min                        = 35
+|stat2_max                        = 35
+|stat_text                        = Adds 19 to 35 [[Fire]] Damage
+}}

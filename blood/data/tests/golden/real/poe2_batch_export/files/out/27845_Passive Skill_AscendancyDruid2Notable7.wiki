@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyDruid2Notable7
+|name                                = Sacred Flow
+|ascendancy_class                    = Shaman
+|is_notable                          = True
+|icon                                = ShamanGainSpiritEmptyCharmSlot (Shaman)
+|stat1_id                            = spirit_+_per_empty_charm_slot
+|stat1_value                         = 40
+|stat_text                           = +40 to [[Spirit]] for each of your empty [[Charm]] slots
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid2Small7
+|connections                         = AscendancyDruid2Small7
+}}

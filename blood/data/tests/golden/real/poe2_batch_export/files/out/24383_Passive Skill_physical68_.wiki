@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = physical68__
+|name                                = Dangerous Blossom
+|is_notable                          = True
+|icon                                = PlantPassiveNotable1
+|stat1_id                            = non_skill_base_all_damage_%_to_gain_as_physical
+|stat1_value                         = 10
+|stat_text                           = [[Gain]] 10% of Damage as Extra [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = mastery_plant_6802,physical63
+|connections                         = mastery_plant_6802,physical63
+}}

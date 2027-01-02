@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWarrior1Notable5
+|name                                = Hulking Form
+|ascendancy_class                    = Titan
+|is_notable                          = True
+|icon                                = TitanSmallPassiveDoubled (Titan)
+|stat1_id                            = small_passives_effect_+%
+|stat1_value                         = 50
+|stat_text                           = 50% increased effect of [[SmallPassive|Small Passive]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior1Small6
+|connections                         = AscendancyWarrior1Small6
+}}

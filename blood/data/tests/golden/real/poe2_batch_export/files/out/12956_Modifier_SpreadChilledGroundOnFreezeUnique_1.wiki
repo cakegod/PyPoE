@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SpreadChilledGroundOnFreezeUnique__1
+|mod_groups                       = SpreadChilledGroundOnKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpreadChilledGroundOnFreeze
+|tags                             = elemental, cold, ailment
+|stat1_id                         = chilled_ground_on_freeze_%_chance_for_3_seconds
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% chance to create Chilled Ground when you Freeze an Enemy
+}}

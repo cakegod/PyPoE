@@ -1,0 +1,15 @@
+{{Item
+|name = Wrapped Sandals
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsInt2
+|size_x = 2
+|size_y = 2
+|tags = int_armour, ezomyte_basetype, boots, armour, default
+|drop_level = 11
+|required_level = 11
+|required_intelligence = 17
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 22
+|energy_shield_min = 22
+}}

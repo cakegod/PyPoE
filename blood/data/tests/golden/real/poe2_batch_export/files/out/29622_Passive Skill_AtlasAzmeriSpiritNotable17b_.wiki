@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable17b_
+|name                                = On the Wind: Stability
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_wisps_stable_form
+|stat1_value                         = 1
+|stat_text                           = [[Azmeri Spirit]]s no longer dematerialise when there are no players nearby
+}}

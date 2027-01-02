@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsDecayInfluenceFasterDamagingAilments1
+|mod_groups                       = EnemiesTakeIncreasedDamagePerAilmentType
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Katla's
+|mod_type                         = EnemiesTakeIncreasedDamagePerAilmentType
+|tags                             = damage
+|stat1_id                         = elemental_ailment_types_apply_damage_taken_+%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = Enemies take (5-10)% increased Damage for each [[Elemental Ailment]] type among<br>your Ailments on them
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

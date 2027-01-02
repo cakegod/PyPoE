@@ -1,0 +1,13 @@
+{{Mod
+|id                               = WeaponElementalDamageOffslotCrafted
+|mod_groups                       = IncreasedWeaponElementalDamagePercent
+|domain                           = 10
+|generation_type                  = 3
+|required_level                   = 30
+|mod_type                         = IncreasedWeaponElementalDamagePercent
+|tags                             = elemental_damage, has_attack_mod, damage, elemental, fire, cold, lightning
+|stat1_id                         = elemental_damage_with_attack_skills_+%
+|stat1_min                        = 4
+|stat1_max                        = 8
+|stat_text                        = (4-8)% increased [[Elemental]] Damage with [[Attack]]s
+}}

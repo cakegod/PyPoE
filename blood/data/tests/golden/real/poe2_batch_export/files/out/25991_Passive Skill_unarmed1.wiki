@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = unarmed1
+|name                                = Attack Damage and Combo
+|icon                                = MonkStrengthChakra
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 5
+|stat2_id                            = additional_combo_gain_chance_%
+|stat2_value                         = 5
+|stat_text                           = 5% increased [[Attack]] Damage<br>5% Chance to build an additional [[Combo]] on [[Hit]]
+|tree1_id                            = Default
+|tree1_connections                   = unarmed6,unarmed3,dexterity48
+|connections                         = unarmed6,unarmed3,dexterity48
+}}

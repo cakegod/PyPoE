@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = companions59
+|name                                = Attack Speed
+|icon                                = AzmeriVividWolf
+|stat1_id                            = attack_speed_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = companions54,companions58
+|connections                         = companions54,companions58
+}}

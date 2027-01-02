@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = auras13
+|name                                = Presence Area
+|icon                                = auraeffect
+|stat1_id                            = presence_area_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Presence]] Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = auras15_,auras14,strength2
+|connections                         = auras15_,auras14,strength2
+}}

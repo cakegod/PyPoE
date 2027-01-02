@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = poison20
+|name                                = Poison Duration
+|icon                                = Poison
+|stat1_id                            = base_poison_duration_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Poison]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = poison21,poison28,poison36
+|connections                         = poison21,poison28,poison36
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainLeviathanPlates1
+|mod_groups                       = UniqueGainLeviathanPlates
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueGainLeviathanPlates
+|stat1_id                         = unique_body_armour_gain_1_leviathan_plate_every_Xms
+|stat1_min                        = 4000
+|stat1_max                        = 4000
+|stat_text                        = Gain 1 [[Leviathan Scales|Leviathan Scale]] every 4 seconds
+}}

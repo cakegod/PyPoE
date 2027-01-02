@@ -1,0 +1,14 @@
+{{Item
+|name = Orb of Augmentation
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyAddModToMagic
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 1
+|description = Augments a [[Magic]] item with a new random modifier
+|help_text = Right click this item then left click a magic item to apply it. Magic items can have up to two random modifiers.
+|stack_size = 30
+|stack_size_currency_tab = 5000
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = area_attacks29
+|name                                = Impact Force
+|is_notable                          = True
+|icon                                = AreaDmgNode
+|stat1_id                            = attack_area_damage_+%
+|stat1_value                         = 25
+|stat2_id                            = hit_damage_stun_multiplier_+%
+|stat2_value                         = 20
+|stat3_id                            = your_slam_aftershock_chance_%
+|stat3_value                         = 5
+|stat_text                           = 25% increased [[Attack]] Area Damage<br>20% increased [[Stun]] Buildup<br>5% [[Surpassing]] chance for [[Slam]] Skills you use yourself to cause an [[Aftershock]]
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks6__,mastery_attack12,area_attacks7
+|connections                         = area_attacks6__,mastery_attack12,area_attacks7
+}}

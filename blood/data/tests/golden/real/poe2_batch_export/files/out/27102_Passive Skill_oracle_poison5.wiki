@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = oracle_poison5
+|name                                = First Sting
+|is_notable                          = True
+|icon                                = Poison
+|stat1_id                            = poison_effect_+%_vs_non_poisoned_enemies
+|stat1_value                         = 30
+|stat2_id                            = base_chance_to_poison_on_hit_%_vs_non_poisoned_enemies
+|stat2_value                         = 50
+|stat_text                           = 30% increased [[Magnitude]] of [[Poison]] you inflict on targets that are not Poisoned<br>50% chance to [[Poison]] on [[Hit]] against Enemies that are not Poisoned
+|tree1_id                            = Default
+|tree1_connections                   = oracle_poison_mastery1,oracle_poison1,oracle_poison4
+|connections                         = oracle_poison_mastery1,oracle_poison1,oracle_poison4
+}}

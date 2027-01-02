@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Cadence
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemCadence
+|gem_effect_id                           = CadenceSupport
+|skill_id                                = SupportCadencePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack
+|gem_tier                                = 2
+|support_item_level                      = 16
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Cadence
+|gem_description                         = Supports [[Attack]]s you use yourself. Supported Skills gain more [[Attack]] speed each time you use them, but will become unusable if used too frequently in a short time frame. [[Sustained]] Skills will instead gain [[Attack]] speed periodically while being used.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 8% more [[Attack]] speed for each time they've been used [[Recently]]<br>Supported Skills are unusable for 10 seconds after being used 6 or more times within four seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_measured_speed_attack_speed_+%_final_per_stack
+|static_stat1_value                      = 8
+|static_stat2_id                         = support_measured_speed_maximum_stacks
+|static_stat2_value                      = 6
+|static_stat3_id                         = support_measured_speed_disabled_ms
+|static_stat3_value                      = 10000
+|level1                                  = 1
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueArchmageAffectsAttacks1
+|mod_groups                       = ArchmageAppliesToAttacks
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArchmageAffectsAttacks
+|stat1_id                         = archmage_affects_attacks
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Benefits granted by Archmage also apply to [[Attack]]s
+}}

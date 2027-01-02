@@ -1,0 +1,19 @@
+{{Item
+|name = Oak Greathammer
+|class_id = Two Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace2
+|size_x = 2
+|size_y = 4
+|tags = ezomyte_basetype, mace, two_hand_weapon, twohand, weapon, default
+|drop_level = 4
+|required_level = 4
+|required_strength = 11
+|attack_speed = 1.05
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitStunDamageIncrease1
+|physical_damage_max = 25
+|physical_damage_min = 14
+|weapon_range = 1.5
+}}

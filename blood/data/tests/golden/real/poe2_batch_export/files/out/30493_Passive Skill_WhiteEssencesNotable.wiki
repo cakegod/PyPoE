@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = WhiteEssencesNotable
+|name                                = Multi-Dimensional Lattice
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_rare_monster_modifiers_chance_%
+|stat1_value                         = 40
+|stat2_id                            = map_essence_additional_rare_in_rare_pack_chance_+%
+|stat2_value                         = 50
+|stat3_id                            = map_exalts_can_be_applied_to_essences_limit
+|stat3_value                         = 1
+|stat_text                           = [[Rare]] [[Essence (encounter)|Essence]] Monsters have a 40% increased chance of [[Monster Modifier]]s<br>[[Essence (encounter)|Essence]] Monster [[Pack]]s have a 50% increased chance to have an [[AdditionalRareMonster|Additional Rare Monster]]<br>[[ExaltedOrb|Exalted Orbs]] may be used to add an additional [[Essence (encounter)|Essence]] to Essence Monsters
+|tree1_id                            = Atlas
+|tree1_connections                   = WhiteGenericNotable2,WhiteEssencesMultichoice_,WhiteEssencesSmall
+|connections                         = WhiteGenericNotable2,WhiteEssencesMultichoice_,WhiteEssencesSmall
+}}

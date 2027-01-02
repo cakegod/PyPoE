@@ -1,0 +1,2 @@
+return {["fields"]={"QuestFlag","Ascendancy","Unknown0","ItemVisualIdentity"},["types"]={"ref|out","ref|out","int","ref|out"},["key"]="",["count"]=2,["links"]={["QuestFlag"]={"QuestFlags",0,""},["Ascendancy"]={"Ascendancy",0,""},["ItemVisualIdentity"]={"ItemVisualIdentity",0,""}},["rows"]={{5523,36,26,7192},
+{4938,34,26,7193}},["ids"]={}}

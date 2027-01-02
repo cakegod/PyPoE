@@ -1,0 +1,19 @@
+{{Mod
+|id                               = CorruptionLocalChanceToMaim1
+|mod_groups                       = LocalMaimOnHit
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = LocalChanceToMaim
+|tags                             = attack
+|stat1_id                         = local_maim_on_hit_%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% chance to [[Maim]] on [[Hit]]
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = crossbow
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

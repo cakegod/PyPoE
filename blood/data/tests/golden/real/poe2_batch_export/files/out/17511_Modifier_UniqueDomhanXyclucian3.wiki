@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueDomhanXyclucian3
+|mod_groups                       = LightningDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 36
+|mod_type                         = LocalLightningDamage
+|tags                             = elemental_damage, soul_entrapment_soul, damage, elemental, lightning, attack
+|stat1_id                         = local_minimum_added_lightning_damage
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat2_id                         = local_maximum_added_lightning_damage
+|stat2_min                        = 37
+|stat2_max                        = 37
+|stat_text                        = Adds 3 to 37 [[Lightning]] Damage
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = hazards21
+|name                                = Hazard Immobilisation Buildup
+|icon                                = trapsmax
+|stat1_id                            = hazard_hit_damage_immobilisation_multiplier_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Hazard]] [[Immobilised|Immobilisation]] buildup
+|tree1_id                            = Default
+|tree1_connections                   = hazards16,hazards20
+|connections                         = hazards16,hazards20
+}}

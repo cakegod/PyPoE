@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Tectonic Ground
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemJaggedGroundTwo
+|gem_effect_id                           = JaggedGroundSupportTwo
+|skill_id                                = SupportJaggedGroundPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Slam, AoE, Duration
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Jagged Ground
+|gem_description                         = Supports [[Slam]] Skills, causing their [[Aftershock]]s to create patches of [[Jagged Ground]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Aftershock]]s caused by Supported Skills create [[Jagged Ground]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = can_create_jagged_ground
+|static_stat1_value                      = 1
+|static_stat2_id                         = aftershocks_create_jagged_ground
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_jagged_ground_base_duration_ms
+|static_stat3_value                      = 4000
+|level1                                  = 1
+}}

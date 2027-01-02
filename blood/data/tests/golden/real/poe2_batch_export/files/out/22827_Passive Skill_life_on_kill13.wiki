@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = life_on_kill13
+|name                                = Immortal Infamy
+|is_notable                          = True
+|icon                                = HiredKiller2
+|stat1_id                            = recover_%_maximum_life_on_kill
+|stat1_value                         = 2
+|stat2_id                            = base_intelligence
+|stat2_value                         = 10
+|stat3_id                            = life_recovery_rate_+%
+|stat3_value                         = 6
+|stat_text                           = Recover 2% of maximum Life on Kill<br>+10 to [[Intelligence]]<br>6% increased Life Recovery rate
+|tree1_id                            = Default
+|tree1_connections                   = life_on_kill3,mastery_life133
+|connections                         = life_on_kill3,mastery_life133
+}}

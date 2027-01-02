@@ -1,0 +1,11 @@
+{{Item
+|name = Revered Resin
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Amber Amulet
+|implicit1_text = +(10-15) to Strength
+|explicit1_text = +(40-60) to maximum Life
+|explicit2_text = (20-30)% increased Flask Life Recovery rate
+|explicit3_text = Life Flasks gain (0.3-0.5) charges per Second
+|flavour_text = The sacred sap flows slowly, but surely.
+}}

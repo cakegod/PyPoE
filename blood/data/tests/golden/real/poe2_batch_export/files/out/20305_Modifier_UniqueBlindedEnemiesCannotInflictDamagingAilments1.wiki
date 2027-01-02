@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueBlindedEnemiesCannotInflictDamagingAilments1
+|mod_groups                       = BlindedEnemiesCannotInflictDamagingAilments
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 57
+|mod_type                         = BlindedEnemiesCannotInflictDamagingAilments
+|stat1_id                         = enemies_blinded_by_you_cannot_inflict_damaging_ailments
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Targets [[Blind]]ed by you cannot inflict [[Damaging Ailment]]s
+}}

@@ -1,0 +1,16 @@
+{{Item
+|name = Makoto
+|class_id = Two Hand Sword
+|rarity_id = unique
+|base_item = Cursed Blade
+|implicit1_text = Grants Skill: Level 15 Perfect Draw
+|implicit2_text = (10-20)% increased Parried Debuff Magnitude
+|explicit1_text = (300-350)% increased Physical Damage
+|explicit2_text = (13-23)% increased Attack Speed
+|explicit3_text = Take 100 Chaos Damage per second per Entropic Wasting while not on Low Life
+|explicit4_text = Gain 1 Entropic Wasting every 1 seconds if you haven't Perfectly Timed a Skill Recently
+|explicit5_text = Lose all Entropic Wasting when you Perfectly Time a Skill
+|explicit6_text = Sword Skills Convert 73% of Physical Damage to Chaos Damage
+|explicit7_text = local sheath displays as if one handed [1]
+|explicit8_text = play makoto chaos slash effects on strikes [1]
+}}

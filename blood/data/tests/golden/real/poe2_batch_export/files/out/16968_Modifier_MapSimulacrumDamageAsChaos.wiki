@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapSimulacrumDamageAsChaos
+|mod_groups                       = MapSimulacrumMonsterOffence
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumDamageAsChaos
+|stat1_id                         = map_monsters_%_all_damage_to_gain_as_chaos
+|stat1_min                        = 13
+|stat1_max                        = 17
+|stat_text                        = Monsters deal (13-17)% of Damage as Extra Chaos (Hidden)
+}}

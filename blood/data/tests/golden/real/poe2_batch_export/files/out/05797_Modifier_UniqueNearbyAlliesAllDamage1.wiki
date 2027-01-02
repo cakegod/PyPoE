@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueNearbyAlliesAllDamage1
+|mod_groups                       = AllDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AlliesInPresenceAllDamage
+|tags                             = damage
+|stat1_id                         = allies_in_presence_damage_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = [[Allies]] in your [[Presence]] deal 50% increased Damage
+}}

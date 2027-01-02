@@ -1,0 +1,23 @@
+{{Mod
+|id                               = MaximumRageTwoHand2
+|mod_groups                       = MaximumRage
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Berserking
+|mod_type                         = MaximumRage
+|stat1_id                         = maximum_rage
+|stat1_min                        = 13
+|stat1_max                        = 18
+|stat_text                        = +(13-18) to Maximum [[Rage]]
+|spawn_weight1_tag                = one_hand_weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = talisman
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = sword
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = mace
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+}}

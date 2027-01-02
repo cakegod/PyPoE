@@ -1,0 +1,18 @@
+{{Mod
+|id                               = AdditionalPhysicalDamageReduction1
+|mod_groups                       = ReducedPhysicalDamageTaken
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 32
+|name                             = of the Watchman
+|mod_type                         = ReducedPhysicalDamageTaken
+|tags                             = physical
+|stat1_id                         = base_additional_physical_damage_reduction_%
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = 4% additional [[Physical]] Damage Reduction
+|spawn_weight1_tag                = str_shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

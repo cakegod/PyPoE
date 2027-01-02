@@ -1,0 +1,12 @@
+{{Item
+|name = Chance Shard
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyUpgradeRandomlyShard
+|size_x = 1
+|size_y = 1
+|tags = currency_shard, currency, default
+|drop_level = 1
+|help_text = A stack of 10 shards becomes an Orb of Chance.
+|stack_size = 10
+}}

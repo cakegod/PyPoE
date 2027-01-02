@@ -1,0 +1,15 @@
+{{Mod
+|id                               = SwordImplicitFireDamageAndIgniteSpeed2
+|mod_groups                       = WeaponImplicitDamageType
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponImplicitDamageIsFireAndIgniteSpeed
+|stat1_id                         = local_weapon_implicit_hidden_%_base_damage_is_fire
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat2_id                         = faster_burn_%
+|stat2_min                        = 15
+|stat2_max                        = 25
+|stat_text                        = 30% of this Weapon's base Physical Damage Converted to Fire Damage (Hidden)<br>[[Ignite]]s you inflict deal Damage (15-25)% faster
+}}

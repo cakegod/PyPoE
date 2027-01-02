@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanWarrior6
+|mod_groups                       = EnemiesBlockedAreIntimidated
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = EnemiesBlockedAreIntimidatedDuration
+|tags                             = block, soul_entrapment_soul
+|stat1_id                         = intimidate_enemy_on_block_for_duration_ms
+|stat1_min                        = 4000
+|stat1_max                        = 4000
+|stat_text                        = [[Intimidate]] Enemies on [[Block]] for 4 seconds
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = CorruptionSlowPotency1
+|mod_groups                       = SlowPotency
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = SlowPotency
+|stat1_id                         = base_slow_potency_+%
+|stat1_min                        = -30
+|stat1_max                        = -20
+|stat_text                        = (20-30)% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

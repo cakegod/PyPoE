@@ -1,0 +1,13 @@
+{{Area
+|id                               = G4_3_2
+|name                             = Singing Caverns
+|act                              = 4
+|area_level                       = 47
+|tags                             = area_with_water
+|loading_screen                   = Act4Trade
+|parent_area_id                   = G4_town
+|boss_monster_ids                 = Metadata/Monsters/SirenMonster/SirenBoss
+|has_waypoint                     = True
+|connection_ids                   = G4_3_1
+|flavour_text                     = A song so exquisite it can only be heard once.
+}}

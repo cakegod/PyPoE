@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterChanceToFlammabilityOnHit1
+|mod_groups                       = MonsterChanceToFlammabilityOnHit
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterChanceToFlammabilityOnHit
+|tags                             = caster, curse
+|stat1_id                         = curse_on_hit_%_flammability
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% chance to [[Curse]] Enemies with Flammability on Hit (Hidden)
+}}

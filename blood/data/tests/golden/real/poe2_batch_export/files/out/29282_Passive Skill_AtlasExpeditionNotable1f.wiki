@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable1f
+|name                                = Cultivate the Sea: Desert
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable3 (AtlasTrees)
+|stat1_id                            = map_expedition_oceans_count_as_desert
+|stat1_value                         = 1
+|stat_text                           = [[Biome|Desert]]
+}}

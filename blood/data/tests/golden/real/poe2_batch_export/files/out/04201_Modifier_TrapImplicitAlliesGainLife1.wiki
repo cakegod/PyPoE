@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TrapImplicitAlliesGainLife1
+|mod_groups                       = RecoverPercentMaxLifeOnKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RecoverPercentMaxLifeOnKill
+|tags                             = resource, life
+|stat1_id                         = recover_%_maximum_life_on_kill
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

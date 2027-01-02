@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Start
+|name                                = Pathfinder
+|ascendancy_class                    = Pathfinder
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger3Small1,AscendancyRanger3Small4,AscendancyRanger3Small7,AscendancyRanger3Small5,AscendancyRanger3Small8,AscendancyRanger3Small6,ranger596
+|connections                         = AscendancyRanger3Small1,AscendancyRanger3Small4,AscendancyRanger3Small7,AscendancyRanger3Small5,AscendancyRanger3Small8,AscendancyRanger3Small6,ranger596
+}}

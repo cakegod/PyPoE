@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PassageUniqueKurgalTriggeredSkillsDealIncreasedDamage
+|mod_groups                       = DamageWithTriggeredSpells
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageWithTriggeredSpells
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = triggered_spell_spell_damage_+%
+|stat1_min                        = 25
+|stat1_max                        = 40
+|stat_text                        = [[Trigger]]ed [[Spell]]s deal (25-40)% increased [[Spell]] Damage
+}}

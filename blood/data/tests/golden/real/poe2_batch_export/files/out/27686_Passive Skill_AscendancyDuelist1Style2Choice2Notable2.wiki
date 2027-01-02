@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice2Notable2
+|name                                = Avalanche
+|flavour_text                        = A well-placed arrow can set off a devastating chain reaction.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasterAtArmsMutewind3 (MasterAtArms)
+|stat1_id                            = tempest_of_the_mutewind_projectile_destroyed_tempests_release_snowball_nova
+|stat1_value                         = 1
+|stat_text                           = Tempests destroyed by [[Projectile]]s [[Trigger]] Icy Slam under enemies within their radius
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection2
+|connections                         = AscendancyDuelist1StyleSelection2
+}}

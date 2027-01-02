@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ProjectileDistanceOverrideRange15
+|mod_groups                       = ProjectileDistanceOverride
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ProjectileDistanceOverride
+|stat1_id                         = projectile_distance_override
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 
+}}

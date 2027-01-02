@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketCurrencyChaosDropsAsExalted1_
+|mod_groups                       = HeistTrinketCurrencyChaosDropsAsExalted
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 83
+|name                             = Lucky
+|mod_type                         = HeistTrinketCurrencyChaosDropsAsExalted
+|stat1_id                         = heist_currency_chaos_drops_as_exalted_%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% chance in Heists for Chaos Orbs to drop as Exalted Orbs instead
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = ailments8
+|name                                = Ailment Chance
+|icon                                = PhysicalDamageChaosNode
+|stat1_id                            = ailment_chance_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased chance to inflict [[Ailments]]
+}}

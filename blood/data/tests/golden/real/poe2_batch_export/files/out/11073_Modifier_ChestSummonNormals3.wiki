@@ -1,0 +1,20 @@
+{{Mod
+|id                               = ChestSummonNormals3
+|mod_groups                       = ChestMonsters
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 70
+|name                             = Crowded
+|mod_type                         = ChestSummonAdditionalNormalPacks
+|stat1_id                         = chest_delay_drops_until_daemons_finish
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = number_of_additional_normal_packs_to_summon
+|stat2_min                        = 6
+|stat2_max                        = 8
+|stat_text                        = Guarded by (6-8) packs of Monsters
+|spawn_weight1_tag                = strongbox_robot_rare_guard
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

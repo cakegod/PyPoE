@@ -1,0 +1,17 @@
+{{Mod
+|id                               = BerserkInfluencePowerWithWarcries1
+|mod_groups                       = WarcryPower
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 45
+|name                             = Vorana's
+|mod_type                         = WarcryPower
+|stat1_id                         = warcry_monster_power_+%
+|stat1_min                        = 20
+|stat1_max                        = 34
+|stat_text                        = (20-34)% increased total Power counted by Warcries
+|spawn_weight1_tag                = berserking
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

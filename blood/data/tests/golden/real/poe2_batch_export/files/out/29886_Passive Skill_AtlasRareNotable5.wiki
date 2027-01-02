@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRareNotable5
+|name                                = Nemesis Rising
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = dummy_display_rare_monster_difficulty_selector
+|stat1_value                         = 1
+|stat_text                           = Select a bonus for [[Rare]] Monsters
+}}

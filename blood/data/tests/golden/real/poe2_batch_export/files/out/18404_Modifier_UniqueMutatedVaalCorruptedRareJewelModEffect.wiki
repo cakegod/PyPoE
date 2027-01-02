@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalCorruptedRareJewelModEffect
+|mod_groups                       = CorruptedRareJewelModEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CorruptedRareJewelModEffect
+|tags                             = mutatedunique_vaal
+|stat1_id                         = local_unique_jewel_passive_jewel_socket_mod_effect_+%_with_corrupted_rare_jewel_socketed
+|stat1_min                        = 3
+|stat1_max                        = 29
+|stat_text                        = (3-29)% increased Effect of [[Jewel]] Socket Passive Skills<br>containing [[Corrupted]] [[Rare]] [[Jewels]]
+}}

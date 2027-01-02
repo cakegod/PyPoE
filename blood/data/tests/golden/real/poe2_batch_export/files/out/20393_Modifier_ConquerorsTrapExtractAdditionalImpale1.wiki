@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsTrapExtractAdditionalImpale1
+|mod_groups                       = ImpaleSurpassingChanceExtraction
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = ImpaleSurpassingChanceExtraction
+|tags                             = physical_damage, conquerors_karui_mod, damage, physical
+|domain_name                      = Conquerors
+|stat1_id                         = surpassing_chance_%_to_extract_up_to_an_additional_impale_stack
+|stat1_min                        = 25
+|stat1_max                        = 40
+|stat_text                        = (25-40)% [[Surpassing]] chance to extract an additional [[Impale]]
+|spawn_weight1_tag                = trap
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

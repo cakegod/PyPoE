@@ -1,0 +1,10 @@
+return {["fields"]={"Id","Value","Flag0"},["types"]={"ref|string","int","bool"},["key"]="Id",["count"]=10,["links"]={},["rows"]={{"DistanceModel",0,false},
+{"MaxDistance",0,false},
+{"NumSoundChannelsLow",32,false},
+{"NumSoundChannelsNormal",64,false},
+{"NumSoundChannelsHigh",128,false},
+{"ListenerHeight",4500,true},
+{"GlobalSourceGain",500,true},
+{"StoryGlyphGain",2100,true},
+{"HapticsVolumeAdjustDualSense",1000,true},
+{"HapticsVolumeAdjustXbox",1000,true}},["ids"]={["DistanceModel"]=1,["MaxDistance"]=2,["NumSoundChannelsLow"]=3,["NumSoundChannelsNormal"]=4,["NumSoundChannelsHigh"]=5,["ListenerHeight"]=6,["GlobalSourceGain"]=7,["StoryGlyphGain"]=8,["HapticsVolumeAdjustDualSense"]=9,["HapticsVolumeAdjustXbox"]=10}}

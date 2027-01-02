@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shock_mitigation1__
+|name                                = Lightning Damage
+|icon                                = lightningint
+|stat1_id                            = lightning_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Lightning]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = shock_mitigation2,dexterity51,shock22_
+|connections                         = shock_mitigation2,dexterity51,shock22_
+}}

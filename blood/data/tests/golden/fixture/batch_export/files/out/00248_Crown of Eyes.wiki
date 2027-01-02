@@ -1,0 +1,12 @@
+{{Item
+|name = Crown of Eyes
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Vermeil Circlet
+|explicit1_text = (100-140)% increased Energy Shield
+|explicit2_text = +(150-200) to Accuracy Rating
+|explicit3_text = +(10-15) to all Attributes
+|explicit4_text = -10% to Fire Resistance
+|explicit5_text = Increases and Reductions to Spell damage also apply to Attacks
+|flavour_text = Turning, gazing, blinking,<br>behold the eyes of void.<br>Burning, razing, drinking,<br>your mind is destroyed.
+}}

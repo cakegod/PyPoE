@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWitch3Notable7
+|name                                = Price of Power
+|ascendancy_class                    = Lich
+|is_notable                          = True
+|icon                                = LichSpellsConsumePowerCharges (Lich)
+|stat1_id                            = ascendancy_lich_spells_consume_power_charges_for_spell_damage_+%_final
+|stat1_value                         = 40
+|stat_text                           = [[Spell]]s which do not already consume [[Power Charge]]s consume a [[Power Charge]] if able to deal 40% more Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch3Small8
+|connections                         = AscendancyWitch3Small8
+}}

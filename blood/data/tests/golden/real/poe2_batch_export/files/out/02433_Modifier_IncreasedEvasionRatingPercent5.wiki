@@ -1,0 +1,18 @@
+{{Mod
+|id                               = IncreasedEvasionRatingPercent5
+|mod_groups                       = EvasionRatingPercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 54
+|name                             = Phantasm's
+|mod_type                         = GlobalEvasionRatingPercent
+|tags                             = defences, evasion
+|stat1_id                         = evasion_rating_+%
+|stat1_min                        = 33
+|stat1_max                        = 38
+|stat_text                        = (33-38)% increased [[Evasion Rating]]
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

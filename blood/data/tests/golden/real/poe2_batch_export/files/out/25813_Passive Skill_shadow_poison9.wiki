@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_poison9
+|name                                = Poison Duration
+|icon                                = Poison
+|stat1_id                            = base_poison_duration_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Poison]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = shadow_poison7_,shadow_poison8
+|connections                         = shadow_poison7_,shadow_poison8
+}}

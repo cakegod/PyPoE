@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueNonChannellingSpellsDoubleManaAndCrit1
+|mod_groups                       = SpellCriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = NonChannellingSpellsDoubleManaAndCrit
+|tags                             = caster_critical, resource, mana, caster, critical
+|stat1_id                         = non_channelling_spells_x%_chance_to_double_mana_cost_and_always_crit
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = Non-[[Channelling]] Spells have 25% chance to cost Double Mana and [[Critically Hit]]
+}}

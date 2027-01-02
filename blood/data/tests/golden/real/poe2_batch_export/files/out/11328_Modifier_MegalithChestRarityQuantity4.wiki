@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MegalithChestRarityQuantity4
+|mod_groups                       = MegalithChestRarityQuantity
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MegalithChestRarityQuantity
+|stat1_id                         = chest_hidden_item_rarity_+%
+|stat1_min                        = 5643
+|stat1_max                        = 5643
+|stat2_id                         = chest_hidden_item_quantity_+%
+|stat2_min                        = 7400
+|stat2_max                        = 7400
+|stat_text                        = 
+}}

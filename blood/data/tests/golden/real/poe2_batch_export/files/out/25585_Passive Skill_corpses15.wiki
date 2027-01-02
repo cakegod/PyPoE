@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = corpses15
+|name                                = Offering Life
+|icon                                = CorpseDamage
+|stat1_id                            = offering_life_+%
+|stat1_value                         = 30
+|stat_text                           = [[Offering]]s have 30% increased Maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = corpses14
+|connections                         = corpses14
+}}

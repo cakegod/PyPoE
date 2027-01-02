@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SwordImplicitIntimidateOnKill1
+|mod_groups                       = IntimidateOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IntimidateOnKillChance
+|stat1_id                         = chance_to_intimidate_enemies_in_presence_on_killing_blow_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Intimidate]] enemies in your [[Presence]] on kill
+}}

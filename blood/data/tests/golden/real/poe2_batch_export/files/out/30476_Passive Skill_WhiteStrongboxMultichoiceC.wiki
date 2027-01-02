@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = WhiteStrongboxMultichoiceC
+|name                                = Craftsman's Creed: Sharpness of Mind
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_strongbox_can_roll_attribute_replacements_intelligence
+|stat1_value                         = 1
+|stat2_id                            = map_strongbox_blacksmith_armourer_basic_quantity_+%
+|stat2_value                         = 20
+|stat_text                           = Blacksmith's, Armourer's and [[BasicStrongbox|Basic]] [[Strongbox]]es can roll additional Prefix Modifiers that cause dropped items to require Intelligence if possible<br>20% increased Quantity of Items contained in Blacksmith's, Armourer's and [[BasicStrongbox|Basic]] [[Strongbox]]es
+}}

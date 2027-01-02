@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = wyvern13__
+|name                                = Shapeshifted Energy Shield Delay
+|icon                                = DruidShapeshiftWyvernNode
+|stat1_id                            = energy_shield_delay_-%_while_shapeshifted
+|stat1_value                         = 10
+|stat_text                           = 10% [[Energy Shield|faster start of Energy Shield Recharge]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = wyvern14,oracle_wyvern_addon1,wyvern1,wyvern4
+|connections                         = wyvern14,oracle_wyvern_addon1,wyvern1,wyvern4
+}}

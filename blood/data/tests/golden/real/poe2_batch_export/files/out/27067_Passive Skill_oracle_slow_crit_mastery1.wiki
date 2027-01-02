@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = oracle_slow_crit_mastery1
+|name                                = Critical Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupCrit
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = oracle_slow_crits4__
+|connections                         = oracle_slow_crits4__
+}}

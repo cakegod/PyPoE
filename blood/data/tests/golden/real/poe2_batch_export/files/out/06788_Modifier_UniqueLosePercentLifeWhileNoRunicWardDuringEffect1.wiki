@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLosePercentLifeWhileNoRunicWardDuringEffect1
+|mod_groups                       = LosePercentLifeDuringFlaskEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LosePercentLifeWhileNoRunicWardDuringFlaskEffect
+|tags                             = resource, runic_ward, life
+|stat1_id                         = local_unique_flask_life_loss_%_per_minute_while_you_have_no_runic_ward_during_flask_effect
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat_text                        = Lose 5% Life per second while you have no [[Runic Ward]] during Effect
+}}

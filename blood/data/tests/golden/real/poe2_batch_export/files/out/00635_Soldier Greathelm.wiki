@@ -1,0 +1,15 @@
+{{Item
+|name = Soldier Greathelm
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStr2
+|size_x = 2
+|size_y = 2
+|tags = str_armour, ezomyte_basetype, helmet, armour, default
+|drop_level = 12
+|required_level = 12
+|required_strength = 19
+|armour_max = 80
+|armour_min = 80
+|drop_rarities_ids = normal, magic, rare, unique
+}}

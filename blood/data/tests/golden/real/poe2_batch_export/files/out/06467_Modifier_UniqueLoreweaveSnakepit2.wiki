@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveSnakepit2
+|mod_groups                       = SpellProjectilesChainXTimes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellProjectilesChainXTimes
+|stat1_id                         = number_of_additional_chains_for_spell_projectiles
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Projectile]]s from [[Spell]]s [[Chain]] +1 times
+}}

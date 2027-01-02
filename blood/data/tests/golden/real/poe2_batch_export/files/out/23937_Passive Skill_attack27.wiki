@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = attack27
+|name                                = Killer Instinct
+|is_notable                          = True
+|icon                                = DexterityAttackDamageNotable
+|stat1_id                            = attack_damage_+%_when_on_full_life
+|stat1_value                         = 40
+|stat2_id                            = attack_damage_+%_when_on_low_life
+|stat2_value                         = 60
+|stat_text                           = 40% increased [[Attack]] Damage while on Full Life<br>60% increased [[Attack]] Damage while on [[LowLife|Low Life]]
+|tree1_id                            = Default
+|tree1_connections                   = attack24,mastery_attack276_
+|connections                         = attack24,mastery_attack276_
+}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = MinionCriticalStrikeChanceRing2
+|mod_groups                       = MinionCriticalStrikeChance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 32
+|name                             = of Stinging
+|mod_type                         = MinionCriticalStrikeChanceIncrease
+|tags                             = minion, critical
+|stat1_id                         = minion_critical_strike_chance_+%
+|stat1_min                        = 13
+|stat1_max                        = 20
+|stat_text                        = [[Minion]]s have (13-20)% increased [[Critical Hit Chance]]
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_minion
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

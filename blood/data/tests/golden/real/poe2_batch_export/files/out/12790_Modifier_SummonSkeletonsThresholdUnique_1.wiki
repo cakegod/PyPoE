@@ -1,0 +1,16 @@
+{{Mod
+|id                               = SummonSkeletonsThresholdUnique__1
+|mod_groups                       = PassiveJewelGrantsRadius
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SummonSkeletonsThreshold
+|tags                             = minion
+|stat1_id                         = local_unique_jewel_with_50_int_in_radius_summon_X_melee_skeletons_as_mage_skeletons
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat2_id                         = local_jewel_effect_base_radius
+|stat2_min                        = 1200
+|stat2_max                        = 1200
+|stat_text                        = With at least 40 [[Intelligence]] in Radius, Summon Skeletons can Summon up to 15 Skeleton Mages
+}}

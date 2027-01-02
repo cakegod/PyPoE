@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueTotemReflectFireDamage1
+|mod_groups                       = TotemReflectFireDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TotemReflectFireDamage
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = totems_gain_fire_thorns_damage_equal_to_x%_of_maximum_life
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = [[Totem]]s gain [[Fire]] [[Thorns]] damage equal to (80-100)% of their maximum Life
+}}

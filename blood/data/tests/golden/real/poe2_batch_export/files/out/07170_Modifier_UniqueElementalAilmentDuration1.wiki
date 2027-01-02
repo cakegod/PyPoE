@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueElementalAilmentDuration1
+|mod_groups                       = ElementalAilmentDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalAilmentDuration
+|tags                             = elemental, fire, cold, lightning, ailment
+|stat1_id                         = ignite_shock_chill_duration_+%
+|stat1_min                        = -40
+|stat1_max                        = -30
+|stat_text                        = (30-40)% reduced Duration of [[Ignite]], [[Shock]] and [[Chill]] on Enemies
+}}

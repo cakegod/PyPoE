@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = area_spells27
+|name                                = Reverberation
+|is_notable                          = True
+|icon                                = areaofeffect
+|stat1_id                            = spell_area_of_effect_+%
+|stat1_value                         = 15
+|stat_text                           = [[Spell]] Skills have 15% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = area_spells3,mastery_caster42
+|connections                         = area_spells3,mastery_caster42
+}}

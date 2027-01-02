@@ -1,0 +1,26 @@
+{{Mod
+|id                               = AbyssModHelmUlamanSuffixMarkedEnemyTakeIncreasedDamage
+|mod_groups                       = MarkDamage
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = MarkedEnemyTakesIncreasedDamage
+|tags                             = unveiled_mod, ulaman_mod
+|stat1_id                         = marked_enemy_damage_taken_+%
+|stat1_min                        = 4
+|stat1_max                        = 8
+|stat_text                        = Enemies you [[Mark]] take (4-8)% increased Damage
+|spawn_weight1_tag                = str_armour
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = int_armour
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = str_int_armour
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = helmet
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = ulaman_mod
+|spawn_weight6_value              = 1
+}}

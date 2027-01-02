@@ -1,0 +1,21 @@
+{{Item
+|name = Painted Tower Shield
+|class_id = TowerShield
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Shields/FourShieldStr2
+|size_x = 2
+|size_y = 4
+|tags = str_armour, str_shield, ezomyte_basetype, shield, armour, default
+|drop_level = 6
+|required_level = 6
+|required_strength = 11
+|armour_max = 33
+|armour_min = 33
+|block = 26
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = ShieldImplicitDisplayRaiseShield1
+|inherent_skill1_id = ShieldBlockPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|movement_speed = -3
+}}

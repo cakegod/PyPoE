@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = fire55
+|name                                = Fire Damage and Attack Damage
+|icon                                = firedamagestr
+|stat1_id                            = fire_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = attack_damage_+%
+|stat2_value                         = 8
+|stat_text                           = 8% increased [[Fire]] Damage<br>8% increased [[Attack]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = fire56,fire57
+|connections                         = fire56,fire57
+}}

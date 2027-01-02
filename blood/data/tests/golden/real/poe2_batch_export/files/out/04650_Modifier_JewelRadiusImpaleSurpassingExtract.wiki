@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusImpaleSurpassingExtract
+|mod_groups                       = ImpaleSurpassingChanceExtraction
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = Sadistic
+|mod_type                         = ImpaleSurpassingChanceExtraction
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = surpassing_chance_%_to_extract_up_to_an_additional_impale_stack
+|stat1_min                        = 3
+|stat1_max                        = 4
+|stat_text                        = (3-4)% [[Surpassing]] chance to extract an additional [[Impale]]
+|spawn_weight1_tag                = dex_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

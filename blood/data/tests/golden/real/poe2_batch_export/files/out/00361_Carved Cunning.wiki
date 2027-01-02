@@ -1,0 +1,18 @@
+{{Item
+|name = Carved Cunning
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/CarvedCunning
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 65
+|required_level = 60
+|help_text = Place into an empty [[Augment]] Socket in an Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[Ancient|Ancient Augment]]
+|augment_stat_text = Helmets: Enemies which are on Full Life cannot [[Evasion|Evade]] your [[Hit]]s<br>Body Armours: Prevent +5% of Damage from [[Deflect]]ed [[Hit]]s if you've<br>[[Deflect]]ed no [[Hit]]s [[Recently]]<br>Boots: Gain [[Onslaught]] for 4 seconds when your [[Mark]]s [[MarkActivate|Activate]]
+|augment_stat_text_bonded = Helmets: 30% increased [[Accuracy]] Rating<br>Body Armours: 8% increased [[Deflect|Deflection Rating]]<br>Boots: [[Buff]]s on you expire 10% slower
+|augment_type = Idol
+|augment_type_id = Idol
+|flavour_text = "Remember this tale, lest you hear the Bodach. If you<br>listen to its words, you'll never listen again."<br>- Chronicler of Fables
+}}

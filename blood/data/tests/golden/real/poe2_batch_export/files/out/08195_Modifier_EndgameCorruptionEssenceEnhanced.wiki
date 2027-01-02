@@ -1,0 +1,18 @@
+{{Mod
+|id                               = EndgameCorruptionEssenceEnhanced
+|mod_groups                       = EndgameCorruptionBonus
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EndgameCorruptionEssenceEnhanced
+|stat1_id                         = map_extra_monoliths
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_essence_monsters_chance_for_2_additional_essences_%
+|stat2_min                        = 13
+|stat2_max                        = 17
+|stat3_id                         = map_level_+
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat_text                        = Your Maps contain an additional [[Essence (encounter)|Essence]]<br>Imprisoned Monsters in your Maps have (13-17)% chance to have 2 additional [[Essence (encounter)|Essences]]
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = InstilledMapDelirium1
+|mod_groups                       = AfflictionMapDeliriumStacks
+|domain                           = 6
+|generation_type                  = 33
+|required_level                   = 1
+|mod_type                         = InstilledMapDelirium1
+|stat1_id                         = map_endgame_fog_depth
+|stat1_min                        = 7
+|stat1_max                        = 7
+|stat2_id                         = map_number_of_magic_packs_+%
+|stat2_min                        = 20
+|stat2_max                        = 20
+|stat_text                        = Players in Area are 7% [[Delirious]]<br>20% increased number of [[Magic]] Monsters
+}}

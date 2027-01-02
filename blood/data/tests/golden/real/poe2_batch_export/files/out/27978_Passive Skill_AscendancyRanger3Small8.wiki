@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Small8
+|name                                = Passive Points
+|ascendancy_class                    = Pathfinder
+|skill_points                        = 1
+|icon                                = PathfinderNode (PathFinder)
+|stat_text                           = Grants 1 Passive Skill Point
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger3Notable8_Choice_,AscendancyRanger3Start
+|connections                         = AscendancyRanger3Notable8_Choice_,AscendancyRanger3Start
+}}

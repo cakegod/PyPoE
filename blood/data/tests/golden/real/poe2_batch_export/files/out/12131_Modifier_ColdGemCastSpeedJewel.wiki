@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ColdGemCastSpeedJewel
+|mod_groups                       = ColdCastSpeed
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Cryomantic
+|mod_type                         = ColdGemCastSpeedForJewel
+|tags                             = caster_speed, elemental, cold, caster, speed
+|stat1_id                         = cast_speed_for_cold_skills_+%
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = (3-5)% increased Cast Speed with [[Cold]] Skills
+|spawn_weight1_tag                = not_int
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

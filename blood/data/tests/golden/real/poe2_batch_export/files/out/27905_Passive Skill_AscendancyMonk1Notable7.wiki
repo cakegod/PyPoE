@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk1Notable7
+|name                                = Hollow Form Technique
+|ascendancy_class                    = Martial Artist
+|granted_skill                       = MetaHollowFormPlayer
+|is_notable                          = True
+|icon                                = MartialArtistMantraofIllusions (MartialArtist)
+|stat_text                           = Grants Skill: [[Hollow Form]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk1Small6
+|connections                         = AscendancyMonk1Small6
+}}

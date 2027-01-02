@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice2Notable3
+|name                                = One with Winter
+|flavour_text                        = The Mutewind do not simply endure the cold.<br>They use it to their advantage.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = MasterAtArmsMutewind2 (MasterAtArms)
+|stat1_id                            = freeze_consumptions_+
+|stat1_value                         = 1
+|stat_text                           = [[Freeze]] you inflict can be [[Consume]]d +1 times before being removed
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1StyleSelection2
+|connections                         = AscendancyDuelist1StyleSelection2
+}}

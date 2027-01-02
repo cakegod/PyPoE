@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinGatheringWinds1
+|mod_groups                       = Tailwind
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Gathering Winds
+|mod_type                         = TailwindOnEnteringStealth
+|domain_name                      = Assassin Coin
+|stat1_id                         = gain_X_tailwind_stacks_when_entering_stealth
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain 1 [[Tailwind]] when you enter [[Stealth]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

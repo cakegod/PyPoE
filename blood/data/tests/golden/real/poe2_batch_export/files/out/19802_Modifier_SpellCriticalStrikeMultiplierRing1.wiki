@@ -1,0 +1,20 @@
+{{Mod
+|id                               = SpellCriticalStrikeMultiplierRing1
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 17
+|name                             = of Ire
+|mod_type                         = SpellCriticalStrikeMultiplier
+|tags                             = caster_critical, caster, critical
+|stat1_id                         = base_spell_critical_strike_multiplier_+
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = (8-10)% increased [[Critical Damage Bonus|Critical Spell Damage Bonus]]
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_caster
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

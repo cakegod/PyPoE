@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = infusion10
+|name                                = Infusion Duration
+|icon                                = InstillationsNode1
+|stat1_id                            = infusion_duration_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Elemental Infusion]] duration
+|tree1_id                            = Default
+|tree1_connections                   = infusion8,infusion7,intelligence51
+|connections                         = infusion8,infusion7,intelligence51
+}}

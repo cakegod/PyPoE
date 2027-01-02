@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumHonourResistance5
+|mod_groups                       = SanctumHonourResistance
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 76
+|name                             = of Merit
+|mod_type                         = SanctumHonourResistance
+|stat1_id                         = sanctum_honour_resistance_%
+|stat1_min                        = 20
+|stat1_max                        = 22
+|stat_text                        = +(20-22)% to [[Honour Resistance]]
+|spawn_weight1_tag                = small_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

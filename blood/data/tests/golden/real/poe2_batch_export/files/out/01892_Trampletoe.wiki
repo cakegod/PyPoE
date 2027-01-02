@@ -1,0 +1,11 @@
+{{Item
+|name = Trampletoe
+|class_id = Boots
+|rarity_id = unique
+|base_item = Trimmed Greaves
+|explicit1_text = 20% increased Movement Speed
+|explicit2_text = (50-100)% increased Armour
+|explicit3_text = 50% increased Attribute Requirements
+|explicit4_text = Deal 30% of Overkill damage to enemies within 2 metres of the enemy killed
+|flavour_text = The truly mighty are never outnumbered.
+}}

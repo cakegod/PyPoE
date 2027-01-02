@@ -1,0 +1,18 @@
+{{Mod
+|id                               = NearbyAlliesIncreasedCastSpeed1
+|mod_groups                       = IncreasedCastSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 6
+|name                             = of Talent
+|mod_type                         = AlliesInPresenceIncreasedCastSpeed
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = allies_in_presence_cast_speed_+%
+|stat1_min                        = 5
+|stat1_max                        = 8
+|stat_text                        = [[Allies]] in your [[Presence]] have (5-8)% increased Cast Speed
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

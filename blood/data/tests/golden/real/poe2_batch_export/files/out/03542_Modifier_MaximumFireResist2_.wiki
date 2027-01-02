@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MaximumFireResist2_
+|mod_groups                       = MaximumFireResist
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of the Molten Core
+|mod_type                         = MaximumFireResist
+|tags                             = elemental_resistance, fire_resistance, elemental, fire, resistance
+|stat1_id                         = base_maximum_fire_damage_resistance_%
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2% to [[Maximum Fire Resistance]]
+|spawn_weight1_tag                = shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

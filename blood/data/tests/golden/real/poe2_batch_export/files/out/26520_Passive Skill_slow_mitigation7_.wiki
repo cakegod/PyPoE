@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = slow_mitigation7_
+|name                                = Momentum
+|is_notable                          = True
+|icon                                = legstrength
+|stat1_id                            = ignore_armour_movement_penalties
+|stat1_value                         = 1
+|stat2_id                            = base_slow_potency_+%
+|stat2_value                         = -5
+|stat_text                           = Ignore all [[ArmourPenalties|Movement Penalties]] from [[Armour (equipment)|Armour]]<br>5% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+}}

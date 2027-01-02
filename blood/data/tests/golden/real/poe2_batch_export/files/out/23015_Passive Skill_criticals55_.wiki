@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = criticals55_
+|name                                = Struck Through
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = attack_additional_critical_strike_chance_permyriad
+|stat1_value                         = 100
+|stat_text                           = [[Attack]]s have +1% to [[Critical Hit Chance]]
+}}

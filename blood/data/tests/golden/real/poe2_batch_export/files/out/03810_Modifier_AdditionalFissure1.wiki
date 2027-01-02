@@ -1,0 +1,18 @@
+{{Mod
+|id                               = AdditionalFissure1
+|mod_groups                       = FissureChance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 55
+|name                             = of Earthshattering
+|mod_type                         = AdditionalFissureChance
+|tags                             = attack
+|stat1_id                         = skill_additional_fissure_chance_%
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = Skills which create Fissures have a (40-60)% chance to create an additional Fissure
+|spawn_weight1_tag                = mace
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

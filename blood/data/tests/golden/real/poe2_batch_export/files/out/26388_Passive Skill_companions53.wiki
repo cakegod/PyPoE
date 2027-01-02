@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = companions53
+|name                                = Bond of the Viper
+|is_notable                          = True
+|icon                                = AzmeriPrimalSnakeNotable
+|stat1_id                            = companion_chance_to_poison_on_hit_%
+|stat1_value                         = 10
+|stat2_id                            = skill_effect_duration_+%
+|stat2_value                         = 16
+|stat3_id                            = base_poison_effect_+%
+|stat3_value                         = 16
+|stat_text                           = [[Companion]]s have a 10% chance to [[Poison]] on [[Hit]]<br>16% increased Skill Effect Duration<br>16% increased [[Magnitude]] of [[Poison]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = companions68,mastery_companion295
+|connections                         = companions68,mastery_companion295
+}}

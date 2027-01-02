@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapMonsterLightningResistance3Map2Tier
+|mod_groups                       = MapMonsterLightningResistance
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Grounded
+|mod_type                         = MapMonsterLightningResistanceMap2Tier
+|tags                             = elemental_resistance, lightning_resistance, elemental, lightning, resistance
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 12
+|stat1_max                        = 12
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 6
+|stat2_max                        = 6
+|stat3_id                         = map_monsters_additional_lightning_resistance
+|stat3_min                        = 80
+|stat3_max                        = 80
+|stat_text                        = 12% increased Quantity of Items found in this Area<br>6% increased [[Rarity]] of Items found in this Area<br>+80% Monster Lightning Resistance
+|spawn_weight1_tag                = top_tier_map
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

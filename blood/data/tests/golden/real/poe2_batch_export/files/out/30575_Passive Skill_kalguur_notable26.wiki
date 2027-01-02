@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = kalguur_notable26
+|name                                = Forceful Energies
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = KalguuranIntNotable
+|stat1_id                            = base_cast_speed_+%
+|stat1_min                           = 10
+|stat1_max                           = 10
+|stat2_id                            = base_chance_to_pierce_%
+|stat2_min                           = 10
+|stat2_max                           = 10
+|stat_text                           = 10% increased Cast Speed<br>+10% [[Surpassing]] chance to [[Pierce]] a target
+}}

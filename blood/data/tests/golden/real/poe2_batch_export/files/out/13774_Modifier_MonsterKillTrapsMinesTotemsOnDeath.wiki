@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterKillTrapsMinesTotemsOnDeath
+|mod_groups                       = MonsterKillTrapsMinesTotemsOnDeath
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterKillTrapsMinesTotemsOnDeath
+|stat1_id                         = kill_totems_on_death
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

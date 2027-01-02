@@ -1,0 +1,12 @@
+{{Area
+|id                               = G3_16
+|name                             = Aggorat
+|act                              = 3
+|area_level                       = 44
+|tags                             = area_with_water
+|loading_screen                   = Act3Sacrifice
+|parent_area_id                   = G3_town
+|has_waypoint                     = True
+|connection_ids                   = G3_14, G3_17
+|flavour_text                     = The Vaal warred not with their neighbours, but with death itself.
+}}

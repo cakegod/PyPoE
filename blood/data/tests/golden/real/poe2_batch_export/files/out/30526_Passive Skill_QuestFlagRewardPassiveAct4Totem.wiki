@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveAct4Totem
+|name                                = Karui Lesson
+|is_free                             = True
+|stat_text                           = 
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterRare3
+|mod_groups                       = MonsterDroppedItemQuantity
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterDroppedItemQuantityIncrease
+|stat1_id                         = monster_dropped_item_quantity_+%
+|stat1_min                        = 1980
+|stat1_max                        = 1980
+|stat_text                        = 
+}}

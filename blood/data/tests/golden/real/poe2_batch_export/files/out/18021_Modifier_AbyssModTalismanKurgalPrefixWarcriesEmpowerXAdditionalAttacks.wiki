@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModTalismanKurgalPrefixWarcriesEmpowerXAdditionalAttacks
+|mod_groups                       = WarcriesExertAnAdditionalAttack
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Kurgal's
+|mod_type                         = WarcriesExertAnAdditionalAttack
+|tags                             = unveiled_mod, kurgal_mod, attack
+|stat1_id                         = warcry_empowers_next_x_melee_attacks
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = [[Warcries]] [[Empower]] (1-2) additional [[Attack]]s
+|spawn_weight1_tag                = talisman
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

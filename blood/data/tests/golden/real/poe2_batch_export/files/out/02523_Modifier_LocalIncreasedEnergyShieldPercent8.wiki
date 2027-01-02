@@ -1,0 +1,32 @@
+{{Mod
+|id                               = LocalIncreasedEnergyShieldPercent8
+|mod_groups                       = DefencesPercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Unfaltering
+|mod_type                         = LocalEnergyShieldPercent
+|tags                             = defences, energy_shield
+|stat1_id                         = local_energy_shield_+%
+|stat1_min                        = 101
+|stat1_max                        = 110
+|stat_text                        = (101-110)% increased [[Energy Shield]]
+|spawn_weight1_tag                = str_armour
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = str_dex_armour
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = str_int_armour
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = dex_armour
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = dex_int_armour
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = str_dex_int_armour
+|spawn_weight6_value              = 0
+|spawn_weight7_tag                = body_armour
+|spawn_weight7_value              = 1
+|spawn_weight8_tag                = shield
+|spawn_weight8_value              = 1
+|spawn_weight9_tag                = default
+|spawn_weight9_value              = 0
+}}

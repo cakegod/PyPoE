@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Daresso's Passion
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDaressosPassion
+|gem_effect_id                           = DaressosPassionSupport
+|skill_id                                = SupportDaressosPassionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Banner, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Daresso's Passion
+|gem_description                         = Supports [[Banner]] Skills, causing them to require significantly less [[Glory]] to use.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "I raised my eyes to look upon my death. Instead, I saw her.<br>Merveil. Fighting had always been about survival. Now the<br>fight became about something much greater... love."
+|stat_text                               = Supported Skills require 50% less [[Glory]] to use
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_glory_required_+%_final
+|static_stat1_value                      = -50
+|level1                                  = 1
+}}

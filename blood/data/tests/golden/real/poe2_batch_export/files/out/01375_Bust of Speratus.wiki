@@ -1,0 +1,10 @@
+{{Item
+|name = Bust of Speratus
+|class_id = InstanceLocalItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act5/DominusBust3
+|size_x = 2
+|size_y = 2
+|tags = quest_item, default
+|flavour_text = He revitalised Oriath's glory with wealth Eternal...
+}}

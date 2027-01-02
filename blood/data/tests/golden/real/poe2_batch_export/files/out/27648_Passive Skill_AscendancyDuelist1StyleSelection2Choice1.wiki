@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1StyleSelection2Choice1
+|name                                = Redblade
+|flavour_text                        = Your lungs are seared by the Redblade caldera.<br>You've embraced the flame without fear,<br>and in turn, the Molten One sees you.
+|ascendancy_class                    = Master at Arms
+|granted_skill                       = RedbladeForgePlayer
+|is_notable                          = True
+|icon                                = MasterAtArmsWarbandChoiceRedblade (MasterAtArms)
+|stat_text                           = Grants Skill: [[Forge of the Molten One]]
+}}

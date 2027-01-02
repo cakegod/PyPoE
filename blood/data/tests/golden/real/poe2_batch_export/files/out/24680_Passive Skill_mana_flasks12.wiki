@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana_flasks12
+|name                                = Arcane Alchemy
+|is_notable                          = True
+|icon                                = flaskint
+|stat1_id                            = generate_x_charges_for_mana_flasks_per_minute
+|stat1_value                         = 15
+|stat2_id                            = base_intelligence
+|stat2_value                         = 10
+|stat_text                           = Mana [[Flask]]s gain 0.25 charges per Second<br>+10 to [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = mana_flasks3,mastery_mana167,mana_flasks5
+|connections                         = mana_flasks3,mastery_mana167,mana_flasks5
+}}

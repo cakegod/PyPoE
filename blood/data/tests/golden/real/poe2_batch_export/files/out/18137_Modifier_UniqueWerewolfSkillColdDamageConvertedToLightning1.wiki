@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueWerewolfSkillColdDamageConvertedToLightning1
+|mod_groups                       = ShapeshiftSkillDamageConversion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WerewolfSkillColdDamageConvertedToLightning
+|tags                             = elemental, cold, lightning
+|stat1_id                         = wolf_and_ice_fragment_non_skill_base_all_damage_%_to_convert_to_lightning
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% of Damage with [[Werewolf]] and Ice Fragment Skills [[Damage conversion|Converted]] to [[Lightning]] Damage
+}}

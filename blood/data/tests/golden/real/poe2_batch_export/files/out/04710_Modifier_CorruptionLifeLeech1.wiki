@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionLifeLeech1
+|mod_groups                       = LifeLeech
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = LifeLeechPermyriad
+|tags                             = resource, life, physical, attack
+|stat1_id                         = base_life_leech_from_physical_attack_damage_permyriad
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat_text                        = [[Leech]] 3% of [[Physical]] [[Attack]] Damage as Life
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SummonSkeletonsNumberOfSkeletonsToSummonUnique__1
+|mod_groups                       = SummonSkeletonsNumberOfSkeletonsToSummon
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SummonSkeletonsNumberOfSkeletonsToSummon
+|tags                             = minion
+|stat1_id                         = summon_skeletons_num_additional_warrior_skeletons
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = Summon 4 additional Skeletons with Summon Skeletons
+}}

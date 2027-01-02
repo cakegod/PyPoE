@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedManaLeechRateUnique__1
+|mod_groups                       = IncreasedManaLeechRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 52
+|mod_type                         = IncreasedManaLeechRate
+|tags                             = resource, mana
+|stat1_id                         = base_mana_leech_rate_+%
+|stat1_min                        = 500
+|stat1_max                        = 1000
+|stat_text                        = [[Leech]] Mana (500-1000)% faster
+}}

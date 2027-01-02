@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Notable5_
+|name                                = Instruments of Power
+|ascendancy_class                    = Disciple of Varashta
+|is_notable                          = True
+|icon                                = FocusStaff (DiscipleoftheDjinn)
+|stat1_id                            = can_equip_staff_with_focus
+|stat1_value                         = 1
+|stat2_id                            = focus_mod_effect_+%
+|stat2_value                         = -50
+|stat_text                           = You can equip a [[Focus]] while wielding a [[Staff]]<br>50% reduced bonuses gained from Equipped [[Focus]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Small4
+|connections                         = AscendancySorceress3Small4
+}}

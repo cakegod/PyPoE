@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ExpeditionLogbookMapExpeditionAtLeast1RemnantWithAtLeast9Slots
+|mod_groups                       = MapExpeditionAtLeast1RemnantWithAtLeastXSlots
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 1
+|mod_type                         = MapExpeditionAtLeast1RemnantWithAtLeastXSlots
+|stat1_id                         = map_logbook_has_at_least_1_expedition2_remnant_with_at_least_x_slots
+|stat1_min                        = 9
+|stat1_max                        = 9
+|stat_text                        = +1 [[Verisium Remnant]] with at least 9 Rune slots
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

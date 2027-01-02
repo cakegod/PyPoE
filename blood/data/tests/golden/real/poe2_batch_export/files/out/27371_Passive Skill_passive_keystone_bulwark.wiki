@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_bulwark
+|name                                = Bulwark
+|flavour_text                        = In battle, certainty is worth a little pain.
+|is_keystone                         = True
+|icon                                = BulwarkKeystone
+|stat1_id                            = keystone_bulwark
+|stat1_value                         = 1
+|stat_text                           = Dodge Roll cannot Avoid Damage<br>Take 30% less [[Hit|Damage from Hits]] while Dodge Rolling
+|tree1_id                            = Default
+|tree1_connections                   = strength76
+|connections                         = strength76
+}}

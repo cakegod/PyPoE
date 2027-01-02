@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UltimatumMapPlayerMaxResistances
+|mod_groups                       = UltimatimMapDownsideModifier
+|domain                           = 37
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Exposure
+|mod_type                         = UltimatumMapPlayerMaxResistances
+|domain_name                      = Ultimatum Key
+|stat1_id                         = map_additional_player_maximum_resistances_%
+|stat1_min                        = -30
+|stat1_max                        = -20
+|stat_text                        = -(30-20)% maximum Player Resistances
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

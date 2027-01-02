@@ -1,0 +1,10 @@
+return {["fields"]={"Area","Description","ButtonArt","ButtonHoverArt","Flag0","EndgameArea"},["types"]={"ref|out","ref|out","ref|string","ref|string","bool","ref|out"},["key"]="",["count"]=10,["links"]={["Area"]={"WorldAreas",0,""},["Description"]={"ClientStrings",0,""},["EndgameArea"]={"WorldAreas",0,""}},["rows"]={{4,8660,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonTown","Art/2DArt/UIImages/InGame/WorldMap/MapButtonTownHover",true,477},
+{2,1757,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonHideout","Art/2DArt/UIImages/InGame/WorldMap/MapButtonHideoutHover",false,nil},
+{3,6047,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonGuildHideout","Art/2DArt/UIImages/InGame/WorldMap/MapButtonGuildHideoutHover",false,nil},
+{166,7112,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonSanctum","Art/2DArt/UIImages/InGame/WorldMap/MapButtonSanctumHover",true,nil},
+{196,8069,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonUltimatum","Art/2DArt/UIImages/InGame/WorldMap/MapButtonUltimatumHover",true,nil},
+{470,8067,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonAbyssHub","Art/2DArt/UIImages/InGame/WorldMap/MapButtonAbyssHubHover",true,nil},
+{480,8068,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonIncursion","Art/2DArt/UIImages/InGame/WorldMap/MapButtonIncursionHover",true,nil},
+{465,8070,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonBreach","Art/2DArt/UIImages/InGame/WorldMap/MapButtonBreachHover",true,nil},
+{419,8071,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonBreach","Art/2DArt/UIImages/InGame/WorldMap/MapButtonBreachHover",true,nil},
+{477,8072,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonZiggurat","Art/2DArt/UIImages/InGame/WorldMap/MapButtonZigguratHover",true,nil}},["ids"]={}}

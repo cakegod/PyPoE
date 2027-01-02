@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSpellDamageLifeLeech1
+|mod_groups                       = LifeLeech
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamageLifeLeech
+|stat1_id                         = base_life_leech_from_all_spell_damage_permyriad
+|stat1_min                        = 1000
+|stat1_max                        = 1000
+|stat_text                        = 10% of [[Spell]] Damage [[Life Leech|Leeched as Life]]
+}}

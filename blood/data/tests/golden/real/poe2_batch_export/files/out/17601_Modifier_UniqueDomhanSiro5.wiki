@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSiro5
+|mod_groups                       = SkillSpeedPerSocketedGem
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 58
+|mod_type                         = SkillsGainSkillSpeedPerGreenGemSocketedInThem
+|tags                             = soul_entrapment_soul, speed
+|stat1_id                         = skills_gain_skill_speed_+%_per_sockted_or_adjacent_green_support_gem
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = Skills have 4% increased [[Skill Speed]] per [[Connected Support Gems|Connected]] Green [[Support Gem]]
+}}

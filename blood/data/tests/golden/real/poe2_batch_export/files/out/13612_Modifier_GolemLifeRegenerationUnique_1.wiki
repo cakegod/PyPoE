@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GolemLifeRegenerationUnique__1
+|mod_groups                       = GolemLifeRegenerationUnique
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GolemLifeRegenerationUnique
+|tags                             = resource, life, minion
+|stat1_id                         = golem_life_regeneration_per_minute_%
+|stat1_min                        = 120
+|stat1_max                        = 120
+|stat_text                        = Summoned Golems Regenerate 2% of their maximum Life per second
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapSimulacrumStunBuildup
+|mod_groups                       = MapSimulacrumMonsterOffence
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumStunBuildup
+|stat1_id                         = map_monsters_hit_damage_stun_multiplier_+%
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = Monsters have (30-50)% increased Stun Buildup (Hidden)
+}}

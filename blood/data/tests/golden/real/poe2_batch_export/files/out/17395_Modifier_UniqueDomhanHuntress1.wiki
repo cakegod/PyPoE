@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueDomhanHuntress1
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = LocalPhysicalDamage
+|tags                             = physical_damage, soul_entrapment_soul, damage, physical, attack
+|stat1_id                         = local_minimum_added_physical_damage
+|stat1_min                        = 76
+|stat1_max                        = 76
+|stat2_id                         = local_maximum_added_physical_damage
+|stat2_min                        = 147
+|stat2_max                        = 147
+|stat_text                        = Adds 76 to 147 [[Physical]] Damage
+}}

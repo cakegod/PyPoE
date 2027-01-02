@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FreezeDurationJewel
+|mod_groups                       = FreezeDuration
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of the Glacier
+|mod_type                         = FreezeDurationForJewel
+|tags                             = elemental, cold, ailment
+|stat1_id                         = chill_and_freeze_duration_+%
+|stat1_min                        = 12
+|stat1_max                        = 16
+|stat_text                        = (12-16)% increased [[Chill]] and [[Freeze]] Duration on Enemies
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

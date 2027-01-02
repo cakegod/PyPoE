@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Perfection
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemPerfection
+|gem_effect_id                           = PerfectionSupport
+|skill_id                                = SupportPerfectionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 4
+|support_item_level                      = 45
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Perfection
+|gem_description                         = Supports Skills which have a benefit for [[Perfectly Timing]] their use. On successfully executing [[Perfect Timing]] with Supported Skills, gain [[Perfection Buff|Perfection]], which is a powerful damage buff. However, failing to execute any [[Perfect Timing]] (even with Skills not Supported by Perfection) will remove all [[Perfection Buff|Perfection]] on you.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Successfully executing [[Perfect Timing]] with Supported Skills grants [[Perfection Buff|Perfection]]<br>All [[Perfection Buff|Perfection]] is lost on failing to execute any [[Perfect Timing]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = gain_X_perfection_on_successful_perfect_timing
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

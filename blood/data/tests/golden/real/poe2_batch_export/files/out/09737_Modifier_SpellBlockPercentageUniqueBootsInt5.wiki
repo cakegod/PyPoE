@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SpellBlockPercentageUniqueBootsInt5
+|mod_groups                       = SpellBlockPercentage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellBlockPercentageRainbowstride
+|tags                             = block, blue_herring
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = 
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HeraldBonusExtraMod2_
+|mod_groups                       = HeraldBonusExtraMod
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeraldBonusExtraMod
+|stat1_id                         = local_apply_extra_herald_mod_when_synthesised
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = When used in the Synthesiser, the new item will have an additional Herald Modifier
+}}

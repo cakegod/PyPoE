@@ -1,0 +1,16 @@
+{{Mod
+|id                               = CannotBePoisonedEssence1
+|mod_groups                       = CannotBePoisoned
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = CannotBePoisoned
+|tags                             = poison, chaos, ailment
+|stat1_id                         = cannot_be_poisoned
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Cannot be [[Poison]]ed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

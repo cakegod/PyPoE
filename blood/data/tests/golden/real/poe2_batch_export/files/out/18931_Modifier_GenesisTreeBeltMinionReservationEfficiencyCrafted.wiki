@@ -1,0 +1,17 @@
+{{Mod
+|id                               = GenesisTreeBeltMinionReservationEfficiencyCrafted
+|mod_groups                       = MinionReservationEfficiency
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Coherence
+|mod_type                         = MinionReservationEfficiency
+|stat1_id                         = reservation_efficiency_+%_of_minion_skills
+|stat1_min                        = 7
+|stat1_max                        = 10
+|stat_text                        = (7-10)% increased [[Reservation]] [[Efficiency]] of [[Minion]] Skills
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana14
+|name                                = Damage from Mana
+|icon                                = damage_blue
+|stat1_id                            = base_damage_removed_from_mana_before_life_%
+|stat1_value                         = 4
+|stat_text                           = 4% of Damage is taken from Mana before Life
+|tree1_id                            = Default
+|tree1_connections                   = mana19,mana23
+|connections                         = mana19,mana23
+}}

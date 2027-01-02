@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapFrozenFalls
+|name                             = Frozen Falls
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/ChaosGodOwlBoss/IcyOwlBossMap
+|is_map_area                      = True
+|flavour_text                     = Beware a chill colder than death itself.
+}}

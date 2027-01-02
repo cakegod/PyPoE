@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskChargesUsed2
+|mod_groups                       = FlaskChargesUsed
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 14
+|name                             = of the Practitioner
+|mod_type                         = FlaskChargesUsed
+|tags                             = flask
+|stat1_id                         = local_charges_used_+%
+|stat1_min                        = -20
+|stat1_max                        = -18
+|stat_text                        = (18-20)% reduced Charges per use
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

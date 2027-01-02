@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLifeGainedFromEnemyDeath6
+|mod_groups                       = LifeGainedFromEnemyDeath
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeGainedFromEnemyDeath
+|tags                             = resource, life
+|stat1_id                         = base_life_gained_on_enemy_death
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = Gain (10-20) Life per enemy killed
+}}

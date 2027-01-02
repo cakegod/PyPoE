@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable7_4
+|name                                = Acidic Concoction
+|ascendancy_class                    = Pathfinder
+|granted_skill                       = AcidicConcoctionPlayer
+|is_notable                          = True
+|icon                                = PathfinderBrewConcoctionPoison (PathFinder)
+|stat_text                           = Grants Skill: [[Acidic Concoction]]
+}}

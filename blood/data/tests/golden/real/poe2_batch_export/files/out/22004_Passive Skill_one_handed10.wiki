@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = one_handed10
+|name                                = Versatile Arms
+|is_notable                          = True
+|icon                                = onehanddamage
+|stat1_id                            = one_handed_melee_attack_speed_+%
+|stat1_value                         = 6
+|stat2_id                            = one_handed_melee_accuracy_rating_+%
+|stat2_value                         = 15
+|stat3_id                            = base_strength_and_dexterity
+|stat3_value                         = 10
+|stat_text                           = 6% increased [[Attack]] Speed with One Handed [[Melee]] Weapons<br>15% increased [[Accuracy]] Rating with One Handed [[Melee]] Weapons<br>+10 to [[Strength]] and [[Dexterity]]
+|tree1_id                            = Default
+|tree1_connections                   = one_handed11,one_handed7
+|connections                         = one_handed11,one_handed7
+}}

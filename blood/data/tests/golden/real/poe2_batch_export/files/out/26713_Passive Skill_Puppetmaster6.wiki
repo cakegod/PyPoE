@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = Puppetmaster6
+|name                                = Endless Dance
+|is_notable                          = True
+|icon                                = PuppeteerNoteble
+|stat1_id                            = max_puppet_master_stacks_+
+|stat1_value                         = 1
+|stat2_id                            = base_mana_cost_efficiency_+%_of_command_skills
+|stat2_value                         = 15
+|stat_text                           = +1 maximum stacks of [[PuppetMaster|Puppet Master]]<br>15% increased Mana Cost [[Efficiency]] of [[Command]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = Puppetmaster2_
+|connections                         = Puppetmaster2_
+}}

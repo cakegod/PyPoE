@@ -1,0 +1,10 @@
+{{Area
+|id                               = MapHideoutShoreline_Claimable
+|name                             = Shoreline Hideout
+|act                              = 4
+|area_level                       = 46
+|tags                             = area_with_water
+|loading_screen                   = Act4Trade
+|parent_area_id                   = G4_town
+|connection_ids                   = G4_town
+}}

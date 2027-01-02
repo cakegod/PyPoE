@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinBlackenedHeart1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Blackened Heart
+|mod_type                         = AssassinCoinBlackenedHeart
+|domain_name                      = Assassin Coin
+|stat1_id                         = unholy_might_granted_magnitude_+%_per_100_maximum_mana
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% increased [[Magnitude]] of [[Unholy Might]] [[Buffs]] you grant per 100 maximum Mana
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,1 @@
+return {["fields"]={"Id","Unknown0","Unknown1","Unknown2","ExtraTerrainFeaturesKey"},["types"]={"ref|string","int","int","int","ref|out"},["key"]="Id",["count"]=0,["links"]={["ExtraTerrainFeaturesKey"]={"ExtraTerrainFeatures",0,""}},["rows"]={},["ids"]={}}

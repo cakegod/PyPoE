@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueCannotRecoverManaExceptRegen1
+|mod_groups                       = ManaRegeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotRecoverManaExceptRegen
+|stat1_id                         = cannot_recover_mana_except_regeneration
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Mana Recovery other than Regeneration cannot Recover Mana
+}}

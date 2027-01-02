@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shield4
+|name                                = Shield Damage
+|icon                                = shieldblock
+|stat1_id                            = attack_skills_damage_+%_while_holding_shield
+|stat1_value                         = 10
+|stat_text                           = [[Attack]] Skills deal 10% increased Damage while holding a [[Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = shield2,shield15,shield5
+|connections                         = shield2,shield15,shield5
+}}

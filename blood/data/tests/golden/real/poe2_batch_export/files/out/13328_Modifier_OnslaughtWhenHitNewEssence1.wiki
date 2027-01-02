@@ -1,0 +1,15 @@
+{{Mod
+|id                               = OnslaughtWhenHitNewEssence1
+|mod_groups                       = OnslaughtWhenHitChance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = OnslaughtWhenHitForDuration
+|stat1_id                         = unique_gain_onslaught_when_hit_duration_ms
+|stat1_min                        = 6000
+|stat1_max                        = 6000
+|stat_text                        = You gain Onslaught for 6 seconds when Hit
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

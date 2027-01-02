@@ -1,0 +1,21 @@
+{{Item
+|name = Blacksteel Tower Shield
+|class_id = TowerShield
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Shields/FourShieldStr13
+|size_x = 2
+|size_y = 4
+|tags = str_armour, str_shield, thebeast_basetype, shield, armour, default
+|drop_level = 61
+|required_level = 61
+|required_strength = 86
+|armour_max = 192
+|armour_min = 192
+|block = 26
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = ShieldImplicitDisplayRaiseShield1
+|inherent_skill1_id = ShieldBlockPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|movement_speed = -3
+}}

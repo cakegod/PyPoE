@@ -1,0 +1,1 @@
+return {["fields"]={"WorldAreasKey","MonsterVarietiesKeys","TerrainMetadata"},["types"]={"ref|out","ref|list|ref|out","ref|string"},["key"]="WorldAreasKey",["count"]=0,["links"]={["WorldAreasKey"]={"WorldAreas",0,""},["MonsterVarietiesKeys"]={"MonsterVarieties",0,""}},["rows"]={},["ids"]={}}

@@ -1,0 +1,31 @@
+{{Mod
+|id                               = HeistContractMonsterAreaOfEffect2
+|mod_groups                       = MapMonsterAreaOfEffect
+|domain                           = 23
+|generation_type                  = 2
+|required_level                   = 46
+|max_level                        = 67
+|name                             = of Giants
+|mod_type                         = HeistContractMonsterAreaOfEffect
+|stat1_id                         = map_monsters_area_of_effect_+%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat2_id                         = map_item_drop_quantity_+%
+|stat2_min                        = 13
+|stat2_max                        = 13
+|stat3_id                         = map_item_drop_rarity_+%
+|stat3_min                        = 8
+|stat3_max                        = 8
+|stat4_id                         = heist_monster_spawner_alive_limit_+%
+|stat4_min                        = 5
+|stat4_max                        = 5
+|stat5_id                         = heist_contract_alert_level_+%_final
+|stat5_min                        = -5
+|stat5_max                        = -5
+|stat6_id                         = heist_contract_lockdown_timer_+%
+|stat6_min                        = 5
+|stat6_max                        = 5
+|stat_text                        = Monsters have 30% increased Area of Effect<br>13% increased Quantity of Items found in this Area<br>8% increased [[Rarity]] of Items found in this Area<br>5% less raising of Alert Level<br>5% increased time before Lockdown
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

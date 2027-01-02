@@ -1,0 +1,15 @@
+{{Item
+|name = Lesser Essence of Ruin
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyLesserEssenceChaos
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 25
+|description = Upgrades a [[Magic]] item to a [[Rare]] item, adding a guaranteed modifier<br>[[Armour (equipment)|Armour]], Belt or [[Jewellery]]: +(4-7)% to [[Chaos Resistance]]
+|help_text = Right click this item then left click a Magic item to apply it.
+|essence_monster_modifier_ids = MonsterLesserEssenceModChaos1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

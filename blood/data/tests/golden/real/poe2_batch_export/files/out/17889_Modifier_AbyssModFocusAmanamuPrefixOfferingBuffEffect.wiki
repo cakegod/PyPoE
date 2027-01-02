@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModFocusAmanamuPrefixOfferingBuffEffect
+|mod_groups                       = OfferingEffect
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = OfferingEffect
+|tags                             = unveiled_mod, amanamu_mod
+|stat1_id                         = offering_spells_effect_+%
+|stat1_min                        = 12
+|stat1_max                        = 20
+|stat_text                        = [[Offering]] Skills have (12-20)% increased [[Buff]] effect
+|spawn_weight1_tag                = focus
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

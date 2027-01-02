@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RitualRiteContainsOmenSinistralExaltation
+|mod_groups                       = RitualRiteContainsOmenSinistralExaltation
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualRiteContainsOmenSinistralExaltation
+|stat1_id                         = map_ritual_contains_omen_sinistral_exaltation
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Foretold Bounty]]: Omen of Sinistral Exaltation
+}}

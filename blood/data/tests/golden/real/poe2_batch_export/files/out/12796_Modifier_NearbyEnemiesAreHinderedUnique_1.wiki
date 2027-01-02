@@ -1,0 +1,14 @@
+{{Mod
+|id                               = NearbyEnemiesAreHinderedUnique__1
+|mod_groups                       = NearbyEnemiesAreSlowed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = NearbyEnemiesAreHindered
+|granted_buff_id                  = hinder_aura
+|granted_buff_value               = 35
+|stat1_id                         = hinder_aura_behaviour_variation
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

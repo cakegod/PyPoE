@@ -1,0 +1,12 @@
+{{Area
+|id                               = G5_8_2
+|name                             = Blighted Crypt
+|act                              = 5
+|area_level                       = 58
+|loading_screen                   = Plaza
+|parent_area_id                   = G5_town
+|boss_monster_ids                 = Metadata/Monsters/PrimordialBlightedCore/PrimordialBlightedCore
+|has_waypoint                     = True
+|connection_ids                   = G5_8_1
+|flavour_text                     = Secrets locked away with the dead.
+}}

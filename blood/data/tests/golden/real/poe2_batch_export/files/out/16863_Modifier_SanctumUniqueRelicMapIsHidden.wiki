@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SanctumUniqueRelicMapIsHidden
+|mod_groups                       = SanctumUniqueRelic
+|domain                           = 8
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SanctumUniqueRelicMapIsHidden
+|stat1_id                         = sanctum_hide_room_all
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Rooms are unknown on the Trial Map
+}}

@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Growing Storm
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemGrowingStorms
+|gem_effect_id                           = GrowingStormsSupport
+|skill_id                                = SupportGrowingStormsPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, AoE, Storm
+|gem_tier                                = 4
+|support_item_level                      = 45
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Increased Area of Effect
+|gem_description                         = Supports [[Storm]] Skills, causing them to increase in area every second.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported [[Storm]] Skills gain 10% increased area of effect per second, up to 100%
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = skill_area_of_effect_+%_per_second_of_storm_current_lifetime_up_to_cap
+|static_stat1_value                      = 10
+|static_stat2_id                         = skill_area_of_effect_+%_from_storm_current_lifetime_cap
+|static_stat2_value                      = 100
+|level1                                  = 1
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = infusion13
+|name                                = Infused Spell Damage
+|icon                                = InstillationsNode1
+|stat1_id                            = spell_damage_+%_if_have_consumed_infusion_recently
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Spell]] Damage if you have consumed an [[Elemental Infusion]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = infusion4,infusion12
+|connections                         = infusion4,infusion12
+}}

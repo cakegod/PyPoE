@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapAtlasBlightOilsChanceToDropOneTierHigherMaven
+|mod_groups                       = MapAtlasBlightOilsChanceToDropOneTierHigher
+|domain                           = 12
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = MapAtlasBlightOilsChanceToDropOneTierHigher
+|stat1_id                         = sextant_uses_remaining
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat2_id                         = map_blight_oils_chance_to_drop_a_tier_higher_%
+|stat2_min                        = 100
+|stat2_max                        = 100
+|stat3_id                         = map_blight_tower_cost_doubled
+|stat3_min                        = 100
+|stat3_max                        = 100
+|stat_text                        = 15 uses remaining<br>Oils found in your Maps are 1 tier higher<br>Cost of Building and Upgrading Blight Towers in your Maps is doubled
+|spawn_weight1_tag                = unique_map
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = no_monster_packs
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 1
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = ground5
+|name                                = Flamewalker
+|is_notable                          = True
+|icon                                = flameborn
+|stat1_id                            = non_skill_base_all_damage_%_to_gain_as_fire_while_on_ground_fire_burn
+|stat1_value                         = 15
+|stat2_id                            = ignite_effect_on_self_+%
+|stat2_value                         = -40
+|stat3_id                            = movement_speed_penalty_+%_while_performing_fire_skills
+|stat3_value                         = -5
+|stat_text                           = [[Gain]] 15% of Damage as Extra [[Fire]] Damage while on [[IgnitedGround|Ignited Ground]]<br>40% reduced [[Magnitude]] of [[Ignite]] on you<br>5% reduced Movement Speed Penalty from using Fire Skills while moving
+|tree1_id                            = Default
+|tree1_connections                   = mastery_elemental_6470,ground2,ground3
+|connections                         = mastery_elemental_6470,ground2,ground3
+}}

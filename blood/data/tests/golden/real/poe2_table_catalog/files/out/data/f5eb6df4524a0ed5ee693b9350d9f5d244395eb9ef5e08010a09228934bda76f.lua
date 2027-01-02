@@ -1,0 +1,3 @@
+return {["fields"]={"Id","EPKFiles"},["types"]={"ref|string","ref|list|ref|string"},["key"]="Id",["count"]=3,["links"]={},["rows"]={{"FleshAndBones",{"Metadata/Effects/Spells/necromancer_detonatedead/EPKs/add_BONES_human.epk","Metadata/Effects/Spells/necromancer_detonatedead/EPKs/add_GIBS_flesh.epk"}},
+{"Flesh",{"Metadata/Effects/Spells/necromancer_detonatedead/EPKs/add_GIBS_flesh.epk"}},
+{"Bones",{"Metadata/Effects/Spells/necromancer_detonatedead/EPKs/add_BONES_human.epk"}}},["ids"]={["FleshAndBones"]=1,["Flesh"]=2,["Bones"]=3}}

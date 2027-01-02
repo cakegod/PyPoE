@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = bear16
+|name                                = Bashing Beast
+|is_notable                          = True
+|icon                                = DruidShapeshiftBearNotable
+|stat1_id                            = enemies_you_heavy_stun_while_shapeshifted_are_intimidated_for_x_seconds
+|stat1_value                         = 6
+|stat_text                           = Enemies you [[HeavyStun|Heavy Stun]] while [[Shapeshift]]ed are [[Intimidate]]d for 6 seconds
+|tree1_id                            = Default
+|tree1_connections                   = bear15
+|connections                         = bear15
+}}

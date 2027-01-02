@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsAbyssModFourCatKurgalSuffixManaCostEfficiency
+|mod_groups                       = ReducedManaReservationsCost
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Kurgal
+|mod_type                         = ReservationEfficiency
+|stat1_id                         = base_reservation_efficiency_+%
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = (6-10)% increased [[Reservation]] [[Efficiency]] of Skills
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

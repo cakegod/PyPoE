@@ -1,0 +1,18 @@
+{{Item
+|name = Goldwork Sabatons
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsStrDex2Cruel
+|size_x = 2
+|size_y = 2
+|tags = str_dex_armour, boots, armour, default
+|drop_level = 51
+|required_level = 51
+|required_strength = 38
+|required_dexterity = 38
+|armour_max = 107
+|armour_min = 107
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 97
+|evasion_min = 97
+}}

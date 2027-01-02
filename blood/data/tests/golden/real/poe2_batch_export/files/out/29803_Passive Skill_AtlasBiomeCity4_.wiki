@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeCity4_
+|name                                = City Biome: Summoning Circle Chance
+|is_atlas_passive                    = True
+|icon                                = CityBiomeNode (AtlasTrees)
+|stat1_id                            = map_city_stone_circle_chance_%
+|stat1_value                         = 50
+|stat_text                           = [[Biome|City]] Areas have 50% increased chance to contain [[StoneSummoningCircle|Summoning Circles]]
+}}

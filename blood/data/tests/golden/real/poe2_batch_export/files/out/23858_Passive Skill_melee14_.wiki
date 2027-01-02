@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = melee14_
+|name                                = Melee Damage
+|icon                                = SpearsNode1
+|stat1_id                            = melee_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Melee]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = melee38,melee13
+|connections                         = melee38,melee13
+}}

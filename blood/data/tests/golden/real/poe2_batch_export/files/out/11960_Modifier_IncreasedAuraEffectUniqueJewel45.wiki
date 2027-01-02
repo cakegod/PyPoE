@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedAuraEffectUniqueJewel45
+|mod_groups                       = AuraEffect
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AuraEffectGlobal
+|tags                             = aura
+|stat1_id                         = non_curse_aura_effect_+%
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 3% increased [[Magnitude]]s of Non-Curse Auras from your Skills
+}}

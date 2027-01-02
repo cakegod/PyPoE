@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterImmuneToBleed
+|mod_groups                       = AvoidStatusAilments
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterImmuneToBleed
+|tags                             = bleed, physical, attack, ailment
+|stat1_id                         = immune_to_bleeding
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You are Immune to Bleeding (Hidden)
+}}

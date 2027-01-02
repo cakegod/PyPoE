@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasShrinesNotable3
+|name                                = Convenient Beliefs
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = map_shrines_chance_to_be_worshipped_by_rogue_exiles_%
+|stat1_value                         = 10
+|stat_text                           = [[Shrine]]s have 10% chance to be be [[ShrineMonster|Worshipped]] by a [[RogueExile|Rogue Exile]]
+}}

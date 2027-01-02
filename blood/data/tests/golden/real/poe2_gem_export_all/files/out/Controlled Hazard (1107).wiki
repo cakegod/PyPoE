@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Controlled Hazard
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemControlledHazard
+|gem_effect_id                           = ControlledHazardSupport
+|skill_id                                = SupportControlledHazardPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Hazard
+|gem_tier                                = 4
+|support_item_level                      = 45
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Delayed Reaction
+|gem_description                         = Supports Skills which create [[Hazard]]s, causing those [[Hazard]]s to be unable to be triggered for 3 seconds after being created.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Hazard]]s cannot be triggered for 3 seconds after being created
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = hazards_cant_trigger_x_seconds_after_creation
+|static_stat1_value                      = 3
+|level1                                  = 1
+}}

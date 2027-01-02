@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = hazards19
+|name                                = Hazard Area
+|icon                                = trapsmax
+|stat1_id                            = hazard_area_of_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Hazard]] Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = hazards20,hazards18
+|connections                         = hazards20,hazards18
+}}

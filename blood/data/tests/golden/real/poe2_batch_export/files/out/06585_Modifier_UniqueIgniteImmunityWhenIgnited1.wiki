@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueIgniteImmunityWhenIgnited1
+|mod_groups                       = TriggeredStatusImmunity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IgniteImmunityWhenIgnited
+|tags                             = elemental, fire, ailment
+|stat1_id                         = ignite_prevention_ms_when_ignited
+|stat1_min                        = 6000
+|stat1_max                        = 6000
+|stat_text                        = You cannot be [[Ignite]]d for 6 seconds after being [[Ignite]]d
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_12
+|name                                = Toll of Agony
+|is_notable                          = True
+|icon                                = AbyssStrNotableConverted
+|stat1_id                            = life_leech_from_all_thorns_damage_permyriad_if_you_have_at_least_100_tribute
+|stat1_value                         = 500
+|stat2_id                            = thorns_proc_chance_%_against_non_melee_hits_if_you_have_at_least_200_tribute
+|stat2_value                         = 25
+|stat_text                           = 5% of [[Thorns]] Damage [[LifeLeech|Leeched as Life]] if you have at least 100 Tribute<br>25% chance for [[Thorns]] to [[RetaliateAgainstAll|Retaliate]] against Non-Melee [[Hit]]s if you have at least 200 Tribute
+}}

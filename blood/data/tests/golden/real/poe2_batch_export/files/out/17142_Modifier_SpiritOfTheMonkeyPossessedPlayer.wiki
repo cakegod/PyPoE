@@ -1,0 +1,19 @@
+{{Mod
+|id                               = SpiritOfTheMonkeyPossessedPlayer
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Spirit Of The Primate
+|mod_type                         = SpiritOfTheMonkeyPossessedPlayer
+|stat1_id                         = base_chaos_damage_resistance_%
+|stat1_min                        = 23
+|stat1_max                        = 23
+|stat2_id                         = base_maximum_chaos_damage_resistance_%
+|stat2_min                        = 3
+|stat2_max                        = 3
+|stat3_id                         = minion_damage_+%
+|stat3_min                        = 30
+|stat3_max                        = 30
+|stat_text                        = +23% to [[Chaos Resistance]] (Hidden)<br>+3% to [[Maximum Chaos Resistance]] (Hidden)<br>[[Minion]]s deal 30% increased Damage (Hidden)
+}}

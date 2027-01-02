@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable6d
+|name                                = Bannerlord of the Ezomyte
+|ascendancy_class                    = Knight
+|granted_skill                       = CulturalBannerEzomytePlayer
+|is_notable                          = True
+|icon                                = KnightBannerEzomyte (Knight)
+|stat_text                           = Grants Skill: [[Ezomyte Standard]]
+}}

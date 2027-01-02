@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanJamanraEndgame6
+|mod_groups                       = FrenzyChargeWhenHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = FrenzyChargeWhenHitWhileChannelling
+|tags                             = frenzy_charge, soul_entrapment_soul
+|stat1_id                         = gain_frenzy_charge_%_when_hit_while_channelling
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% chance to gain a Frenzy Charge when Hit while Channelling
+}}

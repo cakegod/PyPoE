@@ -1,0 +1,23 @@
+{{Item
+|name = Steelhead Spear
+|class_id = Spear
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear2Cruel
+|size_x = 1
+|size_y = 4
+|tags = spear, one_hand_weapon, onehand, weapon, default
+|drop_level = 45
+|required_level = 45
+|required_strength = 26
+|required_dexterity = 63
+|attack_speed = 1.6
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = SpearImplicitDisplaySpearThrow1
+|inherent_skill1_id = SpearThrowPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|physical_damage_max = 44
+|physical_damage_min = 33
+|weapon_range = 1.5
+}}

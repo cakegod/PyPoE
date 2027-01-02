@@ -1,0 +1,19 @@
+{{Mod
+|id                               = StrongboxDropsConvertedToIntMartial
+|mod_groups                       = DropReplacementModifier
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Witch's
+|mod_type                         = DropsConvertedToIntMartial
+|stat1_id                         = dropped_items_are_converted_to_int_items_martial
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contained non-Unique Armour and Weapons will require Intelligence
+|spawn_weight1_tag                = strongbox_robot_rare_guard
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = strongbox_can_roll_attribute_replacements_intelligence_martial
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

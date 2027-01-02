@@ -1,0 +1,16 @@
+{{Mod
+|id                               = TowerDroppedGoldIncrease1
+|mod_groups                       = MapDroppedGoldIncrease
+|domain                           = 36
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Bountiful
+|mod_type                         = MapDroppedGoldIncrease
+|domain_name                      = Tablet
+|stat1_id                         = map_extra_gold_piles_chance_%
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = (25-35)% increased Gold found in Map
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

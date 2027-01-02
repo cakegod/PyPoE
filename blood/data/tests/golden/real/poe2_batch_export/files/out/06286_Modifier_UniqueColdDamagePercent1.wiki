@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueColdDamagePercent1
+|mod_groups                       = ColdDamagePercentage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ColdDamagePercentage
+|tags                             = elemental_damage, damage, elemental, cold
+|stat1_id                         = cold_damage_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Cold]] Damage
+}}

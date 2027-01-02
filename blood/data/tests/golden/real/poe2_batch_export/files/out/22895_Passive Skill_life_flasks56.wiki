@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = life_flasks56
+|name                                = Flask Notable
+|is_notable                          = True
+|icon                                = flaskint
+|stat_text                           = 
+}}

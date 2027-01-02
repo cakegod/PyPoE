@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CustomLeagueNoStashes
+|mod_groups                       = Other
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CustomLeagueNoStashes
+|stat1_id                         = map_no_stashes
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Stashes cannot be used
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Jade Tiara
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetInt8
+|size_x = 2
+|size_y = 2
+|tags = int_armour, karui_basetype, helmet, armour, default
+|drop_level = 50
+|required_level = 50
+|required_intelligence = 71
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 73
+|energy_shield_min = 73
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall86
+|name                                = Wary Travellers
+|is_multiple_choice_option           = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_unique_armour_chance_+%
+|stat1_value                         = 100
+|stat2_id                            = map_rogue_exile_no_unique_weapons
+|stat2_value                         = 1
+|stat_text                           = [[Rogue Exiles]] have 100% increased chance to have equipped [[Unique]] Armour<br>[[Rogue Exiles]] in your Maps cannot have equipped [[Unique]] Weapons
+}}

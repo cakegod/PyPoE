@@ -1,0 +1,15 @@
+{{Item
+|name = Essence of the Mind
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyEssenceMana
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 40
+|description = Upgrades a [[Magic]] item to a [[Rare]] item, adding a guaranteed modifier<br>Belt, Boots, Gloves or Helmet: +(65-79) to maximum Mana<br>[[Jewellery]]: +(80-89) to maximum Mana
+|help_text = Right click this item then left click a Magic item to apply it.
+|essence_monster_modifier_ids = MonsterEssenceModMana1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

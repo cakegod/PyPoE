@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PlayerExpeditionMonsterModRuneTime
+|mod_groups                       = PlayerExpeditionMonsterModRuneTime
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Time Rune
+|mod_type                         = PlayerExpeditionMonsterModRuneTime
+|tags                             = expedition_monster_mod_rune
+|stat1_id                         = base_cooldown_speed_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased [[Cooldown Recovery Rate]] (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

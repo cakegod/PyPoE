@@ -1,0 +1,19 @@
+{{Mod
+|id                               = HandWrapsAbyssModArmourJewelleryKurgalSuffixColdChaosResistance
+|mod_groups                       = ColdAndChaosDamageResistance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Kurgal
+|mod_type                         = ChaosAndMaxColdResistance
+|tags                             = chaos_resistance, cold_resistance, elemental_resistance, elemental, cold, chaos, resistance
+|stat1_id                         = base_chaos_damage_resistance_%
+|stat1_min                        = 13
+|stat1_max                        = 17
+|stat2_id                         = base_maximum_cold_damage_resistance_%
+|stat2_min                        = 2
+|stat2_max                        = 3
+|stat_text                        = +(13-17)% to [[Chaos Resistance]]<br>+(2-3)% to [[Maximum Cold Resistance]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

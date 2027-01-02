@@ -1,0 +1,14 @@
+{{Mod
+|id                               = TamedMonsterCritDamage
+|mod_groups                       = MonsterCritDamage
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TamedMonsterCritDamage
+|stat1_id                         = base_critical_strike_multiplier_+
+|stat1_min                        = 150
+|stat1_max                        = 150
+|stat_text                        = 150% increased [[Critical Damage Bonus]] (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

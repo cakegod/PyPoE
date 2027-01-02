@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = RedCityMultichoiceB
+|name                                = History of the Precursors: Citadels
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_city_powerful_map_bosses_improve_citadel
+|stat1_value                         = 5
+|stat_text                           = Defeat 5 [[PowerfulMapBoss|Powerful Map Bosses]] to cause the [[Citadel]] Boss to reach their [[CitadelBossImproved|Pinnacle of Power]]
+}}

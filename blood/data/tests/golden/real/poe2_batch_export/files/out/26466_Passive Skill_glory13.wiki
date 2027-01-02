@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = glory13
+|name                                = Presence Area
+|icon                                = IncreasedPhysicalDamage
+|stat1_id                            = presence_area_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Presence]] Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = glory9,strength70,glory11
+|connections                         = glory9,strength70,glory11
+}}

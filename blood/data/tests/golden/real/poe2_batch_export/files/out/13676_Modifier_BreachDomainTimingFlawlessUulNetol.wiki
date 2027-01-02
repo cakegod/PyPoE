@@ -1,0 +1,15 @@
+{{Mod
+|id                               = BreachDomainTimingFlawlessUulNetol
+|mod_groups                       = BreachDomainTiming
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BreachDomainTiming
+|stat1_id                         = breach_map_initial_time_ms
+|stat1_min                        = 20000
+|stat1_max                        = 20000
+|stat2_id                         = breach_map_time_to_portal_ms
+|stat2_min                        = 90000
+|stat2_max                        = 90000
+|stat_text                        = 
+}}

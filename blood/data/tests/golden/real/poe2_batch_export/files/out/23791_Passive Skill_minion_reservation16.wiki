@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = minion_reservation16
+|name                                = Gigantic Following
+|is_notable                          = True
+|icon                                = MinionsandManaNode
+|stat1_id                            = minions_are_gigantic
+|stat1_value                         = 1
+|stat2_id                            = reservation_efficiency_+%_of_minion_skills
+|stat2_value                         = -25
+|stat_text                           = Your Minions are [[Gigantic]]<br>25% reduced [[Reservation]] [[Efficiency]] of [[Minion]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = minion_reservation15_
+|connections                         = minion_reservation15_
+}}

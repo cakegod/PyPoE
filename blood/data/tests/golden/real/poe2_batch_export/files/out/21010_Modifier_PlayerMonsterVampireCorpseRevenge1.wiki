@@ -1,0 +1,11 @@
+{{Mod
+|id                               = PlayerMonsterVampireCorpseRevenge1
+|mod_groups                       = MonsterVampireCorpseRevenge
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 0
+|mod_type                         = MonsterVampireCorpseRevenge
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AbyssLeagueCrafted
+|mod_groups                       = AbyssLeague
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = AbyssLeagueCrafted
+|stat1_id                         = map_spawn_abysses
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_num_extra_abysses
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Area contains [[Abyss]]es<br>Area contains an additional [[Abyss]]
+}}

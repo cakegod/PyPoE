@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueIncreasedFlaskChargesGained3
+|mod_groups                       = BeltFlaskChargesGained
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BeltIncreasedFlaskChargesGained
+|tags                             = flask
+|stat1_id                         = flask_charges_gained_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Flask]] Charges gained
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_leech27
+|name                                = Damage while Leeching
+|icon                                = lifeleech
+|stat1_id                            = damage_+%_while_life_leeching
+|stat1_value                         = 15
+|stat_text                           = 15% increased Damage while [[Leech]]ing Life
+|tree1_id                            = Default
+|tree1_connections                   = life_leech25,life_leech26
+|connections                         = life_leech25,life_leech26
+}}

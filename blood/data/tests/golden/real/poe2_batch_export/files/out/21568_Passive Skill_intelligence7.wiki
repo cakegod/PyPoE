@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence7
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = spells17,attributes28,area_attacks44,blind18,attack22,attributes41
+|connections                         = spells17,attributes28,area_attacks44,blind18,attack22,attributes41
+}}

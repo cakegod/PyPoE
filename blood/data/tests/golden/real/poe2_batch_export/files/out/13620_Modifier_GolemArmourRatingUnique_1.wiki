@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GolemArmourRatingUnique__1
+|mod_groups                       = GolemArmourRatingUnique
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GolemArmourRatingUnique
+|tags                             = defences, armour, minion
+|stat1_id                         = golem_physical_damage_reduction_rating
+|stat1_min                        = 800
+|stat1_max                        = 1000
+|stat_text                        = Golems have +(800-1000) to [[Armour]]
+}}

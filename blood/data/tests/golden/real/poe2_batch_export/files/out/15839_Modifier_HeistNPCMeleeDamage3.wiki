@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCMeleeDamage3
+|mod_groups                       = MeleeDamage
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Thug's
+|mod_type                         = MeleeDamage
+|tags                             = damage, attack
+|stat1_id                         = melee_damage_+%
+|stat1_min                        = 31
+|stat1_max                        = 35
+|stat_text                        = (31-35)% increased [[Melee]] Damage
+|spawn_weight1_tag                = heist_equipment_melee
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

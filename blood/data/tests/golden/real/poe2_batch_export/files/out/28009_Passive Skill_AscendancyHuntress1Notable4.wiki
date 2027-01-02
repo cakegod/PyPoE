@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyHuntress1Notable4
+|name                                = In for the Kill
+|ascendancy_class                    = Amazon
+|is_notable                          = True
+|icon                                = AmazonSpeedBloodlustedEnemy (Amazon)
+|stat1_id                            = movement_speed_+%_against_bloodlusting_enemies
+|stat1_value                         = 20
+|stat2_id                            = skill_speed_+%_against_bloodlusting_enemies
+|stat2_value                         = 40
+|stat_text                           = 20% increased Movement Speed while an enemy with an [[RevealWeakness|Open Weakness]] is in your [[Presence]]<br>40% increased [[SkillSpeed|Skill Speed]] while an enemy with an [[RevealWeakness|Open Weakness]] is in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress1Small4_
+|connections                         = AscendancyHuntress1Small4_
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GrantsLevel20BoneNovaTriggerUnique__1
+|mod_groups                       = GrantsLevel20BoneNovaTrigger
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsLevel20BoneNovaTrigger
+|tags                             = skill, attack
+|stat1_id                         = local_display_attack_with_level_X_bone_nova_on_bleeding_enemy_kill
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Trigger Level 20 Bone Nova when you Hit a Bleeding Enemy
+}}

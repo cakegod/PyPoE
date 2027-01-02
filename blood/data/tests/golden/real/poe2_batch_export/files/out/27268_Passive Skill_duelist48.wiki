@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duelist48
+|name                                = Blade Capacitor
+|is_notable                          = True
+|icon                                = lightningint
+|stat1_id                            = lightning_damage_+%_while_5_blade_pillar_in_presence
+|stat1_value                         = 35
+|stat_text                           = 35% increased [[Lightning]] Damage while at least 5 [[BuriedBlade|Buried Blades]] are in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = duelist87
+|connections                         = duelist87
+}}

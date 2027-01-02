@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_zealots_oath
+|name                                = Zealot's Oath
+|flavour_text                        = Tear my flesh and splinter my bones. You will never break my spirit.
+|is_keystone                         = True
+|icon                                = liferegentoenergyshield
+|stat1_id                            = keystone_zealots_oath
+|stat1_value                         = 1
+|stat_text                           = Excess Life Recovery from Regeneration is applied to [[EnergyShield|Energy Shield]]<br>[[EnergyShield|Energy Shield]] does not Recharge
+|tree1_id                            = Default
+|tree1_connections                   = strength44
+|connections                         = strength44
+}}

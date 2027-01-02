@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketItemsDropIdentified3
+|mod_groups                       = HeistTrinketItemsDropIdentified
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 70
+|name                             = Lucky
+|mod_type                         = HeistTrinketItemsDropIdentified
+|stat1_id                         = heist_items_drop_identified_%
+|stat1_min                        = 12
+|stat1_max                        = 15
+|stat_text                        = (12-15)% chance in Heists for Items to drop Identified
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

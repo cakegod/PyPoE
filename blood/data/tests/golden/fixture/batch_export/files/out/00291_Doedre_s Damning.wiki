@@ -1,0 +1,11 @@
+{{Item
+|name = Doedre's Damning
+|class_id = Ring
+|rarity_id = unique
+|base_item = Lazuli Ring
+|implicit1_text = +(20-30) to maximum Mana
+|explicit1_text = +(5-15)% to all Elemental Resistances
+|explicit2_text = Gain (1-10) Mana per enemy killed
+|explicit3_text = You can apply an additional Curse
+|flavour_text = Where her mouth should have been there was only a whirling, black void.
+}}

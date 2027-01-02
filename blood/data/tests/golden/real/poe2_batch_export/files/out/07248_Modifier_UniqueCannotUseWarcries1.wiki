@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueCannotUseWarcries1
+|mod_groups                       = WarcryBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotUseWarcries
+|stat1_id                         = cannot_use_warcries
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Cannot use [[Warcries]]
+}}

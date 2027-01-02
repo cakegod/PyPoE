@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueRitualTributeCostIncrease
+|mod_groups                       = RitualTributeCostIncrease
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualTributeCostIncrease
+|domain_name                      = Tablet
+|stat1_id                         = map_ritual_offered_and_defer_rewards_tribute_cost_+%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = Favours at [[Ritual|Ritual Altars]] in Area costs (10-15)% increased Tribute
+}}

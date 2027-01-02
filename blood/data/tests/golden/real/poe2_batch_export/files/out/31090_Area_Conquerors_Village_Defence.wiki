@@ -1,0 +1,8 @@
+{{Area
+|id                               = Conquerors_Village_Defence
+|name                             = Threatened Village
+|act                              = 1
+|area_level                       = 13
+|loading_screen                   = ForestCampLoadingScreen
+|parent_area_id                   = G1_town
+}}

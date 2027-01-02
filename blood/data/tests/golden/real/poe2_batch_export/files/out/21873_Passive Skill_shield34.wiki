@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shield34
+|name                                = Mighty Tower
+|is_notable                          = True
+|icon                                = shieldblock
+|stat1_id                            = damage_+%_with_shield_skills_per_2%_attack_block
+|stat1_value                         = 3
+|stat_text                           = 3% increased Damage with Shield Skills per 2% Chance to Block [[Attack]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot1990,mastery_shield_6694_,shield32
+|connections                         = jewel_slot1990,mastery_shield_6694_,shield32
+}}

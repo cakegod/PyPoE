@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ChestIgnite
+|mod_groups                       = ChestInstantSkill
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Incandescent
+|mod_type                         = ChestIgnite
+|stat1_id                         = chest_display_ignite
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Ignites you when activated
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

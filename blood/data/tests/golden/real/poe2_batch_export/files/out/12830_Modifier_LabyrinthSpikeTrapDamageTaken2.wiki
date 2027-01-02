@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LabyrinthSpikeTrapDamageTaken2
+|mod_groups                       = LabyrinthTrapDamage
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LabyrinthSpikeTrapDamageTaken
+|stat1_id                         = damage_taken_+%_from_spike_traps_final
+|stat1_min                        = -100
+|stat1_max                        = -100
+|stat_text                        = 
+}}

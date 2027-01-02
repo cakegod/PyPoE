@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = getting_hit10
+|name                                = Retaliation
+|is_notable                          = True
+|icon                                = ThornsNotable1
+|stat1_id                            = thorns_damage_+%_if_blocked_recently
+|stat1_value                         = 75
+|stat_text                           = 75% increased [[Thorns]] damage if you've [[Block]]ed [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = getting_hit3_,mastery_thorns309,getting_hit5
+|connections                         = getting_hit3_,mastery_thorns309,getting_hit5
+}}

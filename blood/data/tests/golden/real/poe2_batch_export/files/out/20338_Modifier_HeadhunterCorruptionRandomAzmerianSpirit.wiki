@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HeadhunterCorruptionRandomAzmerianSpirit
+|mod_groups                       = HeadhunterCorruptionReplacementAzmerianSpirit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeadhunterCorruptionRandomAzmerianSpirit
+|stat1_id                         = headhunter_corruption_mod_index_X_into_random_azmerian_spirit
+|stat1_min                        = 1
+|stat1_max                        = 73
+|stat_text                        = When stealing a specific Monster Modifier, instead become possessed by a random [[Azmerian wisp|Azmerian Spirit]] for 20 seconds
+}}

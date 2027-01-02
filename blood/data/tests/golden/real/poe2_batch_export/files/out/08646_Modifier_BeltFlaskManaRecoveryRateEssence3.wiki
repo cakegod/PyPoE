@@ -1,0 +1,16 @@
+{{Mod
+|id                               = BeltFlaskManaRecoveryRateEssence3
+|mod_groups                       = BeltFlaskRecoveryRate
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 82
+|name                             = Essences
+|mod_type                         = BeltFlaskManaRecoveryRate
+|tags                             = flask, resource, mana
+|stat1_id                         = flask_mana_recovery_rate_+%
+|stat1_min                        = 21
+|stat1_max                        = 25
+|stat_text                        = (21-25)% increased [[Flask]] Mana Recovery rate
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

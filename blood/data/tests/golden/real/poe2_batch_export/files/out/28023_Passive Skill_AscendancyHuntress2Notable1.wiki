@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AscendancyHuntress2Notable1
+|name                                = Vivid Stampede
+|ascendancy_class                    = Spirit Walker
+|granted_skill                       = VividStampedePlayer
+|is_notable                          = True
+|icon                                = WildspeakerVividStags (Wildspeaker)
+|stat1_id                            = vivid_stag_maximum_stag_wisps_allowed
+|stat1_value                         = 3
+|stat2_id                            = vivid_stag_metres_travled_per_wisp_gain
+|stat2_value                         = 10
+|stat_text                           = Grants Skill: [[Vivid Stampede]]<br>Gain a Vivid Wisp for every 10 metres you move, up to a maximum of 3<br>Expend all Vivid Wisps to trigger Vivid Stampede when you [[Attack]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress2Small2_,AscendancyHuntress2Small1
+|connections                         = AscendancyHuntress2Small2_,AscendancyHuntress2Small1
+}}

@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Fork
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFork
+|gem_effect_id                           = ForkSupport
+|skill_id                                = SupportForkPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Projectile
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Fork
+|gem_description                         = Supports [[Projectile]] Skills, making their [[Projectile]]s [[Fork]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Projectile]]s from Supported Skills [[Fork]]<br>[[Projectile]]s from Supported Skills deal<br>30% less Damage after [[Fork]]ing
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = terrain_arrow_attachment_chance_reduction_+%
+|static_stat1_value                      = 100
+|static_stat2_id                         = projectiles_fork
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_fork_forked_projectile_damage_+%_final
+|static_stat3_value                      = -30
+|level1                                  = 1
+}}

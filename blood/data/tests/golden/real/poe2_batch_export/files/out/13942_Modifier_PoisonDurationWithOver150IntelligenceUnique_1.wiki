@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PoisonDurationWithOver150IntelligenceUnique__1
+|mod_groups                       = PoisonDurationWithOver150Intelligence
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PoisonDurationWithOver150Intelligence
+|tags                             = poison, chaos, ailment
+|stat1_id                         = poison_duration_+%_with_over_150_intelligence
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% increased Poison Duration if you have at least 150 [[Intelligence]]
+}}

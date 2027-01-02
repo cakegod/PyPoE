@@ -1,0 +1,13 @@
+{{Mod
+|id                               = StrDexMasterFastAttack
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterIncreasedAttackSpeed
+|tags                             = attack, speed
+|stat1_id                         = attack_speed_+%
+|stat1_min                        = 75
+|stat1_max                        = 75
+|stat_text                        = 75% increased [[Attack]] Speed (Hidden)
+}}

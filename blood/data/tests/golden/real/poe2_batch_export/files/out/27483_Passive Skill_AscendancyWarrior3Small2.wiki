@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWarrior3Small2
+|name                                = Strength
+|ascendancy_class                    = Smith of Kitava
+|icon                                = SmithofKitavaNode (SmithofKitava)
+|stat1_id                            = strength_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior3Notable2,AscendancyWarrior3Start
+|connections                         = AscendancyWarrior3Notable2,AscendancyWarrior3Start
+}}

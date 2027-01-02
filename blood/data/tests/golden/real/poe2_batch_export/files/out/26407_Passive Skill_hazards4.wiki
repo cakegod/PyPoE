@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = hazards4
+|name                                = Efficient Contraptions
+|is_notable                          = True
+|icon                                = Trap
+|stat1_id                            = hazard_rearm_surpassing_%_chance
+|stat1_value                         = 15
+|stat_text                           = [[Hazard]]s have 15% [[Surpassing|Surpassing Chance]] to [[Rearm]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_trap237,hazards5
+|connections                         = mastery_trap237,hazards5
+}}

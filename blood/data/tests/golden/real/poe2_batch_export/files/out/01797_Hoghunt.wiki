@@ -1,0 +1,12 @@
+{{Item
+|name = Hoghunt
+|class_id = Two Hand Mace
+|rarity_id = unique
+|base_item = Felled Greatclub
+|explicit1_text = Adds (16-20) to (23-27) Physical Damage
+|explicit2_text = +15% to Critical Hit Chance
+|explicit3_text = 10% reduced Attack Speed
+|explicit4_text = +10 to Strength
+|explicit5_text = Maim on Critical Hit
+|flavour_text = There was a very clear and delicious<br>reason why the Ezomytes chose to<br>stop their flight and settle in Phaaryl.
+}}

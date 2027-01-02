@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = YellowRareMultichoice__
+|name                                = Nemesis Rising
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = dummy_display_rare_monster_difficulty_selector
+|stat1_value                         = 1
+|stat_text                           = Select a bonus for [[Rare]] Monsters
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowAzmeriSpiritNotable,YellowEssencesNotable,AtlasUniqueNotable4,WhiteUpgradedRaresGeneric1,WhiteUpgradedRaresGeneric2
+|connections                         = YellowAzmeriSpiritNotable,YellowEssencesNotable,AtlasUniqueNotable4,WhiteUpgradedRaresGeneric1,WhiteUpgradedRaresGeneric2
+}}

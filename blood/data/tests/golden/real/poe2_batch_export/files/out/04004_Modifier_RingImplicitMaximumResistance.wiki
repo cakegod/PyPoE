@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RingImplicitMaximumResistance
+|mod_groups                       = MaximumResistances
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 65
+|mod_type                         = MaximumResistances
+|tags                             = resistance
+|stat1_id                         = additional_maximum_all_resistances_%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1% to all maximum Resistances
+}}

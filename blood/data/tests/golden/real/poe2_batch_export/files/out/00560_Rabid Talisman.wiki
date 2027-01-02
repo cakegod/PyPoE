@@ -1,0 +1,20 @@
+{{Item
+|name = Rabid Talisman
+|class_id = Talisman
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Talismans/Talisman7
+|size_x = 2
+|size_y = 2
+|tags = vaal_basetype, talisman, two_hand_weapon, twohand, weapon, default
+|drop_level = 34
+|required_level = 34
+|required_strength = 40
+|required_intelligence = 29
+|attack_speed = 1.2
+|critical_strike_chance = 8
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = TalismanImplicitMaximumRage1
+|physical_damage_max = 59
+|physical_damage_min = 32
+|weapon_range = 1.2
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = VolkuurLessPoisonDurationUnique__1
+|mod_groups                       = VolkuurLessPoisonDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = VolkuurLessPoisonDuration
+|tags                             = poison, chaos, ailment
+|stat1_id                         = unique_volkuurs_clutch_poison_duration_+%_final
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = 50% less Poison Duration
+}}

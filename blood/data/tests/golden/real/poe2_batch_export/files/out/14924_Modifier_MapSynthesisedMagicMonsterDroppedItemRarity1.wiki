@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedMagicMonsterDroppedItemRarity1
+|mod_groups                       = MapSynthesisedMonsterDroppedItemRarity
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 1
+|mod_type                         = MapSynthesisedMagicMonsterDroppedItemRarity
+|stat1_id                         = map_synthesised_magic_monster_dropped_item_rarity_+%
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat_text                        = 200% increased Rarity of Items Dropped by Synthesised Magic Monsters
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

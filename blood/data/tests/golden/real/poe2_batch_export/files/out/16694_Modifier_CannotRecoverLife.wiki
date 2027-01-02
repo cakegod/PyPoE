@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CannotRecoverLife
+|mod_groups                       = CannotRecoverLife
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotRecoverLife
+|stat1_id                         = cannot_recover_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PassageUniqueAmanamuHybridStrengthPercentGainAsFire
+|mod_groups                       = UniqueHybridStrengthPercentGainAsFire
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueHybridStrengthPercentGainAsFire
+|tags                             = elemental_damage, damage, elemental, fire, attribute
+|stat1_id                         = strength_+%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat2_id                         = non_skill_base_all_damage_%_to_gain_as_fire
+|stat2_min                        = 8
+|stat2_max                        = 12
+|stat_text                        = (4-6)% increased [[Strength]]<br>[[Gain]] (8-12)% of Damage as Extra [[Fire]] Damage
+}}

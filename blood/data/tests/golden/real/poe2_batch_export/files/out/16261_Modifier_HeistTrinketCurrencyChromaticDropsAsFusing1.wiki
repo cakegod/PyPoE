@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketCurrencyChromaticDropsAsFusing1
+|mod_groups                       = HeistTrinketCurrencyChromaticDropsAsFusing
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Lucky
+|mod_type                         = HeistTrinketCurrencyChromaticDropsAsFusing
+|stat1_id                         = heist_currency_chromatic_drops_as_fusing_%
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = (16-20)% chance in Heists for Chromatic Orbs to drop as Orbs of Fusing instead
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

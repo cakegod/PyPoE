@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanDruid2
+|mod_groups                       = PhysicalAddedAsFire
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = PhysicalAddedAsFirePerRage
+|tags                             = elemental_damage, physical_damage, soul_entrapment_soul, damage, physical, elemental, fire
+|stat1_id                         = non_skill_physical_damage_%_to_gain_as_fire_per_rage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Gain]] 1% of [[Physical]] Damage as Extra [[Fire]] Damage per [[Rage]]
+}}

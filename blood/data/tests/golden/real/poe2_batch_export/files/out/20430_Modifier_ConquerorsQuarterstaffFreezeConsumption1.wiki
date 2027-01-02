@@ -1,0 +1,21 @@
+{{Mod
+|id                               = ConquerorsQuarterstaffFreezeConsumption1
+|mod_groups                       = AdditionalFreezeConsumption
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = AdditionalFreezeConsumption
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|stat1_id                         = freeze_consumptions_+
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Freeze]] you inflict can be [[Effect Consumption|Consumed]] +1 times before being removed
+|spawn_weight1_tag                = warstaff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = trap
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

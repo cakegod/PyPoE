@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CannotCritNonShockedEnemiesUnique___1
+|mod_groups                       = CannotCritNonShockedEnemies
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotCritNonShockedEnemies
+|tags                             = critical
+|stat1_id                         = cannot_crit_non_shocked_enemies
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You cannot deal [[Critical Hit]]s against non-Shocked Enemies
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueAttackerTakesDamage8
+|mod_groups                       = Thorns
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ThornsPhysicalDamage
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = thorns_minimum_base_physical_damage
+|stat1_min                        = 20
+|stat1_max                        = 31
+|stat2_id                         = thorns_maximum_base_physical_damage
+|stat2_min                        = 32
+|stat2_max                        = 49
+|stat_text                        = (20-31) to (32-49) [[Physical]] [[Thorns]] damage
+}}

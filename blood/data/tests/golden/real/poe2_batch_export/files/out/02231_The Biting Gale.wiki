@@ -1,0 +1,13 @@
+{{Item
+|name = The Biting Gale
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Full Plate
+|explicit1_text = (70-100)% increased Armour
+|explicit2_text = +(60-80) to maximum Life
+|explicit3_text = +(10-15)% to all Elemental Resistances
+|explicit4_text = Deflect all Hits you take while you have Endurance Charges
+|explicit5_text = -10% to amount of Damage Prevented by Deflection
+|explicit6_text = Lose 1 Endurance Charge when you take Damage from a Deflected Hit
+|explicit7_text = unique kingsguard endurance art variation [1]
+}}

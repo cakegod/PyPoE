@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = stun_threshold10
+|name                                = Quick Recovery
+|is_notable                          = True
+|icon                                = life1
+|stat1_id                            = base_stun_recovery_+%
+|stat1_value                         = 40
+|stat2_id                            = regenerate_%_life_over_1_second_when_stunned
+|stat2_value                         = 5
+|stat_text                           = 40% increased [[StunRecovery|Stun Recovery]]<br>Regenerate 5% of maximum Life over 1 second when [[Stun]]ned
+|tree1_id                            = Default
+|tree1_connections                   = mastery_life142,stun_threshold3,stun_threshold5
+|connections                         = mastery_life142,stun_threshold3,stun_threshold5
+}}

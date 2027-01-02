@@ -1,0 +1,12 @@
+{{Mod
+|id                               = EncasedMonsterNoActionSpeed
+|mod_groups                       = EncasedMonster
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EncasedMonster
+|stat1_id                         = action_speed_-%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% reduced Action Speed (Hidden)
+}}

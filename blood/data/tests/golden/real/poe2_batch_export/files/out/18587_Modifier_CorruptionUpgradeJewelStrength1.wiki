@@ -1,0 +1,15 @@
+{{Mod
+|id                               = CorruptionUpgradeJewelStrength1
+|mod_groups                       = Strength
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = Strength
+|tags                             = upgraded_corruption_mod, attribute
+|stat1_id                         = additional_strength
+|stat1_min                        = 14
+|stat1_max                        = 16
+|stat_text                        = +(14-16) to [[Strength]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

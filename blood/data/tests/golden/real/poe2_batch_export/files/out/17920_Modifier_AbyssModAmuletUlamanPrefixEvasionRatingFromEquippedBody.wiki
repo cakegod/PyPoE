@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModAmuletUlamanPrefixEvasionRatingFromEquippedBody
+|mod_groups                       = EvasionRatingFromBodyArmour
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Ulaman's
+|mod_type                         = EvasionRatingFromBodyArmour
+|tags                             = defences, unveiled_mod, ulaman_mod, evasion
+|stat1_id                         = body_armour_evasion_rating_+%
+|stat1_min                        = 35
+|stat1_max                        = 50
+|stat_text                        = (35-50)% increased [[Evasion]] Rating from Equipped Body Armour
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

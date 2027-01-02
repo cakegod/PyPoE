@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = spell_criticals15
+|name                                = Controlling Magic
+|is_notable                          = True
+|icon                                = spellcritical
+|stat1_id                            = base_enemy_critical_strike_chance_+%_against_self
+|stat1_value                         = -25
+|stat_text                           = [[Hit]]s have 25% reduced [[Critical Hit]] Chance against you
+}}

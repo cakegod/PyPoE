@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SentinelDroneGrantModsToKillerUnique1
+|mod_groups                       = SentinelDroneGrantModsToKiller
+|domain                           = 33
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SentinelDroneGrantModsToKiller
+|domain_name                      = Sentinel
+|stat1_id                         = sentinel_monster_gives_mods_to_killer_chance_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = When a Character Kills an Empowered Rare Monster,<br>they gain its Modifiers for 20 seconds
+}}

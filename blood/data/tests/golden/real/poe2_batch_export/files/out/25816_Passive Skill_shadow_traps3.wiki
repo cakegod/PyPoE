@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = shadow_traps3
+|name                                = Prospero's Pact
+|is_notable                          = True
+|icon                                = trapdamage
+|stat1_id                            = first_trap_triggered_by_breaking_stealth_lucky_damage_chance_+%
+|stat1_value                         = 11
+|stat2_id                            = second_trap_triggered_by_breaking_stealth_lucky_damage_chance_+%
+|stat2_value                         = 33
+|stat3_id                            = third_trap_triggered_by_breaking_stealth_lucky_damage_chance_+%
+|stat3_value                         = 66
+|stat_text                           = [[Trap]]s [[Trigger]]ed by breaking [[Stealth]] grant bonuses to the skills they [[Trigger]] based on order [[Trigger]]ed:<br>•First [[Trap]]: 11% chance for Damage with [[Hit]]s to be [[Lucky]]<br>•Second [[Trap]]: 33% chance for Damage with [[Hit]]s to be [[Lucky]]<br>•Third [[Trap]]: 66% chance for Damage with [[Hit]]s to be [[Lucky]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_trap241,shadow_traps19,shadow_traps20
+|connections                         = mastery_trap241,shadow_traps19,shadow_traps20
+}}

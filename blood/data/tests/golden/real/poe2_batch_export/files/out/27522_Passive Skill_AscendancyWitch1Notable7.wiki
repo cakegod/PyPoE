@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Notable7
+|name                                = Vassal of K'Tash
+|ascendancy_class                    = Infernalist
+|granted_skill                       = DemonMagusPlayer
+|is_notable                          = True
+|icon                                = ViolentEnds (Infernalist)
+|stat_text                           = Grants Skill: [[Demon Magus]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Small7
+|connections                         = AscendancyWitch1Small7
+}}

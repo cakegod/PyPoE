@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FlailImplicitRollCritTwice1
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RollCriticalChanceTwice
+|tags                             = critical
+|stat1_id                         = local_weapon_roll_crits_twice
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Bifurcated Critical Hits|Bifurcates Critical Hits]]
+}}

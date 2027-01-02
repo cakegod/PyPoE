@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Notable2_1_
+|name                                = Weaving Fire
+|ascendancy_class                    = Acolyte of Chayula
+|is_notable                          = True
+|icon                                = AcolyteOfChayulaUnravellingFire (AcolyteofChayula)
+|stat1_id                            = base_chaos_damage_can_ignite
+|stat1_value                         = 1
+|stat_text                           = [[Chaos]] Damage from [[Hit]]s also [[Contributes]] to [[Flammability]] and [[Ignite]] [[Magnitude]]s
+}}

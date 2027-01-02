@@ -1,0 +1,13 @@
+{{Item
+|name = Runic Fork
+|class_id = Wand
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/Wands/FourWandUnique2
+|size_x = 2
+|size_y = 3
+|tags = wand, onehand, default
+|drop_level = 65
+|required_level = 65
+|required_intelligence = 114
+|drop_rarities_ids = normal, magic, rare, unique
+}}

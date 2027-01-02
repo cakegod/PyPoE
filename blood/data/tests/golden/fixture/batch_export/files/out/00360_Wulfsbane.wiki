@@ -1,0 +1,12 @@
+{{Item
+|name = Wulfsbane
+|class_id = TowerShield
+|rarity_id = unique
+|base_item = Painted Tower Shield
+|implicit1_text = Grants Skill: Raise Shield
+|explicit1_text = +(40-60) to maximum Life
+|explicit2_text = +(10-15) to Strength
+|explicit3_text = +(60-80) to Stun Threshold
+|explicit4_text = Intimidate Enemies on Block for 8 seconds
+|flavour_text = The Counts of Ogham share a<br>legacy of cunning and power.
+}}

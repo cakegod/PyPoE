@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = claw17
+|name                                = Claw Evasion with Claws
+|icon                                = clawmasterydex
+|stat1_id                            = claw_accuracy_rating_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Accuracy Rating with Claws
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = NearbyAlliesCannotBeSlowedUnique__1
+|mod_groups                       = CannotBeSlowedBelowBase
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = NearbyAlliesCannotBeSlowed
+|tags                             = speed
+|granted_buff_id                  = high_templar_unique_aura_cannot_be_slowed
+|granted_buff_value               = 50
+|stat1_id                         = action_speed_cannot_be_reduced_below_base
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = local_display_nearby_allies_action_speed_cannot_be_reduced_below_base
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Nearby Allies' Action Speed cannot be modified to below base value
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeCityNotable15
+|name                                = Monuments in Time
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_city_vaal_additional_essence_+
+|stat1_value                         = 1
+|stat_text                           = Vaal [[Biome|Cities]] contain an additional [[Essence (encounter)|Essence]]
+}}

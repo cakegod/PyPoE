@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = flail18
+|name                                = Spiked Whip
+|is_notable                          = True
+|icon                                = macedmg
+|stat1_id                            = flail_damage_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased Damage with [[Flail]]s
+|tree1_id                            = Default
+|tree1_connections                   = flail8
+|connections                         = flail8
+}}

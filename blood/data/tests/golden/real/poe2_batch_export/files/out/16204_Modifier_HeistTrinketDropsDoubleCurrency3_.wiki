@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketDropsDoubleCurrency3__
+|mod_groups                       = HeistTrinketDropsDoubleCurrency
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 70
+|name                             = Lucky
+|mod_type                         = HeistTrinketDropsDoubleCurrency
+|stat1_id                         = heist_drops_double_currency_%
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 3% chance in Heists for Basic Currency drops to be Duplicated
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

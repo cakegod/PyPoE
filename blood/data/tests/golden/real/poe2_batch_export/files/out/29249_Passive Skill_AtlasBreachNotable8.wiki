@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable8
+|name                                = Frantic Invasion
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachNotable6 (AtlasTrees)
+|stat1_id                            = map_chance_for_breaches_to_contain_boss_+%
+|stat1_value                         = 100
+|stat_text                           = Unstable [[ContainsBreach|Breaches]] have 100% increased chance to contain Vruun, Marshal of Xesht
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall13,AtlasBreachSmall10,AtlasBreachSmall6
+|connections                         = AtlasBreachSmall13,AtlasBreachSmall10,AtlasBreachSmall6
+}}

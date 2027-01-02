@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Notable14
+|name                                = Kelari's Judgement
+|flavour_text                        = "Knowing where and when to plunge your knife is more important than the sharpness of your blade. I will not forget my error... and I will be a living example of your wisdom, dear <i>{Sekhema}." <br><br>Kelari accepted Varashta's sentence and committed himself to her.
+|ascendancy_class                    = Disciple of Varashta
+|granted_skill                       = CommandSandDjinnHandSlamPlayer
+|is_notable                          = True
+|icon                                = SandDjinnDaggerslamSkill (DiscipleoftheDjinn)
+|stat_text                           = Grants Skill: [[Kelari's Judgement]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Notable8
+|connections                         = AscendancySorceress3Notable8
+}}

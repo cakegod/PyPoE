@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = shadow_stealth4
+|name                                = Dissimulation
+|is_notable                          = True
+|icon                                = DexterityStealthNotable
+|stat1_id                            = base_number_of_shades_limit_+
+|stat1_value                         = 1
+|stat2_id                            = shade_maximum_life_+%
+|stat2_value                         = 25
+|stat3_id                            = light_radius_+%
+|stat3_value                         = 15
+|stat_text                           = +1 to [[Shade]] Limit<br>[[Shade]]s have 25% increased maximum Life<br>15% increased [[LightRadius|Light Radius]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_stealth9_,shadow_stealth11
+|connections                         = mastery_stealth9_,shadow_stealth11
+}}

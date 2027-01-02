@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeDesertNotable4c
+|name                                = Desert Mastery: Effectiveness
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DesertBiome (AtlasTrees)
+|stat1_id                            = map_desert_monster_potency_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[MonsterEffectiveness|Effectiveness]] of Monsters in [[Biome|Desert]] Areas
+}}

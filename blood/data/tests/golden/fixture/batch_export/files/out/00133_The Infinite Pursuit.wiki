@@ -1,0 +1,13 @@
+{{Item
+|name = The Infinite Pursuit
+|class_id = Boots
+|rarity_id = unique
+|base_item = Bronze Greaves
+|implicit1_text = Grants Skill: Level 5 Bonespear Field
+|explicit1_text = 15% increased Movement Speed
+|explicit2_text = (100-150)% increased Armour
+|explicit3_text = +(80-100) to maximum Life
+|explicit4_text = (10-20)% increased Hazard Critical Hit Chance
+|explicit5_text = 50% increased Hazard Critical Damage Bonus
+|flavour_text = We move to be closer to her, but the distance yet grows.
+}}

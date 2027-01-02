@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = heralds10
+|name                                = Herald Damage
+|icon                                = HeraldBuffEffectNode2
+|stat1_id                            = damage_+%_while_affected_by_a_herald
+|stat1_value                         = 12
+|stat_text                           = 12% increased Damage while affected by a Herald
+|tree1_id                            = Default
+|tree1_connections                   = heralds12_,heralds11,heralds13,heralds16_,heralds20
+|connections                         = heralds12_,heralds11,heralds13,heralds16_,heralds20
+}}

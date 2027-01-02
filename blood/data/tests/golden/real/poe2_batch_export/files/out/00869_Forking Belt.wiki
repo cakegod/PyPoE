@@ -1,0 +1,15 @@
+{{Item
+|name = Forking Belt
+|class_id = Belt
+|rarity_id = normal
+|metadata_id = Metadata/Items/Belts/FourBeltB4
+|size_x = 2
+|size_y = 1
+|tags = belt, default
+|drop_level = 32
+|required_level = 32
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = BeltImplicitCharmSlots1
+|implicit2 = BeltImplicitLightningDamage1
+|flavour_text = It is our mind that splits.
+}}

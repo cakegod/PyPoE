@@ -1,0 +1,13 @@
+{{Item
+|name = Nightwalker
+|class_id = Boots
+|rarity_id = unique
+|base_item = Frayed Shoes
+|implicit1_text = Grants Skill: Level 2 Shadowstep
+|explicit1_text = 10% increased Movement Speed
+|explicit2_text = +(20-30) to Evasion Rating
+|explicit3_text = +(15-25) to maximum Energy Shield
+|explicit4_text = (20-30)% increased Damage with Ambushing Skills
+|explicit5_text = 10% increased Movement Speed while in Stealth
+|explicit6_text = unique shadowstep [1]
+}}

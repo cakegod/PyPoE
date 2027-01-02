@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = two_handed14
+|name                                = Colossal Weapon
+|is_notable                          = True
+|icon                                = 2handeddamage
+|stat1_id                            = attack_area_of_effect_+%
+|stat1_value                         = 12
+|stat2_id                            = base_strength
+|stat2_value                         = 10
+|stat_text                           = 12% increased Area of Effect for [[Attack]]s<br>+10 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_two_hand_6774,two_handed20
+|connections                         = mastery_two_hand_6774,two_handed20
+}}

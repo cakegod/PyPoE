@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueStrengthAndDexterity4
+|mod_groups                       = Strength, Dexterity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StrengthAndDexterity
+|tags                             = attribute
+|stat1_id                         = additional_strength_and_dexterity
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = +(20-30) to [[Strength]] and [[Dexterity]]
+}}

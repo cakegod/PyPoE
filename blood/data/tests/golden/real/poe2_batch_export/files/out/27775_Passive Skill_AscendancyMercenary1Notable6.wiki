@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Notable6
+|name                                = Polish That Gear
+|ascendancy_class                    = Tactician
+|is_notable                          = True
+|icon                                = TacticianGainStunThresholdArmour (Tactician)
+|stat1_id                            = base_deflection_rating_%_of_armour
+|stat1_value                         = 20
+|stat2_id                            = evasion_rating_%_to_gain_as_ailment_threshold
+|stat2_value                         = 100
+|stat_text                           = Gain [[Deflect|Deflection Rating]] equal to 20% of [[Armour]]<br>[[Gain]] 100% of [[Evasion Rating]] as extra [[Ailment Threshold]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Small6,AscendancyMercenary1Small7_
+|connections                         = AscendancyMercenary1Small6,AscendancyMercenary1Small7_
+}}

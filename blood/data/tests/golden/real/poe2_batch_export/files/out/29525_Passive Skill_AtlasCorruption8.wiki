@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasCorruption8
+|name                                = Corruption Areas: Waystone Chance
+|is_atlas_passive                    = True
+|icon                                = Blood2
+|stat1_id                            = map_corrupted_map_item_drop_chance_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Quantity of [[Waystone]]s found in [[ContainsCorruption|Corruption]] Areas
+}}

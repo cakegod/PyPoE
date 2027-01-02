@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapEnemiesDropStackedDeckUnique__1
+|mod_groups                       = MapEnemiesDropStackedDeck
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapEnemiesDropStackedDeck
+|stat1_id                         = map_drop_stacked_deck_on_death_permyriad
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 
+}}

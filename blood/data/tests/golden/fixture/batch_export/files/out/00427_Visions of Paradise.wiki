@@ -1,0 +1,9 @@
+{{Item
+|name = Visions of Paradise
+|class_id = TowerAugmentation
+|rarity_id = unique
+|base_item = Irradiated Tablet
+|implicit1_text = Adds Irradiated to a Map 1 uses remaining
+|explicit1_text = If Map was not previously Irradiated, completing Map adds Irradiation instead
+|flavour_text = "If they had ever completed the tower network,<br>it could have changed the face of the world..."
+}}

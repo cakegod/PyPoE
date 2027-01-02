@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = being_surrounded5
+|name                                = Evasion while Surrounded
+|icon                                = PhysicalDamageOverTimeNode
+|stat1_id                            = evasion_rating_+%_while_surrounded
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Evasion Rating]] while [[Surrounded]]
+|tree1_id                            = Default
+|tree1_connections                   = being_surrounded6,strength50,being_surrounded22,being_surrounded4
+|connections                         = being_surrounded6,strength50,being_surrounded22,being_surrounded4
+}}

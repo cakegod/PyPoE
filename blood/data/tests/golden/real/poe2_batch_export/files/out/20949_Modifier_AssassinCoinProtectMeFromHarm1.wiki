@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinProtectMeFromHarm1
+|mod_groups                       = EvasionRatingAsExtraArmour
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Protect me from Harm
+|mod_type                         = PercentEvasionRatingAsExtraArmour
+|tags                             = defences, armour, evasion
+|domain_name                      = Assassin Coin
+|stat1_id                         = evasion_rating_%_to_gain_as_armour
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = [[Gain]] (16-20)% of [[Evasion]] Rating as extra [[Armour]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

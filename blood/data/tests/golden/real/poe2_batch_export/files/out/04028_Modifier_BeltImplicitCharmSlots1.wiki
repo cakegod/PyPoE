@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BeltImplicitCharmSlots1
+|mod_groups                       = AdditionalCharm
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmSlots
+|tags                             = charm
+|stat1_id                         = local_charm_slots
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Has 1 [[Charm]] Slot
+}}

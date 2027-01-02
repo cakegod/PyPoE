@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = blind14
+|name                                = Critical vs Blinded
+|icon                                = EvasionNode
+|stat1_id                            = damage_+%_vs_blinded_enemies
+|stat1_value                         = 15
+|stat_text                           = 15% increased Damage with [[Hit]]s against [[Blind]]ed Enemies
+|tree1_id                            = Default
+|tree1_connections                   = blind12,blind16
+|connections                         = blind12,blind16
+}}

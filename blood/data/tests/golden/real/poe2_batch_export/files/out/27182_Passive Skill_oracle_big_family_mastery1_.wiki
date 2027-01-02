@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = oracle_big_family_mastery1__
+|name                                = Minion Mastery
+|is_icon_only                        = True
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = oracle_big_family10,oracle_big_family8,oracle_big_family9
+|connections                         = oracle_big_family10,oracle_big_family8,oracle_big_family9
+}}

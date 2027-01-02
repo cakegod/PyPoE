@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanViper2
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 44
+|mod_type                         = LocalIncreasedAttackSpeed
+|tags                             = soul_entrapment_soul, attack, speed
+|stat1_id                         = local_attack_speed_+%
+|stat1_min                        = 13
+|stat1_max                        = 13
+|stat_text                        = 13% increased [[Attack]] Speed
+}}

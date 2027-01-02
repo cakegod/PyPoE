@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = cold38
+|name                                = Endless Blizzard
+|is_notable                          = True
+|icon                                = colddamage
+|stat1_id                            = cold_skill_gem_level_+
+|stat1_value                         = 1
+|stat_text                           = +1 to Level of all [[Cold]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = cold10,cold12,jewel_slot1976,mastery_cold58
+|connections                         = cold10,cold12,jewel_slot1976,mastery_cold58
+}}

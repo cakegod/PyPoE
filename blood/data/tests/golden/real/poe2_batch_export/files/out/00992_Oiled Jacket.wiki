@@ -1,0 +1,19 @@
+{{Item
+|name = Oiled Jacket
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyDexInt2Cruel
+|size_x = 2
+|size_y = 3
+|tags = dex_int_armour, body_armour, armour, default
+|drop_level = 48
+|required_level = 48
+|required_dexterity = 43
+|required_intelligence = 43
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 60
+|energy_shield_min = 60
+|evasion_max = 187
+|evasion_min = 187
+|movement_speed = -3
+}}

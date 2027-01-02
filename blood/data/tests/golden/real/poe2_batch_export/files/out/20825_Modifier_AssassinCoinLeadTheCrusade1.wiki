@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinLeadTheCrusade1
+|mod_groups                       = GloryRegeneration
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Lead the Crusade
+|mod_type                         = UniqueSkillsGainXGloryEvery2Seconds
+|domain_name                      = Assassin Coin
+|stat1_id                         = skill_glory_gain_per_2_seconds
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Skills which require [[Glory]] generate 3 [[Glory]] every 2 seconds
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

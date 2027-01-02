@@ -1,0 +1,18 @@
+{{Item
+|name = Padded Leggings
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsStrInt1
+|size_x = 2
+|size_y = 2
+|tags = str_int_armour, ezomyte_basetype, boots, armour, default
+|drop_level = 5
+|required_level = 5
+|required_strength = 7
+|required_intelligence = 7
+|armour_max = 20
+|armour_min = 20
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 10
+|energy_shield_min = 10
+}}

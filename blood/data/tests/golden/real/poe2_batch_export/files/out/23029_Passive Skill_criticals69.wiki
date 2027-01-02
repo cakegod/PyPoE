@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = criticals69
+|name                                = Non-Damaging Ailment Effect with Critical Hits
+|icon                                = criticalstrikechance
+|stat1_id                            = non_damaging_ailment_effect_+%_with_critical_strikes
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Magnitude]] of [[Non-Damaging Ailment]]s you inflict with [[Critical Hit]]s
+|tree1_id                            = Default
+|tree1_connections                   = criticals70,criticals68
+|connections                         = criticals70,criticals68
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shield26
+|name                                = Shield Defences
+|icon                                = shieldblock
+|stat1_id                            = shield_armour_evasion_energy_shield_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[Armour]], [[Evasion]] and [[EnergyShield|Energy Shield]] from Equipped [[Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = shield19,shield20
+|connections                         = shield19,shield20
+}}

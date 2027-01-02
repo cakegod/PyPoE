@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Breachlord's Rift
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemBreachlordsRift
+|gem_effect_id                           = BreachlordsRiftSupport
+|skill_id                                = SupportBreachlordsRift
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Lightning, Cold
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Armour Break
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing it to [[Break Armour]] of targets it [[Freeze]]s or [[Electrocute]]s, and also increases [[Cold]] and [[Lightning]] damage taken when [[Fully Breaking Armour]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Our Broken Sun... it is no mere allegory. It is<br>the consequence of insolent disharmony.<br>For now, it is contained, but time is against us.
+|stat_text                               = Supported Skills [[Armour Break|Break 50% of Armour]] when [[Freezing]] or [[Electrocute|Electrocuting]] targets<br>[[Fully Broken Armour]] inflicted with Supported Skills also increases [[Cold]] and [[Lightning]] Damage Taken from [[Hit Damage|Hits]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_break_%_armour_on_freeze_or_electrocute
+|static_stat1_value                      = 50
+|static_stat2_id                         = fully_broken_armour_and_sundered_armour_you_inflict_also_applies_to_cold_and_lightning_damage
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

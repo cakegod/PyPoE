@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_big_family4_
+|name                                = Minion Duration
+|icon                                = miniondamageBlue
+|stat1_id                            = base_minion_duration_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased Minion Duration
+|tree1_id                            = Default
+|tree1_connections                   = oracle_big_family1,oracle_big_family5
+|connections                         = oracle_big_family1,oracle_big_family5
+}}

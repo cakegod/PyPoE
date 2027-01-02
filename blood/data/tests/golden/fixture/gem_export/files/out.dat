@@ -1,0 +1,23 @@
+{{Item
+|name                                    = Fireball
+|class_id                                = Active Skill Gem
+|rarity_id                               = normal
+|base_item_id                            = Metadata/Items/Gems/SkillGemFireball
+|gem_effect_id                           = FireballPlayer
+|skill_id                                = FireballPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = 
+|gem_tags                                = 
+|gem_tier                                = 1
+|item_class_id_restriction               = Active Skill Gem
+|equipment_requirement                   = Active Skill Gem
+|cast_time                               = 0.0
+|static_attack_speed_multiplier          = 100
+|static_cooldown                         = 0.5
+|static_critical_strike_chance           = 5
+|static_damage_multiplier                = 200
+|static_stored_uses                      = 1
+|level1                                  = 1
+|level1_level_requirement                = 1
+}}

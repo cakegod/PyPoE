@@ -1,0 +1,11 @@
+{{Mod
+|id                               = StrongboxRareRobotGuardNoImmediateSpawn
+|domain                           = 5
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StrongboxRareRobotGuardNoImmediateSpawn
+|stat1_id                         = strongbox_robot_rare_guard_does_not_spawn_immediately
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

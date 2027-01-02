@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAggravateBleedOnCrit1
+|mod_groups                       = AggravateBleed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AggravateBleedOnCrit
+|stat1_id                         = aggravate_bleeding_on_attack_crit_chance_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Aggravate]] [[Bleeding]] on targets you [[Critically Hit]] with [[Attack]]s
+}}

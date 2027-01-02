@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = mana37
+|name                                = Arcane Intensity
+|is_notable                          = True
+|icon                                = mana
+|stat1_id                            = spell_damage_+%_per_100_maximum_mana
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Spell]] Damage per 100 maximum Mana
+|tree1_id                            = Default
+|tree1_connections                   = mastery_mana158,mana30
+|connections                         = mastery_mana158,mana30
+}}

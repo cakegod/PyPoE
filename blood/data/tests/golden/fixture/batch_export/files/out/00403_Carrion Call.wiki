@@ -1,0 +1,12 @@
+{{Item
+|name = Carrion Call
+|class_id = Focus
+|rarity_id = unique
+|base_item = Engraved Focus
+|explicit1_text = +(30-40) to maximum Energy Shield
+|explicit2_text = Minions have (20-30)% increased maximum Life
+|explicit3_text = (20-30)% increased Mana Regeneration Rate
+|explicit4_text = Minions deal (20-30)% increased Damage
+|explicit5_text = Minions' Resistances are equal to yours
+|flavour_text = Obedience stretches beyond the grave.
+}}

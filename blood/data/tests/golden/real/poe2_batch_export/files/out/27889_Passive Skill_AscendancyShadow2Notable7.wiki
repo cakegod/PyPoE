@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Notable7
+|name                                = Perfect Crime
+|flavour_text                        = When the blame falls, leave them chasing shadows.
+|ascendancy_class                    = Infiltrator
+|granted_skill                       = ScapegoatPlayer
+|is_notable                          = True
+|icon                                = InflitratorPerfectCrime (Infiltrator)
+|stat1_id                            = shade_takes_%_damage_before_you
+|stat1_value                         = 20
+|stat_text                           = Grants Skill: [[Scapegoat]]<br>20% of Damage from [[Hit]]s is taken from your nearest [[Shade]]'s Life before you
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow2Small7
+|connections                         = AscendancyShadow2Small7
+}}

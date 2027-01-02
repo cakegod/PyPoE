@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Notable4a
+|name                                = Maligaro's Perfection
+|flavour_text                        = Maligaro toiled within the cusp of death with his calibric extantia.<br>What came back was always formidable. Always unsettling.
+|ascendancy_class                    = Infiltrator
+|is_notable                          = True
+|icon                                = InflitratorMaligarosPerfection (Infiltrator)
+|stat_text                           = 
+}}

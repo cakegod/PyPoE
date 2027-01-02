@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumResolveOnRoomComplete3
+|mod_groups                       = SanctumResolveOnRoomComplete
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Headway
+|mod_type                         = SanctumResolveOnRoomComplete
+|stat1_id                         = sanctum_restore_honour_on_room_completion
+|stat1_min                        = 20
+|stat1_max                        = 24
+|stat_text                        = Restore (20-24) [[Honour]] on room completion
+|spawn_weight1_tag                = large_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

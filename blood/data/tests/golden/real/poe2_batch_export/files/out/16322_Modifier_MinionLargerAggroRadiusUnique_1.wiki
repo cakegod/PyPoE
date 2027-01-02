@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MinionLargerAggroRadiusUnique__1
+|mod_groups                       = MinionLargerAggroRadius
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionLargerAggroRadius
+|tags                             = minion
+|stat1_id                         = minion_larger_aggro_radius
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Minions are Aggressive
+}}

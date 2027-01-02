@@ -1,0 +1,14 @@
+{{Item
+|name = The Runebinder's Alloy
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyVerisiumAlloy12
+|size_x = 1
+|size_y = 1
+|tags = verisium_mythic, currency, default
+|drop_level = 65
+|description = Removes a random modifier and augments a [[Rare]] item with a new guaranteed modifier<br>[[Staff]]: (25-50)% chance to gain [[NatureArchon|Nature's Archon]] when your [[Plant]]s Overgrow<br>[[Wand]]: +1 to [[Limit]] for [[Elemental]] Skills<br>[[Sceptre]]: +(3-4) maximum stacks of [[PuppetMaster|Puppet Master]]<br>[[Crossbow]]: +2 to [[Ballista]] [[Totem]] Limit<br>[[Bow]]: (40-50)% increased Effect of your [[Mark]] Skills
+|help_text = Right click this item then left click a Rare item to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

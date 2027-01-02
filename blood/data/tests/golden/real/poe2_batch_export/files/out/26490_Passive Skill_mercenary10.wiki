@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = mercenary10
+|name                                = Curse Effect on you and Life Regeneration Rate
+|icon                                = WitchunterNode (Witchhunter)
+|stat1_id                            = curse_effect_on_self_+%
+|stat1_value                         = -5
+|stat2_id                            = life_regeneration_rate_+%
+|stat2_value                         = 5
+|stat_text                           = 5% reduced [[Buff|effect]] of [[Curse]]s on you<br>5% increased Life Regeneration rate
+|tree1_id                            = Default
+|tree1_connections                   = mercenary6,mercenary8,dexterity70
+|connections                         = mercenary6,mercenary8,dexterity70
+}}

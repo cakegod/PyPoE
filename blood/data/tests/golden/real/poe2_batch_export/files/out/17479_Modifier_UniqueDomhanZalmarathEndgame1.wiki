@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueDomhanZalmarathEndgame1
+|mod_groups                       = FireDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = LocalFireDamage
+|tags                             = elemental_damage, soul_entrapment_soul, damage, elemental, fire, attack
+|stat1_id                         = local_minimum_added_fire_damage
+|stat1_min                        = 149
+|stat1_max                        = 153
+|stat2_id                         = local_maximum_added_fire_damage
+|stat2_min                        = 253
+|stat2_max                        = 284
+|stat_text                        = Adds (149-153) to (253-284) [[Fire]] Damage
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCTrapDisarmamentSpeed3
+|mod_groups                       = HeistNPCJobSpeed
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Expert's
+|mod_type                         = HeistNPCTrapDisarmamentSpeed
+|tags                             = speed
+|stat1_id                         = heist_job_trap_disarmament_speed_+%
+|stat1_min                        = 15
+|stat1_max                        = 17
+|stat_text                        = (15-17)% increased Trap Disarmament speed
+|spawn_weight1_tag                = heist_equipment_trapdisarmament
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

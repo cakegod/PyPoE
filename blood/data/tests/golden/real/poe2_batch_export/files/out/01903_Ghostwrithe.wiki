@@ -1,0 +1,10 @@
+{{Item
+|name = Ghostwrithe
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Tattered Robe
+|explicit1_text = +100 to maximum Energy Shield
+|explicit2_text = +(29-37)% to Chaos Resistance
+|explicit3_text = 35% of Maximum Life Converted to Energy Shield
+|flavour_text = Faith springs abundant at the edge of death.
+}}

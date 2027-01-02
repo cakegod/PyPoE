@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFlaskConsumesChargesToGrantBloodwell1
+|mod_groups                       = ItemGrantsBuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 76
+|mod_type                         = UniqueFlaskConsumesChargesToGrantBloodwell
+|tags                             = flask
+|stat1_id                         = unique_local_flask_consumes_all_charges_on_use_to_grant_bloodwell_for_x_seconds
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = Consumes all charges when used to grant [[Bloodwell]] for (8-12) seconds
+}}

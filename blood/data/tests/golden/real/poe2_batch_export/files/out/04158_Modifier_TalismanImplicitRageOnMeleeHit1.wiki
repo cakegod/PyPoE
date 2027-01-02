@@ -1,0 +1,12 @@
+{{Mod
+|id                               = TalismanImplicitRageOnMeleeHit1
+|mod_groups                       = WeaponImplicit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponImplicitRageOnHit
+|stat1_id                         = gain_x_rage_on_melee_hit
+|stat1_min                        = 2
+|stat1_max                        = 4
+|stat_text                        = Gain (2-4) [[Rage]] on [[Melee]] [[Hit]]
+}}

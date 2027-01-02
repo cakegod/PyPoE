@@ -1,0 +1,11 @@
+{{Mod
+|id                               = UniqueGrantsLifeRemnants1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsLifeRemnantsSkill
+|tags                             = skill
+|granted_skill                    = LifeRemnantsPlayer
+|stat_text                        = 
+}}

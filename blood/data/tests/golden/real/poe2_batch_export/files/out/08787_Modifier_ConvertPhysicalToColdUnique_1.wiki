@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ConvertPhysicalToColdUnique__1
+|mod_groups                       = ConvertPhysicalToCold
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ConvertPhysicalToCold
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, cold
+|stat1_id                         = non_skill_base_physical_damage_%_to_convert_to_cold
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% of [[Physical]] Damage [[Damage conversion|Converted]] to [[Cold]] Damage
+}}

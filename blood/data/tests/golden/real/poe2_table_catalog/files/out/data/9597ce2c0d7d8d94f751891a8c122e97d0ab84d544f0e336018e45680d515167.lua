@@ -1,0 +1,11 @@
+return {["fields"]={"Id","DuplicantType","MiscEffectPack1","MiscEffectPack2","Unknown0","Unknown1","Unknown2","MiscAnimated"},["types"]={"ref|string","ref|out","ref|out","ref|out","int","int","int","ref|out"},["key"]="Id",["count"]=11,["links"]={["DuplicantType"]={"DuplicantType",0,""},["MiscEffectPack1"]={"MiscEffectPacks",0,""},["MiscEffectPack2"]={"MiscEffectPacks",0,""},["MiscAnimated"]={"MiscAnimated",0,""}},["rows"]={{"EchoingStrikes",0,1628,1663,600,300,20,nil},
+{"AncestralCall",1,1167,nil,600,300,20,nil},
+{"AncestralCallCelestialMTX",1,1169,nil,600,300,20,nil},
+{"AncestralCallStygianMTX",1,1171,nil,600,300,20,nil},
+{"AncestralCallForgedInFire",1,1173,nil,600,300,20,nil},
+{"PersistentShade",2,1691,nil,200,300,10,12008},
+{"PersistentShadeShadowExtraction",2,1693,nil,200,300,10,12008},
+{"PersistentShadeShadowAssault",2,1692,nil,200,300,10,12008},
+{"PersistentShadeVoidIllusion",2,1206,nil,600,300,20,nil},
+{"PersistentShadeShadowIllusion",2,1207,nil,200,300,10,12008},
+{"ForgedMirage",3,1173,nil,600,300,20,nil}},["ids"]={["EchoingStrikes"]=1,["AncestralCall"]=2,["AncestralCallCelestialMTX"]=3,["AncestralCallStygianMTX"]=4,["AncestralCallForgedInFire"]=5,["PersistentShade"]=6,["PersistentShadeShadowExtraction"]=7,["PersistentShadeShadowAssault"]=8,["PersistentShadeVoidIllusion"]=9,["PersistentShadeShadowIllusion"]=10,["ForgedMirage"]=11}}

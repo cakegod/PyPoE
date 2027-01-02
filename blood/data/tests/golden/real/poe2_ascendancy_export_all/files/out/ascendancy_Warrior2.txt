@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Warbringer
+|flavour_text = ''Your home has been threatened. A good man must be roused to war.''
+}}

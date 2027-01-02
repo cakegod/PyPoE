@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ranged45
+|name                                = Pierce Chance
+|icon                                = projectilespeed
+|stat1_id                            = base_chance_to_pierce_%
+|stat1_value                         = 15
+|stat_text                           = +15% [[Surpassing]] chance to [[Pierce]] a target
+|tree1_id                            = Default
+|tree1_connections                   = ranged47_,ranged29_
+|connections                         = ranged47_,ranged29_
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = BeltIncreasedCharmChargesGained3
+|mod_groups                       = BeltCharmChargesGained
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 32
+|name                             = of Fertility
+|mod_type                         = BeltIncreasedCharmChargesGained
+|tags                             = charm
+|stat1_id                         = charm_charges_gained_+%
+|stat1_min                        = 17
+|stat1_max                        = 22
+|stat_text                        = (17-22)% increased [[Charm]] Charges gained
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

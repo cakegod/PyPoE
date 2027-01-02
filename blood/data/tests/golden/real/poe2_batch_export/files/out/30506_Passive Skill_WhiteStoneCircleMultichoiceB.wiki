@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = WhiteStoneCircleMultichoiceB
+|name                                = Blood on the Stones: Guardians
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StoneCircles (AtlasTrees)
+|stat1_id                            = map_stone_circle_spawns_X_packs_of_monsters
+|stat1_value                         = 2
+|stat_text                           = [[StoneSummoningCircle|Summoning Circle]] Runes are guarded by 2 Packs of Random Monsters
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_attack4
+|name                                = Maximum Rage
+|icon                                = Rage
+|stat1_id                            = maximum_rage
+|stat1_value                         = 2
+|stat_text                           = +2 to Maximum [[Rage]]
+|tree1_id                            = Default
+|tree1_connections                   = minion_attack5,minion_attack3
+|connections                         = minion_attack5,minion_attack3
+}}

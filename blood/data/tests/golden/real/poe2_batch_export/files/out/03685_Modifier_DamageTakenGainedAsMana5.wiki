@@ -1,0 +1,18 @@
+{{Mod
+|id                               = DamageTakenGainedAsMana5
+|mod_groups                       = PercentDamageGoesToMana
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 80
+|name                             = of Zen
+|mod_type                         = PercentDamageGoesToMana
+|tags                             = resource, life, mana
+|stat1_id                         = damage_taken_goes_to_mana_%
+|stat1_min                        = 22
+|stat1_max                        = 24
+|stat_text                        = (22-24)% of Damage taken [[Recoup]]ed as Mana
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

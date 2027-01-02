@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = freeze_and_chill_mitigation7
+|name                                = Embracing Frost
+|is_notable                          = True
+|icon                                = avoidchilling
+|stat1_id                            = base_maximum_cold_damage_resistance_%
+|stat1_value                         = 1
+|stat2_id                            = base_cold_damage_resistance_%
+|stat2_value                         = 10
+|stat_text                           = +1% to [[Maximum Cold Resistance]]<br>+10% to [[Cold Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_cold6170_,freeze_and_chill_mitigation1
+|connections                         = mastery_cold6170_,freeze_and_chill_mitigation1
+}}

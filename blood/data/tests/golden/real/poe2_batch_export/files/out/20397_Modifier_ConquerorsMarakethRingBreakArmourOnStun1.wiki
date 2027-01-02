@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsMarakethRingBreakArmourOnStun1
+|mod_groups                       = ArmourBreak
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = ArmourBreakOnStun
+|tags                             = conquerors_maraketh_mod
+|domain_name                      = Conquerors
+|stat1_id                         = armour_break_%_of_armour_on_heavy_stunning
+|stat1_min                        = 10
+|stat1_max                        = 25
+|stat_text                        = [[Break]] (10-25)% of [[Armour]] on [[Heavy Stun]]ning an Enemy
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

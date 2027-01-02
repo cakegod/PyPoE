@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueReloadSpeed1
+|mod_groups                       = CrossbowReloadSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 65
+|mod_type                         = LocalReloadSpeed
+|tags                             = attack, speed
+|stat1_id                         = local_reload_speed_+%
+|stat1_min                        = -60
+|stat1_max                        = -40
+|stat_text                        = (40-60)% reduced [[Reload]] speed
+}}

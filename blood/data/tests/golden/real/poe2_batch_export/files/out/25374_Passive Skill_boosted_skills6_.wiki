@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = boosted_skills6__
+|name                                = Boosted Skill Intimidate Chance
+|icon                                = MeleeAoENode
+|stat1_id                            = boosted_skills_%_chance_to_intimidate_on_hit
+|stat1_value                         = 25
+|stat_text                           = [[Boosted|Boosted Skills]] have a 25% chance to [[Intimidate]] on hit
+|tree1_id                            = Default
+|tree1_connections                   = boosted_skills2,boosted_skills5
+|connections                         = boosted_skills2,boosted_skills5
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCannotEvade1
+|mod_groups                       = CannotEvade
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotEvade
+|tags                             = defences, evasion
+|stat1_id                         = base_cannot_evade
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Cannot Evade Enemy [[Attack]]s
+}}

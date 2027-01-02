@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ColdResistancePenetrationTwoHandEssence4
+|mod_groups                       = ColdResistancePenetration
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 58
+|name                             = Essences
+|mod_type                         = ColdResistancePenetration
+|tags                             = elemental_damage, damage, elemental, cold
+|stat1_id                         = base_reduce_enemy_cold_resistance_%
+|stat1_min                        = 11
+|stat1_max                        = 12
+|stat_text                        = Damage [[Resistance Penetration|Penetrates]] (11-12)% [[Cold Resistance]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Item
+|name                                    = Uncut Support Gem (Level 2)
+|class_id                                = UncutSupportGemStackable
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemUncut2
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = default
+|drop_level                              = 16
+|description                             = Creates a Support Gem
+|help_text                               = Right Click to engrave a Support Gem.
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalGlobalDeflectionRatingWhileMoving
+|mod_groups                       = GlobalDeflectionRatingWhileMoving
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalDeflectionRatingWhileMoving
+|tags                             = mutatedunique_vaal
+|stat1_id                         = deflection_rating_+%_while_moving
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% increased [[Deflect|Deflection Rating]] while moving
+}}

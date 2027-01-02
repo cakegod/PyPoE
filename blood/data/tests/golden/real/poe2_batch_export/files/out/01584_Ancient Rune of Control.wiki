@@ -1,0 +1,19 @@
+{{Item
+|name = Ancient Rune of Control
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneOfTheAncients6
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 12
+|required_level = 30
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = Quarterstaves: 50% increased [[Immobilised|Immobilisation]] Buildup
+|augment_stat_text_bonded = Quarterstaves: 30% increased Damage against [[Immobilised]] Enemies
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

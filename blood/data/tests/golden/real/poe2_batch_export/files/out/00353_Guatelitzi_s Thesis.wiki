@@ -1,0 +1,17 @@
+{{Item
+|name = Guatelitzi's Thesis
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/ThesisOfBlood
+|size_x = 1
+|size_y = 1
+|tags = soul_core, soul_core_vaal, default
+|drop_level = 65
+|required_level = 60
+|help_text = Place into an empty [[Augment]] Socket in an Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[Ancient|Ancient Augment]]
+|augment_stat_text = Helmets: Gain [[Armour]] equal to 35% of Life Lost from [[Hit]]s in the past 8 seconds<br>Body Armours: 10% of Physical Damage prevented [[Recoup]]ed as Life<br>Boots: Lose 5% of maximum Life per second while [[Sprint]]ing<br>25% increased Movement Speed while [[Sprint]]ing
+|augment_type = Soul Core
+|augment_type_id = SoulCore
+|flavour_text = "We are nothing but flesh. Blood. If we are to<br>ascend, we must empower that flesh."
+}}

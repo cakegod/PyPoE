@@ -1,0 +1,14 @@
+{{Item
+|name = Perfect Flux
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyUpgradeInherentTo20
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 75
+|description = Upgrades the Skills on an item to Level 20
+|help_text = Right click this item then left click an item to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

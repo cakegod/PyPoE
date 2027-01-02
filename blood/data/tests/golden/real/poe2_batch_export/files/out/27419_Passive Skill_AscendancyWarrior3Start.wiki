@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyWarrior3Start
+|name                                = Smith of Kitava
+|ascendancy_class                    = Smith of Kitava
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior3Small2,AscendancyWarrior3Small3,AscendancyWarrior3Small1,AscendancyWarrior3Small4,AscendancyWarrior3Notable6_0,marauder594
+|connections                         = AscendancyWarrior3Small2,AscendancyWarrior3Small3,AscendancyWarrior3Small1,AscendancyWarrior3Small4,AscendancyWarrior3Notable6_0,marauder594
+}}

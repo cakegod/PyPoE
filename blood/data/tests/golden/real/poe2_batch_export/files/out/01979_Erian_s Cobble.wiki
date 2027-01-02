@@ -1,0 +1,21 @@
+{{Item
+|name = Erian's Cobble
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Guarded Helm
+|explicit1_text = +(0-40) to Armour
+|explicit2_text = +(0-30) to Evasion Rating
+|explicit3_text = +(0-20) to maximum Energy Shield
+|explicit4_text = +(0-60) to Accuracy Rating
+|explicit5_text = +(0-30) to maximum Life
+|explicit6_text = +(0-20) to maximum Mana
+|explicit7_text = (0-20)% increased Rarity of Items found
+|explicit8_text = (0-30)% increased Critical Hit Chance
+|explicit9_text = +(0-10) to Strength
+|explicit10_text = +(0-10) to Dexterity
+|explicit11_text = +(0-10) to Intelligence
+|explicit12_text = +(0-10)% to Fire Resistance
+|explicit13_text = +(0-10)% to Lightning Resistance
+|explicit14_text = (0-6) Life Regeneration per second
+|flavour_text = Sometimes patching up your<br>equipment gets out of hand.
+}}

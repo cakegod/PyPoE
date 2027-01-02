@@ -1,0 +1,23 @@
+{{Mod
+|id                               = StrongboxChestItemSockets1
+|mod_groups                       = ChestItemSockets
+|domain                           = 5
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Complexity
+|mod_type                         = ChestItemSockets
+|stat1_id                         = dropped_items_have_additional_sockets
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contained Items have an additional Socket
+|spawn_weight1_tag                = strongbox_robot_rare_guard
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = martial_strongbox
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = armourer_strongbox
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = caster_strongbox
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+}}

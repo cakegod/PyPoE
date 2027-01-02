@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ChestSummonStrongboxImplicitLow
+|mod_groups                       = ChestMonsters
+|domain                           = 5
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestSummonPacks
+|stat1_id                         = chest_delay_drops_until_daemons_finish
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = summoned_monster_rarity
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = number_of_packs_to_summon
+|stat3_min                        = 3
+|stat3_max                        = 5
+|stat_text                        = Guarded by (3-5) packs of Monsters
+}}

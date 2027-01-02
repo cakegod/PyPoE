@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDamageTakenGoesToMana1
+|mod_groups                       = PercentDamageGoesToMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PercentDamageGoesToMana
+|tags                             = resource, life, mana
+|stat1_id                         = damage_taken_goes_to_mana_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% of Damage taken [[Recoup]]ed as Mana
+}}

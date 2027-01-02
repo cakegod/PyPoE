@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana_regeneration44_
+|name                                = Arcane Nature
+|is_notable                          = True
+|icon                                = manaregeneration
+|stat1_id                            = spell_damage_+%_while_you_have_arcane_surge
+|stat1_value                         = 30
+|stat2_id                            = area_of_effect_+%_while_you_have_arcane_surge
+|stat2_value                         = 12
+|stat_text                           = 30% increased Spell Damage while you have [[ArcaneSurge|Arcane Surge]]<br>12% increased Area of Effect while you have [[ArcaneSurge|Arcane Surge]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_leech159,mana_regeneration43
+|connections                         = mastery_leech159,mana_regeneration43
+}}

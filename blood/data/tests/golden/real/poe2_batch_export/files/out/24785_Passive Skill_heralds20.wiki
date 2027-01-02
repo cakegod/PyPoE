@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = heralds20
+|name                                = Agonising Calamity
+|is_notable                          = True
+|icon                                = HeraldBuffEffectNode2
+|stat1_id                            = chaos_damage_+%_while_affected_by_herald_of_plague
+|stat1_value                         = 40
+|stat2_id                            = physical_damage_+%_while_affected_by_herald_of_blood
+|stat2_value                         = 40
+|stat_text                           = 40% increased [[Chaos]] Damage while affected by [[Herald]] of Plague<br>40% increased [[Physical]] Damage while affected by [[Herald]] of Blood
+|tree1_id                            = Default
+|tree1_connections                   = heralds10,heralds14,mastery_herald_6560
+|connections                         = heralds10,heralds14,mastery_herald_6560
+}}

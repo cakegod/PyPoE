@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = mercenary_fire3
+|name                                = Fire Damage
+|is_notable                          = True
+|icon                                = FireDamagenode
+|stat1_id                            = fire_damage_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Fire]] Damage
+}}

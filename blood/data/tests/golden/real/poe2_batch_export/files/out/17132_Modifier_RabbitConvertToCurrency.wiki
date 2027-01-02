@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RabbitConvertToCurrency
+|mod_groups                       = RabbitWisp
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Transformation of the Cocoon
+|mod_type                         = RabbitConvertToCurrency
+|stat1_id                         = dropped_items_are_converted_to_currency_based_on_rarity
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

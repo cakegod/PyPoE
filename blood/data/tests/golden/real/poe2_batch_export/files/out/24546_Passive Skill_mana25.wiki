@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana25
+|name                                = Mana Regeneration
+|icon                                = manaregeneration
+|stat1_id                            = mana_regeneration_rate_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Mana Regeneration Rate
+|tree1_id                            = Default
+|tree1_connections                   = mana8,spells15
+|connections                         = mana8,spells15
+}}

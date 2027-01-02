@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Splinter Totem I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemSplinteringTotem
+|gem_effect_id                           = SplinteringTotemSupport
+|skill_id                                = SupportSplinteringTotemPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Totem
+|gem_tier                                = 3
+|support_item_level                      = 33
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Totemic Control
+|gem_description                         = Supports Skills which create [[Totem]]s, preventing having more than one active [[Totem]] but causing that [[Totem]] to splinter into smaller versions of itself after it uses an [[Attack]] or [[Spell]], with each [[Totem]] becoming less effective. Each splintered [[Totem]] can further splinter, up to a maximum. Does not Support Skills used by [[Minion]]s. Only one [[Totem]] can be splintering at a time.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills can only have one active [[Totem]]<br>[[Totem]]s created by Supported Skills can splinter up to 2 times<br>[[Totem]]s created by Supported Skills have 20% less<br>area of effect for each time they have splintered<br>[[Totem]]s created by Supported Skills deal 20% less damage for each time they have splintered<br>[[Totem]]s created by Supported Skills splinter after<br>performing 1 action
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = number_of_totems_allowed_is_1
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_splinter_totem_X_times
+|static_stat2_value                      = 2
+|static_stat3_id                         = support_splinter_totem_area_of_effect_+%_final_each_splinter
+|static_stat3_value                      = -20
+|static_stat4_id                         = support_splinter_totem_damage_+%_final_each_splinter
+|static_stat4_value                      = -20
+|static_stat5_id                         = support_splinter_totem_splinter_after_X_actions
+|static_stat5_value                      = 1
+|level1                                  = 1
+}}

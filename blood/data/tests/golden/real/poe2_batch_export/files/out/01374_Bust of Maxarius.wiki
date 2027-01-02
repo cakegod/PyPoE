@@ -1,0 +1,10 @@
+{{Item
+|name = Bust of Maxarius
+|class_id = InstanceLocalItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act5/DominusBust2
+|size_x = 2
+|size_y = 2
+|tags = quest_item, default
+|flavour_text = The first High Templar, and founder of Oriath...
+}}

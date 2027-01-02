@@ -1,0 +1,9 @@
+{{Item
+|name = Prism of Belief
+|class_id = Jewel
+|rarity_id = unique
+|base_item = Diamond
+|drop_text = Dropped by The Arbiter of Ash
+|explicit1_text = +(1-3) to Level of all Skills
+|flavour_text = Entropy can be reversed.
+}}

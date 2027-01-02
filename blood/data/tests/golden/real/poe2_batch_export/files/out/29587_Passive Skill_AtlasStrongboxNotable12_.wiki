@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable12_
+|name                                = Specialised Containers
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_strongbox_can_roll_drop_type_replacements
+|stat1_value                         = 1
+|stat_text                           = Arcane, Cartographer's, Jeweller's and Researcher's [[Strongbox]]es can roll additional Prefix Modifiers that change the types of items they contain
+}}

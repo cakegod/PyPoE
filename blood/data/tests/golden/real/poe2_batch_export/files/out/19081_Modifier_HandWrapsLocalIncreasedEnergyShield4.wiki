@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HandWrapsLocalIncreasedEnergyShield4
+|mod_groups                       = LocalBaseEvasionAndEnergyShieldPerLevel
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Glowing
+|mod_type                         = LocalBaseEvasionAndEnergyShieldPerLevel
+|stat1_id                         = local_hand_wraps_evasion_rating_per_2_levels
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat2_id                         = local_hand_wraps_energy_shield_per_2_levels
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Has +2 to [[Evasion]] Rating per 2 player levels<br>Has +1 to maximum [[Energy Shield]] per 2 player levels
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

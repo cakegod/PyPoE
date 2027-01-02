@@ -1,0 +1,14 @@
+{{Item
+|name = Vaal Arcanist's Infuser
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyIncursionCasterWeaponQuality
+|size_x = 1
+|size_y = 1
+|tags = quality_currency, incursion_currency, currency, default
+|drop_level = 1
+|description = Improves the [[quality]] of a wand, staff or sceptre,<br>exceeding maximum quality by up to 10% with a chance of [[Corrupted|Corrupting]] it
+|help_text = Right click this item then left click a wand, staff or sceptre to apply it. Can only be used on items at or above maximum quality.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

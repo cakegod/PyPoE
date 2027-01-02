@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = ailments33
+|name                                = Ailment Effect
+|icon                                = PhysicalDamageChaosNode
+|stat1_id                            = ailment_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Magnitude]] of [[Ailments]] you inflict
+}}

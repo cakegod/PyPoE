@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterSpecialStomp
+|mod_groups                       = Nothing
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = Nothing
+|granted_buff_id                  = lava_flow_buff
+|granted_buff_value               = 0
+|granted_skill                    = GAStompLavaFlow, GAStompLavaFlowMirror
+|stat_text                        = 
+}}

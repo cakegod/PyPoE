@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency31
+|name                                = Increased Orb of Augmentation Chance
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_orb_of_augmentation_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance to Birth [[OrbOfAugmentation|Orbs of Augmentation]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency29
+|connections                         = BrequelTreeCurrency29
+}}

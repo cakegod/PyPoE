@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ChanceToAvoidProjectilesWhilePhasingUnique__1
+|mod_groups                       = ChanceToAvoidProjectilesWhilePhasing
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToAvoidProjectilesWhilePhasing
+|stat1_id                         = avoid_projectiles_while_phasing_%_chance
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% chance to Avoid Projectiles while Phasing
+}}

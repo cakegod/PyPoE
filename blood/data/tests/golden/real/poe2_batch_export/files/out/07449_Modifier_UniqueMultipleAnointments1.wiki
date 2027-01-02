@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMultipleAnointments1
+|mod_groups                       = MultipleEnchantmentsAllowed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 66
+|mod_type                         = MultipleEnchantmentsAllowed
+|stat1_id                         = local_item_can_have_x_additional_enchantments
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Can have 3 additional [[Liquid emotion|Instilled]] Modifiers
+}}

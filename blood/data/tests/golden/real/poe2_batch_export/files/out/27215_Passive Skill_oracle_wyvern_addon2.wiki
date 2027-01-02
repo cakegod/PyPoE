@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_wyvern_addon2
+|name                                = Endlessly Soaring
+|is_notable                          = True
+|icon                                = DruidShapeshiftWyvernNotable
+|stat1_id                            = skill_effect_duration_+%_when_using_shapeshift_skills
+|stat1_value                         = 30
+|stat_text                           = Shapeshift Skills have 30% increased Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = mastery_shapeshifting_6687,oracle_wyvern_addon1
+|connections                         = mastery_shapeshifting_6687,oracle_wyvern_addon1
+}}

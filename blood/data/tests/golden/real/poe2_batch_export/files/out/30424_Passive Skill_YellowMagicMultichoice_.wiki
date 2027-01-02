@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = YellowMagicMultichoice_
+|name                                = Evolving Throngs
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ItemQuantityandRarity (AtlasTrees)
+|stat1_id                            = dummy_display_magic_pack_difficulty_selector
+|stat1_value                         = 1
+|stat_text                           = Select a bonus for [[Magic]] [[Pack]]s
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowStrongboxNotable,YellowShrinesNotable_,AtlasUniqueNotable3_,WhiteUpgradedRaresGeneric1
+|connections                         = YellowStrongboxNotable,YellowShrinesNotable_,AtlasUniqueNotable3_,WhiteUpgradedRaresGeneric1
+}}

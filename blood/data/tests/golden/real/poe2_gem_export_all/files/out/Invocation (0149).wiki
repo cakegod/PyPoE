@@ -1,0 +1,23 @@
+{{Item
+|name                                    = Invocation
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemInvocation
+|gem_effect_id                           = InvocationSupport
+|skill_id                                = SupportInvocationPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Trigger
+|gem_tier                                = 0
+|drop_level                              = 18
+|required_level                          = 18
+|intelligence_percent                    = 100
+|is_support                              = True
+|gem_description                         = Supports [[Spell]]s you cast yourself, causing them to reduce the cast time of other Skills when used. Cannot Support [[Channelling]] Skills or instant Skills.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|level1                                  = 1
+}}

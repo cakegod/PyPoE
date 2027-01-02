@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Small2
+|name                                = Banner Area
+|ascendancy_class                    = Tactician
+|icon                                = TacticianNode (Tactician)
+|stat1_id                            = banner_area_of_effect_+%
+|stat1_value                         = 16
+|stat_text                           = [[Banner]] Skills have 16% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Notable3,AscendancyMercenary1Notable1
+|connections                         = AscendancyMercenary1Notable3,AscendancyMercenary1Notable1
+}}

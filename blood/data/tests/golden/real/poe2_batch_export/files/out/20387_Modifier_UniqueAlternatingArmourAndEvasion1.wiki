@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAlternatingArmourAndEvasion1
+|mod_groups                       = AlternatingArmourAndEvasion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AlternatingArmourAndEvasion
+|stat1_id                         = has_alternating_armour_and_evasion_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Alternating every 5 seconds:<br>100% increased [[Armour]]<br>100% increased [[Evasion Rating]]
+}}

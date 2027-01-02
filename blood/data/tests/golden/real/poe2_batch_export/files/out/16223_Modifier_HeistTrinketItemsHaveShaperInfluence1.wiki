@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketItemsHaveShaperInfluence1
+|mod_groups                       = HeistTrinketItemsHaveShaperInfluence
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Lucky
+|mod_type                         = HeistTrinketItemsHaveShaperInfluence
+|stat1_id                         = heist_items_have_shaper_influence_%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% chance in Heists for Items to drop with Shaper Influence
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

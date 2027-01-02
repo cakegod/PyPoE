@@ -1,0 +1,15 @@
+{{Item
+|name = Greater Essence of Grounding
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyGreaterEssenceLightningResist
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 1
+|description = Upgrades a [[Magic]] item to a [[Rare]] item, adding a guaranteed modifier<br>[[Armour (equipment)|Armour]], Belt or [[Jewellery]]: +(31-35)% to [[Lightning Resistance]]
+|help_text = Right click this item then left click a Magic item to apply it.
+|essence_monster_modifier_ids = MonsterGreaterEssenceModLightningResist1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

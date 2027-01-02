@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyHuntress2Notable8
+|name                                = Idolatry
+|ascendancy_class                    = Spirit Walker
+|is_notable                          = True
+|icon                                = WildspeakerBonusPerSocketedTalisman (Wildspeaker)
+|stat1_id                            = reservation_efficiency_+%_of_skills_per_socketed_idol
+|stat1_value                         = 2
+|stat2_id                            = companion_damage_+%_per_socketed_idol
+|stat2_value                         = 10
+|stat3_id                            = resist_all_elements_%_per_socketed_non_idol_augment
+|stat3_value                         = -4
+|stat_text                           = 2% increased [[Reservation]] [[Efficiency]] of Skills per [[Idol]] in your [[Equipment]]<br>[[Companion]]s deal 10% increased damage per [[Idol]] in your [[Equipment]]<br>-4% to all Elemental [[Resistances]] per non-[[Idol]] [[Augment]] in your [[Equipment]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress2Small8
+|connections                         = AscendancyHuntress2Small8
+}}

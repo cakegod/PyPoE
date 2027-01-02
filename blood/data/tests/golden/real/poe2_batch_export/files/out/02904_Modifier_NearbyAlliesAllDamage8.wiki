@@ -1,0 +1,18 @@
+{{Mod
+|id                               = NearbyAlliesAllDamage8
+|mod_groups                       = AllDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 82
+|name                             = Empowering
+|mod_type                         = AlliesInPresenceAllDamage
+|tags                             = damage
+|stat1_id                         = allies_in_presence_damage_+%
+|stat1_min                        = 105
+|stat1_max                        = 119
+|stat_text                        = [[Allies]] in your [[Presence]] deal (105-119)% increased Damage
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

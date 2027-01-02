@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueImpaleOnCriticalHit1
+|mod_groups                       = ThornsOnMeleeCrit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ThornsOnMeleeCrit
+|stat1_id                         = deal_thorns_damage_on_melee_crit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Deal your [[Thorns]] damage to enemies you [[Critically Hit]] with [[Melee]] [[Attack]]s
+}}

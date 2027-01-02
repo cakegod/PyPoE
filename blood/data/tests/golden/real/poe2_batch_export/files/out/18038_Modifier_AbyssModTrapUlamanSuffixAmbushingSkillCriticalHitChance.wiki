@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModTrapUlamanSuffixAmbushingSkillCriticalHitChance
+|mod_groups                       = IncreasedCriticalStrikeChanceForAmbushingHits
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = IncreasedCriticalStrikeChanceForAmbushingHits
+|tags                             = unveiled_mod, ulaman_mod, critical
+|stat1_id                         = ambushing_skill_critical_strike_chance_+%
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% increased [[Critical Hit]] chance with [[Ambushing]] Skills
+|spawn_weight1_tag                = trap
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

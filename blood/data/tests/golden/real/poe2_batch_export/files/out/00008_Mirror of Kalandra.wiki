@@ -1,0 +1,14 @@
+{{Item
+|name = Mirror of Kalandra
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyDuplicate
+|size_x = 1
+|size_y = 1
+|tags = currency_duplicate, currency, default
+|drop_level = 35
+|description = Creates a [[Mirrored]] copy of an item
+|help_text = Right click this item then left click an equipable non-unique item to apply it. Mirrored copies cannot be modified.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

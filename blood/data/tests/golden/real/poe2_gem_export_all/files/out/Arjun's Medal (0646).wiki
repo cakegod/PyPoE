@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Arjun's Medal
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemAmmoConservationFour
+|gem_effect_id                           = AmmoConservationSupportFour
+|skill_id                                = SupportAmmoConservationPlayerFour
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Ammunition, Projectile
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Ammo Conservation
+|gem_description                         = Supports [[Crossbow]] Skills, causing them to load a bolt into all [[Crossbow]] [[Ammunition]] on kill.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = Confident their enemy was defenceless, the Keitans brazenly<br>charged the walls - but Arjun's ammunition supply reports<br>had been... 'inaccurate'... just like everything else Bardiyan.
+|stat_text                               = 25% chance to load a bolt into all [[Crossbow]] skills on dealing a [[Killing Blow]] with Supported Skill
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = chance_to_load_a_bolt_on_killing_an_enemy_%
+|static_stat1_value                      = 25
+|level1                                  = 1
+}}

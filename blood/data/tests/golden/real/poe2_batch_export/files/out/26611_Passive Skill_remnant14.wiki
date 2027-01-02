@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = remnant14
+|name                                = Remnant Attraction
+|is_notable                          = True
+|icon                                = RemnantNotable
+|stat1_id                            = remnant_pickup_range_+%
+|stat1_value                         = 50
+|stat2_id                            = chance_%_to_create_additional_remnant
+|stat2_value                         = 10
+|stat_text                           = [[Remnant]]s can be collected from 50% further away<br>10% chance to create an additional [[Remnant]]
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot2007,remnant12_,remnant16_
+|connections                         = jewel_slot2007,remnant12_,remnant16_
+}}

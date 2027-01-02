@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = slams2
+|name                                = Slams
+|icon                                = AreaDmgNode
+|stat_text                           = 
+}}

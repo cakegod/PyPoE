@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = melee65
+|name                                = Guided Hand
+|is_notable                          = True
+|icon                                = MeleeAoENode
+|stat1_id                            = next_attack_is_ancestrally_boosted_for_x_seconds_on_heavy_stunning_unique_or_rare_enemy
+|stat1_value                         = 4
+|stat2_id                            = ancestral_boosted_attack_damage_+%
+|stat2_value                         = 30
+|stat_text                           = The next [[Attack]] you use within 4 seconds after [[HeavyStun|Heavy Stunning]] a [[Rarity|Rare or Unique]] Enemy is [[Ancestrally Boosted]]<br>[[Ancestrally Boosted]] [[Attack]]s deal 30% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack9,jewel_slot1971,melee63
+|connections                         = mastery_attack9,jewel_slot1971,melee63
+}}

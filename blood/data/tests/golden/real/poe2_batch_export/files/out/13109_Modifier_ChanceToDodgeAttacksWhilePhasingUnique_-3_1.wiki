@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChanceToDodgeAttacksWhilePhasingUnique___1
+|mod_groups                       = ChanceToDodgeAttacksWhilePhasing
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToDodgeAttacksWhilePhasing
+|tags                             = defences, evasion
+|stat1_id                         = evasion_rating_+%_while_phasing
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% increased [[Evasion]] Rating while Phasing
+}}

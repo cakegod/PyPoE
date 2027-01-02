@@ -1,0 +1,14 @@
+{{Item
+|name = Raw Bloodstone
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/ConquerorsReforgeJewel
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 65
+|description = Applies a [[Forgemark]] in place of a modifier of your choice<br>on a [[Jewel]]
+|help_text = Right click this item then left click a rare jewel to apply it.
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

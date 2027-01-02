@@ -1,0 +1,13 @@
+{{Item
+|name = The Empty Roar
+|class_id = Two Hand Mace
+|rarity_id = unique
+|base_item = Cultist Greathammer
+|implicit1_text = Strikes deal Splash Damage
+|explicit1_text = Adds (25-35) to (40-50) Physical Damage
+|explicit2_text = Leeches 10% of Physical Damage as Life
+|explicit3_text = (10-20)% chance to inflict Bleeding on Hit
+|explicit4_text = All Attacks count as Empowered Attacks
+|explicit5_text = Cannot use Warcries
+|flavour_text = Secrecy and silence are powers all their own.
+}}

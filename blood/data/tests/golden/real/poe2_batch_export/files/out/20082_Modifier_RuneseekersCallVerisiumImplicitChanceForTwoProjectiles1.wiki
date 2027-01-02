@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RuneseekersCallVerisiumImplicitChanceForTwoProjectiles1
+|mod_groups                       = SpellsFire2AdditionalProjectileChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellChanceToFireTwoAdditionalProjectiles
+|tags                             = caster
+|stat1_id                         = spell_skills_fire_2_additional_projectiles_final_chance_%
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = (30-50)% chance for [[Spell]] Skills to fire 2 additional [[Projectile]]s
+}}

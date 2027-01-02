@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCorruptedCharmDuration1
+|mod_groups                       = CharmDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 70
+|mod_type                         = CorruptedCharmDuration
+|tags                             = charm
+|stat1_id                         = corrupted_charms_have_+%_duration
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = (25-50)% increased [[Corrupted]] [[Charm]]s effect duration
+}}

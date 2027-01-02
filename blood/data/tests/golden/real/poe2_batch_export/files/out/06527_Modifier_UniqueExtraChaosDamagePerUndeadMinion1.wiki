@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueExtraChaosDamagePerUndeadMinion1
+|mod_groups                       = ChaosDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ExtraChaosDamagePerUndeadMinion
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_chaos_per_active_undead_minion
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = [[Gain]] 5% of Damage as [[Chaos]] Damage per [[Undead]] [[Minion]]
+}}

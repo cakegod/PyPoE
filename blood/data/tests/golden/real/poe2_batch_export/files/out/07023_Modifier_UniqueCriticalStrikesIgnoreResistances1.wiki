@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueCriticalStrikesIgnoreResistances1
+|mod_groups                       = ElementalPenetration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalStrikesIgnoreResistances
+|stat1_id                         = critical_strikes_ignore_elemental_resistances
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Critical Hit]]s ignore Enemy Monster [[Elemental Resistance]]s
+}}

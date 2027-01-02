@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Biting Frost II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemBitingFrostTwo
+|gem_effect_id                           = BitingFrostSupportTwo
+|skill_id                                = SupportBitingFrostPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Cold, Payoff
+|gem_tier                                = 5
+|support_item_level                      = 55
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Biting Frost
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing it to deal more damage to [[Frozen]] targets but consume their [[Freeze]], leaving them [[Chill]]ed. Cannot Support Skills that already [[Consume]] [[Freeze]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills cannot cause [[Freeze]] buildup<br>Supported Skills [[Consume]] [[Freeze]] on enemies to deal 40% more Damage<br>[[Freeze]]s [[Effect Consumption|Consumed]] by Supported Skills [[Chill]] the target
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = never_freeze
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_active_skill_consume_enemy_freeze_to_gain_damage_+%_final
+|static_stat2_value                      = 40
+|static_stat3_id                         = support_active_skill_consume_enemy_freeze_to_apply_chill
+|static_stat3_value                      = 1
+|level1                                  = 1
+}}

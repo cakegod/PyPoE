@@ -1,0 +1,11 @@
+{{Area
+|id                               = G2_4_2
+|name                             = The Lost City
+|act                              = 2
+|area_level                       = 22
+|loading_screen                   = CaravanLandscape
+|parent_area_id                   = G2_town
+|has_waypoint                     = True
+|connection_ids                   = G2_4_1, G2_4_3
+|flavour_text                     = A place of worship forgotten by the ages.
+}}

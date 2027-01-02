@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeRings37a
+|name                                = Under Their Skin: Scratching
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_minion_armour_break_crafted_chance_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have an 5% chance to be crafted with [[GenesisTreeRingMinionArmourBreakCrafted|''Scratching'']]
+}}

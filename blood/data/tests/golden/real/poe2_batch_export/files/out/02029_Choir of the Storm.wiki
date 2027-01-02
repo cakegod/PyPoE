@@ -1,0 +1,13 @@
+{{Item
+|name = Choir of the Storm
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Jade Amulet
+|drop_text = Dropped by Xesht, We That Are One
+|implicit1_text = Grants Skill: Level 13 Lightning Bolt
+|implicit2_text = +(10-15) to Dexterity
+|explicit1_text = +(50-100)% to Lightning Resistance
+|explicit2_text = Critical Hits Ignore Enemy Monster Lightning Resistance
+|explicit3_text = Trigger Lightning Bolt Skill on Critical Hit
+|flavour_text = But the fool did not bow.<br>The fool stood and questioned.<br>And the fool was unwritten.
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IguanaBossManaLeechRate
+|mod_groups                       = MaximumLeechRate
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumManaLeechRate
+|tags                             = resource, mana
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 5000
+|stat1_max                        = 5000
+|stat_text                        = 
+}}

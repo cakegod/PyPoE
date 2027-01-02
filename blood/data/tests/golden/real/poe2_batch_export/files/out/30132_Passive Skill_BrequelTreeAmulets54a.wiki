@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets54a
+|name                                = Form or Focus: Life
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_guarantee_life_modifier
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have a Life Modifier
+}}

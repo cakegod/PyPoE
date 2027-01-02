@@ -1,0 +1,3 @@
+return {["fields"]={"Id","Menu","Name"},["types"]={"ref|string","ref|string","ref|string"},["key"]="Id",["count"]=3,["links"]={},["rows"]={{"Buttons","Art/2DArt/UIImages/InGame/Mobile/Menus/TabMainSkillIcon","Main Skills"},
+{"Targeted","Art/2DArt/UIImages/InGame/Mobile/Menus/TabTargetedSkillIcon","Targetted Skills"},
+{"Unbound","Art/2DArt/UIImages/InGame/Mobile/Menus/TabMainUnboundSkillgem","Unbound Skills"}},["ids"]={["Buttons"]=1,["Targeted"]=2,["Unbound"]=3}}

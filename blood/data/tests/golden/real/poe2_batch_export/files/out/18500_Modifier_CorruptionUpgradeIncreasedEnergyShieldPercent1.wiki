@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionUpgradeIncreasedEnergyShieldPercent1
+|mod_groups                       = EnergyShieldPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalEnergyShieldPercent
+|tags                             = defences, upgraded_corruption_mod, energy_shield
+|stat1_id                         = maximum_energy_shield_+%
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = (40-60)% increased maximum [[Energy Shield]]
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

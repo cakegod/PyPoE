@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Abundant Remnants I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemAdditionalRemnant
+|gem_effect_id                           = AdditionalRemnantSupport
+|skill_id                                = SupportAdditionalRemnantPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Remnant
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Abundant Remnants
+|gem_description                         = Supports Skills which create [[Remnant]]s, causing those Skills to create additional [[Remnant]]s. 
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = 25% chance for Supported Skills to create an additional [[Remnant]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = chance_%_to_create_additional_remnant
+|static_stat1_value                      = 25
+|level1                                  = 1
+}}

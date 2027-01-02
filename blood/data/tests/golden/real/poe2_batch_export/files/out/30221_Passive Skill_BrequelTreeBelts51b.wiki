@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts51b
+|name                                = Arcane Possession: Unshackling
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_archon_effect_crafted_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have 5% chance to be crafted with [[GenesisTreeBeltArchonEffectCrafted|''Unshackling'']]
+}}

@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = RedCityNotable2
+|name                                = Civil Contentment
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_city_chance_to_be_invaded_%
+|stat1_value                         = 20
+|stat2_id                            = map_city_chance_when_invaded_to_add_citadel_boss_to_boss_arena_%
+|stat2_value                         = 20
+|stat3_id                            = map_city_humanoid_items_drop_exceptional_chance_+%
+|stat3_value                         = 30
+|stat4_id                            = map_city_rare_monster_modifiers_chance_%
+|stat4_value                         = 20
+|stat_text                           = [[Biome|City]] Areas have a 20% chance to be [[InvadedCityMap|Invaded]] by another faction<br>[[InvadedCityMap|Invaded]] [[Biome|Cities]] have a 20% chance to include an invading [[Citadel]] Boss fighting the [[MapBoss|Map Boss]]<br>[[Monster category|Humanoids]] have 30% increased chance to drop [[ExceptionalItem|Exceptional Items]] in [[Biome|City]] Areas<br>[[Rare]] Monsters in [[Biome|City]] Areas have a 20% increased chance of [[Monster Modifier]]s
+|tree1_id                            = Atlas
+|tree1_connections                   = RedEssencesNotable,RedStoneCircleNotable,RedRogueExilesNotable,RedAncientModifiers_,RedCityMultichoice,YellowBiomeMultichoice1,YellowBiomeMultichoice5,YellowBiomeMultichoice6
+|connections                         = RedEssencesNotable,RedStoneCircleNotable,RedRogueExilesNotable,RedAncientModifiers_,RedCityMultichoice,YellowBiomeMultichoice1,YellowBiomeMultichoice5,YellowBiomeMultichoice6
+}}

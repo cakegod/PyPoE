@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueJewelRadiusIncreasedMana
+|mod_groups                       = IncreasedMana
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedMana
+|tags                             = resource, mana
+|stat1_id                         = base_maximum_mana
+|stat1_min                        = 8
+|stat1_max                        = 8
+|stat_text                        = +8 to maximum Mana
+}}

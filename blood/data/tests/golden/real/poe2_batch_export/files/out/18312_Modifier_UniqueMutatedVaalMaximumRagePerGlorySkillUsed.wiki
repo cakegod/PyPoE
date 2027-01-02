@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalMaximumRagePerGlorySkillUsed
+|mod_groups                       = MaximumRagePerGlorySkillUsed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumRagePerGlorySkillUsed
+|tags                             = mutatedunique_vaal
+|stat1_id                         = max_rage_+_if_glory_skill_used_in_last_20_seconds
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = +(8-10) maximum [[Rage]] if you've used a Skill that Requires [[Glory]] in the past 20 seconds
+}}

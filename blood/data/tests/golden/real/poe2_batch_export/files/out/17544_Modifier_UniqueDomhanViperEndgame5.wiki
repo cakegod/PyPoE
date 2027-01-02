@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanViperEndgame5
+|mod_groups                       = GainFrenzyChargeOnKillVsEnemiesWith5Poisons
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = GainFrenzyChargeOnKillVsEnemiesWith5Poisons
+|tags                             = frenzy_charge, soul_entrapment_soul
+|stat1_id                         = gain_frenzy_charge_on_kill_vs_enemies_with_5+_poisons_%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% chance to gain a Frenzy Charge on Killing an Enemy affected by at least 5 Poisons
+}}

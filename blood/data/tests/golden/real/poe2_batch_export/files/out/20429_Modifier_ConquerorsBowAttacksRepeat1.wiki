@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsBowAttacksRepeat1
+|mod_groups                       = RepeatAttack
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = AttackRepeatChance
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|stat1_id                         = repeatable_attacks_repeat_chance_%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = [[Repeating Skills|Repeatable]] [[Attack]]s have (15-25)% chance to [[Repeat]] an additional time
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

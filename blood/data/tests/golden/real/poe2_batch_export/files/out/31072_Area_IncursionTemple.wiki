@@ -1,0 +1,7 @@
+{{Area
+|id                               = IncursionTemple
+|name                             = Atziri's Temple
+|act                              = 3
+|area_level                       = 46
+|loading_screen                   = AtziriLoadingScreen
+}}

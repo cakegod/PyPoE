@@ -1,0 +1,23 @@
+{{Mod
+|id                               = LocalAddedPhysicalDamageTwoHand7
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 60
+|name                             = Razor-sharp
+|mod_type                         = LocalPhysicalDamage
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = local_minimum_added_physical_damage
+|stat1_min                        = 21
+|stat1_max                        = 32
+|stat2_id                         = local_maximum_added_physical_damage
+|stat2_min                        = 36
+|stat2_max                        = 54
+|stat_text                        = Adds (21-32) to (36-54) [[Physical]] Damage
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = two_hand_weapon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

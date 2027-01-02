@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_defence30
+|name                                = Minion Resistances
+|icon                                = MinionElementalResistancesNode
+|stat1_id                            = minion_elemental_resistance_%
+|stat1_value                         = 8
+|stat_text                           = [[Minion]]s have +8% to all Elemental [[Resistances]]
+|tree1_id                            = Default
+|tree1_connections                   = minion_defence42,minion_defence14,minion_defence27,minion_defence23,minion_defence28
+|connections                         = minion_defence42,minion_defence14,minion_defence27,minion_defence23,minion_defence28
+}}

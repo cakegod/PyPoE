@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanXyclucian6
+|mod_groups                       = ExposureOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 36
+|mod_type                         = LocalExposureChanceOnHit
+|tags                             = soul_entrapment_soul, elemental
+|stat1_id                         = local_inflict_exposure_on_hit_%_chance
+|stat1_min                        = 33
+|stat1_max                        = 33
+|stat_text                        = [[Attack]]s with this Weapon have 33% chance to inflict [[Exposure]]
+}}

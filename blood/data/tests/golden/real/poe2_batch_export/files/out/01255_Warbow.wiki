@@ -1,0 +1,20 @@
+{{Item
+|name = Warbow
+|class_id = Bow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow12Endgame
+|size_x = 2
+|size_y = 4
+|tags = oriath_basetype, bow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 75
+|required_level = 75
+|required_strength = 41
+|required_dexterity = 153
+|attack_speed = 1.1
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = BowImplicitMaximumQualityReducedRange1
+|physical_damage_max = 77
+|physical_damage_min = 46
+|weapon_range = 12
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = blind9
+|name                                = Pocket Sand
+|is_notable                          = True
+|icon                                = EvasionNode
+|stat1_id                            = blind_effect_+%
+|stat1_value                         = 50
+|stat_text                           = 50% increased [[Blind]] Effect
+|tree1_id                            = Default
+|tree1_connections                   = mastery_blind_6334,blind2
+|connections                         = mastery_blind_6334,blind2
+}}

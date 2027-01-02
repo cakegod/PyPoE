@@ -1,0 +1,13 @@
+{{Item
+|name = Prism Guardian
+|class_id = CrestShield
+|rarity_id = unique
+|base_item = Intricate Crest Shield
+|implicit1_text = Grants Skill: Raise Shield
+|explicit1_text = (150-200)% increased Armour and Energy Shield
+|explicit2_text = +50 to Spirit
+|explicit3_text = +(20-30) to Dexterity
+|explicit4_text = +(10-20)% to all Elemental Resistances
+|explicit5_text = 1% increased Spirit Reservation Efficiency of Buff Skills per 100 Maximum Life
+|flavour_text = When blood is paid, the weak think twice.
+}}

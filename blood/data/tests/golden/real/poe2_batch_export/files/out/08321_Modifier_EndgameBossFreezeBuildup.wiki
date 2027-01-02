@@ -1,0 +1,13 @@
+{{Mod
+|id                               = EndgameBossFreezeBuildup
+|mod_groups                       = FreezeDamageIncrease
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FreezeDamageIncrease
+|tags                             = elemental, cold, ailment
+|stat1_id                         = hit_damage_freeze_multiplier_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased [[Freeze]] Buildup (Hidden)
+}}

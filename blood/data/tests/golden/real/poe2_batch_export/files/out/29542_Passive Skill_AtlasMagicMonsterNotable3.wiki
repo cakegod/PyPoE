@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasMagicMonsterNotable3
+|name                                = Multiplying Monstrosities
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ItemQuantityandRarity (AtlasTrees)
+|stat1_id                            = map_magic_pack_size_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Magic]] Pack Size
+}}

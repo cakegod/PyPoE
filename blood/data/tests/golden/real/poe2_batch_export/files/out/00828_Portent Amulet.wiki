@@ -1,0 +1,23 @@
+{{Item
+|name = Portent Amulet
+|class_id = Amulet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Amulets/FourAmuletB1b
+|size_x = 1
+|size_y = 1
+|tags = amulet, default
+|drop_level = 42
+|required_level = 42
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = AmuletImplicitPrefixSuffixAllowed8
+|inherent_skill1_id = WolfPackPlayer
+|inherent_skill2_id = BlinkReservationPlayer
+|inherent_skill3_id = MetaElementalInvocationPlayer
+|inherent_skill4_id = ElementalConfluxPlayer
+|inherent_skill5_id = SacrificePlayer
+|inherent_skill6_id = MetaMirageArcherPlayer
+|inherent_skill7_id = MetaFeralInvocationPlayer
+|inherent_skill8_id = GrimBargainPlayer
+|inherent_skill9_id = CloakOfDarknessPlayer
+|flavour_text = We reach for the promises lost...
+}}

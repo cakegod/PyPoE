@@ -1,0 +1,10 @@
+{{Item
+|name = Edyrn's Tusks
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Iron Cuirass
+|explicit1_text = (120-160)% increased Armour
+|explicit2_text = Cannot be Heavy Stunned while Sprinting
+|explicit3_text = Possessed by Spirit Of The Boar
+|explicit4_text = (15-20) to (25-30) Physical Thorns damage
+}}

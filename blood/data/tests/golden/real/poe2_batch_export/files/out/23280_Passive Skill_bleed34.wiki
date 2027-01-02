@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = bleed34
+|name                                = Staggering Wounds
+|is_notable                          = True
+|icon                                = Blood2
+|stat1_id                            = knockback_chance_%_against_bleeding_enemies_with_hits
+|stat1_value                         = 50
+|stat2_id                            = base_bleeding_effect_+%
+|stat2_value                         = 15
+|stat_text                           = 50% chance to [[Knock Back]] [[Bleeding]] Enemies with [[Hit]]s<br>15% increased [[Magnitude]] of [[Bleeding]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = bleed38,bleed42,jewel_slot1960
+|connections                         = bleed38,bleed42,jewel_slot1960
+}}

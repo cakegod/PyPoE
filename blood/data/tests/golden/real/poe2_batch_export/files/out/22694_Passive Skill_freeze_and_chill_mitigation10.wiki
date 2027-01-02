@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = freeze_and_chill_mitigation10
+|name                                = Slippery Ice
+|is_notable                          = True
+|icon                                = avoidchilling
+|stat1_id                            = chill_effectiveness_on_self_+%
+|stat1_value                         = -25
+|stat2_id                            = unaffected_by_chill_during_dodge_roll
+|stat2_value                         = 1
+|stat_text                           = 25% reduced Effect of [[Chill]] on you<br>You are [[Unaffected]] by [[Chill]] while Dodge Rolling
+|tree1_id                            = Default
+|tree1_connections                   = freeze_and_chill_mitigation1,mastery_cold6170_
+|connections                         = freeze_and_chill_mitigation1,mastery_cold6170_
+}}

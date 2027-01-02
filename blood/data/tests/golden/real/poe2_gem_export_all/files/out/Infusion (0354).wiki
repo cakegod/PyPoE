@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Infusion
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemInfusion
+|gem_effect_id                           = BuffedHeraldSupport
+|skill_id                                = SupportBuffedHeraldPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Buff
+|gem_tier                                = 0
+|drop_level                              = 1
+|required_level                          = 1
+|dexterity_percent                       = 100
+|is_support                              = True
+|gem_description                         = Supports [[Persistent]] [[Buff]] Skills, making the [[Buff]] they grant more powerful.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 30% more [[Buff]] effect
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 130
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_buffed_heralds_buff_effect_+%_final
+|static_stat1_value                      = 30
+|level1                                  = 1
+}}

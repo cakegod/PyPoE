@@ -1,0 +1,12 @@
+{{Mod
+|id                               = EssenceDisplayAttributes1
+|mod_groups                       = EssenceDisplayAttributes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EssenceDisplayAttributes
+|stat1_id                         = essence_grants_additional_attributes
+|stat1_min                        = 9
+|stat1_max                        = 12
+|stat_text                        = +(9-12) to [[Strength]], [[Dexterity]] or [[Intelligence]]
+}}

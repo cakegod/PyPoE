@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsMarakethRingSkillSpeedInStorm1
+|mod_groups                       = IncreasedSkillSpeed
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = SkillSpeedWhileInYourStorms
+|tags                             = conquerors_maraketh_mod
+|domain_name                      = Conquerors
+|stat1_id                         = skill_speed_+%_while_in_storm_skills_you_use_yourself
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = (10-12)% increased [[Skill Speed]] while in [[Storm Skills]] you use yourself
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = DamageOverTimeJewel
+|mod_groups                       = DegenerationDamage
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Entropy
+|mod_type                         = DamageOverTimeForJewel
+|tags                             = damage
+|stat1_id                         = damage_over_time_+%
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = (10-12)% increased Damage over Time
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

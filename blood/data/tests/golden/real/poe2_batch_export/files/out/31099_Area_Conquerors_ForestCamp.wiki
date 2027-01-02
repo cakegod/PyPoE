@@ -1,0 +1,8 @@
+{{Area
+|id                               = Conquerors_ForestCamp
+|name                             = Forest Outpost
+|act                              = 1
+|area_level                       = 5
+|loading_screen                   = ForestCampLoadingScreen
+|parent_area_id                   = G1_town
+}}

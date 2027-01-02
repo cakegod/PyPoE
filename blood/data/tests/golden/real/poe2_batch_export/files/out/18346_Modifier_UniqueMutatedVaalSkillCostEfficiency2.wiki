@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalSkillCostEfficiency2
+|mod_groups                       = SkillCostEfficiency
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SkillCostEfficiency
+|tags                             = mutatedunique_vaal
+|stat1_id                         = base_skill_cost_efficiency_+%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased Cost [[Efficiency]]
+}}

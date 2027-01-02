@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueLocalChaosDamage3
+|mod_groups                       = LocalChaosDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalChaosDamage
+|tags                             = chaos_damage, damage, chaos, attack
+|stat1_id                         = local_minimum_added_chaos_damage
+|stat1_min                        = 73
+|stat1_max                        = 157
+|stat2_id                         = local_maximum_added_chaos_damage
+|stat2_min                        = 271
+|stat2_max                        = 367
+|stat_text                        = Adds (73-157) to (271-367) [[Chaos]] damage
+}}

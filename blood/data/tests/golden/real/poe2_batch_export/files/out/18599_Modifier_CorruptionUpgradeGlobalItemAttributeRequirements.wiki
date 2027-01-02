@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeGlobalItemAttributeRequirements
+|mod_groups                       = GlobalItemAttributeRequirements
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalItemAttributeRequirements
+|tags                             = upgraded_corruption_mod
+|stat1_id                         = global_item_attribute_requirements_+%
+|stat1_min                        = -20
+|stat1_max                        = -10
+|stat_text                        = Equipment and Skill Gems have (10-20)% reduced [[Attribute]] Requirements
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = slow_mitigation13
+|name                                = Reduced Movement Penalty and Attack Damage while Moving
+|icon                                = legstrength
+|stat1_id                            = movement_speed_penalty_+%_while_performing_action
+|stat1_value                         = -2
+|stat2_id                            = attack_damage_+%_while_moving
+|stat2_value                         = 8
+|stat_text                           = 2% reduced Movement Speed Penalty from using Skills while moving<br>8% increased [[Attack]] Damage while moving
+|tree1_id                            = Default
+|tree1_connections                   = slow_mitigation16,slow_mitigation12
+|connections                         = slow_mitigation16,slow_mitigation12
+}}

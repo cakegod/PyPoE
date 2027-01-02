@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Small5
+|name                                = Ambush Damage
+|ascendancy_class                    = Assassin
+|icon                                = AssassinNode (Assassin)
+|stat1_id                            = ambushing_skill_damage_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased Damage with [[Ambushing]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Notable8,AscendancyShadow1Notable6
+|connections                         = AscendancyShadow1Notable8,AscendancyShadow1Notable6
+}}

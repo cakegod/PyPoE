@@ -1,0 +1,28 @@
+{{Mod
+|id                               = LocalEnergyShieldAndStunThreshold2
+|mod_groups                       = DefencesPercentAndStunThreshold
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 19
+|name                             = Gremlin's
+|mod_type                         = LocalEnergyShieldAndStunThreshold
+|stat1_id                         = local_energy_shield_+%
+|stat1_min                        = 14
+|stat1_max                        = 20
+|stat2_id                         = stun_threshold_+
+|stat2_min                        = 14
+|stat2_max                        = 24
+|stat_text                        = (14-20)% increased [[Energy Shield]]<br>+(14-24) to [[Stun Threshold]]
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = helmet
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = gloves
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = focus
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = int_armour
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

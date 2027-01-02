@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = dodge_roll_distance1_
+|name                                = Stun Threshold during Dodge Roll
+|icon                                = EvasionNode
+|stat1_id                            = stun_threshold_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Stun Threshold]]
+}}

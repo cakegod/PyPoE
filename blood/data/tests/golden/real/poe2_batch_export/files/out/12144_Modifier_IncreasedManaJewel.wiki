@@ -1,0 +1,16 @@
+{{Mod
+|id                               = IncreasedManaJewel
+|mod_groups                       = IncreasedMana
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Learned
+|mod_type                         = IncreasedManaForJewel
+|tags                             = resource, mana
+|stat1_id                         = base_maximum_mana
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = +(8-12) to maximum Mana
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

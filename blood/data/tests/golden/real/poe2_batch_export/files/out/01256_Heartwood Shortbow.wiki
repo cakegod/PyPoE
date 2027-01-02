@@ -1,0 +1,18 @@
+{{Item
+|name = Heartwood Shortbow
+|class_id = Bow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBowUnique1
+|size_x = 2
+|size_y = 4
+|tags = bow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 67
+|required_level = 67
+|required_dexterity = 134
+|attack_speed = 1.25
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 76
+|physical_damage_min = 41
+|weapon_range = 12
+}}

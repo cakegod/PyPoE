@@ -1,0 +1,13 @@
+{{Item
+|name = Petition Splinter
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyRitualShard
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 1
+|help_text = This item is no longer usable.
+|stack_size = 300
+|stack_size_currency_tab = 5000
+}}

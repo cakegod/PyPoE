@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = buckler11
+|name                                = Parried Debuff Magnitude and Duration
+|icon                                = BucklerNode1
+|stat1_id                            = parried_magnitude_+%
+|stat1_value                         = 6
+|stat2_id                            = parry_skill_effect_duration_+%
+|stat2_value                         = 8
+|stat_text                           = 6% increased [[Parried Debuff]] [[Magnitude]]<br>8% increased [[Parried Debuff]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = buckler3,buckler9,dexterity55
+|connections                         = buckler3,buckler9,dexterity55
+}}

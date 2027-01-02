@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDruid2Notable2
+|name                                = Bringer of the Apocalypse
+|ascendancy_class                    = Shaman
+|granted_skill                       = ApocalypsePlayer
+|is_notable                          = True
+|icon                                = ShamanUnleashTheElements (Shaman)
+|stat_text                           = Grants Skill: [[Apocalypse]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid2Small2
+|connections                         = AscendancyDruid2Small2
+}}

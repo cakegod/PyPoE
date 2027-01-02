@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartSuffixSpellCriticalStrikeChance
+|mod_groups                       = SpellCriticalStrikeChanceIncrease
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellCriticalStrikeChance
+|tags                             = caster_critical, unveiled_mod, heart_unique_jewel_suffix, caster, critical
+|stat1_id                         = spell_critical_strike_chance_+%
+|stat1_min                        = 4
+|stat1_max                        = 8
+|stat_text                        = (4-8)% increased [[Critical Hit Chance]] for [[Spell]]s
+|spawn_weight1_tag                = heart_unique_jewel_suffix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

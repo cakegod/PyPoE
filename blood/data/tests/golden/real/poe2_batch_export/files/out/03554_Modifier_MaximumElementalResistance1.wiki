@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MaximumElementalResistance1
+|mod_groups                       = MaximumResistances
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of the Deathless
+|mod_type                         = MaximumElementalResistance
+|tags                             = cold_resistance, elemental_resistance, fire_resistance, lightning_resistance, elemental, fire, cold, lightning, resistance
+|stat1_id                         = additional_maximum_all_elemental_resistances_%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1% to all [[Maximum Resistance|Maximum Elemental Resistances]]
+|spawn_weight1_tag                = shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Spirit Walker
+|flavour_text = ''You were chosen by the Sacred Wisps to enact the Spirit's will.''
+}}

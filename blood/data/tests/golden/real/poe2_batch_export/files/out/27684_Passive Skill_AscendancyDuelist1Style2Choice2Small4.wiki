@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style2Choice2Small4
+|name                                = Cold Damage
+|ascendancy_class                    = Master at Arms
+|icon                                = WeaponMasterNode (MasterAtArms)
+|stat1_id                            = cold_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Cold]] Damage
+}}

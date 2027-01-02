@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalChanceToGainAdditionalPowerCharge
+|mod_groups                       = ChanceToGainAdditionalPowerCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToGainAdditionalPowerCharge
+|tags                             = mutatedunique_vaal
+|stat1_id                         = chance_to_gain_1_more_power_charge_%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% chance when you gain a [[Power Charge]] to gain an additional [[Power Charge]]
+}}

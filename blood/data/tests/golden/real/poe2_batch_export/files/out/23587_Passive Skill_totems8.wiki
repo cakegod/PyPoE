@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = totems8
+|name                                = Tukohama's Fury
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = gain_x_rage_when_you_summon_a_totem
+|stat1_value                         = 3
+|stat2_id                            = totem_damage_+%_per_rage
+|stat2_value                         = 1
+|stat3_id                            = totem_stun_buildup_+%_per_rage
+|stat3_value                         = 1
+|stat_text                           = Gain 3 [[Rage]] when you summon a [[Totem]]<br>Every [[Rage]] also grants 1% increased [[Totem]] Damage<br>Every [[Rage]] also grants 1% increased [[Totem]] [[Stun]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = totems47_,totems54_,area_attacks7,mastery_totem_6149
+|connections                         = totems47_,totems54_,area_attacks7,mastery_totem_6149
+}}

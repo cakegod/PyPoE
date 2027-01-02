@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumMerchantReducedCosts2
+|mod_groups                       = SanctumMerchantReducedCosts
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 74
+|name                             = of Diplomacy
+|mod_type                         = SanctumMerchantReducedCosts
+|stat1_id                         = sanctum_merchant_gold_cost_+%
+|stat1_min                        = -10
+|stat1_max                        = -8
+|stat_text                        = (8-10)% reduced Merchant Prices
+|spawn_weight1_tag                = medium_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

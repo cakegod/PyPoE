@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeLeechFromAttacksAgainstChilledEnemiesUniqueBelt14
+|mod_groups                       = LifeLeech
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 65
+|mod_type                         = LifeLeechFromAttacksAgainstChilledEnemies
+|tags                             = resource, life, attack
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat_text                        = 
+}}

@@ -1,0 +1,11 @@
+{{Mod
+|id                               = UniqueAdditionalMaximumImpaleStacks1
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 65
+|mod_type                         = AdditionalMaximumImpaleStacks
+|stat1_id                         = number_of_additional_maximum_impale_stacks
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = You can apply +(10-15) Maximum [[Impale]]s on targets
+}}

@@ -1,0 +1,19 @@
+{{Mod
+|id                               = SpellAddedFireDamage8
+|mod_groups                       = SpellAddedElementalDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 62
+|name                             = Blasting
+|mod_type                         = SpellAddedFireDamage
+|tags                             = caster_damage, elemental_damage, damage, elemental, fire, caster
+|stat1_id                         = spell_minimum_added_fire_damage
+|stat1_min                        = 43
+|stat1_max                        = 52
+|stat2_id                         = spell_maximum_added_fire_damage
+|stat2_min                        = 79
+|stat2_max                        = 91
+|stat_text                        = Adds (43-52) to (79-91) Fire Damage to Spells
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

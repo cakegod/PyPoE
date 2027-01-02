@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = mastery_link_6582
+|name                                = Link Mastery
+|is_icon_only                        = True
+|icon                                = MinionMastery
+|stat_text                           = 
+}}

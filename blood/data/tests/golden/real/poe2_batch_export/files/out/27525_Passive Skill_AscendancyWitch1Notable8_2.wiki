@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Notable8_2
+|name                                = Surrender to Ghorr
+|ascendancy_class                    = Infernalist
+|granted_skill                       = CovenantOfGhorrPlayer
+|is_notable                          = True
+|icon                                = FuryManifest (Infernalist)
+|stat_text                           = Grants Skill: [[Covenant of Ghorr]]
+}}

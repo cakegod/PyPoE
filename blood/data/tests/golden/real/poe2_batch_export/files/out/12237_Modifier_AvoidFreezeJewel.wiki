@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AvoidFreezeJewel
+|mod_groups                       = AvoidFreeze
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Thawing FIX ME
+|mod_type                         = AvoidFreezeForJewel
+|tags                             = elemental, cold, ailment
+|stat1_id                         = base_avoid_freeze_%
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = (6-8)% chance to Avoid being [[Freeze|Frozen]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

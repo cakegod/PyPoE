@@ -1,0 +1,25 @@
+{{Mod
+|id                               = ExpeditionRelicDownsideElementalAilmentChance
+|mod_groups                       = ExpeditionRelicModifierAllDamageIgnitesIgniteDuration
+|domain                           = 31
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierElementalAilmentChance
+|domain_name                      = Expedition Relic
+|stat1_id                         = ignite_chance_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = hit_damage_freeze_multiplier_+%
+|stat2_min                        = 100
+|stat2_max                        = 100
+|stat3_id                         = shock_chance_+%
+|stat3_min                        = 100
+|stat3_max                        = 100
+|stat_text                        = Monsters have 100% increased [[Flammability]] [[Magnitude]]<br>Monsters have 100% increased [[Freeze]] Buildup<br>Monsters have 100% increased chance to [[Shock]]
+|spawn_weight1_tag                = expedition_atoll_remnant_logbook
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = expedition_tundra_remnant_logbook
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

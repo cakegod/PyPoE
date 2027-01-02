@@ -1,0 +1,19 @@
+{{Mod
+|id                               = SpellAddedColdDamageTwoHand7
+|mod_groups                       = SpellAddedElementalDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 51
+|name                             = Glaciated
+|mod_type                         = SpellAddedColdDamageTwoHand
+|tags                             = caster_damage, elemental_damage, damage, elemental, cold, caster
+|stat1_id                         = spell_minimum_added_cold_damage
+|stat1_min                        = 42
+|stat1_max                        = 52
+|stat2_id                         = spell_maximum_added_cold_damage
+|stat2_min                        = 77
+|stat2_max                        = 90
+|stat_text                        = Adds (42-52) to (77-90) Cold Damage to Spells
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = WeaponPhysicalDamageAddedAsColdOrLightningUnique__1
+|mod_groups                       = WeaponPhysicalDamageAddedAsRandomElement
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponPhysicalDamageAddedAsColdOrLightning
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, cold, lightning, attack
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 75
+|stat1_max                        = 100
+|stat_text                        = 
+}}

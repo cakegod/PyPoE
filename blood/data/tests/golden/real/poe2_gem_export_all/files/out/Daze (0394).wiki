@@ -1,0 +1,22 @@
+{{Item
+|name                                    = Daze
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemDiscombobulate
+|gem_effect_id                           = DazeSupport
+|skill_id                                = SupportDazePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Physical
+|gem_tier                                = 0
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Discombobulate
+|gem_description                         = Supports [[Attack]]s that [[Hit]], causing them to build up [[Daze]] based on a portion of [[Physical]] damage dealt.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|level1                                  = 1
+}}

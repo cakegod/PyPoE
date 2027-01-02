@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueNonherentRageLoss1
+|mod_groups                       = NoInherentRageLoss
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = NoInherentRageLoss
+|stat1_id                         = no_inherent_rage_loss
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = No Inherent loss of [[Rage]]
+}}

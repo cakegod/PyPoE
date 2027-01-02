@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CannotBeStunnedUnique__1_
+|mod_groups                       = CannotBeStunned
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotBeStunned
+|stat1_id                         = base_cannot_be_stunned
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Cannot be [[Stun]]ned
+}}

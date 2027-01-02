@@ -1,0 +1,13 @@
+{{Item
+|name = Kulemak's Invitation
+|class_id = MapFragment
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/Abyss/AbyssPinnacleKey
+|size_x = 1
+|size_y = 1
+|tags = default
+|drop_level = 1
+|help_text = Something awaits you in the Well.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+}}

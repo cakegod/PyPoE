@@ -1,0 +1,15 @@
+{{Mod
+|id                               = PowerChargeOnManaSpentUnique__1
+|mod_groups                       = PowerChargeOnManaSpent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PowerChargeOnManaSpent
+|tags                             = power_charge
+|granted_buff_id                  = power_charge_on_mana_spent
+|granted_buff_value               = 0
+|stat1_id                         = local_display_gain_power_charge_on_spending_mana
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain a Power Charge after Spending a total of 200 Mana
+}}

@@ -1,0 +1,16 @@
+{{Item
+|name = Lizardscale Coat
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyDex8Cruel
+|size_x = 2
+|size_y = 3
+|tags = dex_armour, body_armour, armour, default
+|drop_level = 62
+|required_level = 62
+|required_dexterity = 98
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 432
+|evasion_min = 432
+|movement_speed = -3
+}}

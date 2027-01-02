@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AttackDamagePercent1
+|mod_groups                       = AttackDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 4
+|name                             = Bully's
+|mod_type                         = AttackDamage
+|tags                             = damage, attack
+|stat1_id                         = attack_damage_+%
+|stat1_min                        = 4
+|stat1_max                        = 8
+|stat_text                        = (4-8)% increased [[Attack]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

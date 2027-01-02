@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes70
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = rage17,attributes84,maximum_resistances2,oracle_rust_king1,totems67,getting_hit6,fire68,attributes5
+|connections                         = rage17,attributes84,maximum_resistances2,oracle_rust_king1,totems67,getting_hit6,fire68,attributes5
+}}

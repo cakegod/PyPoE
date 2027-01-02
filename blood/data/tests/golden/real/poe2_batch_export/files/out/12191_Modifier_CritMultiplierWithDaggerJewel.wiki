@@ -1,0 +1,22 @@
+{{Mod
+|id                               = CritMultiplierWithDaggerJewel
+|mod_groups                       = SpecificWeaponCritMultiplier
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Assassination FIX ME
+|mod_type                         = CritMultiplierWithDaggerForJewel
+|tags                             = damage, attack, critical
+|stat1_id                         = critical_strike_multiplier_with_dagger_+
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = (8-10)% increased [[Critical Damage Bonus]] with [[Dagger]]s
+|spawn_weight1_tag                = dagger
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = specific_weapon
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = not_dex
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

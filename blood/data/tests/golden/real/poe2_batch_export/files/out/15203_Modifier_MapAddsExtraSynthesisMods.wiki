@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapAddsExtraSynthesisMods
+|mod_groups                       = MapAddsExtraSynthesisMods
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapAddsExtraSynthesisMods
+|stat1_id                         = map_adds_X_extra_synthesis_mods
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = Map has (3-5) additional random Modifiers
+}}

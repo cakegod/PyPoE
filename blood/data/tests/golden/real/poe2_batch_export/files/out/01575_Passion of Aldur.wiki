@@ -1,0 +1,18 @@
+{{Item
+|name = Passion of Aldur
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneConvertFire
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 65
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_stat_text = Weapon: Transforms all [[Cold]] and [[Lightning]] modifiers on the item into equivalent [[Fire]] modifiers
+|augment_stat_text_bonded = Weapon: 25% increased [[Fire]] Damage
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 10
+|stack_size_currency_tab = 5000
+|flavour_text = The priests had long charted the dance of the stars,<br>but it was Aldur who brought that meaning to his forge.<br>Night and day, he wrestled the flames into submission.
+}}

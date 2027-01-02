@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapAtlasCitadelImprovementStage
+|mod_groups                       = Nothing
+|domain                           = 12
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapAtlasCitadelImprovementStage
+|stat1_id                         = map_citadel_improvement_stage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Stalking Belt
+|class_id = Belt
+|rarity_id = normal
+|metadata_id = Metadata/Items/Belts/FourBeltB1
+|size_x = 2
+|size_y = 1
+|tags = belt, default
+|drop_level = 50
+|required_level = 50
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = BeltImplicitCharmSlots1
+|implicit2 = BeltImplicitBootsSocket1
+|flavour_text = It is our steps that stir.
+}}

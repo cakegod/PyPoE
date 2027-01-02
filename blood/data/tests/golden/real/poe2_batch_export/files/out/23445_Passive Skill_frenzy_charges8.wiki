@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = frenzy_charges8
+|name                                = Savagery
+|is_notable                          = True
+|icon                                = chargedex
+|stat1_id                            = chance_to_gain_1_more_frenzy_charge_%
+|stat1_value                         = 20
+|stat_text                           = 20% chance when you gain a [[Frenzy Charge]] to gain an additional [[Frenzy Charge]]
+|tree1_id                            = Default
+|tree1_connections                   = frenzy_charges10
+|connections                         = frenzy_charges10
+}}

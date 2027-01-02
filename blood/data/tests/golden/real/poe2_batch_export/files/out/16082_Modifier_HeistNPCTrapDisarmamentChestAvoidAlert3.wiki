@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCTrapDisarmamentChestAvoidAlert3
+|mod_groups                       = HeistNPCJobChestAvoidAlert
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Cunning
+|mod_type                         = HeistNPCTrapDisarmamentChestAvoidAlert
+|stat1_id                         = heist_job_trap_disarmament_avoid_alarm_chance_%_on_open_chest
+|stat1_min                        = 7
+|stat1_max                        = 8
+|stat_text                        = (7-8)% chance to not generate Alert Level on opening a Chest using Trap Disarmament
+|spawn_weight1_tag                = heist_equipment_trapdisarmament
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

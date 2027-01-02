@@ -1,0 +1,8 @@
+{{Area
+|id                               = HideoutArenaGraveyardTrio
+|name                             = Entombed Hideout
+|act                              = 1
+|area_level                       = 65
+|loading_screen                   = AtlasLoadingScreen
+|is_hideout_area                  = True
+}}

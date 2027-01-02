@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable8
+|name                                = Oathsworn
+|ascendancy_class                    = Knight
+|is_notable                          = True
+|icon                                = KnightMaxHonourShrineBuff (Knight)
+|stat1_id                            = honourbound_blade_gain_shrine_buff_for_x_seconds_when_honourbound
+|stat1_value                         = 20
+|stat_text                           = When you become Honourbound, gain a random non-damaging [[Shrine]] buff for 20 seconds
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist2Small8
+|connections                         = AscendancyDuelist2Small8
+}}

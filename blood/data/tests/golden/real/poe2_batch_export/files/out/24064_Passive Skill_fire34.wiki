@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = fire34
+|name                                = Echoing Flames
+|is_notable                          = True
+|icon                                = firedamageint
+|stat1_id                            = elemental_damage_+%_if_enemy_ignited_recently
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Elemental]] Damage if you've [[Ignite]]d an Enemy [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = elemental46,elemental41_
+|connections                         = elemental46,elemental41_
+}}

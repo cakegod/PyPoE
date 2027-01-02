@@ -1,0 +1,9 @@
+return {["fields"]={"MtxTypeGameSpecific","Unknown0","ActiveArt","BackgroundArt","Unknown1","BackgroundPupil","RadiiArt"},["types"]={"ref|out","int","ref|string","ref|string","int","ref|string","ref|out"},["key"]="MtxTypeGameSpecific",["count"]=9,["links"]={["MtxTypeGameSpecific"]={"MtxTypeGameSpecific",0,""},["RadiiArt"]={"PassiveJewelRadiiArt",0,""}},["rows"]={{3474,1,"Art/2DArt/UIImages/InGame/MTX/Jewels/AlternateWatchersEye","Art/2DArt/UIImages/InGame/MTX/Jewels/AlternateWatchersEyeBackground",1,"Art/2DArt/UIImages/InGame/MTX/Jewels/AlternateWatchersEyeBackgroundPupil",nil},
+{3575,2,"Art/2DArt/UIImages/InGame/MTX/Jewels/AlternateDeadReckoning","Art/2DArt/UIImages/InGame/MTX/Jewels/AlternateDeadReckoningBackground",2,"",nil},
+{3648,3,"Art/2DArt/UIImages/InGame/MTX/Jewels/PassiveSkillScreenJewelSocketActiveMaraketh","Art/2DArt/UIImages/InGame/MTX/Jewels/TimelessJewelsBackground",3,"",8},
+{3650,4,"Art/2DArt/UIImages/InGame/MTX/Jewels/PassiveSkillScreenJewelSocketActiveKarui","Art/2DArt/UIImages/InGame/MTX/Jewels/TimelessJewelsBackground",3,"",8},
+{3652,5,"Art/2DArt/UIImages/InGame/MTX/Jewels/PassiveSkillScreenJewelSocketActiveEternal","Art/2DArt/UIImages/InGame/MTX/Jewels/TimelessJewelsBackground",3,"",8},
+{3651,6,"Art/2DArt/UIImages/InGame/MTX/Jewels/PassiveSkillScreenJewelSocketActiveTemplar","Art/2DArt/UIImages/InGame/MTX/Jewels/TimelessJewelsBackground",3,"",8},
+{3649,7,"Art/2DArt/UIImages/InGame/MTX/Jewels/PassiveSkillScreenJewelSocketActiveVaal","Art/2DArt/UIImages/InGame/MTX/Jewels/TimelessJewelsBackground",3,"",8},
+{3809,8,"Art/2DArt/UIImages/InGame/MTX/Jewels/PassiveSkillScreenJewelSocketActiveMeldingFlesh","Art/2DArt/UIImages/InGame/MTX/Jewels/MeldingOfTheFleshJewelBackground",4,"",nil},
+{3890,9,"Art/2DArt/UIImages/InGame/MTX/Jewels/ThreadOfHope/TOHSocketed","",5,"",9}},["ids"]={["3474"]=1,["3575"]=2,["3648"]=3,["3650"]=4,["3652"]=5,["3651"]=6,["3649"]=7,["3809"]=8,["3890"]=9}}

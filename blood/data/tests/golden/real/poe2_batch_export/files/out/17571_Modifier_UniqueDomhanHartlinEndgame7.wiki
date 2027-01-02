@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanHartlinEndgame7
+|mod_groups                       = Keystone
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = AvatarOfFire
+|tags                             = elemental_damage, soul_entrapment_soul, damage, elemental, fire
+|stat1_id                         = keystone_avatar_of_fire
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Avatar of Fire]]
+}}

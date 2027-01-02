@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_leech7
+|name                                = Attack Damage
+|icon                                = damage
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Attack]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = life_leech6,life_leech14
+|connections                         = life_leech6,life_leech14
+}}

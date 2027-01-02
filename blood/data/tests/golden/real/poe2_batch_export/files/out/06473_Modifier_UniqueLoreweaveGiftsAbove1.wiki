@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveGiftsAbove1
+|mod_groups                       = ConsecratedGroundStationary
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ConsecratedGroundStationaryRing
+|stat1_id                         = gifts_from_above_consecrated_ground_while_stationary
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You have [[Consecrated Ground]] around you while stationary
+}}

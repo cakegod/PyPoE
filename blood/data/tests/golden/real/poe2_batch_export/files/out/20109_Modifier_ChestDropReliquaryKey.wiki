@@ -1,0 +1,11 @@
+{{Mod
+|id                               = ChestDropReliquaryKey
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestDropReliquaryKey
+|stat1_id                         = drop_reliquary_key
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contains an additional Twilight Reliquary Key
+}}

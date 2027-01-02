@@ -1,0 +1,5 @@
+return {["fields"]={"Rarity","ItemFrame","Unknown0","Unknown1"},["types"]={"ref|string","ref|out","ref|string","ref|string"},["key"]="Rarity",["count"]=5,["links"]={["ItemFrame"]={"ItemFrameType",0,""}},["rows"]={{"Common",0,"Art/2DArt/UIImages/InGame/Shop/MTXContextMenuFrameSmallCommon","Art/2DArt/UIImages/InGame/Shop/MTXContextMenuFrameLargeCommon"},
+{"Magic",1,"Art/2DArt/UIImages/InGame/Shop/MTXContextMenuFrameSmallMagic","Art/2DArt/UIImages/InGame/Shop/MTXContextMenuFrameLargeMagic"},
+{"Rare",2,"Art/2DArt/UIImages/InGame/Shop/MTXContextMenuFrameSmallRare","Art/2DArt/UIImages/InGame/Shop/MTXContextMenuFrameLargeRare"},
+{"Unique",3,"Art/2DArt/UIImages/InGame/Shop/MTXContextMenuFrameSmallUnique","Art/2DArt/UIImages/InGame/Shop/MTXContextMenuFrameLargeUnique"},
+{"Foil",9,"Art/2DArt/UIImages/InGame/Shop/MTXContextMenuFrameSmallFoil","Art/2DArt/UIImages/InGame/Shop/MTXContextMenuFrameLargeFoil"}},["ids"]={["Common"]=1,["Magic"]=2,["Rare"]=3,["Unique"]=4,["Foil"]=5}}

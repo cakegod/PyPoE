@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LocalFlaskPhysicalDamageReductionUnique__1
+|mod_groups                       = LocalFlaskPhysicalDamageReduction
+|domain                           = 2
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalFlaskPhysicalDamageReduction
+|tags                             = flask, physical
+|stat1_id                         = local_flask_additional_physical_damage_reduction_%
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% additional Physical Damage Reduction during Effect
+}}

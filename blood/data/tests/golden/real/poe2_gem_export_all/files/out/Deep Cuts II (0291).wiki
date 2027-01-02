@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Deep Cuts II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemDeepCutsTwo
+|gem_effect_id                           = DeepCutsSupportTwo
+|skill_id                                = SupportDeepCutsPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Physical
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Deep Cuts
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing it to deal less damage but inflict more potent [[Bleeding]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = 100% more [[Magnitude]] of [[Bleeding]] inflicted with Supported Skills<br>Supported Skills deal 30% less Damage with [[Hit Damage|Hits]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_deep_cuts_bleeding_effect_+%_final
+|static_stat1_value                      = 100
+|static_stat2_id                         = support_deep_cuts_hit_damage_+%_final
+|static_stat2_value                      = -30
+|level1                                  = 1
+}}

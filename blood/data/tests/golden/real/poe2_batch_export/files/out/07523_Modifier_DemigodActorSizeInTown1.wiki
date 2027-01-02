@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DemigodActorSizeInTown1
+|mod_groups                       = ActorSize
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ActorSizeInTown
+|stat1_id                         = actor_scale_+%_in_town_hideout
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 
+}}

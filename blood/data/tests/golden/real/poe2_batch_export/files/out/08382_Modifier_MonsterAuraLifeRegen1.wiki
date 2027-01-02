@@ -1,0 +1,20 @@
+{{Mod
+|id                               = MonsterAuraLifeRegen1
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 8
+|name                             = Life Regen Aura
+|mod_type                         = MonsterAuraLifeRegen
+|tags                             = resource, life
+|granted_buff_id                  = monster_aura_life_regen
+|granted_buff_value               = 50
+|stat1_id                         = life_regeneration_rate_per_minute_%
+|stat1_min                        = 60
+|stat1_max                        = 60
+|stat_text                        = 
+|spawn_weight1_tag                = magic
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

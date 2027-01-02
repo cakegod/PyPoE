@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartPrefixIceCrystalMaximumLife
+|mod_groups                       = IceCrystalLife
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IceCrystalMaximumLife
+|tags                             = unveiled_mod, heart_unique_jewel_prefix
+|stat1_id                         = ice_crystal_maximum_life_+%
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = (40-60)% increased [[Ice Crystal]] Life
+|spawn_weight1_tag                = heart_unique_jewel_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

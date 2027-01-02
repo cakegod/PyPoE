@@ -1,0 +1,12 @@
+{{Item
+|name = Greentusk
+|class_id = One Hand Sword
+|rarity_id = unique
+|base_item = Sanctuary Sword
+|implicit1_text = Grants Skill: Parry
+|implicit2_text = Parried Debuff lasts for an additional +1 second
+|explicit1_text = Adds (8-12) to (14-20) Physical Damage
+|explicit2_text = (10-15)% increased Attack Speed
+|explicit3_text = +(10-20) to Dexterity
+|explicit4_text = Engage applies Parried on Hit while in Off-hand Hits do not remove the Parried Debuff while in your Main Hand All Hits count as Consuming the Parried Debuff while in your Main Hand
+}}

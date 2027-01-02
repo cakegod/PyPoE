@@ -1,0 +1,15 @@
+{{Mod
+|id                               = IncursionTempleLegion3
+|mod_groups                       = IncursionTempleLegion
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionTempleLegion
+|stat1_id                         = map_legion_league_force_war_chest
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_legion_league_force_general
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Each Legion contains a War Hoard<br>Each Legion is accompanied by a General
+}}

@@ -1,0 +1,14 @@
+{{Item
+|name = Thaumaturgic Flux (Level 3)
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel3
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 7
+|description = Upgrades a Kalguuran Skill Gem to level 3
+|help_text = Right click this item then left click a Kalguuran Skill gem to apply it.
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

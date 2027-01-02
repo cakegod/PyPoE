@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModBootsKurgalSuffixManaRegenerationStationary
+|mod_groups                       = ManaRegeneration
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = ManaRegenerationWhileStationary
+|tags                             = resource, unveiled_mod, kurgal_mod, mana
+|stat1_id                         = mana_regeneration_rate_+%_while_stationary
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased Mana Regeneration Rate while stationary
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

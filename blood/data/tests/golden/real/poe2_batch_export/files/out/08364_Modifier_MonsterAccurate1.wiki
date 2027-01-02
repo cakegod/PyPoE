@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterAccurate1
+|mod_groups                       = IncreasedAccuracyPercent
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Precise
+|mod_type                         = MonsterIncreasedAccuracyPercent
+|tags                             = attack
+|stat1_id                         = accuracy_rating_+%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% increased [[Accuracy]] Rating (Hidden)
+|spawn_weight1_tag                = caster
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

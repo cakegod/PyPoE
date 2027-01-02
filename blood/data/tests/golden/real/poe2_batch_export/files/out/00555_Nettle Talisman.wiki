@@ -1,0 +1,19 @@
+{{Item
+|name = Nettle Talisman
+|class_id = Talisman
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Talismans/Talisman2
+|size_x = 2
+|size_y = 2
+|tags = ezomyte_basetype, talisman, two_hand_weapon, twohand, weapon, default
+|drop_level = 5
+|required_level = 5
+|required_strength = 9
+|required_intelligence = 8
+|attack_speed = 1.25
+|critical_strike_chance = 11
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 20
+|physical_damage_min = 12
+|weapon_range = 1.2
+}}

@@ -1,0 +1,11 @@
+{{Mod
+|id                               = TormentTouchedEffect
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|mod_type                         = TormentTouchedEffect
+|granted_buff_id                  = torment_touched
+|granted_buff_value               = 0
+|stat_text                        = 
+}}

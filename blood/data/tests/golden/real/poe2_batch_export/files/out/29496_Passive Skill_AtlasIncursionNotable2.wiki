@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable2
+|name                                = Stolen Authority
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNode (AtlasTrees)
+|stat1_id                            = map_incursion_increased_medallions_+%
+|stat1_value                         = 35
+|stat_text                           = 35% increased [[IncursionMedallions|Medallions]] found
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall7_,AtlasIncursionSmall16
+|connections                         = AtlasIncursionSmall7_,AtlasIncursionSmall16
+}}

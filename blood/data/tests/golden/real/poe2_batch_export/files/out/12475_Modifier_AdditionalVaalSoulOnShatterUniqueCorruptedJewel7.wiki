@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AdditionalVaalSoulOnShatterUniqueCorruptedJewel7
+|mod_groups                       = AdditionalVaalSoulOnShatter
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalVaalSoulOnShatter
+|tags                             = vaal
+|stat1_id                         = chance_to_gain_vaal_soul_on_enemy_shatter_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% chance to gain an additional Vaal Soul per Enemy Shattered
+}}

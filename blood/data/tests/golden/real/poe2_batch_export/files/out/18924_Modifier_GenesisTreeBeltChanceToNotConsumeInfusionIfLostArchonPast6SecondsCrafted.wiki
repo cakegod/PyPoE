@@ -1,0 +1,18 @@
+{{Mod
+|id                               = GenesisTreeBeltChanceToNotConsumeInfusionIfLostArchonPast6SecondsCrafted
+|mod_groups                       = ChanceToNotConsumeInfusionIfLostArchonPast6Seconds
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Reverberation
+|mod_type                         = ChanceToNotConsumeInfusionIfLostArchonPast6Seconds
+|tags                             = elemental, fire, cold, lightning
+|stat1_id                         = chance_to_not_consume_infusion_%_if_lost_archon_in_past_6_seconds
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = Skills have (40-50)% chance to not remove [[Elemental Infusion]]s but still count as consuming them if you've lost an [[Archon]] [[Buff]] in the past 6 seconds
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 0
+}}

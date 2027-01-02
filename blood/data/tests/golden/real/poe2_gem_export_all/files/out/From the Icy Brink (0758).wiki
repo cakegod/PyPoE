@@ -1,0 +1,32 @@
+{{Item
+|name                                    = From the Icy Brink
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemCrazedMinionsTwo
+|gem_effect_id                           = CrazedMinionsTwoSupport
+|skill_id                                = SupportCrazedMinionsTwoPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Minion, Persistent
+|gem_tier                                = 4
+|support_item_level                      = 45
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Crazed Minions
+|gem_description                         = Supports [[Minion]] Skills which summon [[Reviving]] [[Minion]]s. Supported [[Minion]]s which have [[Reviving Minions|Revived]] [[Recently]] are empowered by the icy cold of death.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported [[Minion]]s cause 200% more [[Freeze]] Buildup if they have [[Reviving Minions|Revived]] [[Recently]]<br>Supported [[Minion]]s [[Damage conversion|Convert]] 100% of [[Physical]] Damage to [[Cold]] Damage if they have [[Reviving Minions|Revived]] [[Recently]]<br>Supported [[Minion]]s [[Gain]] 40% of Damage as Extra [[Cold]] Damage if they have [[Reviving Minions|Revived]] [[Recently]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_crazed_minions_two_revived_recently_visual
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_crazed_minions_minion_hit_damage_freeze_multiplier_+%_final_if_revived_recently
+|static_stat2_value                      = 200
+|static_stat3_id                         = support_crazed_minions_minion_non_skill_base_physical_damage_%_to_convert_to_cold_if_revived_recently
+|static_stat3_value                      = 100
+|static_stat4_id                         = support_crazed_minions_non_skill_base_all_damage_%_to_gain_as_cold_if_revived_recently
+|static_stat4_value                      = 40
+|level1                                  = 1
+}}

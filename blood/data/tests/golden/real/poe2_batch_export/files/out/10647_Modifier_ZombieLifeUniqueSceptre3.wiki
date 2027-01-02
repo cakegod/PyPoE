@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ZombieLifeUniqueSceptre3
+|mod_groups                       = ZombieLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ZombieLife
+|tags                             = resource, life, minion
+|stat1_id                         = zombie_maximum_life_+
+|stat1_min                        = 5000
+|stat1_max                        = 5000
+|stat_text                        = Raised Zombies have +5000 to maximum Life
+}}

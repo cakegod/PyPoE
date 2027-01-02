@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = getting_hit4_
+|name                                = Thorns and Block
+|icon                                = ThornsNode1
+|stat1_id                            = thorns_damage_+%
+|stat1_value                         = 10
+|stat2_id                            = block_chance_+%
+|stat2_value                         = 4
+|stat_text                           = 10% increased [[Thorns]] damage<br>4% increased [[Block]] chance
+|tree1_id                            = Default
+|tree1_connections                   = getting_hit5,getting_hit6
+|connections                         = getting_hit5,getting_hit6
+}}

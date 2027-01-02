@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueWingsOfEntropyCountsAsDualWielding
+|mod_groups                       = CountsAsDualWielding
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CountsAsDualWielding
+|stat1_id                         = local_unique_counts_as_dual_wielding
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Counts as Dual Wielding
+}}

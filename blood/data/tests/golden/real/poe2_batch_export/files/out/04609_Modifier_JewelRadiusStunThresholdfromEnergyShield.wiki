@@ -1,0 +1,17 @@
+{{Mod
+|id                               = JewelRadiusStunThresholdfromEnergyShield
+|mod_groups                       = StunThresholdfromEnergyShield
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Barriers
+|mod_type                         = StunThresholdfromEnergyShield
+|stat1_id                         = add_%_maximum_energy_shield_to_stun_threshold
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = Add (1-2)% of maximum [[Energy Shield]] to your [[Stun Threshold]]
+|spawn_weight1_tag                = int_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

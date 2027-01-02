@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueColdResist1
+|mod_groups                       = ReducedChillDurationOnSelf
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedChillDurationOnSelf
+|tags                             = elemental, cold, ailment
+|stat1_id                         = base_self_chill_duration_-%
+|stat1_min                        = -50
+|stat1_max                        = -30
+|stat_text                        = (30-50)% increased [[Chill]] Duration on you
+}}

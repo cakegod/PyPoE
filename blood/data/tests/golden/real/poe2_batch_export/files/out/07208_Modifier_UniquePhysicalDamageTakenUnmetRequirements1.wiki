@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePhysicalDamageTakenUnmetRequirements1
+|mod_groups                       = StrengthRequirements
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageTakenUnmetRequirements
+|tags                             = physical, attack
+|stat1_id                         = take_physical_damage_equal_to_%_total_unmet_strength_requirements_on_attack
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Take [[Physical Damage]] per total unmet [[Strength]] Requirement when you [[Attack]]
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ShaperHealed1
+|mod_groups                       = Daemon
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Reshaped
+|mod_type                         = ShaperHealed
+|granted_buff_id                  = visual_display_buff_not_hidden
+|granted_buff_value               = 0
+|stat_text                        = 
+}}

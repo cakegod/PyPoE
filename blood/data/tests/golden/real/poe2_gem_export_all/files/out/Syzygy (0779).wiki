@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Syzygy
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemSyzygy
+|gem_effect_id                           = SyzygySupport
+|skill_id                                = SupportSyzygyPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Slam, Fire
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Syzygy
+|gem_description                         = Supports [[Slam]]s you use yourself. [[Hit Damage|Hits]] from Supported Skills are considered [[Crushing Blow]]s against targets which are both [[Ignite]]d and [[Fully Armour Broken]]. [[Hit Damage|Hits]] with Supported Skills that [[Heavily Stun]] [[Ignite]]d and [[Fully Armour Broken]] targets will [[Intimidate]] them.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Hit Damage|Hits]] from Supported Skills are considered [[Crushing Blow]]s against [[Ignite]]d and [[Fully Armour Broken]] Enemies<br>[[Heavy Stun]]ning Enemies which are [[Ignite]]d and [[Fully Armour Broken]] with Supported Skills will permanently [[Intimidate]] them
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = active_skill_show_stars_aligned
+|static_stat1_value                      = 1
+|static_stat2_id                         = crushing_blow_vs_ignited_and_fully_armour_broken
+|static_stat2_value                      = 1
+|static_stat3_id                         = intimidate_on_heavy_stun_vs_ignited_and_fully_armour_broken
+|static_stat3_value                      = 1
+|level1                                  = 1
+}}

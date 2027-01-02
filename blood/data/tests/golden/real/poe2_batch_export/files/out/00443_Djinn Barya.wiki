@@ -1,0 +1,13 @@
+{{Item
+|name = Djinn Barya
+|class_id = ItemisedSanctum
+|rarity_id = normal
+|metadata_id = Metadata/Items/Sanctum/SanctumKey
+|size_x = 1
+|size_y = 1
+|tags = not_for_sale, sanctum_key, default
+|drop_level = 24
+|help_text = Take this item to the Relic Altar at the Trial of the Sekhemas.
+|drop_rarities_ids = normal
+|flavour_text = "Take me to the Trial of the Sekhemas.<br>I will serve."
+}}

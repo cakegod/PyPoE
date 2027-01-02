@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DealNoPhysicalDamageUniqueBelt14
+|mod_groups                       = DealNoPhysicalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 65
+|mod_type                         = DealNoPhysicalDamage
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = base_deal_no_physical_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Deal no Physical Damage
+}}

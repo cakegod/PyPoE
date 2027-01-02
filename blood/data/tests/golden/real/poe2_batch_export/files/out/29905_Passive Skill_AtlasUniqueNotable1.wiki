@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AtlasUniqueNotable1
+|name                                = Greater Gifts
+|is_free                             = True
+|is_atlas_passive                    = True
+|icon                                = MapDuplication (AtlasTrees)
+|stat1_id                            = map_unique_moment_of_zen_vendor_items_+%
+|stat1_value                         = 35
+|stat_text                           = 35% increased [[Unique]] item options from the Nameless Seer in the Moment of Zen
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowGenericMonsterMultichoice
+|connections                         = YellowGenericMonsterMultichoice
+}}

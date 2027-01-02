@@ -1,0 +1,22 @@
+{{Mod
+|id                               = MapRareMonstersAdditionalModifier1
+|mod_groups                       = MapRareMonstersAdditionalModifier
+|domain                           = 6
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Nemeses
+|mod_type                         = MapRareMonstersAdditionalModifier
+|tags                             = map_monster_rarity
+|stat1_id                         = map_rare_monster_num_additional_modifiers
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_map_item_drop_chance_+%
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat3_id                         = map_number_of_rare_packs_+%
+|stat3_min                        = 25
+|stat3_max                        = 25
+|stat_text                        = Rare Monsters have 1 additional Modifier<br>10% increased [[Waystone]]s found in Area<br>25% increased number of [[Rare]] Monsters
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

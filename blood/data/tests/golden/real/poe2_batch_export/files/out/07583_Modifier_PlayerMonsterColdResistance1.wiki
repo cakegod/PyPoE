@@ -1,0 +1,19 @@
+{{Mod
+|id                               = PlayerMonsterColdResistance1
+|mod_groups                       = ColdResistance
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Ice
+|mod_type                         = MonsterColdResistance
+|tags                             = cold_resistance, elemental_resistance, elemental, cold, resistance
+|stat1_id                         = base_cold_damage_resistance_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat2_id                         = base_maximum_cold_damage_resistance_%
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat_text                        = +50% to [[Cold Resistance]] (Hidden)<br>+10% to [[Maximum Cold Resistance]] (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

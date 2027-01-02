@@ -1,0 +1,19 @@
+{{Mod
+|id                               = IncursionMonsterResists2
+|mod_groups                       = IncursionMonsterResists
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionMonsterResists
+|tags                             = chaos_resistance, elemental_resistance, elemental, chaos, resistance
+|stat1_id                         = map_monsters_additional_physical_damage_reduction
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat2_id                         = map_monsters_additional_elemental_resistance
+|stat2_min                        = 30
+|stat2_max                        = 30
+|stat3_id                         = map_monsters_additional_chaos_resistance
+|stat3_min                        = 20
+|stat3_max                        = 20
+|stat_text                        = +30% Monster Physical Damage Reduction<br>+30% Monster Elemental Resistances<br>+20% Monster Chaos Resistance
+}}

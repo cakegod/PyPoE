@@ -1,0 +1,17 @@
+{{Mod
+|id                               = GrenadeSkillAdditionalCooldownUse3
+|mod_groups                       = GrenadeCooldownUse
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 81
+|name                             = of Amassing
+|mod_type                         = GrenadeCooldownUse
+|stat1_id                         = grenade_skill_cooldown_count_+
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = [[Grenade]] Skills have +3 Cooldown Uses
+|spawn_weight1_tag                = cannon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

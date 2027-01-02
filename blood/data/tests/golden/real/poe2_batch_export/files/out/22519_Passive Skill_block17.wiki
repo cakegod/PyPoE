@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = block17
+|name                                = Spiked Shield
+|is_notable                          = True
+|icon                                = blockstr
+|stat1_id                            = shield_armour_evasion_energy_shield_+%
+|stat1_value                         = 50
+|stat2_id                            = attack_damage_+%_per_75_armour_or_evasion_on_shield
+|stat2_value                         = 2
+|stat_text                           = 50% increased [[Armour]], [[Evasion]] and [[EnergyShield|Energy Shield]] from Equipped [[Shield]]<br>2% increased [[Attack]] Damage per 75 [[ItemArmour|Item Armour]] and [[ItemEvasion|Evasion]] on Equipped Shield
+|tree1_id                            = Default
+|tree1_connections                   = block19,mastery_shield211,block20
+|connections                         = block19,mastery_shield211,block20
+}}

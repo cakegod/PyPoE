@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChaosDamageOverTimeUnique__1
+|mod_groups                       = ChaosDamageOverTimeTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosDamageOverTimeTaken
+|tags                             = chaos
+|stat1_id                         = chaos_damage_taken_over_time_+%
+|stat1_min                        = -25
+|stat1_max                        = -25
+|stat_text                        = 25% reduced Chaos Damage taken over time
+}}

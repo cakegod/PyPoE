@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FireBeamLengthUnique__1
+|mod_groups                       = FireBeamLength
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FireBeamLength
+|tags                             = caster
+|stat1_id                         = fire_beam_length_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Scorching Ray beam length
+}}

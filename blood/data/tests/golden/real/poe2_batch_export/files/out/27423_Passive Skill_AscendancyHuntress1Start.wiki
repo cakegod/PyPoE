@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyHuntress1Start
+|name                                = Amazon
+|ascendancy_class                    = Amazon
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress1Small1,AscendancyHuntress1Small3,AscendancyHuntress1Small7,AscendancyHuntress1Small5,AscendancyHuntress1Small9,AscendancyHuntress1Small8,ranger596
+|connections                         = AscendancyHuntress1Small1,AscendancyHuntress1Small3,AscendancyHuntress1Small7,AscendancyHuntress1Small5,AscendancyHuntress1Small9,AscendancyHuntress1Small8,ranger596
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = VaultKeyReliquarySetSanctumBase
+|mod_groups                       = Nothing
+|domain                           = 38
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapReliquarySet
+|domain_name                      = Vault Key
+|stat1_id                         = map_reliquary_set
+|stat1_min                        = 19
+|stat1_max                        = 19
+|stat_text                        = 
+}}

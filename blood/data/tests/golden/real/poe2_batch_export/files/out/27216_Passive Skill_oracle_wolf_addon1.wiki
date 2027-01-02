@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_wolf_addon1
+|name                                = Shapeshifted Mana Regeneration
+|icon                                = DruidShapeshiftWolfNode
+|stat1_id                            = mana_regeneration_rate_+%_while_shapeshifted
+|stat1_value                         = 20
+|stat_text                           = 20% increased Mana Regeneration Rate while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = oracle_wolf_addon2,wolf5,wolf7
+|connections                         = oracle_wolf_addon2,wolf5,wolf7
+}}

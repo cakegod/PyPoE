@@ -1,0 +1,14 @@
+{{Item
+|name = Waystone (Tier 2)
+|class_id = Map
+|rarity_id = normal
+|metadata_id = Metadata/Items/Maps/MapKeyTier2
+|size_x = 1
+|size_y = 1
+|tags = high_level_map, map_key_low, map, default
+|drop_level = 66
+|help_text = Can be used in a Map Device, allowing you to enter a Map. Waystones can only be used once.
+|drop_rarities_ids = normal, magic, rare, unique
+|map_area_level = 66
+|map_tier = 2
+}}

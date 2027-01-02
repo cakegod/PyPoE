@@ -1,0 +1,12 @@
+{{Item
+|name = Spinehail
+|class_id = Quiver
+|rarity_id = unique
+|base_item = Penetrating Quiver
+|implicit1_text = +100% Surpassing chance to Pierce a target
+|explicit1_text = Minions Revive (60-80)% faster
+|explicit2_text = (40-60)% increased Reservation Efficiency of Minion Skills
+|explicit3_text = Bow Attacks Sacrifice a random Reviving Minion to fire (2-3) additional Arrows
+|explicit4_text = Bow Attacks that Sacrifice a Minion are Pinning
+|explicit5_text = Bow Attacks that Sacrifice a Minion Gain (30-40)% of Damage as Extra Physical Damage
+}}

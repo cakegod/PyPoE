@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TemporalChainsReservationCostUnique__2
+|mod_groups                       = CurseReservationCost
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TemporalChainsNoReservation
+|tags                             = caster, curse
+|stat1_id                         = temporal_chains_no_reservation
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Temporal Chains has no Reservation if Cast as an Aura
+}}

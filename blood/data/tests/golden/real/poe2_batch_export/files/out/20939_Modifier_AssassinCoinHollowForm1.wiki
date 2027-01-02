@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinHollowForm1
+|mod_groups                       = ChanceToGainAdditionalPowerCharge
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Hollow Form
+|mod_type                         = ChanceToGainAdditionalPowerCharge
+|domain_name                      = Assassin Coin
+|stat1_id                         = chance_to_gain_1_more_power_charge_%
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat_text                        = (20-25)% chance when you gain a [[Power Charge]] to gain an additional [[Power Charge]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

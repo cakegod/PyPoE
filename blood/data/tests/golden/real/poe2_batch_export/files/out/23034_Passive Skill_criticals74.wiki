@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = criticals74
+|name                                = Barbaric Strength
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = base_critical_strike_multiplier_+
+|stat1_value                         = 35
+|stat2_id                            = base_mana_cost_-%
+|stat2_value                         = -10
+|stat3_id                            = base_strength
+|stat3_value                         = 15
+|stat_text                           = 35% increased [[CriticalDamageBonus|Critical Damage Bonus]]<br>10% increased Mana Cost of Skills<br>+15 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_critical_6415,criticals72
+|connections                         = mastery_critical_6415,criticals72
+}}

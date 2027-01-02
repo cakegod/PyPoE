@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueAdditionalPhysicalDamageReduction1
+|mod_groups                       = ReducedPhysicalDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedPhysicalDamageTaken
+|tags                             = physical
+|stat1_id                         = base_additional_physical_damage_reduction_%
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% additional [[Physical]] Damage Reduction
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsMarksmanInfluenceProjectileSpeed3
+|mod_groups                       = ProjectileDamagePerPowerCharge
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Kolr's
+|mod_type                         = ProjectileDamagePerPowerCharge
+|tags                             = damage
+|stat1_id                         = projectile_damage_+%_per_power_charge
+|stat1_min                        = 5
+|stat1_max                        = 6
+|stat_text                        = (5-6)% increased [[Projectile]] Damage per [[Power Charge]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

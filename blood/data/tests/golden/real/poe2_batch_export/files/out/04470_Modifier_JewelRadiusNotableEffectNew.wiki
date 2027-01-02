@@ -1,0 +1,17 @@
+{{Mod
+|id                               = JewelRadiusNotableEffectNew
+|mod_groups                       = JewelRadiusNotableEffect
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Supremacy
+|mod_type                         = JewelRadiusNotableEffect
+|stat1_id                         = local_jewel_notable_passive_in_radius_effect_+%
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = (16-24)% increased Effect of Notable Passive Skills in Radius
+|spawn_weight1_tag                = radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

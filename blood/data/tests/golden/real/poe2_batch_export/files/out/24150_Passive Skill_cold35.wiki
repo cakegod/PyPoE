@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cold35
+|name                                = Harsh Winter
+|is_notable                          = True
+|icon                                = colddamage
+|stat1_id                            = cast_speed_for_cold_skills_+%
+|stat1_value                         = 8
+|stat2_id                            = skill_effect_duration_+%
+|stat2_value                         = 16
+|stat_text                           = 8% increased Cast Speed with [[Cold]] Skills<br>16% increased Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = cold1,cold6,mastery_cold_6390
+|connections                         = cold1,cold6,mastery_cold_6390
+}}

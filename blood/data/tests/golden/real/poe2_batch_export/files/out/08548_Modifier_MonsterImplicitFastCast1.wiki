@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterImplicitFastCast1
+|mod_groups                       = IncreasedCastSpeed
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterIncreasedCastSpeed
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = base_cast_speed_+%
+|stat1_min                        = 35
+|stat1_max                        = 35
+|stat_text                        = 35% increased Cast Speed (Hidden)
+}}

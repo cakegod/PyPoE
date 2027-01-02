@@ -1,0 +1,29 @@
+{{Item
+|name                                    = See Red
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemSeeRed
+|gem_effect_id                           = SeeRedSupport
+|skill_id                                = SupportSeeRedPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Physical
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = See Red
+|gem_description                         = Supports [[Attack]]s that [[Hit]]. [[Bleeding]] inflicted with Supported Skills lasts significantly longer, but targets you inflict [[Bleeding]] onto with Supported Skills will move and [[Attack]] faster.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported [[Attack]]s have 50% increased Bleeding Duration<br>Enemies you inflict [[Bleeding]] on with Supported Skills have 15% increased [[Attack]] Speed<br>Enemies you inflict [[Bleeding]] on with Supported Skills have 15% increased Movement Speed
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_bleed_duration_+%
+|static_stat1_value                      = 50
+|static_stat2_id                         = bleeding_monsters_attack_speed_+%
+|static_stat2_value                      = 15
+|static_stat3_id                         = bleeding_monsters_movement_velocity_+%
+|static_stat3_value                      = 15
+|level1                                  = 1
+}}

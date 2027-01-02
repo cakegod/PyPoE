@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketAdditionalGemsRewardsFromRewardChests3
+|mod_groups                       = HeistTrinketAdditionalGemsRewardsFromRewardChests
+|domain                           = 25
+|generation_type                  = 2
+|required_level                   = 70
+|name                             = of Superstition
+|mod_type                         = HeistTrinketAdditionalGemsRewardsFromRewardChests
+|stat1_id                         = heist_additional_gems_rewards_from_reward_chests_%
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = 4% chance to receive additional Gem items when opening a Reward Chest in a Heist
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

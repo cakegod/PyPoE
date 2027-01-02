@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Notable18
+|name                                = Ruzhan's Fury
+|flavour_text                        = "Yes... they fell by my blade and fire lashed them for their betrayal! No <i>{dekhara} is exempt from fighting back the Winter before us, lest they too know the Doom of the Desert!" <br><br>Ruzhan fumed at Varashta, in pure defiance.
+|ascendancy_class                    = Disciple of Varashta
+|granted_skill                       = CommandFireDjinnMassFusillade
+|is_notable                          = True
+|icon                                = FireDjinnEmberSlash (DiscipleoftheDjinn)
+|stat_text                           = Grants Skill: [[Ruzhan's Fury]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Notable9
+|connections                         = AscendancySorceress3Notable9
+}}

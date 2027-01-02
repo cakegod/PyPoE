@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = damage_from_mana10
+|name                                = Mental Perseverance
+|is_notable                          = True
+|icon                                = damage_blue
+|stat1_id                            = base_damage_removed_from_mana_before_life_%
+|stat1_value                         = 10
+|stat2_id                            = base_intelligence
+|stat2_value                         = 15
+|stat_text                           = 10% of Damage is taken from Mana before Life<br>+15 to [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = mana_regeneration36_
+|connections                         = mana_regeneration36_
+}}

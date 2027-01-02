@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AttackDamageShaperItemUnique__1
+|mod_groups                       = AttackDamageShaperItem
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackDamageShaperItem
+|tags                             = damage, attack
+|stat1_id                         = attack_damage_+%_if_other_ring_is_shaper_item
+|stat1_min                        = 60
+|stat1_max                        = 80
+|stat_text                        = (60-80)% increased [[Attack]] Damage if your other Ring is a Shaper Item
+}}

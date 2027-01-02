@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = life_leech26
+|name                                = Readied Recovery
+|is_notable                          = True
+|icon                                = lifeleech
+|stat1_id                            = base_leech_amount_+%_if_used_from_readied
+|stat1_value                         = 30
+|stat2_id                            = damage_+%_while_life_leeching
+|stat2_value                         = 20
+|stat_text                           = Skills used while [[ReadyStance|Readied]] have 30% increased amount [[Leech]]ed<br>20% increased Damage while [[Leech]]ing Life
+|tree1_id                            = Default
+|tree1_connections                   = life_leech27,mastery_leech23_,life_leech18,life_leech23
+|connections                         = life_leech27,mastery_leech23_,life_leech18,life_leech23
+}}

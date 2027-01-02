@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_stealth24
+|name                                = Ambush Damage
+|icon                                = DexterityStealthNode
+|stat1_id                            = ambushing_skill_damage_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Damage with [[Ambushing]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = shadow_stealth22_,shadow_stealth10,dexterity9
+|connections                         = shadow_stealth22_,shadow_stealth10,dexterity9
+}}

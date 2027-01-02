@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = bleed41
+|name                                = Bleeding Speed
+|icon                                = Blood2
+|stat1_id                            = faster_bleed_%
+|stat1_value                         = 5
+|stat_text                           = [[Bleeding]] you inflict deals damage 5% faster
+|tree1_id                            = Default
+|tree1_connections                   = bleed20,bleed53__
+|connections                         = bleed20,bleed53__
+}}

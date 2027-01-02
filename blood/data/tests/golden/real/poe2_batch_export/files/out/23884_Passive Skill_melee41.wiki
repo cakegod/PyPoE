@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = melee41
+|name                                = Readied Stance Damage and Critical Damage while Readied
+|icon                                = ReadyStanceNode
+|stat1_id                            = damage_+%_if_you_have_used_a_skill_from_readied_stance_recently
+|stat1_value                         = 10
+|stat2_id                            = critical_strike_multiplier_+_if_used_from_readied
+|stat2_value                         = 10
+|stat_text                           = 10% increased Damage if you have used a skill from [[ReadyStance|Ready Stance]] [[Recently]]<br>Skills used while [[ReadyStance|Readied]] have 10% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes72,melee28,melee42
+|connections                         = attributes72,melee28,melee42
+}}

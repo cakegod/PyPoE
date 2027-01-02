@@ -1,0 +1,51 @@
+{
+  "audit_version": 2,
+  "build": "1.0.0.5.2",
+  "bundle_index_sha256": "04fc984ebbecf400e64c98200f9c93f03b037ebfbd8c416a8fe60c6420c6691f",
+  "pypoe_version": "2.0.0",
+  "language": "English",
+  "excluded_internal_or_unnamed": 0,
+  "counts": {
+    "review": 1
+  },
+  "records": [
+    {
+      "name": "Fireball",
+      "id": "Metadata/Items/Gems/SkillGemFireball",
+      "effect": "FireballPlayer",
+      "variant": "FireballPlayer",
+      "fields": {
+        "gem_format": "1",
+        "name": "Fireball",
+        "class_id": "Active Skill Gem",
+        "rarity_id": "normal",
+        "base_item_id": "Metadata/Items/Gems/SkillGemFireball",
+        "gem_effect_id": "FireballPlayer",
+        "skill_id": "FireballPlayer",
+        "size_x": "1",
+        "size_y": "1",
+        "tags": "",
+        "gem_tags": "",
+        "gem_tier": "1",
+        "item_class_id_restriction": "Active Skill Gem",
+        "equipment_requirement": "Active Skill Gem",
+        "cast_time": "0.0",
+        "gem_static[attack_speed_multiplier]": "100",
+        "gem_static[cooldown]": "0.5",
+        "gem_static[critical_strike_chance]": "5",
+        "gem_static[damage_multiplier]": "200",
+        "gem_static[stored_uses]": "1",
+        "gem_levels[1]": "True",
+        "gem_levels[1].level_requirement": "1"
+      },
+      "game_class": "Active Skill Gem",
+      "findings": [
+        {
+          "severity": "review",
+          "check": "no_description"
+        }
+      ],
+      "status": "review"
+    }
+  ]
+}

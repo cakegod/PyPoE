@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable13
+|name                                = Military Reinforcements
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable1 (AtlasTrees)
+|stat1_id                            = map_incursion_vaal_beacon_secondary_encounter_chance_+%
+|stat1_value                         = 50
+|stat_text                           = 50% increased chance [[ContainsIncursion|Vaal Beacons]] summon additional Monsters
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall15,AtlasIncursionSmall13
+|connections                         = AtlasIncursionSmall15,AtlasIncursionSmall13
+}}

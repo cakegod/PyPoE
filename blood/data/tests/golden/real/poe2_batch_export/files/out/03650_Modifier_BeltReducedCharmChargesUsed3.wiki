@@ -1,0 +1,18 @@
+{{Mod
+|id                               = BeltReducedCharmChargesUsed3
+|mod_groups                       = BeltCharmChargesUsed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 33
+|name                             = of Temperance
+|mod_type                         = BeltReducedCharmChargesUsed
+|tags                             = charm
+|stat1_id                         = charm_charges_used_+%
+|stat1_min                        = -16
+|stat1_max                        = -14
+|stat_text                        = (14-16)% reduced [[Charm]] Charges used
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

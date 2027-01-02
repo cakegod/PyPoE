@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_mind_over_matter
+|name                                = Mind Over Matter
+|flavour_text                        = While the mind endures, so too will the body.
+|is_keystone                         = True
+|icon                                = heroicspirit
+|stat1_id                            = keystone_mana_shield
+|stat1_value                         = 1
+|stat_text                           = All [[Damage type|Damage]] is taken from Mana before Life<br>50% less Mana Recovery Rate
+|tree1_id                            = Default
+|tree1_connections                   = attributes14
+|connections                         = attributes14
+}}

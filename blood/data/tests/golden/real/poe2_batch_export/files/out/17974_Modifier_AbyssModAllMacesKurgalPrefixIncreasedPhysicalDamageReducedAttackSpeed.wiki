@@ -1,0 +1,23 @@
+{{Mod
+|id                               = AbyssModAllMacesKurgalPrefixIncreasedPhysicalDamageReducedAttackSpeed
+|mod_groups                       = LocalPhysicalDamagePercent
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Kurgal's
+|mod_type                         = LocalIncreasedPhysicalDamageAttackSpeedHybrid
+|tags                             = unveiled_mod, kurgal_mod, physical, attack, speed
+|stat1_id                         = local_physical_damage_+%
+|stat1_min                        = 110
+|stat1_max                        = 154
+|stat2_id                         = local_attack_speed_+%
+|stat2_min                        = -15
+|stat2_max                        = -15
+|stat_text                        = (110-154)% increased [[Physical]] Damage<br>15% reduced [[Attack]] Speed
+|spawn_weight1_tag                = mace
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

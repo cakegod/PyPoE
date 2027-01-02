@@ -1,0 +1,11 @@
+{{Mod
+|id                               = MonsterUniqueAct1LessChill
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterUniqueAct1LessChill
+|stat1_id                         = stormweaver_chill_effect_+%_final
+|stat1_min                        = -34
+|stat1_max                        = -34
+|stat_text                        = 34% less [[Magnitude]] of [[Chill]] you inflict (Hidden)
+}}

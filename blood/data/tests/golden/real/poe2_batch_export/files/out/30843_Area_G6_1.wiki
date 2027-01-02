@@ -1,0 +1,11 @@
+{{Area
+|id                               = G6_1
+|name                             = Corrupted Expanse
+|act                              = 6
+|area_level                       = 61
+|loading_screen                   = Cocoon
+|parent_area_id                   = G6_town
+|has_waypoint                     = True
+|connection_ids                   = G6_town, G6_2, G6_3, G6_4, G6_5
+|flavour_text                     = Oriath, fractured across the Beast's ligaments.
+}}

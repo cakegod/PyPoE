@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = strength83
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes7,strength81,all_attributes4,attack38_,duelist86,area_attacks15,armour_and_evasion21,passive_keystone_iron_reflexes_
+|connections                         = attributes7,strength81,all_attributes4,attack38_,duelist86,area_attacks15,armour_and_evasion21,passive_keystone_iron_reflexes_
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = mastery_stealth3
+|name                                = Stealth Mastery
+|is_icon_only                        = True
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = criticals29,criticals28
+|connections                         = criticals29,criticals28
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SocketedGemsInGreenSocketEffectUnique__1
+|mod_groups                       = SocketedGemsInColouredSocketEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SocketedGemsInGreenSocketEffect
+|tags                             = gem
+|stat1_id                         = local_socketed_gems_in_green_sockets_get_quality_%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Gems Socketed in Green Sockets have +30% to Quality
+}}

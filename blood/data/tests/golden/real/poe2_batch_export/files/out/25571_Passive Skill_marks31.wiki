@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = marks31
+|name                                = Mark Effect and Blind Chance
+|icon                                = MarkNode
+|stat1_id                            = mark_effect_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased Effect of your [[Mark]] Skills
+}}

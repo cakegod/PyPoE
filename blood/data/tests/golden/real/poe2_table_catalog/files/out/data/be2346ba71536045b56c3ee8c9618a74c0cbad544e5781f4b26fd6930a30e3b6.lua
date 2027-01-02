@@ -1,0 +1,4 @@
+return {["fields"]={"Id","Unknown0","InfluencedItemIncrStat","MapIcon","MapIcon2"},["types"]={"ref|string","int","ref|out","ref|string","ref|string"},["key"]="Id",["count"]=4,["links"]={["InfluencedItemIncrStat"]={"Stats",0,""}},["rows"]={{"Crusader",2,12619,"Art/2DItems/Maps/AtlasMapCrusader.dds","Art/2DItems/Maps/Atlas2Maps/New/Base13Crusader.dds"},
+{"Eyrie",3,12621,"Art/2DItems/Maps/AtlasMapRedeemer.dds","Art/2DItems/Maps/Atlas2Maps/New/Base13Redeemer.dds"},
+{"Basilisk",4,12620,"Art/2DItems/Maps/AtlasMapHunter.dds","Art/2DItems/Maps/Atlas2Maps/New/Base13Hunter.dds"},
+{"Adjudicator",5,12622,"Art/2DItems/Maps/AtlasMapWarlord.dds","Art/2DItems/Maps/Atlas2Maps/New/Base13Warlord.dds"}},["ids"]={["Crusader"]=1,["Eyrie"]=2,["Basilisk"]=3,["Adjudicator"]=4}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapSimulacrumDamageAsCold
+|mod_groups                       = MapSimulacrumMonsterOffence
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumDamageAsCold
+|stat1_id                         = map_monsters_%_all_damage_to_gain_as_cold
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat_text                        = Monsters deal (20-25)% of Damage as Extra Cold (Hidden)
+}}

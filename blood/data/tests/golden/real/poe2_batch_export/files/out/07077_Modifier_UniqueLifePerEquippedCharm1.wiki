@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLifePerEquippedCharm1
+|mod_groups                       = MaxLifePerCharm
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumLifePerEquippedCharm
+|tags                             = charm, resource, life
+|stat1_id                         = maximum_life_+_per_charm
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = +(30-50) to maximum Life per [[Charm]]
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BetrayalChestItemQualityHigh
+|mod_groups                       = ChestItemQuality
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestItemQuality
+|stat1_id                         = chest_dropped_equipment_flasks_charms_have_quality_%
+|stat1_min                        = 15
+|stat1_max                        = 30
+|stat_text                        = Contained Items have (15-30)% Quality
+}}

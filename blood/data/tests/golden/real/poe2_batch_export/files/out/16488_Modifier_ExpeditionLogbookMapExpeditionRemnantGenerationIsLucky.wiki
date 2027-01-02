@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ExpeditionLogbookMapExpeditionRemnantGenerationIsLucky
+|mod_groups                       = MapExpeditionRemnantGenerationHasXLuckyRolls
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 1
+|mod_type                         = MapExpeditionRemnantGenerationHasXLuckyRolls
+|stat1_id                         = map_expedition2_remnant_generation_has_x_lucky_rolls
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Verisium Remnant]]s in Area are [[Lucky]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,15 @@
+{{Item
+|name = Plated Greaves
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsStr2Cruel
+|size_x = 2
+|size_y = 2
+|tags = str_armour, boots, armour, default
+|drop_level = 45
+|required_level = 45
+|required_strength = 60
+|armour_max = 174
+|armour_min = 174
+|drop_rarities_ids = normal, magic, rare, unique
+}}

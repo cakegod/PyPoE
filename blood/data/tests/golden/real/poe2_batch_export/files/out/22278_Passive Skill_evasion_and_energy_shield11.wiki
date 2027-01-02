@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = evasion_and_energy_shield11
+|name                                = Spectral Ward
+|is_notable                          = True
+|icon                                = EvasionandEnergyShieldNode
+|stat1_id                            = maximum_energy_shield_+1_per_x_body_armour_evasion_rating
+|stat1_value                         = 12
+|stat_text                           = +1 to Maximum [[EnergyShield|Energy Shield]] per 12 [[ItemEvasion|Item Evasion]] on Equipped Body Armour
+|tree1_id                            = Default
+|tree1_connections                   = evasion_and_energy_shield22,mastery_evasion_and_energy_shield_6498
+|connections                         = evasion_and_energy_shield22,mastery_evasion_and_energy_shield_6498
+}}

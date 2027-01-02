@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable8a
+|name                                = Strategic Advantage: Speed
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable5 (AtlasTrees)
+|stat1_id                            = map_expedition_runic_monster_explosive_required_kills_to_progress_%_override
+|stat1_value                         = 50
+|stat_text                           = Explosives only wait for 50% of Monsters to be slain before continuing
+}}

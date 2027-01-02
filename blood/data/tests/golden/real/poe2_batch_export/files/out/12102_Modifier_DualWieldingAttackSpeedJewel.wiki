@@ -1,0 +1,20 @@
+{{Mod
+|id                               = DualWieldingAttackSpeedJewel
+|mod_groups                       = MeleeTypeSpeed
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Harmonic
+|mod_type                         = AttackSpeedWhileDualWieldingForJewel
+|tags                             = attack, speed
+|stat1_id                         = attack_speed_while_dual_wielding_+%
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = (4-6)% increased [[Attack]] Speed while [[Dual Wielding]]
+|spawn_weight1_tag                = shield_mod
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = two_handed_mod
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 1
+}}

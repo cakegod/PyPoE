@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ChanceToAvoidShockEssence2_
+|mod_groups                       = ReducedShockChance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 10
+|name                             = of the Essence
+|mod_type                         = ReducedShockChance
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = base_avoid_shock_%
+|stat1_min                        = 35
+|stat1_max                        = 38
+|stat_text                        = (35-38)% chance to Avoid being [[Shock]]ed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

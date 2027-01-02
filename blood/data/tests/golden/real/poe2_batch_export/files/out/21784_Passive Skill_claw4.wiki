@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = claw4
+|name                                = Claw Damage
+|icon                                = clawmasterydex
+|stat1_id                            = claw_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased Damage with Claws
+}}

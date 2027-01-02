@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cast_speed34
+|name                                = Spiral into Mania
+|is_notable                          = True
+|icon                                = castspeed
+|stat1_id                            = base_cast_speed_+%
+|stat1_value                         = 10
+|stat2_id                            = base_chaos_damage_resistance_%
+|stat2_value                         = 13
+|stat_text                           = 10% increased Cast Speed<br>+13% to [[Chaos Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_caster_6358,cast_speed25
+|connections                         = mastery_caster_6358,cast_speed25
+}}

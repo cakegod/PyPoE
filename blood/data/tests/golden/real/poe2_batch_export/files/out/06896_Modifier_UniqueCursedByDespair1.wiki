@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCursedByDespair1
+|mod_groups                       = UniqueCursedByDespair
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueCursedByDespair
+|tags                             = curse
+|stat1_id                         = you_are_cursed_with_despair
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You are [[Curse]]d with [[Despair]]
+}}

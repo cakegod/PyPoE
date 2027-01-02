@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWarrior1Small6
+|name                                = Strength
+|ascendancy_class                    = Titan
+|icon                                = TitanNode (Titan)
+|stat1_id                            = strength_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior1Notable5,AscendancyWarrior1Notable6
+|connections                         = AscendancyWarrior1Notable5,AscendancyWarrior1Notable6
+}}

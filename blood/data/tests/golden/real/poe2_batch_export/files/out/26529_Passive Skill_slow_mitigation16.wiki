@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = slow_mitigation16
+|name                                = Run and Gun
+|is_notable                          = True
+|icon                                = legstrength
+|stat1_id                            = projectile_attacks_%_chance_to_fire_2_additional_projectiles_while_moving
+|stat1_value                         = 12
+|stat2_id                            = movement_speed_penalty_+%_while_performing_action
+|stat2_value                         = -5
+|stat_text                           = [[Projectile]] [[Attack]]s have a 12% chance to fire two additional [[Projectile]]s while moving<br>5% reduced Movement Speed Penalty from using Skills while moving
+|tree1_id                            = Default
+|tree1_connections                   = slow_mitigation13
+|connections                         = slow_mitigation13
+}}

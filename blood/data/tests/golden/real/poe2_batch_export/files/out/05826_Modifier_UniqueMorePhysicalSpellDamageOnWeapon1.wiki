@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMorePhysicalSpellDamageOnWeapon1
+|mod_groups                       = WeaponCasterDamagePrefix
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StaffMorePhysicalSpellDamage
+|stat1_id                         = staff_mod_physical_spell_damage_+%_final
+|stat1_min                        = 49
+|stat1_max                        = 61
+|stat_text                        = (49-61)% more [[Spell]] [[Physical]] Damage
+}}

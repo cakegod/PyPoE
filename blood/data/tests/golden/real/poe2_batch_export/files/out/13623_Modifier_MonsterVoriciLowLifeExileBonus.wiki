@@ -1,0 +1,19 @@
+{{Mod
+|id                               = MonsterVoriciLowLifeExileBonus
+|mod_groups                       = MonsterVoriciNonTargetBonus
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterVoriciNonTargetBonus
+|tags                             = resource, life
+|stat1_id                         = maximum_life_+%
+|stat1_min                        = 65
+|stat1_max                        = 65
+|stat2_id                         = life_regeneration_rate_per_minute_%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = enemy_aggro_radius_+%
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat_text                        = 65% increased maximum Life (Hidden)
+}}

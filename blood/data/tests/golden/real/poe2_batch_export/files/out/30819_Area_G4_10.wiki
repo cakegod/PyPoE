@@ -1,0 +1,12 @@
+{{Area
+|id                               = G4_10
+|name                             = The Excavation
+|act                              = 4
+|area_level                       = 52
+|loading_screen                   = Act4Sailing
+|parent_area_id                   = G4_town
+|boss_monster_ids                 = Metadata/Monsters/TwilightOrder/TwilightOrderExcavationOverlord/TwilightOrderOverlord
+|has_waypoint                     = True
+|connection_ids                   = G4_8b
+|flavour_text                     = Ruins from a time before Time...
+}}

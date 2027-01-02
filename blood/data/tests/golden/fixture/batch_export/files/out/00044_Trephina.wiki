@@ -1,0 +1,12 @@
+{{Item
+|name = Trephina
+|class_id = Two Hand Mace
+|rarity_id = unique
+|base_item = Forge Maul
+|implicit1_text = Crushes Enemies on Hit
+|explicit1_text = Adds (12-15) to (22-25) Physical Damage
+|explicit2_text = Causes (30-50)% increased Stun Buildup
+|explicit3_text = (10-15)% increased Attack Speed
+|explicit4_text = Always deals Critical Hits against Heavy Stunned Enemies
+|flavour_text = The art of surgery advances one mistake at a time.
+}}

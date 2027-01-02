@@ -1,0 +1,11 @@
+{{Area
+|id                               = G6_6_1
+|name                             = Domain of the Beast
+|act                              = 6
+|area_level                       = 64
+|loading_screen                   = Cocoon
+|parent_area_id                   = G6_town
+|has_waypoint                     = True
+|connection_ids                   = G6_5, G6_6_2
+|flavour_text                     = The Beast's carapace yawns open.
+}}

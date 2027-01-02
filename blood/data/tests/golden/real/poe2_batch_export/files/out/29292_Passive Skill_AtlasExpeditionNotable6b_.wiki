@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable6b_
+|name                                = Calculated Investment: Experience
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable4 (AtlasTrees)
+|stat1_id                            = map_monster_slain_experience_+%_per_runic_modifier
+|stat1_value                         = 5
+|stat_text                           = 5% increased Experience from Monsters per Runic [[Monster modifier|Modifier]]
+}}

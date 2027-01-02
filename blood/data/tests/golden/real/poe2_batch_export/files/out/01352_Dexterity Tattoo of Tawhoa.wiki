@@ -1,0 +1,13 @@
+{{Item
+|name = Dexterity Tattoo of Tawhoa
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act4/Tattoo1
+|size_x = 1
+|size_y = 1
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|description = Grants +5 to Dexterity
+|help_text = Right-click to apply the Tattoo directly to your body and gain a bonus.
+|flavour_text = Tawhoa rewards those who grow.
+}}

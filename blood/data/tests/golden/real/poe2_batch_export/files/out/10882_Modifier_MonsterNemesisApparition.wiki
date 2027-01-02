@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterNemesisApparition
+|mod_groups                       = MonsterNemesis
+|domain                           = 3
+|generation_type                  = 4
+|required_level                   = 1
+|name                             = Apparition
+|mod_type                         = MonsterNemesisApparition
+|stat1_id                         = display_monster_is_apparition
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

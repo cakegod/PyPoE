@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable9
+|name                                = Traveller's Wisdom
+|ascendancy_class                    = Pathfinder
+|is_notable                          = True
+|icon                                = PathfinderAdditionalPoints (PathFinder)
+|stat1_id                            = display_travellers_wisdom_extra_attribute_options
+|stat1_value                         = 1
+|stat_text                           = Attribute Passive Skills can instead grant 5% increased Damage<br>Attribute Passive Skills can instead grant 5% increased [[Armour]], [[Evasion]] and [[EnergyShield|Energy Shield]]<br>Attribute Passive Skills can instead grant 5% increased Cost [[Efficiency]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger3Small9
+|connections                         = AscendancyRanger3Small9
+}}

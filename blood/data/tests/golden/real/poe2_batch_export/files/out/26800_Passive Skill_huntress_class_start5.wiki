@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = huntress_class_start5
+|name                                = Melee and Projectile Damage
+|icon                                = ChannellingAttacksNode
+|stat1_id                            = melee_damage_+%
+|stat1_value                         = 10
+|stat2_id                            = projectile_damage_+%
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Melee]] Damage<br>10% increased [[Projectile]] Damage
+}}

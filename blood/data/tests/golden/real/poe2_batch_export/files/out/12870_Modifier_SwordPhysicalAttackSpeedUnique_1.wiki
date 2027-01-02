@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SwordPhysicalAttackSpeedUnique__1
+|mod_groups                       = SwordAttackSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 80
+|mod_type                         = SwordAttackSpeed
+|tags                             = attack, speed
+|stat1_id                         = sword_attack_speed_+%
+|stat1_min                        = 35
+|stat1_max                        = 35
+|stat_text                        = 35% increased [[Attack]] Speed with Swords
+}}

@@ -1,0 +1,56 @@
+Usage: pypoe [OPTIONS] COMMAND ...
+
+Read Path of Exile game data and prepare wiki edits.
+
+Commands:
+
+  Get started:
+    start             Make a wiki draft step by step
+    tui               Browse gems, items, uniques and tables in a terminal
+    config            View or change preferences
+
+  Find and export:
+    gem               Find, export, package or check PoE 2 gems
+    item              Base items
+    unique            Find unique items and export drafts offline
+    table             Look up table names or export DAT records
+
+  Other exports:
+    mod               Modifiers
+    passive           Passive skills
+    area              Areas
+    ascendancy        Ascendancies (PoE 2)
+    skill             Skills and granted effects
+    monster           Monsters
+    mastery           Passive masteries (PoE 1)
+    incursion         Incursion rooms (PoE 1)
+    map               Maps (PoE 1)
+    module            Named wiki Lua modules
+    batch             Batch export of wiki drafts
+
+  Game data:
+    build             Download or verify a build cache
+    schema            Generate DAT schema modules from JSON
+
+  Wiki review and publishing:
+    wiki              Compare, review, publish and verify wiki changes
+    site              Export the wiki modules, templates and CSS
+
+Options:
+  -h, --help          Show this help
+  --config FILE       Use a different settings file
+  --debug             Show diagnostics and tracebacks
+  -q, --quiet         Hide progress messages
+  --offline           Reject network operations, including optional downloads
+  --mem MIB           Limit memory in MiB (Linux only)
+  -V, --version       Show the installed version
+  --completion SHELL  Print completions for bash, zsh, fish, powershell
+
+First time? Run pypoe start for a guided draft.
+
+Try it offline:
+  pypoe unique find hail
+  pypoe unique export Widowhail
+  pypoe table find Item
+
+Run pypoe RESOURCE ACTION --help for examples.

@@ -1,0 +1,16 @@
+{{Item
+|name = The Last Lament
+|class_id = Crossbow
+|rarity_id = unique
+|base_item = Desolate Crossbow
+|implicit1_text = Grants Skill: Level 17 Requiem
+|implicit2_text = (15-25)% increased Cooldown Recovery Rate
+|explicit1_text = (250-300)% increased Physical Damage
+|explicit2_text = (10-20)% increased Attack Speed
+|explicit3_text = (40-60)% reduced Reload speed
+|explicit4_text = Leeches (5-10)% of Physical Damage as Life
+|explicit5_text = (10-20)% chance to load a bolt into all Crossbow skills on Kill
+|explicit6_text = Sacrifice 300 Life to not consume the last bolt when firing
+|explicit7_text = enable grand design clip handling [1]
+|flavour_text = "And here we shall remain...<br>trapped in our symphony of eternal anguish.<br>Artist and Composer, their fates entwined for all of time."<br>- Adamantia Brektov, the Composer
+}}

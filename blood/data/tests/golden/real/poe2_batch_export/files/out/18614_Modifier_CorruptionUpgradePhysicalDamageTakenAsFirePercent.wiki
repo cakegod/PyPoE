@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradePhysicalDamageTakenAsFirePercent
+|mod_groups                       = PhysicalDamageTakenAsElement
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageTakenAsFirePercent
+|tags                             = upgraded_corruption_mod, physical, elemental, fire
+|stat1_id                         = physical_damage_taken_%_as_fire
+|stat1_min                        = 3
+|stat1_max                        = 6
+|stat_text                        = (3-6)% of [[Physical]] Damage from [[Hit Damage|Hits]] taken as [[Fire]] Damage
+}}

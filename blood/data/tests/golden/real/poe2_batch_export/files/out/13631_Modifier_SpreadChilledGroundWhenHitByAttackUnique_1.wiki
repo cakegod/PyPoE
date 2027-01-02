@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SpreadChilledGroundWhenHitByAttackUnique__1
+|mod_groups                       = SpreadChilledGroundWhenHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpreadChilledGroundWhenHitByAttack
+|stat1_id                         = chilled_ground_when_hit_with_attack_%
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% chance to create Chilled Ground when Hit with an [[Attack]]
+}}

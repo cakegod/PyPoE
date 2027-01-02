@@ -1,0 +1,21 @@
+{{Mod
+|id                               = NearbyAlliesAddedPhysicalDamage3
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 16
+|name                             = Polished
+|mod_type                         = AlliesInPresenceAddedPhysicalDamage
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = allies_in_presence_attack_minimum_added_physical_damage
+|stat1_min                        = 2
+|stat1_max                        = 4
+|stat2_id                         = allies_in_presence_attack_maximum_added_physical_damage
+|stat2_min                        = 5
+|stat2_max                        = 8
+|stat_text                        = [[Allies]] in your [[Presence]] deal (2-4) to (5-8) added [[Attack]] [[Physical]] Damage
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

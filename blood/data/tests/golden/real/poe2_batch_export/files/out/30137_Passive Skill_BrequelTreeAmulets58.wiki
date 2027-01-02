@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets58
+|name                                = End of Mourning
+|is_notable                          = True
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_prefix_modifier_values_always_max
+|stat1_value                         = 1
+|stat_text                           = Prefix Modifiers on Birthed Items have maximum values
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets24
+|connections                         = BrequelTreeAmulets24
+}}

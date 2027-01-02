@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = energy_shield34_
+|name                                = Insightfulness
+|is_notable                          = True
+|icon                                = energyshield
+|stat1_id                            = intelligence_+%
+|stat1_value                         = 6
+|stat2_id                            = mana_regeneration_rate_+%
+|stat2_value                         = 12
+|stat3_id                            = maximum_energy_shield_+%
+|stat3_value                         = 18
+|stat_text                           = 6% increased [[Intelligence]]<br>12% increased Mana Regeneration Rate<br>18% increased maximum [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_energy_shield_6487,energy_shield13
+|connections                         = mastery_energy_shield_6487,energy_shield13
+}}

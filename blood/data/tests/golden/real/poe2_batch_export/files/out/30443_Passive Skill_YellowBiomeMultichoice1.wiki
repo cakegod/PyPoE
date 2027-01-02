@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = YellowBiomeMultichoice1
+|name                                = Desert Mastery
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = DesertBiome (AtlasTrees)
+|stat1_id                            = dummy_display_desert_mastery_choice
+|stat1_value                         = 1
+|stat_text                           = Select a bonus within [[Biome|Desert]] Areas
+|tree1_id                            = Atlas
+|tree1_connections                   = RedCityNotable2,RedCorruptedNotable
+|connections                         = RedCityNotable2,RedCorruptedNotable
+}}

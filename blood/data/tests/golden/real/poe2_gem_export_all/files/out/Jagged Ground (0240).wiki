@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Jagged Ground
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemJaggedGround
+|gem_effect_id                           = JaggedGroundSupport
+|skill_id                                = SupportJaggedGroundPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Slam, AoE, Duration
+|gem_tier                                = 2
+|support_item_level                      = 16
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Jagged Ground
+|gem_description                         = Supports [[Slam]] Skills, causing them to consume [[Endurance Charge]]s on use to create [[Jagged Ground]]. Cannot Support Skills which already consume [[Endurance Charge]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills consume an [[Endurance Charge]] on Use<br>Supported Skills create [[Jagged Ground]] lasting 8 seconds when consuming an [[Endurance Charge]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = can_create_jagged_ground
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_consume_X_endurance_charges_on_use
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_create_jagged_ground_if_consumed_endurance_charge
+|static_stat3_value                      = 1
+|static_stat4_id                         = support_jagged_ground_base_duration_ms
+|static_stat4_value                      = 8000
+|level1                                  = 1
+}}

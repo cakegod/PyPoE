@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MapMonsterPacksGoatmenCrafted
+|mod_groups                       = MapMonsterPacks
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapMonsterPacksGoatmenMap2Tier
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 16
+|stat1_max                        = 16
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 8
+|stat2_max                        = 8
+|stat3_id                         = map_packs_are_goatmen
+|stat3_min                        = 1
+|stat3_max                        = 1
+|stat_text                        = 16% increased Quantity of Items found in this Area<br>8% increased [[Rarity]] of Items found in this Area<br>Area is inhabited by Goatmen
+}}

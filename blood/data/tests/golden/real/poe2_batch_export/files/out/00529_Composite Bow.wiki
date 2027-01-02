@@ -1,0 +1,18 @@
+{{Item
+|name = Composite Bow
+|class_id = Bow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow5
+|size_x = 2
+|size_y = 4
+|tags = maraketh_basetype, bow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 22
+|required_level = 22
+|required_dexterity = 41
+|attack_speed = 1.2
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 31
+|physical_damage_min = 19
+|weapon_range = 12
+}}

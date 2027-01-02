@@ -1,0 +1,20 @@
+{{Mod
+|id                               = SpellCriticalStrikeChanceRing5
+|mod_groups                       = SpellCriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 70
+|name                             = of Ruin
+|mod_type                         = SpellCriticalStrikeChance
+|tags                             = caster_critical, caster, critical
+|stat1_id                         = spell_critical_strike_chance_+%
+|stat1_min                        = 19
+|stat1_max                        = 21
+|stat_text                        = (19-21)% increased [[Critical Hit Chance]] for [[Spell]]s
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_caster
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = melee34
+|name                                = Viciousness
+|is_notable                          = True
+|icon                                = IncreasedAttackDamageNotable
+|stat1_id                            = attack_speed_+%_per_enemy_in_close_range
+|stat1_value                         = 3
+|stat2_id                            = base_dexterity
+|stat2_value                         = 10
+|stat_text                           = 3% increased [[Attack]] Speed per Enemy within 2 metres<br>+10 to [[Dexterity]]
+|tree1_id                            = Default
+|tree1_connections                   = melee6,mastery_attack25,melee9
+|connections                         = melee6,mastery_attack25,melee9
+}}

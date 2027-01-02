@@ -1,0 +1,11 @@
+{{Item
+|name = Runed Spikes
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act1/Spikes
+|size_x = 2
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|flavour_text = Together, the runes are an oath of peaceful<br>passage and a request for freedom in<br>pursuit of an important cause.
+}}

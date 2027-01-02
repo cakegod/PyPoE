@@ -1,0 +1,12 @@
+{{Area
+|id                               = G2_5_2
+|name                             = The Bone Pits
+|act                              = 2
+|area_level                       = 22
+|loading_screen                   = CaravanLandscape
+|parent_area_id                   = G2_town
+|boss_monster_ids                 = Metadata/Monsters/MastodonBoss/MastodonBoss
+|has_waypoint                     = True
+|connection_ids                   = G2_5_1
+|flavour_text                     = Dark energies lurk among ancient bones.
+}}

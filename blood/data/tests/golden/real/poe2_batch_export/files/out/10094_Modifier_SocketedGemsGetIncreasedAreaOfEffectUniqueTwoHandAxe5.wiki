@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SocketedGemsGetIncreasedAreaOfEffectUniqueTwoHandAxe5
+|mod_groups                       = DisplaySocketedGemGetsIncreasedAreaOfEffectLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedGemGetsIncreasedAreaOfEffectLevel
+|tags                             = support, gem
+|stat1_id                         = local_display_socketed_gems_get_increased_area_level
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Socketed Gems are Supported by Level 20 Increased Area of Effect
+}}

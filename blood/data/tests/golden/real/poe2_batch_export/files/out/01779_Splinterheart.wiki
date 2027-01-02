@@ -1,0 +1,11 @@
+{{Item
+|name = Splinterheart
+|class_id = Bow
+|rarity_id = unique
+|base_item = Recurve Bow
+|explicit1_text = (120-160)% increased Physical Damage
+|explicit2_text = +(50-70) to Accuracy Rating
+|explicit3_text = (20-30)% increased Projectile Speed
+|explicit4_text = Projectiles Split towards +2 targets
+|flavour_text = The forests of the Vastiri held many secrets<br>mystical and dark. Men learned not to wander,<br>lest they return with a strange new purpose.
+}}

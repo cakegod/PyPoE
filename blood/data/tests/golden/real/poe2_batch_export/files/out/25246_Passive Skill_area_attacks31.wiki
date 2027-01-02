@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = area_attacks31
+|name                                = Crushing Judgement
+|is_notable                          = True
+|icon                                = AreaDmgNode
+|stat1_id                            = attack_area_damage_+%
+|stat1_value                         = 25
+|stat2_id                            = armour_break_and_sundered_armour_duration_+%
+|stat2_value                         = 25
+|stat_text                           = 25% increased [[Attack]] Area Damage<br>25% increased [[Armour Break]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks18,mastery_attack24,area_attacks16_
+|connections                         = area_attacks18,mastery_attack24,area_attacks16_
+}}

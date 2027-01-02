@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCCounterThaumaturgyChestAvoidAlert3
+|mod_groups                       = HeistNPCJobChestAvoidAlert
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Cunning
+|mod_type                         = HeistNPCCounterThaumaturgyChestAvoidAlert
+|stat1_id                         = heist_job_counter_thaumaturgy_avoid_alarm_chance_%_on_open_chest
+|stat1_min                        = 7
+|stat1_max                        = 8
+|stat_text                        = (7-8)% chance to not generate Alert Level on opening a Chest using Counter-Thaumaturgy
+|spawn_weight1_tag                = heist_equipment_counterthaumaturge
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

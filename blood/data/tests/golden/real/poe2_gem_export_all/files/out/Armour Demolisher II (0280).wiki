@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Armour Demolisher II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemDemolisherTwo
+|gem_effect_id                           = ArmourDemolisherSupportTwo
+|skill_id                                = SupportArmourDemolisherPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 3
+|support_item_level                      = 33
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Armour Demolisher
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing [[Armour Break]] it inflicts to be stronger.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Break]] 70% more [[Armour]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_increased_armour_break_armour_break_amount_+%_final
+|static_stat1_value                      = 70
+|level1                                  = 1
+}}

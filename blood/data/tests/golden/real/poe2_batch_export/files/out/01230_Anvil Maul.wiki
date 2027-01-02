@@ -1,0 +1,19 @@
+{{Item
+|name = Anvil Maul
+|class_id = Two Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace3Endgame
+|size_x = 2
+|size_y = 4
+|tags = mace, two_hand_weapon, twohand, weapon, default
+|drop_level = 67
+|required_level = 67
+|required_strength = 134
+|attack_speed = 1.1
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitLocalCrushOnHit1
+|physical_damage_max = 117
+|physical_damage_min = 86
+|weapon_range = 1.5
+}}

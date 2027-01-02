@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Volcanic Eruption
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemVolcanicEruption
+|gem_effect_id                           = VolcanicEruptionSupport
+|skill_id                                = SupportVolcanicEruptionPlayer
+|additional_skill_ids                    = TriggeredVolcanicEruptionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Trigger, Melee, Strike, Projectile, AoE, Fire
+|gem_tier                                = 2
+|support_item_level                      = 16
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Volcanic Eruption
+|gem_description                         = Supports [[Strike]]s you use yourself, causing them to trigger Volcanic Eruption on [[Hit]] against [[Ignite]]d targets.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported [[Strike]]s trigger Volcanic Eruption on [[Hit Damage|Hitting]] [[Ignite]]d Enemies<br><br><big>{{c|gem|Volcanic Eruption}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Cooldown Time: 0.4s<br>Attack Damage: (20-62)% of base<br>Projectile Speed: 4 metres per second<br>Fire molten [[Projectile]]s from the struck target, which will land nearby dealing [[Attack]] damage in an area.<br>Attack Damage: (20-62)%<br>[[Damage conversion|Converts]] 80% of [[Physical]] damage to [[Fire]] damage<br>Impact radius is 1 metre<br>Fires 4 Molten [[Projectile]]s
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_volcanic_eruption_%_chance_to_trigger_vs_ignited_enemies
+|static_stat1_value                      = 100
+|level1                                  = 1
+}}

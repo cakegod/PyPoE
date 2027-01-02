@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = abyss_keystone_2
+|name                                = Sacrifice of Loyalty
+|flavour_text                        = I pledge my soul to you, Lord of Liches, and vow to end the scourge of Life itself!
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_keystone                         = True
+|icon                                = KulemaksSovereignty
+|stat1_id                            = keystone_kulemaks_sovereignty
+|stat1_min                           = 1
+|stat1_max                           = 1
+|stat_text                           = You deal 1% more Damage per 2 total [[Power]] of your [[Undead]] Minions<br>[[Undead]] Minions have 25% less maximum Life
+}}

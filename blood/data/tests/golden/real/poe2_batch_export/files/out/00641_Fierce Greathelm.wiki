@@ -1,0 +1,15 @@
+{{Item
+|name = Fierce Greathelm
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStr8
+|size_x = 2
+|size_y = 2
+|tags = str_armour, karui_basetype, helmet, armour, default
+|drop_level = 51
+|required_level = 51
+|required_strength = 73
+|armour_max = 260
+|armour_min = 260
+|drop_rarities_ids = normal, magic, rare, unique
+}}

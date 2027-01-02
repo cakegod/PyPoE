@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Cold Exposure
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemColdExposure
+|gem_effect_id                           = ColdExposureSupport
+|skill_id                                = SupportColdExposurePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Cold, Duration
+|gem_tier                                = 4
+|support_item_level                      = 45
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Cold Exposure
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing it to inflict [[Exposure]] when it inflicts [[Freeze]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills inflict [[Exposure]] for 8 seconds on inflicting [[Freeze]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_apply_exposure_for_X_ms_on_freeze
+|static_stat1_value                      = 8000
+|level1                                  = 1
+}}

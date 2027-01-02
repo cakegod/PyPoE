@@ -1,0 +1,360 @@
+local data = {}
+data.tags = {
+	fire = {
+		id = 1,
+		tag = 'Fire',
+	},
+	cold = {
+		id = 2,
+		tag = 'Cold',
+	},
+	lightning = {
+		id = 3,
+		tag = 'Lightning',
+	},
+	chaos = {
+		id = 4,
+		tag = 'Chaos',
+	},
+	spell = {
+		id = 5,
+		tag = 'Spell',
+	},
+	projectile = {
+		id = 6,
+		tag = 'Projectile',
+	},
+	bow = {
+		id = 7,
+		tag = 'Bow',
+	},
+	sword = {
+		id = 8,
+		tag = 'Sword',
+	},
+	melee = {
+		id = 9,
+		tag = 'Melee',
+	},
+	minion = {
+		id = 10,
+		tag = 'Minion',
+	},
+	strength = {
+		id = 11,
+		tag = '',
+	},
+	dexterity = {
+		id = 12,
+		tag = '',
+	},
+	intelligence = {
+		id = 13,
+		tag = '',
+	},
+	aura = {
+		id = 14,
+		tag = 'Aura',
+	},
+	attack = {
+		id = 15,
+		tag = 'Attack',
+	},
+	area = {
+		id = 16,
+		tag = 'AoE',
+	},
+	duration = {
+		id = 17,
+		tag = 'Duration',
+	},
+	support = {
+		id = 18,
+		tag = 'Support',
+	},
+	curse = {
+		id = 19,
+		tag = 'Curse',
+	},
+	chaining = {
+		id = 20,
+		tag = 'Chaining',
+	},
+	totem = {
+		id = 21,
+		tag = 'Totem',
+	},
+	trap = {
+		id = 22,
+		tag = 'Trap',
+	},
+	cast = {
+		id = 23,
+		tag = 'Cast',
+	},
+	vaal = {
+		id = 24,
+		tag = 'Vaal',
+	},
+	grants_active_skill = {
+		id = 25,
+		tag = '',
+	},
+	trigger = {
+		id = 26,
+		tag = 'Trigger',
+	},
+	warcry = {
+		id = 27,
+		tag = 'Warcry',
+	},
+	low_max_level = {
+		id = 28,
+		tag = '',
+	},
+	channelling = {
+		id = 29,
+		tag = 'Channelling',
+	},
+	herald = {
+		id = 30,
+		tag = 'Herald',
+	},
+	physical = {
+		id = 31,
+		tag = 'Physical',
+	},
+	travel = {
+		id = 32,
+		tag = 'Travel',
+	},
+	strike = {
+		id = 33,
+		tag = 'Strike',
+	},
+	nova = {
+		id = 34,
+		tag = 'Nova',
+	},
+	banner = {
+		id = 35,
+		tag = 'Banner',
+	},
+	slam = {
+		id = 36,
+		tag = 'Slam',
+	},
+	mark = {
+		id = 37,
+		tag = 'Mark',
+	},
+	orb = {
+		id = 38,
+		tag = 'Orb',
+	},
+	exceptional = {
+		id = 39,
+		tag = 'Exceptional',
+	},
+	link = {
+		id = 40,
+		tag = 'Link',
+	},
+	awakened = {
+		id = 41,
+		tag = '',
+	},
+	meta = {
+		id = 42,
+		tag = 'Meta',
+	},
+	crossbow = {
+		id = 43,
+		tag = 'Crossbow',
+	},
+	shapeshift = {
+		id = 44,
+		tag = 'Shapeshift',
+	},
+	bear = {
+		id = 45,
+		tag = 'Bear',
+	},
+	wolf = {
+		id = 46,
+		tag = 'Werewolf',
+	},
+	wyvern = {
+		id = 47,
+		tag = 'Wyvern',
+	},
+	detonator = {
+		id = 48,
+		tag = 'Detonator',
+	},
+	buff = {
+		id = 49,
+		tag = 'Buff',
+	},
+	persistent = {
+		id = 50,
+		tag = 'Persistent',
+	},
+	ammunition = {
+		id = 51,
+		tag = 'Ammunition',
+	},
+	sustained = {
+		id = 52,
+		tag = 'Sustained',
+	},
+	payoff = {
+		id = 53,
+		tag = 'Payoff',
+	},
+	grenade = {
+		id = 54,
+		tag = 'Grenade',
+	},
+	command = {
+		id = 55,
+		tag = 'Command',
+	},
+	remnant = {
+		id = 56,
+		tag = 'Remnant',
+	},
+	stages = {
+		id = 57,
+		tag = 'Staged',
+	},
+	conditional = {
+		id = 58,
+		tag = 'Conditional',
+	},
+	companion = {
+		id = 59,
+		tag = 'Companion',
+	},
+	hazard = {
+		id = 60,
+		tag = 'Hazard',
+	},
+	repeatable = {
+		id = 61,
+		tag = 'Repeatable',
+	},
+	lineage = {
+		id = 62,
+		tag = 'Lineage',
+	},
+	merging = {
+		id = 63,
+		tag = 'Merging',
+	},
+	invocation = {
+		id = 64,
+		tag = 'Invocation',
+	},
+	plant = {
+		id = 65,
+		tag = 'Plant',
+	},
+	wind = {
+		id = 66,
+		tag = 'Wind',
+	},
+	storm = {
+		id = 67,
+		tag = 'Storm',
+	},
+	undead = {
+		id = 68,
+		tag = 'Undead',
+	},
+	bone = {
+		id = 69,
+		tag = 'Bone',
+	},
+	fragment = {
+		id = 70,
+		tag = 'Fragment',
+	},
+	pack = {
+		id = 71,
+		tag = 'Pack',
+	},
+	active_blocking = {
+		id = 72,
+		tag = 'Blocking',
+	},
+}
+data.lookup = {
+	Fire = 'fire',
+	Cold = 'cold',
+	Lightning = 'lightning',
+	Chaos = 'chaos',
+	Spell = 'spell',
+	Projectile = 'projectile',
+	Bow = 'bow',
+	Sword = 'sword',
+	Melee = 'melee',
+	Minion = 'minion',
+	Aura = 'aura',
+	Attack = 'attack',
+	AoE = 'area',
+	Duration = 'duration',
+	Support = 'support',
+	Curse = 'curse',
+	Chaining = 'chaining',
+	Totem = 'totem',
+	Trap = 'trap',
+	Cast = 'cast',
+	Vaal = 'vaal',
+	Trigger = 'trigger',
+	Warcry = 'warcry',
+	Channelling = 'channelling',
+	Herald = 'herald',
+	Physical = 'physical',
+	Travel = 'travel',
+	Strike = 'strike',
+	Nova = 'nova',
+	Banner = 'banner',
+	Slam = 'slam',
+	Mark = 'mark',
+	Orb = 'orb',
+	Exceptional = 'exceptional',
+	Link = 'link',
+	Meta = 'meta',
+	Crossbow = 'crossbow',
+	Shapeshift = 'shapeshift',
+	Bear = 'bear',
+	Werewolf = 'wolf',
+	Wyvern = 'wyvern',
+	Detonator = 'detonator',
+	Buff = 'buff',
+	Persistent = 'persistent',
+	Ammunition = 'ammunition',
+	Sustained = 'sustained',
+	Payoff = 'payoff',
+	Grenade = 'grenade',
+	Command = 'command',
+	Remnant = 'remnant',
+	Staged = 'stages',
+	Conditional = 'conditional',
+	Companion = 'companion',
+	Hazard = 'hazard',
+	Repeatable = 'repeatable',
+	Lineage = 'lineage',
+	Merging = 'merging',
+	Invocation = 'invocation',
+	Plant = 'plant',
+	Wind = 'wind',
+	Storm = 'storm',
+	Undead = 'undead',
+	Bone = 'bone',
+	Fragment = 'fragment',
+	Pack = 'pack',
+	Blocking = 'active_blocking',
+}
+return data

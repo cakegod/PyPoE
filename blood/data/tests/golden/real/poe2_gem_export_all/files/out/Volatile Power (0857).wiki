@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Volatile Power
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemVolatilePower
+|gem_effect_id                           = VolatilePowerSupport
+|skill_id                                = SupportVolatilePowerPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Physical, Chaos
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Volatile Power
+|gem_description                         = Supports Skills you use yourself. On using Supported Skills while they are [[Empowered]], you gain [[Volatility]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Gain 5 [[Volatility]] on using Supported Skills while they are [[Empowered]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = gain_X_volatility_on_empowered_skill_use
+|static_stat1_value                      = 5
+|level1                                  = 1
+}}

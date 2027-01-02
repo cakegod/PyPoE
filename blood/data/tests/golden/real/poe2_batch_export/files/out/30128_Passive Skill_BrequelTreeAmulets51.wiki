@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets51
+|name                                = Resource Modifier Level
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_minimum_resource_modifier_levelb
+|stat1_value                         = 50
+|stat_text                           = Life and Mana Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 50
+}}

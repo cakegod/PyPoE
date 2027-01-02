@@ -1,0 +1,34 @@
+{{Mod
+|id                               = HeistContractMonsterCriticalStrikesAndDamage5
+|mod_groups                       = MapMonsterCriticalStrikesAndDamage
+|domain                           = 23
+|generation_type                  = 2
+|required_level                   = 78
+|name                             = of Deadliness
+|mod_type                         = HeistContractMonsterCriticalStrikesAndDamage
+|tags                             = damage, critical
+|stat1_id                         = map_monsters_critical_strike_chance_+%
+|stat1_min                        = 360
+|stat1_max                        = 400
+|stat2_id                         = map_monsters_critical_strike_multiplier_+
+|stat2_min                        = 41
+|stat2_max                        = 45
+|stat3_id                         = map_item_drop_quantity_+%
+|stat3_min                        = 16
+|stat3_max                        = 16
+|stat4_id                         = map_item_drop_rarity_+%
+|stat4_min                        = 9
+|stat4_max                        = 9
+|stat5_id                         = heist_monster_spawner_alive_limit_+%
+|stat5_min                        = 6
+|stat5_max                        = 6
+|stat6_id                         = heist_contract_alert_level_+%_final
+|stat6_min                        = -6
+|stat6_max                        = -6
+|stat7_id                         = heist_contract_lockdown_timer_+%
+|stat7_min                        = 6
+|stat7_max                        = 6
+|stat_text                        = Monsters have (360-400)% increased [[Critical Hit]] Chance<br>Monsters have +(41-45)% [[Critical Damage Bonus]]<br>16% increased Quantity of Items found in this Area<br>9% increased [[Rarity]] of Items found in this Area<br>6% less raising of Alert Level<br>6% increased time before Lockdown
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

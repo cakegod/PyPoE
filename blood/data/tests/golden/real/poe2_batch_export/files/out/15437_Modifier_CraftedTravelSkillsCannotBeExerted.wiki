@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CraftedTravelSkillsCannotBeExerted
+|mod_groups                       = TravelSkillsCannotBeExerted
+|domain                           = 10
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Control
+|mod_type                         = TravelSkillsCannotBeExerted
+|stat1_id                         = travel_skills_cannot_be_exerted
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Warcries]] cannot [[Empower]] [[Travel Skills]]
+}}

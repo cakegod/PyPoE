@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Start
+|name                                = Oracle
+|ascendancy_class                    = Oracle
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Small1,AscendancyDruid1Small3,AscendancyDruid1Small4,AscendancyDruid1Small5,AscendancyDruid1Small7,AscendancyDruid1Small6,templar598
+|connections                         = AscendancyDruid1Small1,AscendancyDruid1Small3,AscendancyDruid1Small4,AscendancyDruid1Small5,AscendancyDruid1Small7,AscendancyDruid1Small6,templar598
+}}

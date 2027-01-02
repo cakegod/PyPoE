@@ -1,0 +1,13 @@
+{{Item
+|name = Maligaro's Virtuosity
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Fine Bracers
+|explicit1_text = (60-80)% increased Evasion Rating
+|explicit2_text = (20-30)% increased Critical Hit Chance
+|explicit3_text = 5% increased Attack Speed
+|explicit4_text = +(10-20) to Dexterity
+|explicit5_text = Your Critical Hit Chance cannot be Rerolled
+|explicit6_text = Your Critical Damage Bonus is 250%
+|flavour_text = Maligaro operated effortlessly,<br>with great speed and terrible consequences.
+}}

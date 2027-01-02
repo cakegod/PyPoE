@@ -1,0 +1,18 @@
+{{Mod
+|id                               = Intelligence9
+|mod_groups                       = Intelligence
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 81
+|name                             = of the Genius
+|mod_type                         = Intelligence
+|tags                             = attribute
+|stat1_id                         = additional_intelligence
+|stat1_min                        = 34
+|stat1_max                        = 36
+|stat_text                        = +(34-36) to [[Intelligence]]
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

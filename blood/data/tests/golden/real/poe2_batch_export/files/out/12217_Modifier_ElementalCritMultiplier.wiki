@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ElementalCritMultiplier
+|mod_groups                       = ElementalCritMultiplier
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of the Elements
+|mod_type                         = ElementalCritMultiplierForJewel
+|tags                             = elemental_damage, damage, elemental, critical
+|stat1_id                         = elemental_critical_strike_multiplier_+
+|stat1_min                        = 12
+|stat1_max                        = 15
+|stat_text                        = +(12-15)% to [[Critical Damage Bonus]] with Elemental Skills
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

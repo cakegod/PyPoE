@@ -1,0 +1,12 @@
+{{Item
+|name = Heart of the Well
+|class_id = Jewel
+|rarity_id = unique
+|base_item = Diamond
+|drop_text = Dropped by Abyss
+|explicit1_text = [Custom Desecrated prefix]
+|explicit2_text = [Custom Desecrated prefix]
+|explicit3_text = [Custom Desecrated suffix]
+|explicit4_text = [Custom Desecrated suffix]
+|flavour_text = Countless souls scream in agonising harmony,<br>forever sinking under the weight of the newly dead.
+}}

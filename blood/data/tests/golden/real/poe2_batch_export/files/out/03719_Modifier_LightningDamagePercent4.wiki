@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LightningDamagePercent4
+|mod_groups                       = LightningDamagePercentage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 46
+|name                             = Coursing
+|mod_type                         = LightningDamagePercentage
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = lightning_damage_+%
+|stat1_min                        = 24
+|stat1_max                        = 28
+|stat_text                        = (24-28)% increased [[Lightning]] Damage
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

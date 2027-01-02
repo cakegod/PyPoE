@@ -1,0 +1,15 @@
+{{Mod
+|id                               = EndgamePlayerHideoutGenericDroppedGoldIncrease1
+|mod_groups                       = MapDroppedGoldIncrease
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Generic
+|mod_type                         = MapDroppedGoldIncrease
+|stat1_id                         = map_extra_gold_piles_chance_%
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = (25-35)% increased Gold found in this Area
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterAdditionalChain2
+|mod_groups                       = Chain
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AdditionalChain
+|stat1_id                         = number_of_chains
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Skills Chain +2 times (Hidden)
+}}

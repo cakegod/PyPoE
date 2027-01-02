@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = criticals50
+|name                                = Silent Steps
+|is_notable                          = True
+|icon                                = DexterityStealthNotable
+|stat1_id                            = ambushing_skill_critical_strike_damage_+%
+|stat1_value                         = 40
+|stat2_id                            = movement_speed_+%_while_in_stealth
+|stat2_value                         = 8
+|stat_text                           = 40% increased [[CriticalDamageBonus|Critical Damage Bonus]] with [[Ambushing]] Skills<br>8% increased Movement Speed while in [[Stealth]]
+|tree1_id                            = Default
+|tree1_connections                   = criticals19,criticals18,mastery_stealth2,jewel_slot2004
+|connections                         = criticals19,criticals18,mastery_stealth2,jewel_slot2004
+}}

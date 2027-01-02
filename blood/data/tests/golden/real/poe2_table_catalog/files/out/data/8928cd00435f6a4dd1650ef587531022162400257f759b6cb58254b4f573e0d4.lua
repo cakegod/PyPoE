@@ -1,0 +1,10 @@
+return {["fields"]={"BaseItemTypesKey","Tier"},["types"]={"ref|out","int"},["key"]="",["count"]=10,["links"]={["BaseItemTypesKey"]={"BaseItemTypes",0,""}},["rows"]={{218,1},
+{219,2},
+{220,3},
+{221,4},
+{222,5},
+{223,6},
+{224,7},
+{225,8},
+{226,9},
+{227,10}},["ids"]={}}

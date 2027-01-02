@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedCastSpeedWhileIgnitedUniqueJewel20_
+|mod_groups                       = CastSpeedIncreasedWhileIgnited
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CastSpeedIncreasedWhileIgnited
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = cast_speed_+%_while_ignited
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased Cast Speed while Ignited
+}}

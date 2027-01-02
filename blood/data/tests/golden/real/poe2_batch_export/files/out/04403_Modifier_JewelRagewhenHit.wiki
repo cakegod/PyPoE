@@ -1,0 +1,17 @@
+{{Mod
+|id                               = JewelRagewhenHit
+|mod_groups                       = GainRage
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Retribution
+|mod_type                         = GainRageWhenHit
+|stat1_id                         = gain_x_rage_when_hit
+|stat1_min                        = 1
+|stat1_max                        = 3
+|stat_text                        = Gain (1-3) [[Rage]] when [[Hit]] by an Enemy
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

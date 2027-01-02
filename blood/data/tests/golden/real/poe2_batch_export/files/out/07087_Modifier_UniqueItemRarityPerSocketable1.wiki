@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueItemRarityPerSocketable1
+|mod_groups                       = SoulCore
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ItemRarityPerSocketable
+|stat1_id                         = local_item_found_rarity_+%_per_rune_or_soul_core
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased [[Rarity|Rarity of Items]] found per Socket filled
+}}

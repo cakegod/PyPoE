@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionUpgradeCharmChargeGeneration1
+|mod_groups                       = FlaskChargeGeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmChargeGeneration
+|tags                             = charm, upgraded_corruption_mod
+|stat1_id                         = generate_x_charges_for_charms_per_minute
+|stat1_min                        = 20
+|stat1_max                        = 35
+|stat_text                        = [[Charm]]s gain (0.33-0.58) charges per Second
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

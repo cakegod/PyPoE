@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = bleed6
+|name                                = Bloodletting
+|is_notable                          = True
+|icon                                = Blood2
+|stat1_id                            = attack_damage_vs_bleeding_enemies_+%
+|stat1_value                         = 20
+|stat2_id                            = faster_bleed_%
+|stat2_value                         = 10
+|stat_text                           = 20% increased [[Attack]] Damage against [[Bleeding]] Enemies<br>[[Bleeding]] you inflict deals damage 10% faster
+|tree1_id                            = Default
+|tree1_connections                   = bleed15,bleed14
+|connections                         = bleed15,bleed14
+}}

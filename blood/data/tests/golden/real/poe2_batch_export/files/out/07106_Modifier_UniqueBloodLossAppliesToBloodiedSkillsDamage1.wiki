@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueBloodLossAppliesToBloodiedSkillsDamage1
+|mod_groups                       = BloodlossAddedAsDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueBloodLossAppliesToBloodiedSkillsDamage
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = skills_that_consume_coatings_minimum_added_physical_damage_per_10_blood_loss_you_have
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat2_id                         = skills_that_consume_coatings_maximum_added_physical_damage_per_10_blood_loss_you_have
+|stat2_min                        = 6
+|stat2_max                        = 6
+|stat_text                        = [[Attack]]s that consume [[Blood-Soaked]] deal 3 to 6 Added [[Physical]] <br>Damage per 10 [[Blood Loss]] on you
+}}

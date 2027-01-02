@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeRings2_
+|name                                = Otherworldly Clutch
+|is_notable                          = True
+|icon                                = KeepersMiscellaneousNotable
+|stat1_id                            = brequel_reward_breach_ring_chance_%
+|stat1_value                         = 10
+|stat_text                           = Birthed Items have 10% chance to be [[BreachRing|Breach Rings]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings3,BrequelTreeRings8,BrequelTreeRings11,BrequelTreeRings1
+|connections                         = BrequelTreeRings3,BrequelTreeRings8,BrequelTreeRings11,BrequelTreeRings1
+}}

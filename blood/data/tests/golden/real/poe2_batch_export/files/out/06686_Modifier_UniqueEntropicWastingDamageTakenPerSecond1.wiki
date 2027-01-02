@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueEntropicWastingDamageTakenPerSecond1
+|mod_groups                       = EntropicWasting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueEntropicWastingDamageTakenPerSecond
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = base_chaos_damage_taken_per_minute_per_entropic_wasting_stack_while_not_on_low_life
+|stat1_min                        = 6000
+|stat1_max                        = 6000
+|stat_text                        = Take 100 [[Chaos]] Damage per second per Entropic Wasting while not on [[Low Life]]
+}}

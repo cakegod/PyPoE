@@ -1,0 +1,11 @@
+return {["fields"]={"Id","WorldAreasKey","MonsterVarietiesKeys","Data0"},["types"]={"ref|string","ref|out","ref|list|ref|out","ref|list|int"},["key"]="Id",["count"]=11,["links"]={["WorldAreasKey"]={"WorldAreas",0,""},["MonsterVarietiesKeys"]={"MonsterVarieties",0,""}},["rows"]={{"ProxyKey254",146,{753,755},{66}},
+{"ProxyKey255",146,{740,744,780},{180,0}},
+{"ProxyKey256",148,{795},{298}},
+{"ProxyKey257",146,{714},{66,0,180}},
+{"ProxyKey258",151,{784,205},{460,0}},
+{"ProxyKey259",151,{840,720},{572,0,588,0}},
+{"ProxyKey260",154,{692},{706}},
+{"260",184,{982,977,978,979},{808,0}},
+{"261",184,{990,991,992,993},{966,0,998,0}},
+{"262",184,{976},{808,0}},
+{"263",184,{1012,1014},{808,0}}},["ids"]={["ProxyKey254"]=1,["ProxyKey255"]=2,["ProxyKey256"]=3,["ProxyKey257"]=4,["ProxyKey258"]=5,["ProxyKey259"]=6,["ProxyKey260"]=7,["260"]=8,["261"]=9,["262"]=10,["263"]=11}}

@@ -1,0 +1,13 @@
+{{Area
+|id                               = G3_11
+|name                             = Apex of Filth
+|act                              = 3
+|area_level                       = 41
+|tags                             = area_with_water
+|loading_screen                   = Act3ForestExpedition
+|parent_area_id                   = G3_town
+|boss_monster_ids                 = Metadata/Monsters/QueenOfFilth/QueenofFilfthBoss_
+|has_waypoint                     = True
+|connection_ids                   = G3_8
+|flavour_text                     = An ascent into squalor and madness.
+}}

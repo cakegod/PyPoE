@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = flasks4
+|name                                = Potent Concoctions
+|is_notable                          = True
+|icon                                = flaskdex
+|stat1_id                            = flask_effect_+%
+|stat1_value                         = 25
+|stat_text                           = [[Flask]]s applied to you have 25% increased Effect
+}}

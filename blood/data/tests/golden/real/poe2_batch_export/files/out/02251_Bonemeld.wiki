@@ -1,0 +1,12 @@
+{{Item
+|name = Bonemeld
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Gold Amulet
+|implicit1_text = (12-20)% increased Rarity of Items found
+|explicit1_text = +(1-2) to Level of all Minion Skills
+|explicit2_text = +(10-15) to all Attributes
+|explicit3_text = +1% Chance to Block per Undead Minion
+|explicit4_text = Minions Revive (30-50)% slower
+|explicit5_text = +50 to Armour per Undead Minion
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = rage14_
+|name                                = Unforgiving
+|is_notable                          = True
+|icon                                = Rage
+|stat1_id                            = maximum_rage
+|stat1_value                         = 4
+|stat2_id                            = rage_decay_speed_+%
+|stat2_value                         = -20
+|stat_text                           = +4 to Maximum [[Rage]]<br>Inherent loss of [[Rage]] is 20% slower
+|tree1_id                            = Default
+|tree1_connections                   = rage13
+|connections                         = rage13
+}}

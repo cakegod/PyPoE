@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePercentEvasionRatingAsExtraArmour1
+|mod_groups                       = EvasionRatingAsExtraArmour
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PercentEvasionRatingAsExtraArmour
+|tags                             = defences, armour, evasion
+|stat1_id                         = evasion_rating_%_to_gain_as_armour
+|stat1_min                        = 15
+|stat1_max                        = 30
+|stat_text                        = [[Gain]] (15-30)% of [[Evasion]] Rating as extra [[Armour]]
+}}

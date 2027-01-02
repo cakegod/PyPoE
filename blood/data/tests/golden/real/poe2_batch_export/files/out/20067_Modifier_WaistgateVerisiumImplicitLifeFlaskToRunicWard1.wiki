@@ -1,0 +1,12 @@
+{{Mod
+|id                               = WaistgateVerisiumImplicitLifeFlaskToRunicWard1
+|mod_groups                       = LifeFlaskAppliesToRunicWard
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeFlaskAppliesToRunicWard
+|stat1_id                         = life_recovery_from_flasks_also_recovers_ward_%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% Life Recovery from [[Flask]]s also applies to [[Runic Ward]]
+}}

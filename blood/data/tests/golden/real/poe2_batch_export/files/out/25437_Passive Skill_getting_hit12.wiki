@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = getting_hit12
+|name                                = Vengeance
+|is_notable                          = True
+|icon                                = ThornsNotable1
+|stat1_id                            = base_life_leech_from_all_thorns_damage_permyriad
+|stat1_value                         = 1000
+|stat_text                           = 10% of [[Thorns]] Damage [[LifeLeech|Leeched as Life]]
+|tree1_id                            = Default
+|tree1_connections                   = getting_hit7,mastery_thorns307
+|connections                         = getting_hit7,mastery_thorns307
+}}

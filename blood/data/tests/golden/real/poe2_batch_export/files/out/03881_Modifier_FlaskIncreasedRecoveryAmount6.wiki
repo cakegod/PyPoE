@@ -1,0 +1,20 @@
+{{Mod
+|id                               = FlaskIncreasedRecoveryAmount6
+|mod_groups                       = FlaskRecoveryAmount
+|domain                           = 2
+|generation_type                  = 1
+|required_level                   = 56
+|name                             = Concentrated
+|mod_type                         = FlaskIncreasedRecoveryAmount
+|tags                             = flask
+|stat1_id                         = local_flask_amount_to_recover_+%
+|stat1_min                        = 66
+|stat1_max                        = 70
+|stat_text                        = (66-70)% increased Amount Recovered
+|spawn_weight1_tag                = life_flask
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = mana_flask
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

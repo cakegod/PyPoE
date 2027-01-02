@@ -1,0 +1,12 @@
+{{Area
+|id                               = G3_4
+|name                             = The Venom Crypts
+|act                              = 3
+|area_level                       = 35
+|tags                             = area_with_water
+|loading_screen                   = Act3ForestExpedition
+|parent_area_id                   = G3_town
+|has_waypoint                     = True
+|connection_ids                   = G3_3
+|flavour_text                     = The remains of the Temple of Yaomac play host to countless deadly guests.
+}}

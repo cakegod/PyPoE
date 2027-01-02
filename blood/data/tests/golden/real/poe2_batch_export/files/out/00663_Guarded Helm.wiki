@@ -1,0 +1,18 @@
+{{Item
+|name = Guarded Helm
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStrDex2
+|size_x = 2
+|size_y = 2
+|tags = str_dex_armour, ezomyte_basetype, helmet, armour, default
+|drop_level = 11
+|required_level = 11
+|required_strength = 11
+|required_dexterity = 11
+|armour_max = 42
+|armour_min = 42
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 34
+|evasion_min = 34
+}}

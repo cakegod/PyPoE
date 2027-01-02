@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = endurance_charges16_
+|name                                = Flare
+|is_notable                          = True
+|icon                                = chargestr
+|stat1_id                            = non_skill_base_all_damage_%_to_gain_as_fire_if_consumed_endurance_charge_in_past_8_seconds
+|stat1_value                         = 15
+|stat_text                           = [[Gain]] 15% of Damage as Extra [[Fire]] Damage if you've consumed an [[Endurance Charge]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = endurance_charges15
+|connections                         = endurance_charges15
+}}

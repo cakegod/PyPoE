@@ -1,0 +1,24 @@
+{{Mod
+|id                               = DelveExtraInsectPacks1
+|mod_groups                       = DelveExtraInsectPacks
+|domain                           = 18
+|generation_type                  = 14
+|required_level                   = 1
+|max_level                        = 51
+|mod_type                         = DelveExtraInsectPacks
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 13
+|stat1_max                        = 13
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 8
+|stat2_max                        = 8
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 5
+|stat3_max                        = 5
+|stat4_id                         = delve_biome_area_contains_x_extra_packs_of_insects
+|stat4_min                        = 3
+|stat4_max                        = 5
+|stat_text                        = 13% increased Quantity of Items found in this Area<br>8% increased [[Rarity]] of Items found in this Area<br>5% increased Pack size<br>Area contains (3-5) extra Packs of Insects
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

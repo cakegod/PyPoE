@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketCurrencyRegretDropsAsAnnulment1
+|mod_groups                       = HeistTrinketCurrencyRegretDropsAsAnnulment
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 77
+|name                             = Lucky
+|mod_type                         = HeistTrinketCurrencyRegretDropsAsAnnulment
+|stat1_id                         = heist_currency_regret_drops_as_annulment_%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% chance in Heists for Orbs of Regret to drop as Orbs of Annulment instead
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

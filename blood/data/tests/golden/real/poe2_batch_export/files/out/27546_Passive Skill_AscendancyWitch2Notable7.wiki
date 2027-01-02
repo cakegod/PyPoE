@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Notable7
+|name                                = Grasping Wounds
+|ascendancy_class                    = Blood Mage
+|is_notable                          = True
+|icon                                = BloodMageLifeLoss (Bloodmage)
+|stat1_id                            = lose_%_of_life_loss_over_4_seconds_instead
+|stat1_value                         = 25
+|stat_text                           = 25% of Life Loss from [[Hit]]s is prevented, then that much Life is lost over 4 seconds instead
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch2Small8,AscendancyWitch2Small7
+|connections                         = AscendancyWitch2Small8,AscendancyWitch2Small7
+}}

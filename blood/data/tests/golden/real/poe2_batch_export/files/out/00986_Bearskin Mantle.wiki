@@ -1,0 +1,19 @@
+{{Item
+|name = Bearskin Mantle
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrInt2Cruel
+|size_x = 2
+|size_y = 3
+|tags = str_int_armour, body_armour, armour, default
+|drop_level = 48
+|required_level = 48
+|required_strength = 43
+|required_intelligence = 43
+|armour_max = 207
+|armour_min = 207
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 60
+|energy_shield_min = 60
+|movement_speed = -4
+}}

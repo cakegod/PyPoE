@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeRings10b
+|name                                = Whimpering Echos: Suffix
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_guarantee_open_suffix
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have an empty Suffix Modifier
+}}

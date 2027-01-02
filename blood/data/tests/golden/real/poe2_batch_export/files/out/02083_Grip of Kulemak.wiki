@@ -1,0 +1,11 @@
+{{Item
+|name = Grip of Kulemak
+|class_id = Ring
+|rarity_id = unique
+|base_item = Abyssal Signet
+|drop_text = Dropped by Abyss
+|implicit1_text = Inflict Abyssal Wasting on Hit
+|explicit1_text = (20-30)% reduced Presence Area of Effect
+|explicit2_text = (20-30)% reduced Light Radius
+|flavour_text = Drink deeply of the Well.<br>Let the Abyss coil within.
+}}

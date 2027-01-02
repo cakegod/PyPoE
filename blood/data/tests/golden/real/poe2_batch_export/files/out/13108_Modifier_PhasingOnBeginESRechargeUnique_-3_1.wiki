@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PhasingOnBeginESRechargeUnique___1
+|mod_groups                       = GainPhasingFor4SecondsOnBeginESRecharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 56
+|mod_type                         = GainPhasingFor4SecondsOnBeginESRecharge
+|stat1_id                         = gain_phasing_for_4_seconds_on_begin_es_recharge
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You have Phasing if [[Energy Shield Recharge]] has started [[Recently]]
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_life145
+|name                                = Flask Mastery
+|is_icon_only                        = True
+|icon                                = MasteryFlasks
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = life_flasks42,life_flasks43
+|connections                         = life_flasks42,life_flasks43
+}}

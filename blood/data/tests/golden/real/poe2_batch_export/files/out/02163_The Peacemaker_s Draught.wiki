@@ -1,0 +1,11 @@
+{{Item
+|name = The Peacemaker's Draught
+|class_id = Relic
+|rarity_id = unique
+|base_item = Amphora Relic
+|drop_text = Dropped by Zarokh, the Temporal
+|explicit1_text = Zarokh, the Temporal drops 1 additional Baryas
+|explicit2_text = Your Armour, Evasion and Energy Shield are zero
+|explicit3_text = This item is destroyed when applied to a Trial
+|flavour_text = Centuries of peace brought immense wealth to Keth,<br>but many worried that it had also left the people soft.
+}}

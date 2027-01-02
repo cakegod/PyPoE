@@ -1,0 +1,10 @@
+{{Mod
+|id                               = GainLifeOnTrapTriggeredUnique__1
+|mod_groups                       = GainLifeOnTrapTriggered
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainLifeOnTrapTriggered
+|tags                             = resource, life
+|stat_text                        = 
+}}

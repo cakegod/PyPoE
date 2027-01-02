@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = stun_threshold29
+|name                                = Stun Threshold and Evasion Rating
+|icon                                = life1
+|stat1_id                            = stun_threshold_+%_when_not_stunned_recently
+|stat1_value                         = 12
+|stat2_id                            = evasion_rating_+%
+|stat2_value                         = 8
+|stat_text                           = 12% increased [[Stun Threshold]] if you haven't been [[Stun]]ned [[Recently]]<br>8% increased [[Evasion Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = stun_threshold18,stun_threshold17,attributes43
+|connections                         = stun_threshold18,stun_threshold17,attributes43
+}}

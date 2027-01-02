@@ -1,0 +1,14 @@
+{{Item
+|name = Ancient Crisis Fragment
+|class_id = PinnacleKeyStackable
+|rarity_id = normal
+|metadata_id = Metadata/Items/Pinnacle/BurningMonolithKey1
+|size_x = 1
+|size_y = 1
+|tags = default
+|drop_level = 1
+|help_text = Can be placed in a door in The Burning Monolith.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = A carved piece of something older than the Vaal.
+}}

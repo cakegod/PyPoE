@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cold43
+|name                                = Biting Frost
+|is_notable                          = True
+|icon                                = colddamage
+|stat1_id                            = freeze_duration_+%
+|stat1_value                         = -20
+|stat2_id                            = freeze_applies_cold_damage_taken_+%
+|stat2_value                         = 20
+|stat_text                           = 20% reduced [[Freeze]] Duration on Enemies<br>Enemies [[Frozen]] by you take 20% increased [[Cold]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = cold41
+|connections                         = cold41
+}}

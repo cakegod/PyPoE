@@ -1,0 +1,12 @@
+{{Mod
+|id                               = GainPhasingIfKilledRecentlyUnique__1
+|mod_groups                       = GainPhasingIfKilledRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainPhasingIfKilledRecently
+|stat1_id                         = gain_phasing_if_enemy_killed_recently
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You have Phasing if you've Killed [[Recently]]
+}}

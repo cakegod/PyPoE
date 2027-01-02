@@ -1,0 +1,14 @@
+{{Item
+|name = Lesser Jeweller's Orb
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyAddSkillGemSocket3
+|size_x = 1
+|size_y = 1
+|tags = socket_currency, jewellers_orb, currency, default
+|drop_level = 25
+|description = Sets a Skill Gem to have 3 Support Gem Sockets
+|help_text = Right click this item then left click a Skill Gem to apply it. Can only apply to Skill Gems with fewer than 3 Support Gem Sockets.
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

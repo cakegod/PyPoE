@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueIgniteEnemiesInPresence1
+|mod_groups                       = IgniteChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IgniteEnemiesInPresence
+|stat1_id                         = ignite_as_though_dealing_X_damage_in_your_presence
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat_text                        = Enemies in your [[Presence]] are [[Ignite]]d as though dealt 200 Base [[Fire]] Damage
+}}

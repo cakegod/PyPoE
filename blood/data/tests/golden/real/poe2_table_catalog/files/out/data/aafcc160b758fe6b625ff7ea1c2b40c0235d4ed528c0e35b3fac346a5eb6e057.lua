@@ -1,0 +1,1 @@
+return {["fields"]={"Shrine","Unknown0","Visual"},["types"]={"ref|out","int","ref|out"},["key"]="Shrine",["count"]=0,["links"]={["Shrine"]={"Shrines",0,""},["Visual"]={"BuffVisuals",0,""}},["rows"]={},["ids"]={}}

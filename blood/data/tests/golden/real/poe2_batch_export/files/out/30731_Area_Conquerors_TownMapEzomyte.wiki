@@ -1,0 +1,7 @@
+{{Area
+|id                               = Conquerors_TownMapEzomyte
+|name                             = Ezomyte Town
+|act                              = 11
+|area_level                       = 1
+|loading_screen                   = OldForest
+}}

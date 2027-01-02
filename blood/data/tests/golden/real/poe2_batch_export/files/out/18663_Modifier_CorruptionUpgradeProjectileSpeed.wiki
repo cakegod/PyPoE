@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeProjectileSpeed
+|mod_groups                       = ProjectileSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ProjectileSpeed
+|tags                             = upgraded_corruption_mod, speed
+|stat1_id                         = base_projectile_speed_+%
+|stat1_min                        = 20
+|stat1_max                        = 40
+|stat_text                        = (20-40)% increased [[Projectile]] Speed
+}}

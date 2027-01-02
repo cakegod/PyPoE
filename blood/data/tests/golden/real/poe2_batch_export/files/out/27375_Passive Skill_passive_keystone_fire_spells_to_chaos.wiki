@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_fire_spells_to_chaos
+|name                                = Blackflame Covenant
+|flavour_text                        = Let the Darkness consume you.<br>Beyond the veil of death,<br>there burns a black fire.
+|is_keystone                         = True
+|icon                                = FireSpellsBecomeChaosSpellsKeystone
+|stat1_id                            = keystone_fire_spells_become_chaos_spells
+|stat1_value                         = 1
+|stat_text                           = [[Fire]] [[Spell]]s [[Damage conversion|Convert]] 100% of Fire Damage to [[Chaos|Chaos Damage]]<br>[[Chaos|Chaos Damage]] from [[Fire]] [[Spell]]s [[Contributes]] to [[Flammability]] and [[Ignite]] [[Magnitude]]s<br>[[Ignite]] inflicted with [[Fire]] [[Spell]]s deals [[Chaos|Chaos Damage]] instead of Fire Damage
+|tree1_id                            = Default
+|tree1_connections                   = intelligence47
+|connections                         = intelligence47
+}}

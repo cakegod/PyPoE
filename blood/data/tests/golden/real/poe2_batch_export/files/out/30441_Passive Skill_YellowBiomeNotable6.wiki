@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = YellowBiomeNotable6
+|name                                = Forest Adept
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ForestBiome (AtlasTrees)
+|stat1_id                            = map_forest_beast_tormented_spirit_release_chance_%
+|stat1_value                         = 10
+|stat2_id                            = map_forest_additional_rogue_exiles_and_extra_rare_beasts_chance_%
+|stat2_value                         = 10
+|stat3_id                            = map_forest_number_of_rare_packs_+%
+|stat3_value                         = 30
+|stat4_id                            = map_forest_rogue_exile_chance_+%
+|stat4_value                         = 100
+|stat_text                           = [[SpiritPossessed|Possessed]] [[Monster category|Beasts]] in [[Biome|Forest]] Areas have 0.1% chance per empowerment to [[ReleaseAzmeriSpirits|Release Spirits]] on death<br>10% chance for [[Biome|Forest]] Areas to be a [[RogueExileHuntingGrounds|Rogue Exile Hunting Ground]]<br>30% increased [[Rare]] Monsters in [[Biome|Forest]] Areas<br>100% increased chance of [[Rogue Exiles]] in [[Biome|Forest]] Areas
+|tree1_id                            = Atlas
+|tree1_connections                   = WhiteUpgradedRaresGeneric2,WhiteGenericNotable3_
+|connections                         = WhiteUpgradedRaresGeneric2,WhiteGenericNotable3_
+}}

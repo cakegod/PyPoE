@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TriggeredPhysicalAegisSkillUnique__1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TriggeredPhysicalAegisSkill
+|tags                             = skill
+|stat1_id                         = local_display_cast_physical_aegis_on_gain_skill
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Triggers Level 20 Physical Aegis when Equipped
+}}

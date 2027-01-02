@@ -1,0 +1,12 @@
+{{Item
+|name = Luminous Pace
+|class_id = Boots
+|rarity_id = unique
+|base_item = Straw Sandals
+|explicit1_text = 10% increased Movement Speed
+|explicit2_text = +(20-30) to maximum Energy Shield
+|explicit3_text = +(5-10) to Intelligence
+|explicit4_text = (20-30)% reduced Energy Shield Recharge Rate
+|explicit5_text = 100% faster start of Energy Shield Recharge
+|flavour_text = Blessed are those who tend the Grove.
+}}

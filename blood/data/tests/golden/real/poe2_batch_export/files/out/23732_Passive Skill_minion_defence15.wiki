@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = minion_defence15
+|name                                = Necrotised Flesh
+|is_notable                          = True
+|icon                                = minionlife
+|stat1_id                            = minion_maximum_life_+%
+|stat1_value                         = 40
+|stat2_id                            = minion_life_recovery_rate_+%
+|stat2_value                         = -10
+|stat_text                           = [[Minion]]s have 40% increased maximum Life<br>Minions have 10% reduced Life Recovery rate
+|tree1_id                            = Default
+|tree1_connections                   = minion_defence19,mastery_minion_defence_6611,minion_defence13
+|connections                         = minion_defence19,mastery_minion_defence_6611,minion_defence13
+}}

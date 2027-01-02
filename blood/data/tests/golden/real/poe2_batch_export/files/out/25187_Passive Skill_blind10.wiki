@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = blind10
+|name                                = Disorientation
+|is_notable                          = True
+|icon                                = EvasionNode
+|stat1_id                            = hit_damage_+%_vs_blinded_enemies
+|stat1_value                         = 25
+|stat2_id                            = blind_effect_+%
+|stat2_value                         = 25
+|stat_text                           = 25% increased Damage with [[Hit]]s against [[Blind]]ed Enemies<br>25% increased [[Blind]] Effect
+|tree1_id                            = Default
+|tree1_connections                   = mastery_evasion110,blind6_,blind7
+|connections                         = mastery_evasion110,blind6_,blind7
+}}

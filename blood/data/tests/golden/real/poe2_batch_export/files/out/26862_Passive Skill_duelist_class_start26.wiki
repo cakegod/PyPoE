@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = duelist_class_start26
+|name                                = Life Regeneration
+|icon                                = lifepercentage
+|stat1_id                            = life_regeneration_rate_per_minute_%
+|stat1_value                         = 12
+|stat_text                           = Regenerate 0.2% of maximum Life per second
+}}

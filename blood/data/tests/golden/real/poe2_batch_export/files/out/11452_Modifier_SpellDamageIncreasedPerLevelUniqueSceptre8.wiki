@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SpellDamageIncreasedPerLevelUniqueSceptre8
+|mod_groups                       = SpellDamageIncreasedPerLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellDamageIncreasedPerLevel
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%_per_level
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% increased Spell Damage per Level
+}}

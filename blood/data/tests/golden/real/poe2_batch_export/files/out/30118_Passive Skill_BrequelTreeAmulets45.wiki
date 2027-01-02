@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets45
+|name                                = Jewel of the Lords
+|is_notable                          = True
+|icon                                = KeepersEquipmentNotable
+|stat1_id                            = brequel_display_crafted_modifier_chance_%
+|stat1_value                         = 5
+|stat_text                           = 5% chance for Birthed Items to have a Crafted Modifier
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets43
+|connections                         = BrequelTreeAmulets43
+}}

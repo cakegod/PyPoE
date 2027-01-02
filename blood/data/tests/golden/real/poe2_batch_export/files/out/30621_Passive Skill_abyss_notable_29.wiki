@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = abyss_notable_29
+|name                                = Dreadful Fortitude
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = AbyssStrNotable
+|stat1_id                            = heavy_stun_poise_decay_rate_+%_per_10_tribute
+|stat1_min                           = 1
+|stat1_max                           = 1
+|stat2_id                            = shield_armour_evasion_energy_shield_+%_per_25_tribute
+|stat2_min                           = 5
+|stat2_max                           = 5
+|stat_text                           = Your [[Heavy Stun]] buildup empties 1% faster per 10 Tribute<br>5% increased [[Armour]], [[Evasion]] and [[EnergyShield|Energy Shield]] from Equipped Shield per 25 Tribute
+}}

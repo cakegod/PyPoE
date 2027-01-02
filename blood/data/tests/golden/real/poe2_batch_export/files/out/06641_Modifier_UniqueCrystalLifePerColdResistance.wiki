@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueCrystalLifePerColdResistance
+|mod_groups                       = IceCrystalLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 69
+|mod_type                         = IceCrystalMaximumLifePerColdResistance
+|stat1_id                         = ice_crystal_maximum_life_+%_per_5%_cold_resistance
+|stat1_min                        = -3
+|stat1_max                        = 3
+|stat_text                        = [[Ice Crystal]]s have (-3-3)% increased maximum Life per 5% [[Cold Resistance]] you have
+}}

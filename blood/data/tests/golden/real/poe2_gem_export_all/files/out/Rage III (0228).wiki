@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Rage III
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemRageThree
+|gem_effect_id                           = RageSupportThree
+|skill_id                                = SupportRagePlayerThree
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Rage
+|gem_description                         = Supports [[Melee]] [[Attack]]s, causing them to grant [[Rage]] on [[Hit]]. Supported Skills have signficantly higher [[Attack]] speed while the user is not at maximum [[Rage]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills grant 5 [[Rage]] on [[Melee]] [[Hit]]<br>Supported Skills have 10% increased [[Attack]] speed while you are not at maximum [[Rage]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = gain_x_rage_on_melee_hit
+|static_stat1_value                      = 5
+|static_stat2_id                         = support_rage_attack_speed_+%_while_not_at_maximum_rage
+|static_stat2_value                      = 10
+|level1                                  = 1
+}}

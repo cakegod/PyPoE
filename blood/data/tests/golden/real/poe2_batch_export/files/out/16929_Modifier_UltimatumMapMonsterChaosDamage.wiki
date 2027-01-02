@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UltimatumMapMonsterChaosDamage
+|mod_groups                       = UltimatimMapDownsideModifier
+|domain                           = 37
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Chaos
+|mod_type                         = UltimatumMapMonsterChaosDamage
+|domain_name                      = Ultimatum Key
+|stat1_id                         = map_monsters_%_all_damage_to_gain_as_chaos
+|stat1_min                        = 70
+|stat1_max                        = 100
+|stat_text                        = Monsters deal (70-100)% of Damage as Extra Chaos
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

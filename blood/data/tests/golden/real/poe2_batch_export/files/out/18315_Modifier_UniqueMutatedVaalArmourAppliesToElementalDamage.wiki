@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalArmourAppliesToElementalDamage
+|mod_groups                       = ArmourAppliesToElementalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArmourAppliesToElementalDamage
+|tags                             = defences, mutatedunique_vaal, armour, elemental
+|stat1_id                         = armour_%_applies_to_fire_cold_lightning_damage
+|stat1_min                        = 33
+|stat1_max                        = 66
+|stat_text                        = +(33-66)% of [[Armour]] also applies to [[Elemental Damage]]
+}}

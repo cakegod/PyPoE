@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveBlackheart2
+|mod_groups                       = ArmourAppliesToChaosDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArmourPercentAppliesToChaosDamage
+|stat1_id                         = base_armour_%_applies_to_chaos_damage
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = +(10-20)% of [[Armour]] also applies to [[Chaos Damage]]
+}}

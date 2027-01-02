@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCharmRecoupChaosDamagePrevented1
+|mod_groups                       = CharmUniqueBonuses
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmRecoupChaosDamagePrevented
+|tags                             = charm, resource, life, mana, chaos
+|stat1_id                         = charm_x%_of_chaos_damage_from_hits_prevented_recouped_as_life_and_mana_during_effect
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% of [[Chaos]] damage you prevent when [[Hit]] [[Recoup]]ed as Life and Mana during effect
+}}

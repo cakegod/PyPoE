@@ -1,0 +1,16 @@
+{{Mod
+|id                               = SocketedGemsHaveMoreAttackAndCastSpeedEssenceNew1
+|mod_groups                       = Supported
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = SocketedGemsHaveMoreAttackAndCastSpeed
+|tags                             = caster_speed, skill, attack, caster, speed, gem
+|stat1_id                         = local_display_socketed_gems_attack_and_cast_speed_+%_final
+|stat1_min                        = 16
+|stat1_max                        = 16
+|stat_text                        = Socketed Gems have 16% more [[Attack]] and Cast Speed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

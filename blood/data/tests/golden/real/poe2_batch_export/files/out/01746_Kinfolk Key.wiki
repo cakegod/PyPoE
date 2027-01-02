@@ -1,0 +1,10 @@
+{{Item
+|name = Kinfolk Key
+|class_id = InstanceLocalItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Conquerors/Act4GoblinCampTreasuryKey
+|size_x = 1
+|size_y = 1
+|tags = quest_item, default
+|flavour_text = The kinfolk gather wealth for all manner of monster...
+}}

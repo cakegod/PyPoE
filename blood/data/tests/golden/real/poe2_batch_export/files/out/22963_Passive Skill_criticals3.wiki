@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = criticals3
+|name                                = Crashing Wave
+|is_notable                          = True
+|icon                                = CriticalStrikesNotable
+|stat1_id                            = damage_+%_if_have_crit_in_past_8_seconds
+|stat1_value                         = 35
+|stat_text                           = 35% increased Damage if you've dealt a [[Critical Hit]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_criticals67,criticals11,criticals12
+|connections                         = mastery_criticals67,criticals11,criticals12
+}}

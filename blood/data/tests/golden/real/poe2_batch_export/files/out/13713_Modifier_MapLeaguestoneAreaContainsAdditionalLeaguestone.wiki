@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapLeaguestoneAreaContainsAdditionalLeaguestone
+|mod_groups                       = MapLeaguestoneAreaContainsAdditionalLeaguestone
+|domain                           = 13
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = MapLeaguestoneAreaContainsAdditionalLeaguestone
+|stat1_id                         = map_leaguestone_area_contains_x_additional_leaguestones
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Next Area will contain an additional Leaguestone
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CannotGainAfflictedMods
+|mod_groups                       = Nothing
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotGainAfflictedMods
+|stat1_id                         = cannot_have_affliction_mods
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

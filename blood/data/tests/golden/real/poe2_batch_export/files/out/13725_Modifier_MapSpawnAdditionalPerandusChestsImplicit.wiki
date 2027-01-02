@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MapSpawnAdditionalPerandusChestsImplicit
+|mod_groups                       = LeaguestoneSpawnBasePerandusChests
+|domain                           = 13
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LeaguestoneSpawnBasePerandusChests
+|stat1_id                         = map_leaguestone_override_base_num_perandus_chests
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = dummy_stat_display_nothing
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_spawn_cadiro_%_chance
+|stat3_min                        = 20
+|stat3_max                        = 20
+|stat_text                        = Next Area will contain a Perandus Chest<br>Next Area will have a 20% chance to contain Cadiro Perandus
+}}

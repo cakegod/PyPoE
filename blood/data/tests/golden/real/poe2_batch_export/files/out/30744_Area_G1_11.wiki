@@ -1,0 +1,12 @@
+{{Area
+|id                               = G1_11
+|name                             = Hunting Grounds
+|act                              = 1
+|area_level                       = 10
+|loading_screen                   = OldForest
+|parent_area_id                   = G1_town
+|boss_monster_ids                 = Metadata/Monsters/CrowBell/CrowBellBoss_
+|has_waypoint                     = True
+|connection_ids                   = G1_7, G1_13_1, G1_12
+|flavour_text                     = Meat wanders the land, ripe for the taking.
+}}

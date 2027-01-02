@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_evasion_6502
+|name                                = Evasion Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupEvasion
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = ranger_huntress_notable1
+|connections                         = ranger_huntress_notable1
+}}

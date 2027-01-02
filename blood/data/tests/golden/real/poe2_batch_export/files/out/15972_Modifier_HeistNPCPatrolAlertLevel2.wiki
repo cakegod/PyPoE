@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCPatrolAlertLevel2
+|mod_groups                       = HeistContractPatrolAlertLevel
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Response
+|mod_type                         = HeistNPCPatrolAlertLevel
+|stat1_id                         = heist_contract_alert_level_from_patrols_+%
+|stat1_min                        = -8
+|stat1_max                        = -6
+|stat_text                        = (6-8)% reduced Alert Level from killing Patrol Packs
+|spawn_weight1_tag                = heist_equipment_utility
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duelist33
+|name                                = Throne of Blades
+|is_notable                          = True
+|icon                                = BuriedBladesNotable
+|stat1_id                            = damage_+%_while_5_blade_pillar_in_presence
+|stat1_value                         = 35
+|stat_text                           = 35% increased Damage while at least 5 [[BuriedBlade|Buried Blades]] are in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = duelist36,duelist22,mastery_claw55
+|connections                         = duelist36,duelist22,mastery_claw55
+}}

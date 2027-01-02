@@ -1,0 +1,9 @@
+{{Area
+|id                               = Conquerors_Prison
+|name                             = Ogham Prison
+|act                              = 1
+|area_level                       = 15
+|loading_screen                   = ForestCampLoadingScreen
+|parent_area_id                   = G1_town
+|boss_monster_ids                 = Metadata/Monsters/Conquerors/Bosses/FrozenOneConquerorsBoss
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ExpeditionLogbookMapExpeditionRunicMonsterMarkers
+|mod_groups                       = MapExpeditionRunicMonsterMarkers
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 1
+|mod_type                         = MapExpeditionRunicMonsterMarkers
+|stat1_id                         = map_expedition_elite_marker_count_+%
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = Area contains (25-50)% increased number of [[Runic]] Monster Markers
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

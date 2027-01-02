@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress1Small1
+|name                                = Accuracy
+|ascendancy_class                    = Amazon
+|icon                                = AmazonNode (Amazon)
+|stat1_id                            = accuracy_rating_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Accuracy]] Rating
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress1Notable1,AscendancyHuntress1Start
+|connections                         = AscendancyHuntress1Notable1,AscendancyHuntress1Start
+}}

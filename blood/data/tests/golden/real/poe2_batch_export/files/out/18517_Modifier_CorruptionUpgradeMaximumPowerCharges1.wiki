@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionUpgradeMaximumPowerCharges1
+|mod_groups                       = IncreasedMaximumPowerCharges
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumPowerCharges
+|tags                             = power_charge, upgraded_corruption_mod
+|stat1_id                         = max_power_charges
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2 to Maximum [[Power Charge]]s
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRogueExilesNotable8
+|name                                = The Deadliest Hunt
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_unique_chance_+%
+|stat1_value                         = 15
+|stat_text                           = [[Rogue Exiles]] have 15% increased chance to have equipped [[Unique]] Items
+}}

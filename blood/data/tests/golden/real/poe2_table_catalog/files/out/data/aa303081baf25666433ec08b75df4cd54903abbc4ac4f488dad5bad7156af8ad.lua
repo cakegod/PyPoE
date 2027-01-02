@@ -1,0 +1,1 @@
+return {["fields"]={"Cutscene","Unknown0","Unknown1","Key0","Script1","Flag0","Script2","Flag1"},["types"]={"ref|out","int","int","ref|out","ref|string","bool","ref|string","bool"},["key"]="",["count"]=0,["links"]={["Cutscene"]={"NPCDialogueCutscene",0,""}},["rows"]={},["ids"]={}}

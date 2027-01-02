@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = lightning49
+|name                                = Lightning Damage and Electrocute Buildup
+|icon                                = LightningDamagenode
+|stat1_id                            = lightning_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = hit_damage_electrocute_multiplier_+%
+|stat2_value                         = 10
+|stat_text                           = 8% increased [[Lightning]] Damage<br>10% increased [[Electrocute|Electrocute Buildup]]
+|tree1_id                            = Default
+|tree1_connections                   = lightning_penetration29,lightning47
+|connections                         = lightning_penetration29,lightning47
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency81_
+|name                                = Riches Beget Riches
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_10_additional_exalted_orb_chance_%
+|stat1_value                         = 15
+|stat_text                           = 15% chance to Birth 10 additional items of the same type when Birthing [[ExaltedOrb|Exalted Orbs]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency80
+|connections                         = BrequelTreeCurrency80
+}}

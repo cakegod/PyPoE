@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = physical62
+|name                                = Boundless Growth
+|is_notable                          = True
+|icon                                = PlantPassiveNotable1
+|stat1_id                            = chance_for_plants_to_be_overgrown_%
+|stat1_value                         = 20
+|stat_text                           = [[Plant]]s have a 20% chance to immediately [[Plant|Overgrow]]
+|tree1_id                            = Default
+|tree1_connections                   = physical56,physical58,mastery_plant_6797,physical59,oracle_poison3
+|connections                         = physical56,physical58,mastery_plant_6797,physical59,oracle_poison3
+}}

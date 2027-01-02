@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueConquerorJewelLesserAffinity1
+|mod_groups                       = JewelAffinityLesser
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueConquerorJewelLesserAffinity
+|stat1_id                         = unique_jewel_conquerors_demand_lesser_affinity_selection
+|stat1_min                        = 1
+|stat1_max                        = 19
+|stat_text                        = Grants a Lesser Affinity
+}}

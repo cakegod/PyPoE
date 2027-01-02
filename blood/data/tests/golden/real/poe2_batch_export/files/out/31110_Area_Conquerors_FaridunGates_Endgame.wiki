@@ -1,0 +1,12 @@
+{{Area
+|id                               = Conquerors_FaridunGates_Endgame
+|name                             = Impenetrable Fortress
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = CastleLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/Conquerors/Bosses/FireBeastConquerorsBossEndGame
+|is_map_area                      = True
+|flavour_text                     = A fortified passage cut through ancient stone.
+}}

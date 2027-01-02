@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanBodach7
+|mod_groups                       = MaximumDarkness
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = MaximumDarkness
+|tags                             = soul_entrapment_soul
+|stat1_id                         = maximum_darkness
+|stat1_min                        = 7
+|stat1_max                        = 10
+|stat_text                        = +(7-10) to Maximum [[Darkness]]
+}}

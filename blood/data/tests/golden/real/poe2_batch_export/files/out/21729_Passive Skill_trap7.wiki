@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = trap7
+|name                                = Deadly Mechanism
+|is_notable                          = True
+|icon                                = trapdamage
+|stat1_id                            = placing_traps_cooldown_recovery_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Cooldown Recovery Rate]] for throwing [[Trap]]s
+}}

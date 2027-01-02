@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Kalisa's Crescendo
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemKalisasCrescendo
+|gem_effect_id                           = KalisasCrescendoSupport
+|skill_id                                = SupportKalisasCrescendoPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Kalisa's Crescendo
+|gem_description                         = Supports [[Curse]] Skills. Targets [[Curse]]d by Supported Skills are [[Pacification|Pacified]] for the final portion of the Supported [[Curse|Curse's]] duration.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "Her voice reached into my chest and plucked my beating<br>heart from its cage. By the wide, glistening eyes of my<br>fellow punters, I knew that they felt it, too."
+|stat_text                               = Enemies affected by [[Curse]]s from Supported Skills are [[Pacification|Pacified]] for the final 30% of Supported [[Curse|Curse's]] duration<br>Enemies [[Pacification|Pacified]] this way cannot be [[Pacification|Pacified]] again for 8 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = curse_pacify_for_final_%_of_duration
+|static_stat1_value                      = 30
+|static_stat2_id                         = apply_unaffected_by_pacifying_curses_for_x_ms_on_curse_expiry
+|static_stat2_value                      = 8000
+|level1                                  = 1
+}}

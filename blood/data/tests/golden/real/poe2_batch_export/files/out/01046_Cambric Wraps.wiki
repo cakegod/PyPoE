@@ -1,0 +1,18 @@
+{{Item
+|name = Cambric Wraps
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesDexInt2Cruel
+|size_x = 2
+|size_y = 2
+|tags = dex_int_armour, gloves, armour, default
+|drop_level = 51
+|required_level = 51
+|required_dexterity = 35
+|required_intelligence = 35
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 21
+|energy_shield_min = 21
+|evasion_max = 65
+|evasion_min = 65
+}}

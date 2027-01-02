@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable7
+|name                                = Shadow of Undeath
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssCrack (AtlasTrees)
+|stat1_id                            = map_essence_abyss_chance_+%
+|stat1_value                         = 50
+|stat2_id                            = map_abyss_exile_interaction_chance_+%
+|stat2_value                         = 50
+|stat_text                           = 50% increased chance of [[Essence (encounter)|Essences]] being influenced by [[ContainsAbyss|Abysses]]<br>50% increased chance of [[Rogue Exiles]] being influenced by [[ContainsAbyss|Abysses]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall11_,AtlasAbyssSmall9
+|connections                         = AtlasAbyssSmall11_,AtlasAbyssSmall9
+}}

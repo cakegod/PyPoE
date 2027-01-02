@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency50
+|name                                = Scavenge the Remains
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_breach_splinters_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance for Birthed Currency to be a stack of [[BreachSplinter|Breach Splinters]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency51,BrequelTreeCurrency33
+|connections                         = BrequelTreeCurrency51,BrequelTreeCurrency33
+}}

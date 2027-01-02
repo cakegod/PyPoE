@@ -1,0 +1,14 @@
+{{Item
+|name = Ventor's Gamble
+|class_id = Ring
+|rarity_id = unique
+|base_item = Gold Ring
+|implicit1_text = (6-15)% increased Rarity of Items found
+|explicit1_text = +(0-80) to maximum Life
+|explicit2_text = +(0-20) to Spirit
+|explicit3_text = (-25-25)% reduced Rarity of Items found
+|explicit4_text = (-40-40)% to Fire Resistance
+|explicit5_text = (-40-40)% to Cold Resistance
+|explicit6_text = (-40-40)% to Lightning Resistance
+|flavour_text = In a blaze of glory,<br>An anomaly defying all odds<br>The "unkillable" beast met the divine<br>And Ventor met his latest trophy.
+}}

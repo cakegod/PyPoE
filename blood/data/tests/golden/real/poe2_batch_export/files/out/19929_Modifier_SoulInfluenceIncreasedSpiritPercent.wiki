@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SoulInfluenceIncreasedSpiritPercent
+|mod_groups                       = MaximumSpiritIncreasePercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Medved's
+|mod_type                         = MaximumSpiritPercentageAllowBaseSpirit
+|stat1_id                         = spirit_+%
+|stat1_min                        = 1
+|stat1_max                        = 15
+|stat_text                        = (1-15)% increased [[Spirit]]
+|spawn_weight1_tag                = soul
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

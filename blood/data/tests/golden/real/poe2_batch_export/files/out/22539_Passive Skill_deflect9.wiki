@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = deflect9
+|name                                = Swift Interruption
+|is_notable                          = True
+|icon                                = BucklersNotable1
+|stat1_id                            = parry_movement_speed_+%_if_youve_parried_recently
+|stat1_value                         = 6
+|stat2_id                            = parry_attack_speed_+%_if_youve_parried_recently
+|stat2_value                         = 12
+|stat_text                           = 6% increased Movement Speed if you've successfully [[Parry|Parried]] [[Recently]]<br>12% increased [[Attack]] Speed if you've successfully [[Parry|Parried]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = deflect4,deflect2_,deflect5
+|connections                         = deflect4,deflect2_,deflect5
+}}

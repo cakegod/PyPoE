@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStoneCircleNotable6a_
+|name                                = Blood on the Stones: Bosses
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StoneCircles (AtlasTrees)
+|stat1_id                            = map_stone_circle_bosses_are_powerful
+|stat1_value                         = 1
+|stat_text                           = [[StoneSummoningCircle|Summoning Circle]] Bosses are [[PowerfulMapBoss|Powerful]]
+}}

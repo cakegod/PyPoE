@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWarrior1Notable1
+|name                                = Earthbreaker
+|ascendancy_class                    = Titan
+|is_notable                          = True
+|icon                                = TitanSlamSkillsAftershock (Titan)
+|stat1_id                            = your_slam_aftershock_chance_%
+|stat1_value                         = 35
+|stat_text                           = 35% [[Surpassing]] chance for [[Slam]] Skills you use yourself to cause an [[Aftershock]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior1Small2,AscendancyWarrior1Small1
+|connections                         = AscendancyWarrior1Small2,AscendancyWarrior1Small1
+}}

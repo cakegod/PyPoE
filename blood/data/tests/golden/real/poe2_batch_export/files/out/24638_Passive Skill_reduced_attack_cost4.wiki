@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = reduced_attack_cost4
+|name                                = Price of Freedom
+|is_notable                          = True
+|icon                                = manastr
+|stat1_id                            = base_skill_cost_life_instead_of_mana_%
+|stat1_value                         = 18
+|stat2_id                            = base_attack_skill_cost_efficiency_+%
+|stat2_value                         = 15
+|stat_text                           = 18% of Skill Mana Costs [[Stat conversion|Converted]] to Life Costs<br>15% increased Cost [[Efficiency]] of [[Attack]]s
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot1994,life_regeneration31,life_costs1
+|connections                         = jewel_slot1994,life_regeneration31,life_costs1
+}}

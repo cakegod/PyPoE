@@ -1,0 +1,15 @@
+{{Item
+|name = Bloodvial of Komaki
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/ConquerorsReforgeKarui
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 75
+|description = Applies a [[Bloodmark]] in place of a suffix modifier of your choice<br>on a Weapon
+|help_text = Right click this item then left click a weapon or quiver to apply it.
+|crafting_mod_level_min = 65
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

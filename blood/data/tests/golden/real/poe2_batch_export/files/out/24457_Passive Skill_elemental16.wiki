@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = elemental16
+|name                                = Elemental Damage and Freeze Buildup
+|icon                                = elementaldamage
+|stat1_id                            = elemental_damage_+%
+|stat1_value                         = 8
+|stat2_id                            = hit_damage_freeze_multiplier_+%
+|stat2_value                         = 10
+|stat_text                           = 8% increased [[Elemental Damage]]<br>10% increased [[Freeze]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = elemental32,elemental26
+|connections                         = elemental32,elemental26
+}}

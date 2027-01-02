@@ -1,0 +1,335 @@
+namespace blood_tools.golden
+
+// Golden output capture and verification.
+// Run from repo root:
+//   tools/blood/blood run blood_tools.golden.main -- --capture
+//   tools/blood/blood run blood_tools.golden.main -- --verify
+
+priv struct Case {
+    suite: str = ""
+    name: str = ""
+    args: Vec<str> = Vec.new<str>()
+    watch: Vec<str> = Vec.new<str>()
+}
+
+priv struct Opts {
+    capture: bool = false
+    verify: bool = false
+    blood: str = "blood/pypoe_blood"
+    filter: str = ""
+    help: bool = false
+    bad: str = ""
+}
+
+priv struct Ctx {
+    data1: str = ""
+    data2: str = ""
+    datag: str = ""
+    datac: str = ""
+    datam: str = ""
+}
+
+priv struct Outcome {
+    rc: i64 = 0i64
+    out: Vec<u8> = Vec.new<u8>()
+    err: Vec<u8> = Vec.new<u8>()
+}
+
+const GOLDEN_ROOT: str = "blood/data/tests/golden"
+
+priv fn parse_opts(args: Vec<str>) -> Opts {
+    let o = Opts { capture: false, verify: false, blood: "blood/pypoe_blood", filter: "", help: false, bad: "" }
+    let i = 0u64
+    while i < args.len() {
+        let a = args[i].clone()
+        if a == "--help" || a == "-h" { o.help = true; return o }
+        if a == "--capture" { o.capture = true; i += 1u64; continue }
+        if a == "--verify" { o.verify = true; i += 1u64; continue }
+        if a == "--blood" || a == "--filter" {
+            if i + 1u64 >= args.len() { o.bad = "error: ${a} expects a value"; return o }
+            if a == "--blood" { o.blood = args[i + 1u64].clone() } else { o.filter = args[i + 1u64].clone() }
+            i += 2u64
+            continue
+        }
+        o.bad = "error: unknown option ${a}"
+        return o
+    }
+    o
+}
+
+priv fn usage() -> str {
+    "usage: tools/blood/blood run blood_tools.golden.main -- --capture|--verify [--blood PATH] [--filter TEXT] [--help]\n"
+}
+
+priv fn slug(name: str) -> str {
+    name.replace(" ", "_").replace("/", "_")
+}
+
+priv fn subst_paths(s: str, ctx: Ctx) -> str {
+    s.replace("{DATAM}", ctx.datam)
+        .replace("{DATA1}", ctx.data1)
+        .replace("{DATA2}", ctx.data2)
+        .replace("{DATAG}", ctx.datag)
+        .replace("{DATAC}", ctx.datac)
+}
+
+priv fn parse_str_list(v: std.json.Value, ctx: Ctx, mut out: Vec<str>) {
+    match v {
+        .List { items } => {
+            let i = 0u64
+            while i < items.len() {
+                match items.get(i) {
+                    .Str { value } => out.push(subst_paths(value, ctx)),
+                    _ => (),
+                }
+                i += 1u64
+            }
+        },
+        _ => (),
+    }
+}
+
+priv fn load_cases(ctx: Ctx) -> Vec<Case> needs { std.sys.Fs } {
+    let out = Vec.new<Case>()
+    let raw = std.sys.Fs.read_text("tools/blood/toolkit/golden_cases.json") catch {
+        std.sys.IoError { .. } => return out,
+        std.Malformed { .. } => return out,
+    }
+    let parsed = std.json.Value.parse(raw) catch { std.json.Bad { .. } => return out }
+    match parsed {
+        .List { items } => {
+            let i = 0u64
+            while i < items.len() {
+                let item = items.get(i)
+                let suite = match item.get("suite") ?? std.json.Value.Null { .Str { value } => value.clone(), _ => "" }
+                let name = match item.get("name") ?? std.json.Value.Null { .Str { value } => value.clone(), _ => "" }
+                let args: Vec<str> = Vec.new<str>()
+                parse_str_list(item.get("args") ?? std.json.Value.Null, ctx, mut args)
+                let watch: Vec<str> = Vec.new<str>()
+                parse_str_list(item.get("watch") ?? std.json.Value.Null, ctx, mut watch)
+                out.push(Case { suite: suite, name: name, args: args, watch: watch })
+                i += 1u64
+            }
+        },
+        _ => (),
+    }
+    out
+}
+
+priv fn env_override() -> Vec<str> {
+    let vals: Vec<str> = Vec.new<str>()
+    vals.push("LANG=C.UTF-8")
+    vals.push("LD_LIBRARY_PATH=.cache/benchmark/magick7:.cache/arrow-sdk:.cache/blood-toolchain/ffi/sysroot/usr/lib/x86_64-linux-gnu:.cache/blood-ffi/arrow/sysroot/usr/lib/x86_64-linux-gnu")
+    vals
+}
+
+priv fn ensure_parent(path: str) needs { std.sys.Fs } {
+    let parent = std.path.parent(path) catch { std.NotFound { .. } => return }
+    if parent.len() > 0u64 && parent != "/" { blood_tools.common.make_dirs(parent) }
+}
+
+priv fn write_bytes(path: str, data: Vec<u8>) needs { std.sys.Fs } {
+    ensure_parent(path)
+    std.sys.Fs.write(path, data) catch { std.sys.IoError { .. } => () }
+}
+
+priv fn is_dir(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.stat(path)?.kind is .Dir } catch { std.sys.IoError { .. } => false }
+}
+
+priv fn run_program(prog: str, args: Vec<str>) -> (i64, str) needs { std.sys.Process } {
+    let (rc, out, err) = blood_tools.common.run_capture(prog, args, Vec.new<str>(), 120000000000u64)
+    let text = std.text.from_utf8_lossy(out.view_of())
+    let combined = if err.len() > 0u64 { "${text}${std.text.from_utf8_lossy(err.view_of())}" } else { text }
+    (rc, combined)
+}
+
+priv fn run_case(base: str, c: Case, workdir: str) -> Outcome needs { std.sys.Fs, std.sys.Process } {
+    blood_tools.common.remove_tree(workdir)
+    blood_tools.common.make_dirs(workdir)
+    let outdir = "${workdir}/out"
+    let outfile = "${workdir}/out.dat"
+    let cfg = "${workdir}/profile.conf"
+    let tmpcache = "${workdir}/cache"
+    let schema_file = "${workdir}/schema.json"
+    let resolved: Vec<str> = Vec.new<str>()
+    let joined = false
+    for raw in c.args.clone() {
+        if raw.contains("{SCHEMA}") { joined = true }
+        resolved.push(raw.replace("{OUT}", outdir).replace("{OUTFILE}", outfile).replace("{CFG}", cfg).replace("{TMPCACHE}", tmpcache).replace("{SCHEMA}", schema_file).replace("{WORK}", workdir))
+    }
+    if joined {
+        let src = "${blood_tools.fixture.fixture_root()}/schema-input.json"
+        if blood_tools.common.exists(src) {
+            let schema_text = std.sys.Fs.read_text(src) catch {
+                std.sys.IoError { .. } => "",
+                std.Malformed { .. } => "",
+            }
+            blood_tools.common.write_text(schema_file, schema_text)
+        }
+    }
+    let (rc, out, err) = blood_tools.common.run_capture(base, resolved, env_override(), 300000000000u64)
+    let marker = std.bytes.of_str(workdir)
+    Outcome {
+        rc: rc,
+        out: blood_tools.common.normalize_bytes(out, marker.view_of()),
+        err: blood_tools.common.normalize_bytes(err, marker.view_of()),
+    }
+}
+
+priv fn golden_dir(c: Case) -> str {
+    "${GOLDEN_ROOT}/${c.suite}/${slug(c.name)}"
+}
+
+priv fn watch_path(pattern: str, workdir: str) -> (str, str) {
+    let rel = pattern.replace("{OUT}", "out").replace("{OUTFILE}", "out.dat").replace("{CFG}", "profile.conf")
+    let target = if rel.starts_with("/") { rel.clone() } else { "${workdir}/${rel}" }
+    (rel, target)
+}
+
+priv fn capture_case(base: str, c: Case, workdir: str) -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Process } {
+    let outcome = run_case(base, c, workdir)
+    let dir = golden_dir(c)
+    blood_tools.common.remove_tree(dir)
+    blood_tools.common.make_dirs(dir)
+    write_bytes("${dir}/stdout.bin", outcome.out)
+    write_bytes("${dir}/stderr.bin", outcome.err)
+    write_bytes("${dir}/rc.txt", std.bytes.of_str("${outcome.rc}\n"))
+    for pattern in c.watch.clone() {
+        let (label, target) = watch_path(pattern, workdir)
+        if blood_tools.common.exists(target) {
+            let dest = "${dir}/files/${label}"
+            if is_dir(target) {
+                blood_tools.common.make_dirs("${dir}/files")
+            } else {
+                ensure_parent(dest)
+            }
+            let (rc, text) = run_program("cp", ["-a", target, dest])
+            if rc != 0 {
+                blood_tools.common.werr("copy failed for ${c.name}: ${text}")
+                return false
+            }
+        }
+    }
+    true
+}
+
+priv fn comparable_bytes(data: Vec<u8>) -> Vec<u8> {
+    blood_tools.common.comparable_report("report.json", data.clone())
+}
+
+priv fn compare_tree(golden: str, current: str) -> str needs { std.sys.Fs, std.sys.Process } {
+    let (rc, text) = run_program("diff", ["-rq", "--exclude=report.json", golden.clone(), current.clone()])
+    if rc != 0 { return "output tree differs: ${text.trim()}" }
+    let gr = "${golden}/report.json"
+    let cr = "${current}/report.json"
+    let ge = blood_tools.common.exists(gr)
+    let ce = blood_tools.common.exists(cr)
+    if ge != ce { return "report.json presence differs" }
+    if ge {
+        let want = comparable_bytes(blood_tools.common.read_all(gr))
+        let got = comparable_bytes(blood_tools.common.read_all(cr))
+        if !blood_tools.common.vec_eq(want, got) { return "report.json differs (timing ignored)" }
+    }
+    ""
+}
+
+priv fn verify_case(base: str, c: Case, workdir: str) -> str needs { std.sys.Fs, std.sys.Process } {
+    let dir = golden_dir(c)
+    if !blood_tools.common.exists(dir) { return "golden directory missing" }
+    let outcome = run_case(base, c, workdir)
+    let want_rc = (std.sys.Fs.read_text("${dir}/rc.txt") catch { std.sys.IoError { .. } => "", std.Malformed { .. } => "" }).trim()
+    if want_rc != "${outcome.rc}" { return "rc differs: want=${want_rc} got=${outcome.rc}" }
+    if !blood_tools.common.vec_eq(blood_tools.common.read_all("${dir}/stdout.bin"), outcome.out) { return "stdout differs" }
+    if !blood_tools.common.vec_eq(blood_tools.common.read_all("${dir}/stderr.bin"), outcome.err) { return "stderr differs" }
+    for pattern in c.watch.clone() {
+        let (label, target) = watch_path(pattern, workdir)
+        let golden_path = "${dir}/files/${label}"
+        let ge = blood_tools.common.exists(golden_path)
+        let ce = blood_tools.common.exists(target)
+        if ge != ce { return "output presence differs: ${label}" }
+        if !ge { continue }
+        if is_dir(golden_path) != is_dir(target) { return "output type differs: ${label}" }
+        if is_dir(golden_path) {
+            let problem = compare_tree(golden_path, target)
+            if problem.len() > 0u64 { return problem }
+        } else {
+            let want = blood_tools.common.read_all(golden_path)
+            let got = blood_tools.common.read_all(target)
+            if blood_tools.common.base_name(label) == "report.json" {
+                if !blood_tools.common.vec_eq(comparable_bytes(want), comparable_bytes(got)) { return "report.json differs (timing ignored)" }
+            } else if !blood_tools.common.vec_eq(want, got) {
+                return "file differs: ${label}"
+            }
+        }
+    }
+    ""
+}
+
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process } {
+    let opts = parse_opts(std.os.args())
+    if opts.help {
+        blood_tools.common.wout(usage())
+        return 0u8
+    }
+    if opts.bad.len() > 0u64 {
+        blood_tools.common.werr(opts.bad)
+        blood_tools.common.werr(usage().trim())
+        return 2u8
+    }
+    if opts.capture == opts.verify {
+        blood_tools.common.werr("error: choose one of --capture or --verify")
+        return 2u8
+    }
+    if !blood_tools.common.exists(opts.blood) {
+        blood_tools.common.werr("missing Blood binary: ${opts.blood}")
+        return 2u8
+    }
+    if !blood_tools.fixture.build_differential_fixture() {
+        blood_tools.common.werr("differential fixture build failed")
+        return 1u8
+    }
+    let ctx = Ctx {
+        data1: "${blood_tools.fixture.fixture_root()}/route_g1",
+        data2: "${blood_tools.fixture.fixture_root()}/route_g2",
+        datag: "${blood_tools.fixture.fixture_root()}/gem_g2",
+        datac: "${blood_tools.fixture.fixture_root()}/catalog_g2",
+        datam: "tests/fixtures/minimal_data",
+    }
+    let all = load_cases(ctx)
+    let selected: Vec<Case> = Vec.new<Case>()
+    for c in all.clone() {
+        if opts.filter.len() == 0u64 || "${c.suite}/${c.name}".contains(opts.filter) { selected.push(c.clone()) }
+    }
+    if selected.len() == 0u64 {
+        blood_tools.common.werr("no golden cases match filter")
+        return 2u8
+    }
+    let root_abs = std.sys.Env.var("PWD") ?? "."
+    let passed = 0u64
+    let failed = 0u64
+    for c in selected.clone() {
+        let work = "${root_abs}/.cache/blood-golden/work/${c.suite}/${slug(c.name)}"
+        if opts.capture {
+            let ok = capture_case(opts.blood, c, work)
+            if ok { passed += 1u64 } else {
+                failed += 1u64
+                blood_tools.common.werr("FAIL ${c.suite}/${c.name}: capture failed")
+            }
+        } else {
+            let problem = verify_case(opts.blood, c, work)
+            if problem.len() == 0u64 {
+                passed += 1u64
+            } else {
+                failed += 1u64
+                blood_tools.common.werr("FAIL ${c.suite}/${c.name}: ${problem}")
+            }
+        }
+    }
+    if opts.capture {
+        blood_tools.common.wout("golden: captured ${passed}/${selected.len()} cases, ${failed} failures\n")
+    } else {
+        blood_tools.common.wout("golden: verified ${passed}/${selected.len()} cases, ${failed} failures\n")
+    }
+    if failed > 0u64 { 1u8 } else { 0u8 }
+}

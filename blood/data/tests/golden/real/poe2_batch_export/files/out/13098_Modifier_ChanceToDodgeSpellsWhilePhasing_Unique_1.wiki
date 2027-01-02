@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChanceToDodgeSpellsWhilePhasing_Unique_1
+|mod_groups                       = AvoidElementalStatusAilments
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AvoidElementalStatusAilmentsPhasing
+|tags                             = elemental, ailment
+|stat1_id                         = avoid_elemental_ailments_%_while_phasing
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% chance to Avoid Elemental Ailments while Phasing
+}}

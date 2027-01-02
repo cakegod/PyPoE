@@ -1,0 +1,15 @@
+{{Mod
+|id                               = TrapImplicitFireDamageAndSpread1
+|mod_groups                       = WeaponImplicitDamageType
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponImplicitDamageIsFireAndIgniteSpread
+|stat1_id                         = local_weapon_implicit_hidden_%_base_damage_is_fire
+|stat1_min                        = 35
+|stat1_max                        = 35
+|stat2_id                         = ignite_proliferation_radius_15
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 35% of this Weapon's base Physical Damage Converted to Fire Damage (Hidden)<br>[[Ignite]]s you inflict [[Spread|spread]] to other Enemies that<br>stay within 1.5 metres for 0.5 seconds
+}}

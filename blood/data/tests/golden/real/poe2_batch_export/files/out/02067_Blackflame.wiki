@@ -1,0 +1,15 @@
+{{Item
+|name = Blackflame
+|class_id = Ring
+|rarity_id = unique
+|base_item = Amethyst Ring
+|implicit1_text = +(7-13)% to Chaos Resistance
+|explicit1_text = Ignite you inflict deals Chaos Damage instead of Fire Damage
+|explicit2_text = (15-30)% increased Mana Regeneration Rate
+|explicit3_text = (80-100)% increased Ignite Magnitude
+|explicit4_text = (60-75)% reduced Ignite Duration on Enemies
+|explicit5_text = Withered you inflict also increases Fire Hit Damage Taken
+|explicit6_text = Withered does not expire on Enemies Ignited by you
+|explicit7_text = use unique blackflame ignite effect [1]
+|flavour_text = Beyond the veil of death, there burns a fire<br>by whose light night is borne.
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MaceImplicitLocalDazeBuildup1
+|mod_groups                       = DazeBuildup
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalDazeBuildup
+|stat1_id                         = local_weapon_daze_chance_%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% chance to [[Daze]] on [[Hit]]
+}}

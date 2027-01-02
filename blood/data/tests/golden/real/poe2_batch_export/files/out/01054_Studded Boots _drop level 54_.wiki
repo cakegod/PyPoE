@@ -1,0 +1,15 @@
+{{Item
+|name = Studded Boots
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsDex4Cruel
+|size_x = 2
+|size_y = 2
+|tags = dex_armour, boots, armour, default
+|drop_level = 54
+|required_level = 54
+|required_dexterity = 72
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 186
+|evasion_min = 186
+}}

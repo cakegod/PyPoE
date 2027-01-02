@@ -1,0 +1,10 @@
+return {["fields"]={"Inventory","Unknown0","Unknown1","Unknown2","Unknown3","Unknown4","Unknown5","Unknown6","Flag0"},["types"]={"ref|out","int","int","int","int","int","int","int","bool"},["key"]="",["count"]=10,["links"]={["Inventory"]={"Inventories",0,""}},["rows"]={{1,0,0,2,3,407,312,78,true},
+{2,2,0,2,4,101,156,78,true},
+{3,4,0,2,4,713,156,78,true},
+{4,6,0,2,2,407,136,78,true},
+{5,6,2,1,1,599,292,78,true},
+{6,6,3,1,1,293,389,78,true},
+{7,7,3,1,1,599,389,78,true},
+{10,6,4,2,1,407,564,78,true},
+{8,8,0,2,2,215,486,78,true},
+{9,8,2,2,2,599,486,78,true}},["ids"]={}}

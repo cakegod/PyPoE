@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AreaCountsAsWaterBiome
+|mod_groups                       = AreaCountsAsWaterBiome
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AreaCountsAsWaterBiome
+|stat1_id                         = map_also_count_as_water_biome
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Area also counts as a [[Biome|Water]] Area
+}}

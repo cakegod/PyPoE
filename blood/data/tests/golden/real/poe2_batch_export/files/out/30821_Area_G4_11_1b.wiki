@@ -1,0 +1,13 @@
+{{Area
+|id                               = G4_11_1b
+|name                             = Ngakanu
+|act                              = 4
+|area_level                       = 53
+|tags                             = area_with_water
+|loading_screen                   = Act4Sailing
+|parent_area_id                   = G4_town
+|modifier_ids                     = CampaignAbyssHiddenGuaranteeDepths
+|has_waypoint                     = True
+|connection_ids                   = G4_town, G4_11_2
+|flavour_text                     = The horizon burns red.
+}}

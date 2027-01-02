@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ExpeditionUnaffectedByRemnants
+|mod_groups                       = ExpeditionUnaffectedByRemnants
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ExpeditionUnaffectedByRemnants
+|stat1_id                         = expedition_relic_mods_do_not_apply
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueUnaffectedBySlowsWhileSprinting1
+|mod_groups                       = AvoidSlowsWhileSprinting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueAvoidSlowsWhileSprinting
+|stat1_id                         = slows_have_no_potency_on_you_while_sprinting
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Your speed is unaffected by [[Slow]]s while [[Sprint]]ing
+}}

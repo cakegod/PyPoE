@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets23
+|name                                = Inherited Talents
+|is_notable                          = True
+|icon                                = KeepersEquipmentNotable
+|stat1_id                            = brequel_display_has_modifier_of_type
+|stat1_value                         = 1
+|stat_text                           = Birthed Items have a Modifier of type
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets4
+|connections                         = BrequelTreeAmulets4
+}}

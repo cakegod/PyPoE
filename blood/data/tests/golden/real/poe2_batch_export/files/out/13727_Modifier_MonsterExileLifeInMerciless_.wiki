@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterExileLifeInMerciless_
+|mod_groups                       = MonsterExileLifeInMerciless
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterExileLifeInMerciless
+|tags                             = resource, life
+|stat1_id                         = maximum_life_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased maximum Life (Hidden)
+}}

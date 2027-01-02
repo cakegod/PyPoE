@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_costs3
+|name                                = Life Costs
+|icon                                = manastr
+|stat1_id                            = base_skill_cost_life_instead_of_mana_%
+|stat1_value                         = 6
+|stat_text                           = 6% of Skill Mana Costs [[Stat conversion|Converted]] to Life Costs
+|tree1_id                            = Default
+|tree1_connections                   = life_costs2,strength58
+|connections                         = life_costs2,strength58
+}}

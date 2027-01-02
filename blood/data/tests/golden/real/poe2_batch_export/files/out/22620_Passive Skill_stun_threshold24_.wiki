@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = stun_threshold24_
+|name                                = Hefty Unit
+|is_notable                          = True
+|icon                                = life1
+|stat1_id                            = stun_threshold_+_per_strength
+|stat1_value                         = 3
+|stat_text                           = +3 to [[Stun Threshold]] per [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_life144,stun_threshold14
+|connections                         = mastery_life144,stun_threshold14
+}}

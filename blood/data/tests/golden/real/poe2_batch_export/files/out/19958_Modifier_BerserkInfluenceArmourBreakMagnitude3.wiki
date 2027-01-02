@@ -1,0 +1,18 @@
+{{Mod
+|id                               = BerserkInfluenceArmourBreakMagnitude3
+|mod_groups                       = ArmourBreakEffect
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Vorana's
+|mod_type                         = ArmourBreakEffect
+|tags                             = physical
+|stat1_id                         = broken_armour_and_sundered_armour_debuff_effect_+%
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = (40-60)% increased effect of [[Fully Broken Armour]]
+|spawn_weight1_tag                = berserking
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

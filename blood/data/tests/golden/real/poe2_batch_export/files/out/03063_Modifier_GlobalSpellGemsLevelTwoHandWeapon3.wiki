@@ -1,0 +1,18 @@
+{{Mod
+|id                               = GlobalSpellGemsLevelTwoHandWeapon3
+|mod_groups                       = IncreaseSocketedGemLevel
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 55
+|name                             = of the Evoker
+|mod_type                         = GlobalIncreaseSpellSkillGemLevelWeapon
+|tags                             = caster, gem
+|stat1_id                         = spell_skill_gem_level_+
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = +4 to Level of all [[Spell]] Skills
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

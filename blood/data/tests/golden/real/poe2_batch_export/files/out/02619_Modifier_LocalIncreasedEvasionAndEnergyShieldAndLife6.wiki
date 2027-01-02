@@ -1,0 +1,25 @@
+{{Mod
+|id                               = LocalIncreasedEvasionAndEnergyShieldAndLife6
+|mod_groups                       = BaseLocalDefencesAndLife
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 78
+|name                             = Maestro's
+|mod_type                         = LocalIncreasedEvasionAndEnergyShieldAndLife
+|tags                             = defences, resource, life, evasion, energy_shield
+|stat1_id                         = local_evasion_and_energy_shield_+%
+|stat1_min                        = 39
+|stat1_max                        = 42
+|stat2_id                         = base_maximum_life
+|stat2_min                        = 42
+|stat2_max                        = 49
+|stat_text                        = (39-42)% increased [[Evasion]] and [[Energy Shield]]<br>+(42-49) to maximum Life
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = shield
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = dex_int_armour
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Rapid Casting II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemArcaneTempoTwo
+|gem_effect_id                           = RapidCastingSupportTwo
+|skill_id                                = SupportRapidCastingPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell
+|gem_tier                                = 4
+|support_item_level                      = 45
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Rapid Casting
+|gem_description                         = Supports [[Spell]]s, causing them to cast faster.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 20% increased Cast Speed
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_cast_speed_+%
+|static_stat1_value                      = 20
+|level1                                  = 1
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable10
+|name                                = Flesh Flower
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachNotable2 (AtlasTrees)
+|stat1_id                            = dummy_display_head_of_vruun_can_drop
+|stat1_value                         = 1
+|stat_text                           = Killing Vruun will allow you to return his [[BreachVruunHead|Head]] to The Genesis Tree<br>to unlock the Grasping Orchid
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall13
+|connections                         = AtlasBreachSmall13
+}}

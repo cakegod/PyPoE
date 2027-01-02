@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RitualRiteIncreasedRewards
+|mod_groups                       = RitualIncreasedRewards
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualIncreasedRewards
+|stat1_id                         = map_ritual_offered_rewards_amount_+%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 
+}}

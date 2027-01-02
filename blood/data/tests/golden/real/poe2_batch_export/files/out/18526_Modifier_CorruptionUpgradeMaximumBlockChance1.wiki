@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionUpgradeMaximumBlockChance1
+|mod_groups                       = MaximumBlockChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumBlockChance
+|tags                             = block, upgraded_corruption_mod
+|stat1_id                         = additional_maximum_block_%
+|stat1_min                        = 4
+|stat1_max                        = 5
+|stat_text                        = +(4-5)% to maximum [[Block]] chance
+|spawn_weight1_tag                = shield
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

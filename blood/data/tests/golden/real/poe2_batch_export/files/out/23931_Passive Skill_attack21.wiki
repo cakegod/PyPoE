@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = attack21
+|name                                = Last Stand
+|is_notable                          = True
+|icon                                = damage
+|stat1_id                            = attack_damage_+%_when_on_low_life
+|stat1_value                         = 25
+|stat2_id                            = attack_damage_+%_while_surrounded
+|stat2_value                         = 25
+|stat3_id                            = attack_damage_+%_if_been_heavy_stunned_recently
+|stat3_value                         = 25
+|stat4_id                            = attack_damage_+%_when_no_remaining_life_flask_uses
+|stat4_value                         = 25
+|stat_text                           = 25% increased [[Attack]] Damage while on [[LowLife|Low Life]]<br>25% increased [[Attack]] Damage while [[Surrounded]]<br>25% increased [[Attack]] Damage if you have been [[Heavy Stun]]ned [[Recently]]<br>25% increased [[Attack]] Damage while you have no Life [[Flask]] uses left
+|tree1_id                            = Default
+|tree1_connections                   = attack37,attack38_,attack39,attack40
+|connections                         = attack37,attack38_,attack39,attack40
+}}

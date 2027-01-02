@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duelist32
+|name                                = Master of the Arena
+|is_notable                          = True
+|icon                                = ReadyStanceNotable
+|stat1_id                            = gain_gladiators_prowess_for_x_ms_when_you_have_both_bloodthirsty_gladiator_and_skilled_gladiator
+|stat1_value                         = 20000
+|stat_text                           = When you have both [[BloodGladiator|Champion of Sarn]] and [[SandGladiator|Champion of Theopolis]] become a [[MasterGladiator|Master of the Arena]] for 20 seconds instead
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot1984,mastery_fortify8,duelist112
+|connections                         = jewel_slot1984,mastery_fortify8,duelist112
+}}

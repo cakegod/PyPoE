@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = physical53
+|name                                = Physical Damage
+|icon                                = PlantPassiveNode1
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = physical52,intelligence75_
+|connections                         = physical52,intelligence75_
+}}

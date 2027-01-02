@@ -1,0 +1,12 @@
+{{Area
+|id                               = G6_4
+|name                             = Tavakai's Dream
+|act                              = 6
+|area_level                       = 61
+|loading_screen                   = Cocoon
+|parent_area_id                   = G6_town
+|boss_monster_ids                 = Metadata/Monsters/KaruiJadePalaceBoss/TavakaiDreamBoss
+|has_waypoint                     = True
+|connection_ids                   = G6_1
+|flavour_text                     = To preserve his version of Karui tradition...
+}}

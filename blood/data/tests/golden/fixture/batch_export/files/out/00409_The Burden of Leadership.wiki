@@ -1,0 +1,11 @@
+{{Item
+|name = The Burden of Leadership
+|class_id = Relic
+|rarity_id = unique
+|base_item = Tapestry Relic
+|drop_text = Dropped by Zarokh, the Temporal
+|explicit1_text = Zarokh, the Temporal drops Sekhema's Resolve
+|explicit2_text = Rooms are unknown on the Trial Map
+|explicit3_text = This item is destroyed when applied to a Trial
+|flavour_text = The path forward is unknown,<br>but someone must lead.<br>Let it be the best of us.
+}}

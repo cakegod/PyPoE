@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable6
+|name                                = Traveller's Woe
+|atlas_sub_tree                      = Ritual
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = RitualNotable2 (AtlasTrees)
+|stat1_id                            = dummy_ritual_rune_type_selector
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance to find certain [[ContainsRitual|Ritual]] types
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall9,AtlasRitualSmall18,AtlasRitualSmall7
+|connections                         = AtlasRitualSmall9,AtlasRitualSmall18,AtlasRitualSmall7
+}}

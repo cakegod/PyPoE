@@ -1,0 +1,14 @@
+{{Item
+|name = Expedition Logbook
+|class_id = Expedition2Logbooks
+|rarity_id = normal
+|metadata_id = Metadata/Items/Expedition/Expedition2Logbook
+|size_x = 1
+|size_y = 1
+|tags = expedition_logbook, expedition_logbook, default
+|drop_level = 78
+|description = Reveals an Ocean Biome on the Atlas
+|help_text = Consumed via the Atlas at a Logbook Expedition node.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

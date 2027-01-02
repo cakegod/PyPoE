@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = physical_witch30
+|name                                = Eternal Agony
+|is_notable                          = True
+|icon                                = WitchBoneStorm
+|stat1_id                            = pinned_enemies_have_hex_time_does_not_tick
+|stat1_value                         = 1
+|stat2_id                            = pinned_enemies_have_damage_+%
+|stat2_value                         = -25
+|stat_text                           = [[Curse]]s on Enemies [[Pinned]] by you do not expire<br>Enemies [[Pinned]] by you deal 25% reduced Damage
+|tree1_id                            = Default
+|tree1_connections                   = physical_witch25
+|connections                         = physical_witch25
+}}

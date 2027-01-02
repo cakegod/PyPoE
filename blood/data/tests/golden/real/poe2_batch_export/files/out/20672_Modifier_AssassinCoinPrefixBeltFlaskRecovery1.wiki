@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixBeltFlaskRecovery1
+|mod_groups                       = BeltFlaskRecovery
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = BeltFlaskRecovery
+|tags                             = flask, resource, life, mana
+|domain_name                      = Assassin Coin
+|stat1_id                         = flask_life_and_mana_to_recover_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% increased Life and Mana Recovery from [[Flask]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyMercenary3Notable8
+|name                                = Thaumaturgical Infusion
+|ascendancy_class                    = Gemling Legionnaire
+|is_notable                          = True
+|icon                                = GemlingMaxElementalResistanceSupportColour (Gemling)
+|stat1_id                            = maximum_fire_resistance_+1_per_X_corresponding_support
+|stat1_value                         = 3
+|stat2_id                            = maximum_lightning_resistance_+1_per_X_corresponding_support
+|stat2_value                         = 3
+|stat3_id                            = maximum_cold_resistance_+1_per_X_corresponding_support
+|stat3_value                         = 3
+|stat_text                           = +1% to [[Maximum Fire Resistance]] per 3 Red [[Support Gem]]s Socketed<br>+1% to [[Maximum Lightning Resistance]] per 3 Green [[Support Gem]]s Socketed<br>+1% to [[Maximum Cold Resistance]] per 3 Blue [[Support Gem]]s Socketed
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary3Small8
+|connections                         = AscendancyMercenary3Small8
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueManaRegenerationRateIfCritRecently1
+|mod_groups                       = IncreasedManaLeechIfCritRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedManaLeechIfCritRecently
+|tags                             = resource, mana, critical
+|stat1_id                         = mana_leech_amount_+%_if_crit_recently
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased amount of Mana [[Leech]]ed if you've dealt a [[Critical]] [[Hit]] [[Recently]]
+}}

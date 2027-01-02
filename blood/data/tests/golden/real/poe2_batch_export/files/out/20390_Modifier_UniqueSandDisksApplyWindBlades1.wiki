@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSandDisksApplyWindBlades1
+|mod_groups                       = WindBlades
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueSandDisksApplyWindBlades
+|stat1_id                         = sand_disk_apply_x_wind_blade_stacks_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Hit Damage|Hits]] from your Sand Disks inflict 1 [[Wind Blades|Wind Blade]]
+}}

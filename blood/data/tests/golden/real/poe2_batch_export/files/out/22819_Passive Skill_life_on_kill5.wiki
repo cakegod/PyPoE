@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_on_kill5
+|name                                = Life on Kill
+|icon                                = HiredKiller2
+|stat1_id                            = recover_%_maximum_life_on_kill
+|stat1_value                         = 1
+|stat_text                           = Recover 1% of maximum Life on Kill
+|tree1_id                            = Default
+|tree1_connections                   = dexterity44,life_on_kill3,life_on_kill4,mana_leech8
+|connections                         = dexterity44,life_on_kill3,life_on_kill4,mana_leech8
+}}

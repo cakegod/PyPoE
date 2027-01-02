@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets23c
+|name                                = Inherited Talents: Intelligence
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_guarantee_intelligence_modifier
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have an [[Intelligence]] Modifier
+}}

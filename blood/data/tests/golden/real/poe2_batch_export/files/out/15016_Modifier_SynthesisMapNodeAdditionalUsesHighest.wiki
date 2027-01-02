@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SynthesisMapNodeAdditionalUsesHighest
+|mod_groups                       = SynthesisMapCellMod
+|domain                           = 21
+|generation_type                  = 17
+|required_level                   = 1
+|mod_type                         = SynthesisMapNodeAdditionalUses
+|stat1_id                         = synthesis_map_node_additional_uses_+
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Memories placed on this location can be run 5 additional times before Decaying
+}}

@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Tasalio's Rhythm
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemTasaliosRhythm
+|gem_effect_id                           = TasaliosRhythmSupport
+|skill_id                                = SupportTasaliosRhythmPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Perfection
+|gem_description                         = Supports Skills which have a benefit for [[Perfectly Timing]] their use. On successfully executing [[Perfect Timing]] with Supported Skills, gain Tasalio's Rhythm. Tasalio's Rhythm causes Supported Skills to deal more damage and have shorter [[Perfect Timing]] windows for each stack. Failing to execute any [[Perfect Timing]] (even with Skills not Supported by Tasalio's Rhythm) will remove all Tasalio's Rhythm on you.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = The Chieftain built a grand waikoama, and boasted that<br>it could never be sunk. Tasalio grinned, and the waves<br>rolled in, tilting the ship, cresting higher and higher...
+|stat_text                               = Successfully executing [[Perfect Timing]] with Supported Skills grants a stack of Tasalio's Rhythm<br>All Tasalio's Rhythm is lost on failing to execute any [[Perfect Timing]]<br> Supported Skills deal 15% more Damage for each stack of Tasalio's Rhythm<br> Supported Skills have a 50% shorter [[Perfect Timing]] window for each stack of Tasalio's Rhythm<br> Tasalio's Rhythm stacks up to 3 times<br>Supported Skills have a 100% longer [[Perfect Timing]] window
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = gain_X_tasalios_perfection_on_perfect_timing
+|static_stat1_value                      = 1
+|static_stat2_id                         = perfect_timing_window_ms_+%
+|static_stat2_value                      = 100
+|level1                                  = 1
+}}

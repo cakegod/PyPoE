@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = spell_suppression26_
+|name                                = Ailment Threshold
+|icon                                = SpellSuppresionNode
+|stat1_id                            = ailment_threshold_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Ailment|Elemental Ailment Threshold]]
+|tree1_id                            = Default
+|tree1_connections                   = spell_suppression27,spell_suppression25_,spell_suppression24,spell_suppression28_
+|connections                         = spell_suppression27,spell_suppression25_,spell_suppression24,spell_suppression28_
+}}

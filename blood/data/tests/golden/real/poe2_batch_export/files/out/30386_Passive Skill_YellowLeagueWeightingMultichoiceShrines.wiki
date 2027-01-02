@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowLeagueWeightingMultichoiceShrines
+|name                                = The Chosen Path: Shrines
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = map_shrine_chance_+%
+|stat1_value                         = 300
+|stat_text                           = 300% increased chance of [[Shrine]]s
+}}

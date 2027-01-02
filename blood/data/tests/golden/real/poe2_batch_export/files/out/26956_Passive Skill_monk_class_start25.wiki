@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = monk_class_start25
+|name                                = Freeze Buildup
+|icon                                = colddamage
+|stat1_id                            = hit_damage_freeze_multiplier_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Freeze]] Buildup
+}}

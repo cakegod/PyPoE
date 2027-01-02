@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MovementVelocityOnLowLifeUniqueBootsStrDex1
+|mod_groups                       = MovementVelocityOnLowLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MovementVelocityOnLowLife
+|tags                             = speed
+|stat1_id                         = movement_velocity_+%_when_on_low_life
+|stat1_min                        = -40
+|stat1_max                        = -40
+|stat_text                        = 40% reduced Movement Speed when on [[Low Life]]
+}}

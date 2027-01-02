@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Arakaali's Lust
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemArakaalisLust
+|gem_effect_id                           = ArakaalisLustSupport
+|skill_id                                = SupportArakaalisLustPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Arakaali's Lust
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing it to deal more damage the more [[Poison]]s are on the target.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = She flashed a smile full of wicked teeth. "Sin, my darling.<br>Forget your Maraketh woes." She bit and tore and reveled;<br>he lay trapped in silk, wrought with despair and ecstasy.
+|stat_text                               = Supported Skills deal 8% more Damage with [[Hit Damage|Hits]] for each [[Poison]] on the Enemy, up to 40%
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_debilitate_hit_damage_+%_final_per_poison_stack
+|static_stat1_value                      = 8
+|static_stat2_id                         = support_debilitate_hit_damage_+%_final_max
+|static_stat2_value                      = 40
+|level1                                  = 1
+}}

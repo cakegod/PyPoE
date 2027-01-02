@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixMaximumManaIncreasePercent1
+|mod_groups                       = MaximumManaIncreasePercent
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = MaximumManaIncreasePercent
+|tags                             = resource, mana
+|domain_name                      = Assassin Coin
+|stat1_id                         = maximum_mana_+%
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = (3-5)% increased maximum Mana
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Dauntless
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDauntless
+|gem_effect_id                           = DauntlessSupport
+|skill_id                                = SupportDauntlessPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Conditional
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Dauntless
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]]. Supported Skills cannot be used unless you have been stationary for a certain duration, but deal increasingly more damage the longer you are stationary. Cannot Support Skills which have a Cooldown or an existing [[Conditional|Usage Condition]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills cannot be used unless you have been stationary for 1.5 seconds<br>This timer resets when you move<br>Supported Skills deal 3% more Damage with [[Hit Damage|Hits]] for each quarter second you have been stationary, up to 45%<br>This Damage bonus resets when you move
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = skill_cannot_be_used_unless_stationary_for_X_ms
+|static_stat1_value                      = 1500
+|static_stat2_id                         = support_unmoving_damage_+%_final_per_250_ms_stationary
+|static_stat2_value                      = 3
+|static_stat3_id                         = support_unmoving_damage_multiplier_cap
+|static_stat3_value                      = 45
+|level1                                  = 1
+}}

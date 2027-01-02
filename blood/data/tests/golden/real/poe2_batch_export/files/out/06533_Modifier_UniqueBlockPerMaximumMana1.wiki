@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueBlockPerMaximumMana1
+|mod_groups                       = BlockPerMaximumMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BlockPerMaximumMana
+|tags                             = block
+|stat1_id                         = additional_block_%_per_10%_current_mana
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = +5% to [[Block]] chance per 10% of maximum Mana you have
+}}

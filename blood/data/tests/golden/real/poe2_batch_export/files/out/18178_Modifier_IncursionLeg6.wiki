@@ -1,0 +1,14 @@
+{{Mod
+|id                               = IncursionLeg6
+|mod_groups                       = DamageTakenGainedAsLife
+|domain                           = 39
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = DamageTakenGainedAsLife
+|tags                             = resource, life
+|domain_name                      = Incursion Limb
+|stat1_id                         = damage_taken_goes_to_life_over_4_seconds_%
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = (6-10)% of Damage taken [[Recoup]]ed as Life
+}}

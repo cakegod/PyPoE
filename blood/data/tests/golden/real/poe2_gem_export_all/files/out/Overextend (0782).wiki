@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Overextend
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemOverextend
+|gem_effect_id                           = OverextendSupport
+|skill_id                                = SupportOverextendPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack
+|gem_tier                                = 0
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Overextend
+|gem_description                         = Supports [[Attack]]s you use yourself that [[Hit]]. Supported Skills deal more damage with [[Critical Hit]]s, but [[Critically Hit]]ting a target with them will [[Daze]] you for a short time.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = You are [[Daze]]d for 5 seconds on [[Critical hit|Critically Striking]] with Supported Skill<br>Supported Skills have 30% more [[Critical Damage Bonus]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 115
+|static_damage_multiplier                = 100
+|static_stat1_id                         = daze_self_on_critical_hit_for_X_ms
+|static_stat1_value                      = 5000
+|static_stat2_id                         = support_overextend_critical_strike_multiplier_+%_final
+|static_stat2_value                      = 30
+|level1                                  = 1
+}}

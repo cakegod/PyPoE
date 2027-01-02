@@ -1,0 +1,12 @@
+{{Item
+|name = Deathblow
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Doubled Gauntlets
+|explicit1_text = (100-150)% increased Armour and Evasion
+|explicit2_text = (5-10)% increased Attack Speed
+|explicit3_text = Gain (20-30) Life per enemy killed
+|explicit4_text = Gain (20-30) Mana per enemy killed
+|explicit5_text = Gain 1 Reaper's Touch per Power of slain Rare or Unique Enemies
+|explicit6_text = Culling Strike
+}}

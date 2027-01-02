@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeAndManaLeechImplicitMarakethClaw1
+|mod_groups                       = LifeAndManaLeech
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeAndManaLeechLocal
+|tags                             = resource, life, mana, physical, attack
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 80
+|stat1_max                        = 80
+|stat_text                        = 
+}}

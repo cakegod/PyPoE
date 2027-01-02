@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Runic Infusion
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemRunicInfusion
+|gem_effect_id                           = RunicInfusionSupport
+|skill_id                                = SupportRunicInfusionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = runeforged, support_gem, gem, default
+|gem_tags                                = Support, Attack, Physical
+|gem_tier                                = 0
+|is_support                              = True
+|support_gem_category                    = Runic Infusion
+|gem_description                         = Supports [[Attack]]s you use or [[Trigger]] yourself, causing them to cost [[Runic Ward]] to use but deal additional [[Physical]] damage based on their [[Runic Ward]] cost. Cannot Support [[Channelling]] Skills, [[Sustained]] Skills, or Skills without a cost.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills cost an additional 20% of<br>maximum [[Runic Ward]]<br>Supported Skills deal added [[Physical]] damage equal<br>to 25% of [[Runic Ward]] cost
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_ward_cost_+_%_of_maximum_ward
+|static_stat1_value                      = 20
+|static_stat2_id                         = added_physical_damage_%_ward_cost
+|static_stat2_value                      = 25
+|level1                                  = 1
+}}

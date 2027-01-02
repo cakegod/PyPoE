@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsAbyssModGlovesUlamanSuffixIncisionChance
+|mod_groups                       = AggravateBleed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Ulaman
+|mod_type                         = AggravateOldBleedOnHit
+|tags                             = bleed, physical, ailment
+|stat1_id                         = aggravate_bleeding_older_than_ms_on_hit
+|stat1_min                        = 3000
+|stat1_max                        = 4000
+|stat_text                        = [[Attack]] [[Hit Damage|Hits]] [[Aggravate]] any [[Bleeding]] on targets which is older than (3-4) seconds
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

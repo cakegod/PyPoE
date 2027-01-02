@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanViperEndgame4
+|mod_groups                       = ChanceToPoisonWithAttacks
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = ChanceToPoisonWithAttacks
+|tags                             = poison, soul_entrapment_soul, chaos, attack, ailment
+|stat1_id                         = chance_to_poison_on_hit_with_attacks_%
+|stat1_min                        = 50
+|stat1_max                        = 60
+|stat_text                        = (50-60)% chance to Poison on Hit with [[Attack]]s
+}}

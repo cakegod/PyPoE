@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable6c
+|name                                = Shape the Chains: Grow Quantity
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = MapsAdditionalBreaches (AtlasTrees)
+|stat1_id                            = map_breach_monster_quantity_+%
+|stat1_value                         = 15
+|stat_text                           = [[ContainsBreach|Breaches]] have 15% increased Pack Size
+}}

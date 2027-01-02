@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress2Small2_
+|name                                = Movement Speed
+|ascendancy_class                    = Spirit Walker
+|icon                                = WildspeakerNode (Wildspeaker)
+|stat1_id                            = base_movement_velocity_+%
+|stat1_value                         = 2
+|stat_text                           = 2% increased Movement Speed
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress2Notable2,AscendancyHuntress2Notable1
+|connections                         = AscendancyHuntress2Notable2,AscendancyHuntress2Notable1
+}}

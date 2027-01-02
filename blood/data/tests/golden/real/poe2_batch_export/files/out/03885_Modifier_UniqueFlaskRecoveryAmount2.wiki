@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFlaskRecoveryAmount2
+|mod_groups                       = FlaskRecoveryAmount
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskIncreasedRecoveryAmount
+|tags                             = flask
+|stat1_id                         = local_flask_amount_to_recover_+%
+|stat1_min                        = 100
+|stat1_max                        = 150
+|stat_text                        = (100-150)% increased Amount Recovered
+}}

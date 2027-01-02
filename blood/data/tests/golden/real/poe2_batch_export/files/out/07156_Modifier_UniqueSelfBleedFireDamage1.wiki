@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSelfBleedFireDamage1
+|mod_groups                       = BleedOnSelfDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SelfBleedFireDamage
+|tags                             = elemental, fire
+|stat1_id                         = bleeding_damage_on_self_taken_as_fire_instead
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You take [[Fire]] Damage instead of [[Physical]] Damage from [[Bleeding]]
+}}

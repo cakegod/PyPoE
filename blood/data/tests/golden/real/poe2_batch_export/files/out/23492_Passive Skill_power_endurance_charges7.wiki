@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = power_endurance_charges7
+|name                                = Power and Endurance Charge Duration
+|icon                                = HeartandSoul
+|stat1_id                            = endurance_charge_duration_+%
+|stat1_value                         = 10
+|stat2_id                            = power_charge_duration_+%
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Endurance Charge]] Duration<br>10% increased [[Power Charge]] Duration
+}}

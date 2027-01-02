@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets42
+|name                                = Reduced Hiveblood Consumed
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_resource_cost_+%
+|stat1_value                         = -5
+|stat_text                           = Birthing consumes 5% reduced Hiveblood
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets43,BrequelTreeAmulets47_,BrequelTreeAmulets41
+|connections                         = BrequelTreeAmulets43,BrequelTreeAmulets47_,BrequelTreeAmulets41
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = maximum_resistances1
+|name                                = Fire Resistance
+|icon                                = fireresist
+|stat1_id                            = base_fire_damage_resistance_%
+|stat1_value                         = 5
+|stat_text                           = +5% to [[Fire Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = maximum_resistances5,maximum_resistances9
+|connections                         = maximum_resistances5,maximum_resistances9
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PhysicalDamageToSelfOnMinionDeathESPercentUniqueRing33_
+|mod_groups                       = SelfPhysicalDamageOnMinionDeathPerES
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SelfPhysicalDamageOnMinionDeathPerES
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = maximum_es_taken_as_physical_damage_on_minion_death_%
+|stat1_min                        = 8
+|stat1_max                        = 8
+|stat_text                        = 8% of Maximum [[Energy Shield]] taken as Physical Damage on Minion Death
+}}

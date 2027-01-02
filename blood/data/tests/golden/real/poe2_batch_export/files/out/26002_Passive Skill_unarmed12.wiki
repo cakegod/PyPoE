@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = unarmed12
+|name                                = Chakra of Breathing
+|is_notable                          = True
+|icon                                = MonkEnergyShieldChakra
+|stat1_id                            = energy_shield_delay_-%_when_not_on_full_life
+|stat1_value                         = 20
+|stat2_id                            = evasion_rating_+%_while_you_have_energy_shield
+|stat2_value                         = 20
+|stat_text                           = 20% [[Energy Shield|faster start of Energy Shield Recharge]] when not on Full Life<br>20% increased [[Evasion Rating]] while you have [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = unarmed8
+|connections                         = unarmed8
+}}

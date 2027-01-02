@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinAvidiy1
+|mod_groups                       = AdditionalChargeChance
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Avidity
+|mod_type                         = AdditionalFrenzyChargeChance
+|domain_name                      = Assassin Coin
+|stat1_id                         = chance_to_gain_1_more_frenzy_charge_%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% chance when you gain a [[Frenzy Charge]] to gain an additional [[Frenzy Charge]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

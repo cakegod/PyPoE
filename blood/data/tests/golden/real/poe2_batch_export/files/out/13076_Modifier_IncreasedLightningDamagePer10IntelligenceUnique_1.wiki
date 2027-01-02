@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedLightningDamagePer10IntelligenceUnique__1
+|mod_groups                       = IncreasedLightningDamagePer10Intelligence
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedLightningDamagePer10Intelligence
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = lightning_damage_+%_per_10_intelligence
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% increased [[Lightning]] Damage per 10 [[Intelligence]]
+}}

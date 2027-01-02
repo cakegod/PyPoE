@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueJewelGrantedPassive3
+|mod_groups                       = GrantedPassive
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueJewelGrantedPassive3
+|stat1_id                         = unique_jewel_grants_notable_hash_3
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

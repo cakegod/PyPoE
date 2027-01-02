@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Elemental Focus
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemElementalFocus
+|gem_effect_id                           = ElementalFocusSupport
+|skill_id                                = SupportElementalFocusPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Elemental Focus
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing it to deal more [[Elemental damage]] but be unable to inflict [[Elemental Ailment]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills deal 25% more [[Elemental Damage]]<br>Supported Skills cannot inflict [[Elemental Ailment]]s
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_gem_elemental_damage_+%_final
+|static_stat1_value                      = 25
+|static_stat2_id                         = cannot_inflict_elemental_ailments
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

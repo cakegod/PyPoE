@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ExpeditionLogbookMapExpeditionIncreasedVerisium
+|mod_groups                       = MapExpeditionIncreasedVerisium
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 1
+|mod_type                         = MapExpeditionIncreasedVerisium
+|stat1_id                         = map_verisium_stack_size_+%
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = Monsters from [[Verisium Remnant]]s drop (25-50)% increased Verisium
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

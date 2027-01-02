@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = slow_attacks10
+|name                                = Crushing Verdict
+|is_notable                          = True
+|icon                                = stun2h
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 50
+|stat2_id                            = hit_damage_stun_multiplier_+%
+|stat2_value                         = 30
+|stat3_id                            = attack_speed_+%
+|stat3_value                         = -5
+|stat_text                           = 50% increased [[Attack]] Damage<br>30% increased [[Stun]] Buildup<br>5% reduced [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = slow_attacks5,mastery_attack1
+|connections                         = slow_attacks5,mastery_attack1
+}}

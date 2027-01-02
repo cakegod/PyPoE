@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = spells8
+|name                                = Spell Hinder
+|icon                                = damagespells
+|stat1_id                            = spells_chance_to_hinder_on_hit_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance to [[Hinder]] Enemies on Hit with [[Spell]]s
+|tree1_id                            = Default
+|tree1_connections                   = spells30,spells6
+|connections                         = spells30,spells6
+}}

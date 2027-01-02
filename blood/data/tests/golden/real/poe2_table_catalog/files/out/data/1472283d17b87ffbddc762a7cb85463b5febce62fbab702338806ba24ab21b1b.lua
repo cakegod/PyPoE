@@ -1,0 +1,1 @@
+return {["fields"]={"Id","MonsterPack","Faction","IsDonutPack","IsElite","MinLevel","MaxLevel"},["types"]={"ref|string","ref|out","ref|out","bool","bool","int","int"},["key"]="Id",["count"]=0,["links"]={["MonsterPack"]={"MonsterPacks",0,""},["Faction"]={"HellscapeFactions",0,""}},["rows"]={},["ids"]={}}

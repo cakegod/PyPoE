@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_bow_movement1
+|name                                = Bow Damage
+|icon                                = BowDamage
+|stat1_id                            = bow_damage_+%
+|stat1_value                         = 16
+|stat_text                           = 16% increased Damage with Bows
+|tree1_id                            = Default
+|tree1_connections                   = oracle_bow_movement6,oracle_bow_movement5,oracle_bow_movement3
+|connections                         = oracle_bow_movement6,oracle_bow_movement5,oracle_bow_movement3
+}}

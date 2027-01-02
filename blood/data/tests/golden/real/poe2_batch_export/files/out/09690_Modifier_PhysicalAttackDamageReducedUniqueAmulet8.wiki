@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PhysicalAttackDamageReducedUniqueAmulet8
+|mod_groups                       = PhysicalAttackDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 25
+|mod_type                         = PhysicalAttackDamageTaken
+|tags                             = physical, attack
+|stat1_id                         = physical_attack_damage_taken_+
+|stat1_min                        = -4
+|stat1_max                        = -4
+|stat_text                        = -4 [[Physical]] Damage taken from [[Attack]] Hits
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterMaimOnHitChance
+|mod_groups                       = MonsterMaimOnHit
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterMaimOnHitChance
+|tags                             = attack
+|stat1_id                         = maim_on_hit_%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = [[Attack]]s have 25% chance to [[Maim]] on [[Hit]] (Hidden)
+}}

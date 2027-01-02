@@ -1,0 +1,6 @@
+return {["fields"]={"MapDevice","Art","Data0","Data1","Data2"},["types"]={"ref|out","ref|string","ref|list|int","ref|list|int","ref|list|int"},["key"]="MapDevice",["count"]=6,["links"]={["MapDevice"]={"MapDevices",0,""}},["rows"]={{24,"Art/2DArt/UIImages/InGame/MTX/MapDeviceTimer/StopwatchMapDeviceTimer",{242,85,74,46},{152,85,74,46},{60,85,74,46}},
+{25,"Art/2DArt/UIImages/InGame/MTX/MapDeviceTimer/StopwatchMapDeviceTimer",{242,85,74,46},{152,85,74,46},{60,85,74,46}},
+{26,"Art/2DArt/UIImages/InGame/MTX/MapDeviceTimer/StopwatchMapDeviceTimer",{242,85,74,46},{152,85,74,46},{60,85,74,46}},
+{38,"Art/2DArt/UIImages/InGame/MTX/MapDeviceTimer/AsalasAgonyStopwatchMapDeviceTimer",{247,59,74,46},{155,59,74,46},{63,59,74,46}},
+{39,"Art/2DArt/UIImages/InGame/MTX/MapDeviceTimer/AukunasAgonyStopwatchMapDeviceTimer",{247,59,74,46},{155,59,74,46},{63,59,74,46}},
+{40,"Art/2DArt/UIImages/InGame/MTX/MapDeviceTimer/DeshretsDespairStopwatchMapDeviceTimer",{247,59,74,46},{155,59,74,46},{63,59,74,46}}},["ids"]={["24"]=1,["25"]=2,["26"]=3,["38"]=4,["39"]=5,["40"]=6}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_ThaumaturgicGenerator
+|name                                = Thaumaturgic Generator
+|buff_id                             = gemling_charge_generation
+|is_notable                          = True
+|icon                                = EnduranceFrenzyPowerChargeNode
+|stat1_id                            = ascendancy_gemling_charge_generator_buff_display
+|stat1_value                         = 1
+|stat2_id                            = gain_random_charge_every_X_ms_from_total_socketed_gem_attribute_requirements
+|stat2_value                         = 5000
+|stat_text                           = Grants [[ThaumaturgicalDynamism|Thaumaturgical Dynamism]]
+}}

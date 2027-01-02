@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress1Small3
+|name                                = Skill Speed
+|ascendancy_class                    = Amazon
+|icon                                = AmazonNode (Amazon)
+|stat1_id                            = skill_speed_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased [[SkillSpeed|Skill Speed]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress1Notable3,AscendancyHuntress1Start
+|connections                         = AscendancyHuntress1Notable3,AscendancyHuntress1Start
+}}

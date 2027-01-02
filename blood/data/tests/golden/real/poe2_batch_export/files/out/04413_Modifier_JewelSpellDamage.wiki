@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelSpellDamage
+|mod_groups                       = WeaponCasterDamagePrefix
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Mystic
+|mod_type                         = WeaponSpellDamage
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased [[Spell]] Damage
+|spawn_weight1_tag                = intjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

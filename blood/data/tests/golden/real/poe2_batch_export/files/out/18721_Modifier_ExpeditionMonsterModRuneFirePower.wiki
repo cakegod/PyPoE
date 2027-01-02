@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ExpeditionMonsterModRuneFirePower
+|mod_groups                       = ExpeditionMonsterModRuneFire
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Fire Rune
+|mod_type                         = ExpeditionMonsterModRuneFire
+|tags                             = expedition_monster_mod_rune
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_fire
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = [[Gain]] 20% of Damage as Extra [[Fire]] Damage (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = monkchakra12
+|name                                = Chakra of Sight
+|is_notable                          = True
+|icon                                = MonkAccuracyChakra
+|stat1_id                            = cannot_be_blinded
+|stat1_value                         = 1
+|stat2_id                            = light_radius_+%
+|stat2_value                         = 30
+|stat_text                           = Cannot be [[Blind]]ed<br>30% increased [[LightRadius|Light Radius]]
+|tree1_id                            = Default
+|tree1_connections                   = monkchakra11,monkchakra8
+|connections                         = monkchakra11,monkchakra8
+}}

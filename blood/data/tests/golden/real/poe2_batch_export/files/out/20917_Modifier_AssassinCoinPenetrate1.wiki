@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinPenetrate1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Penetrate
+|mod_type                         = AssassinCoinPenetrate
+|domain_name                      = Assassin Coin
+|stat1_id                         = real_weapon_attack_added_physical_damage_%_of_weapon_item_accuracy
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = [[Attack]]s using your Weapons have Added [[Physical]] Damage equal<br>to (10-12)% of the [[Accuracy]] Rating on the Weapon
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

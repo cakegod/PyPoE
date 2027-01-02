@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = shadow_class_start16
+|name                                = Weak Points
+|is_notable                          = True
+|icon                                = DexterityImpaleNotable
+|stat1_id                            = damaging_ailment_duration_+%
+|stat1_value                         = 10
+|stat2_id                            = damage_+%_if_applied_damage_ailment_past_8_seconds
+|stat2_value                         = 16
+|stat3_id                            = damage_+%_if_extracted_impale_past_8_seconds
+|stat3_value                         = 16
+|stat_text                           = 10% increased Duration of [[Damaging Ailment]]s on Enemies<br>16% increased Damage if you've inflicted a [[Damaging Ailment]] in the past 8 seconds<br>16% increased Damage if your [[Hit]]s have [[Impale|Extracted Impale]] in the past 8 seconds
+}}

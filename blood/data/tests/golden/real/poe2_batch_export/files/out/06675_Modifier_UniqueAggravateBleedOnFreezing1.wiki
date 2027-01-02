@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueAggravateBleedOnFreezing1
+|mod_groups                       = AggravateBleed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AggravateBleedingOnFreeze
+|tags                             = bleed, physical, elemental, cold, ailment
+|stat1_id                         = aggravate_bleeding_when_freezing_targets
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Aggravate]] [[Bleeding]] on targets you [[Freeze]]
+}}

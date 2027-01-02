@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_wyvern_addon1
+|name                                = Shapeshifted Skill Effect Duration
+|icon                                = DruidShapeshiftWyvernNode
+|stat1_id                            = skill_effect_duration_+%_when_using_shapeshift_skills
+|stat1_value                         = 15
+|stat_text                           = Shapeshift Skills have 15% increased Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = wyvern13__,oracle_wyvern_addon2,wyvern12__
+|connections                         = wyvern13__,oracle_wyvern_addon2,wyvern12__
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = UniqueGrantsBlazingGlareSkill1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 57
+|mod_type                         = BlazingGlareSkill
+|tags                             = skill
+|granted_skill                    = BlazingGlarePlayer
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

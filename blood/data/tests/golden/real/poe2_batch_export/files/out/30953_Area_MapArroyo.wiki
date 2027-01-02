@@ -1,0 +1,11 @@
+{{Area
+|id                               = MapArroyo
+|name                             = Arroyo
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/MarakethSanctumTrial/Boss/Shakari/ShakariDuo, Metadata/Monsters/MudBurrower/DevourerDuo/DevourerBossDuoHead
+|is_map_area                      = True
+}}

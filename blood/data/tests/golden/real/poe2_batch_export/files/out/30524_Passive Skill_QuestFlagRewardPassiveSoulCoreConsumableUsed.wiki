@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveSoulCoreConsumableUsed
+|name                                = The Flame Core
+|is_free                             = True
+|stat1_id                            = base_fire_damage_resistance_%
+|stat1_value                         = 10
+|stat_text                           = +10% to [[Fire Resistance]]
+}}

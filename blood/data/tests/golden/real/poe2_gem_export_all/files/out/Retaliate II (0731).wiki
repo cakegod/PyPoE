@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Retaliate II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemRetaliateTwo
+|gem_effect_id                           = RetaliateSupportTwo
+|skill_id                                = SupportRetaliatePlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee
+|gem_tier                                = 4
+|support_item_level                      = 45
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Retaliate
+|gem_description                         = Supports [[Melee]] [[Attack]] Skills you use yourself that [[Hit]], causing them to deal more damage and inflict more [[Stun]] Buildup while you have [[Heavy Stun]] buildup.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Hit Damage|Hits]] from Supported Skills [[Stun]] Enemies as though dealing more Damage equivalent to the<br>current percentage of your [[Heavy Stun|Stun Bar]]<br>Supported Skills deal 40% more [[Attack]] Damage while you have [[Heavy Stun|Stun Buildup]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 115
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_hit_damage_stun_multiplier_+%_final_from_current_poise
+|static_stat1_value                      = 100
+|static_stat2_id                         = support_max_attack_damage_+%_final_if_current_poise_is_nonzero
+|static_stat2_value                      = 40
+|level1                                  = 1
+}}

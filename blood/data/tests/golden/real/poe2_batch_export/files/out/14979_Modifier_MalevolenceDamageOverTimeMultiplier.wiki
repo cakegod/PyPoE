@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MalevolenceDamageOverTimeMultiplier
+|mod_groups                       = AuraBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MalevolenceDamageOverTimeMultiplier
+|tags                             = damage
+|stat1_id                         = dot_multiplier_+_while_affected_by_malevolence
+|stat1_min                        = 18
+|stat1_max                        = 22
+|stat_text                        = +(18-22)% to Damage over Time Multiplier while affected by Malevolence
+}}

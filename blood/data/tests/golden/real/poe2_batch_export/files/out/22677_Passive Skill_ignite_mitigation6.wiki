@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = ignite_mitigation6
+|name                                = One With Flame
+|is_notable                          = True
+|icon                                = firedamagestr
+|stat1_id                            = ignite_effect_on_self_+%
+|stat1_value                         = -50
+|stat_text                           = 50% reduced [[Magnitude]] of [[Ignite]] on you
+|tree1_id                            = Default
+|tree1_connections                   = mastery_fire_6518,fire20
+|connections                         = mastery_fire_6518,fire20
+}}

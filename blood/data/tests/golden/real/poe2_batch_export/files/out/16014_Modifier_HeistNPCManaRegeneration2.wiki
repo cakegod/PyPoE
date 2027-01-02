@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCManaRegeneration2
+|mod_groups                       = ManaRegeneration
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Joy
+|mod_type                         = HeistNPCManaRegeneration
+|tags                             = resource, mana
+|stat1_id                         = player_and_minion_mana_regeneration_rate_+%
+|stat1_min                        = 26
+|stat1_max                        = 30
+|stat_text                        = Players and their Minions have (26-30)% increased Mana Regeneration Rate
+|spawn_weight1_tag                = heist_equipment_caster
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

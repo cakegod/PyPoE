@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = kalguur_notable17
+|name                                = Vorana's Fury
+|alternate_tree                      = Kalguuran
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = KalguuranDexNotable
+|stat1_id                            = projectile_damage_+%
+|stat1_min                           = 40
+|stat1_max                           = 40
+|stat2_id                            = gain_x_rage_on_melee_hit
+|stat2_min                           = 1
+|stat2_max                           = 1
+|stat_text                           = 40% increased [[Projectile]] Damage<br>Gain 1 [[Rage]] on [[Melee]] [[Hit]]
+}}

@@ -1,0 +1,12 @@
+{{Item
+|name = The Burrower
+|class_id = Ring
+|rarity_id = unique
+|base_item = Topaz Ring
+|implicit1_text = +(20-30)% to Lightning Resistance
+|explicit1_text = -10% to Cold Resistance
+|explicit2_text = +(20-30)% to Lightning Resistance
+|explicit3_text = (30-50)% increased Mana Regeneration Rate
+|explicit4_text = Lightning Damage of Enemies Hitting you is Unlucky
+|flavour_text = It coils deeper and deeper<br>It slithers between thoughts<br>It lies beneath the valley<br>It lies in our minds
+}}

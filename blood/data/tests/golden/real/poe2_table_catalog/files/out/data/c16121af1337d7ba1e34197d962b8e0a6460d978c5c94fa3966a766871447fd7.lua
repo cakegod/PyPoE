@@ -1,0 +1,1 @@
+return {["fields"]={"MinLevel","Unknown0","WorldArea","Unknown1","Unknown2","Unknown3","Unknown4"},["types"]={"int","int","ref|out","int","int","int","int"},["key"]="",["count"]=0,["links"]={["WorldArea"]={"WorldAreas",0,""}},["rows"]={},["ids"]={}}

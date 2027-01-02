@@ -1,0 +1,1 @@
+return {["fields"]={"Stat","BuffTemplate"},["types"]={"ref|out","ref|list|ref|out"},["key"]="Stat",["count"]=1,["links"]={["Stat"]={"Stats",0,""},["BuffTemplate"]={"BuffTemplates",0,""}},["rows"]={{22660,{608}}},["ids"]={["22660"]=1}}

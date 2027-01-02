@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MonsterAfflictionUniquePhysical1__
+|mod_groups                       = MonsterAfflictionUnique
+|domain                           = 3
+|generation_type                  = 20
+|required_level                   = 1
+|name                             = Jagged Swell
+|mod_type                         = MonsterAfflictionUnique
+|granted_skill                    = AfflictionUniqueSplitPhysicalPizzaSlam
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

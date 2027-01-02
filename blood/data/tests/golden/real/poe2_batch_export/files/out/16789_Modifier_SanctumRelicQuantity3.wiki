@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumRelicQuantity3
+|mod_groups                       = SanctumRelicQuantity
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 80
+|name                             = of Investigation
+|mod_type                         = SanctumRelicQuantity
+|stat1_id                         = map_sanctum_relic_drop_chance_+%
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = (16-20)% increased quantity of [[Relic]]s dropped by Monsters
+|spawn_weight1_tag                = small_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

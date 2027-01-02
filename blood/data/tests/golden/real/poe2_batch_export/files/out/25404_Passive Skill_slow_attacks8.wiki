@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = slow_attacks8
+|name                                = Attack Damage
+|icon                                = stun2h
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Attack]] Damage
+}}

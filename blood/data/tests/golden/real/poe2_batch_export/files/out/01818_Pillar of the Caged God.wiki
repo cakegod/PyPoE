@@ -1,0 +1,11 @@
+{{Item
+|name = Pillar of the Caged God
+|class_id = Warstaff
+|rarity_id = unique
+|base_item = Long Quarterstaff
+|implicit1_text = 16% increased Melee Strike Range with this weapon
+|explicit1_text = 1% increased Area of Effect for Attacks per 10 Intelligence
+|explicit2_text = 1% increased Attack Speed per 10 Dexterity
+|explicit3_text = 10% increased Weapon Damage per 10 Strength
+|flavour_text = Forged to rule the waves and tide<br>Destined to serve the monkey's paw<br>Strong as a tower of iron<br>Deft as the needle doubt
+}}

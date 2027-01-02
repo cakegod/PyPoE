@@ -1,0 +1,8 @@
+{{Area
+|id                               = HideoutExilecon23
+|name                             = ExileCon 2023 Hideout
+|act                              = 1
+|area_level                       = 65
+|loading_screen                   = AtlasLoadingScreen
+|is_hideout_area                  = True
+}}

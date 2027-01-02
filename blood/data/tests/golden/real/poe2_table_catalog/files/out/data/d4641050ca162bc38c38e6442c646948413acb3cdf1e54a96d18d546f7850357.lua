@@ -1,0 +1,1 @@
+return {["fields"]={"Achievement","KillBosses"},["types"]={"ref|out","ref|list|ref|out"},["key"]="",["count"]=0,["links"]={["Achievement"]={"AchievementItems",0,""},["KillBosses"]={"MonsterVarieties",0,""}},["rows"]={},["ids"]={}}

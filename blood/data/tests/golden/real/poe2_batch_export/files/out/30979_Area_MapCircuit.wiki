@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapCircuit
+|name                             = Circuit
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/GemlingPetMiniboss/GemlingBossMAP_
+|is_map_area                      = True
+|flavour_text                     = An arena of yore, where gladiators became champions.
+}}

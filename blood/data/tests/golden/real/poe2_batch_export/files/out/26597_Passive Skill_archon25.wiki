@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = archon25
+|name                                = Embodiment of Death
+|is_notable                          = True
+|icon                                = ArchonofUndeathNoteble
+|stat1_id                            = immune_to_bleeding_while_archon
+|stat1_value                         = 1
+|stat_text                           = Immune to [[Bleeding]] while affected by an [[Archon]] [[Buff]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minionoffence187,archon24
+|connections                         = mastery_minionoffence187,archon24
+}}

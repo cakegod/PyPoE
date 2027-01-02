@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MinionDamageJewel
+|mod_groups                       = DamageForm
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Leadership
+|mod_type                         = MinionDamageForJewel
+|tags                             = minion_damage, damage, minion
+|stat1_id                         = minion_damage_+%
+|stat1_min                        = 14
+|stat1_max                        = 16
+|stat_text                        = [[Minion]]s deal (14-16)% increased Damage
+|spawn_weight1_tag                = not_int
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

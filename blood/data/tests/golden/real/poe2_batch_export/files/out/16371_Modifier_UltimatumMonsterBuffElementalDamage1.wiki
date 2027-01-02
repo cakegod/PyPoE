@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UltimatumMonsterBuffElementalDamage1
+|mod_groups                       = MonsterDamageAsRandomElement
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UltimatumDamageAsRandomElement
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_random_element
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = [[Gain]] 10% of Damage as Extra Damage of a random [[Elemental damage|Element]] (Hidden)
+}}

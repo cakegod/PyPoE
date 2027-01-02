@@ -1,0 +1,12 @@
+{{Item
+|name = Assailum
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Closed Helm
+|drop_text = Dropped by Kosis, The Revelation
+|explicit1_text = (200-300)% increased Armour and Evasion
+|explicit2_text = +(200-400) to Accuracy Rating
+|explicit3_text = (30-50)% increased Critical Hit Chance
+|explicit4_text = Skills have a (100-150)% longer Perfect Timing window
+|flavour_text = A moment of calm before the battle can end the war.
+}}

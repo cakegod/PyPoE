@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueConductivityGemLevel1
+|mod_groups                       = CurseCastBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElementalWeaknessGemLevel
+|tags                             = curse
+|stat1_id                         = elemental_weakness_gem_level_+
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = +4 to Level of [[Elemental Weakness]] Skills
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueOvergrowPlantAfterSpendingMana1
+|mod_groups                       = OvergrowPlantAfterSpendingMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OvergrowPlantAfterSpendingMana
+|stat1_id                         = overgrow_next_plant_skill_after_spending_200_mana
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = After spending 200 mana your next [[Plant]] skill will be [[Plant Skills and Overgrowth|Overgrown]]
+}}

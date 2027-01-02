@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Ahn's Citadel
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemAhnsCitadel
+|gem_effect_id                           = AhnsCitadelSupport
+|skill_id                                = SupportAhnsCitadelPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Fortress
+|gem_description                         = Supports Skills that create walls in a line, causing them to instead be created along a fissure.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = As possessed golems ravaged the land, Aul - crowned Ahn<br>by blood and tyranny - began the last ritual, causing azurite<br>crystals to rupture and grow throughout his doomed citadel.
+|stat_text                               = Walls from Supported Skills are created along a Fissure instead
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = wall_maximum_length_+%
+|static_stat1_value                      = 65
+|static_stat2_id                         = wall_is_created_along_a_fissure_instead
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

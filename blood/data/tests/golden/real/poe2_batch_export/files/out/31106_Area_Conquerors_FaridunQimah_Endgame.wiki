@@ -1,0 +1,12 @@
+{{Area
+|id                               = Conquerors_FaridunQimah_Endgame
+|name                             = Dried Cistern
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = CastleLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/Conquerors/Bosses/FaridunOlrothConquerorsBossEndGame
+|is_map_area                      = True
+|flavour_text                     = The Vastiri was not always a desert. In this place, the waters once flowed...
+}}

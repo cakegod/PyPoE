@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueGainManaAsExtraArmour1
+|mod_groups                       = IncreasedPhysicalDamageReductionRating
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainManaAsExtraArmour
+|tags                             = defences, resource, mana
+|stat1_id                         = mana_%_to_gain_as_armour
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = [[Gain]] (30-50)% of Maximum Mana as [[Armour]]
+}}

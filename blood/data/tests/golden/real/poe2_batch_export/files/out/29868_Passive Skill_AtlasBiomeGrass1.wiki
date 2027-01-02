@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeGrass1
+|name                                = Grass Biome: Azmeri Spirit Chance
+|is_atlas_passive                    = True
+|icon                                = GrassBiomeNode (AtlasTrees)
+|stat1_id                            = map_grass_tormented_spirit_chance_+%
+|stat1_value                         = 60
+|stat_text                           = 60% increased chance of [[Azmeri Spirit]]s in [[Biome|Grass]] Areas
+}}

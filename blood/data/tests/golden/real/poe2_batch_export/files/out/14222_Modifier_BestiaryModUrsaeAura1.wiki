@@ -1,0 +1,35 @@
+{{Mod
+|id                               = BestiaryModUrsaeAura1
+|mod_groups                       = BestiaryMod17
+|domain                           = 3
+|generation_type                  = 13
+|required_level                   = 20
+|name                             = Fertile Presence
+|mod_type                         = BestiaryMod17
+|tags                             = resource, life, speed
+|granted_buff_id                  = bestiary_regen_ursa_alternator
+|granted_buff_value               = 0
+|stat1_id                         = maximum_life_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat2_id                         = monster_dropped_item_rarity_+%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = monster_dropped_item_quantity_+%
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = action_speed_cannot_be_reduced_below_base
+|stat4_min                        = 1
+|stat4_max                        = 1
+|stat5_id                         = base_cannot_be_stunned
+|stat5_min                        = 1
+|stat5_max                        = 1
+|stat6_id                         = damage_+%
+|stat6_min                        = 30
+|stat6_max                        = 30
+|stat_text                        = 50% increased maximum Life (Hidden)
+|spawn_weight1_tag                = bestiary_wilds
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

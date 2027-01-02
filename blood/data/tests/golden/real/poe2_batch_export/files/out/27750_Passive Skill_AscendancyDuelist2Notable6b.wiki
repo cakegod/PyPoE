@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable6b
+|name                                = Bannerlord of the Karui
+|ascendancy_class                    = Knight
+|granted_skill                       = CulturalBannerKaruiPlayer
+|is_notable                          = True
+|icon                                = KnightBannerKarui (Knight)
+|stat_text                           = Grants Skill: [[Karui Standard]]
+}}

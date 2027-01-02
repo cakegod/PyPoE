@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shadow_impale2
+|name                                = Vivisection
+|is_notable                          = True
+|icon                                = DexterityImpaleNotable
+|stat1_id                            = number_of_additional_maximum_impale_stacks
+|stat1_value                         = 5
+|stat_text                           = You can apply +5 Maximum [[Impale]]s on targets
+|tree1_id                            = Default
+|tree1_connections                   = mastery_impale4_,shadow_impale17_
+|connections                         = mastery_impale4_,shadow_impale17_
+}}

@@ -1,0 +1,2 @@
+pypoe build download: This action requires network access and cannot be used with --offline.
+Try: pypoe build download --help

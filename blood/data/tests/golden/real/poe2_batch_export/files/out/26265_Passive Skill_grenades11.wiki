@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = grenades11
+|name                                = Cluster Bombs
+|is_notable                          = True
+|icon                                = GrenadeNotable
+|stat1_id                            = grenade_skill_number_of_additional_projectiles
+|stat1_value                         = 1
+|stat2_id                            = grenade_fuse_duration_+%
+|stat2_value                         = 50
+|stat_text                           = [[Grenade]] Skills Fire an additional [[Projectile]]<br>50% increased [[Grenade]] [[DetonationTime|Detonation Time]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_grenade_6807_,grenades3,grenades5
+|connections                         = mastery_grenade_6807_,grenades3,grenades5
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueImmobiliseThreshold1
+|mod_groups                       = Limit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ImmobiliseThreshold
+|stat1_id                         = crowd_control_effects_are_triggered_at_%_poise_threshold_instead
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = [[Immobilised|Immobilise]] enemies at 50% buildup instead of 100%
+}}

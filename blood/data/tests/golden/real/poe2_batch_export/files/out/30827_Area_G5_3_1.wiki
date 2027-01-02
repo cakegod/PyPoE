@@ -1,0 +1,13 @@
+{{Area
+|id                               = G5_3_1
+|name                             = The Cisterns
+|act                              = 5
+|area_level                       = 55
+|tags                             = area_with_water
+|loading_screen                   = Plaza
+|parent_area_id                   = G5_town
+|boss_monster_ids                 = Metadata/Monsters/RatKing/RatKing
+|has_waypoint                     = True
+|connection_ids                   = G5_2, G5_5
+|flavour_text                     = Underground arteries decay beneath the city.
+}}

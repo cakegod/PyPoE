@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = triggers26
+|name                                = Efficient Inscriptions
+|is_notable                          = True
+|icon                                = auraeffect
+|stat1_id                            = reservation_efficiency_+%_of_meta_skills
+|stat1_value                         = 20
+|stat_text                           = [[Meta]] Skills have 20% increased [[Reservation]] [[Efficiency]]
+|tree1_id                            = Default
+|tree1_connections                   = triggers27,triggers24_
+|connections                         = triggers27,triggers24_
+}}

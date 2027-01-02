@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable6
+|name                                = Bannerlord
+|ascendancy_class                    = Knight
+|is_notable                          = True
+|icon                                = KnightBannerBase (Knight)
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist2Small1_,AscendancyDuelist2Small6
+|connections                         = AscendancyDuelist2Small1_,AscendancyDuelist2Small6
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCChestDoubleSextant2
+|mod_groups                       = HeistNPCChestDoubleSextant
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Charting
+|mod_type                         = HeistNPCChestDoubleSextant
+|stat1_id                         = heist_chests_double_sextants_%
+|stat1_min                        = 8
+|stat1_max                        = 9
+|stat_text                        = Heist Chests have a (8-9)% chance to Duplicate contained Sextants
+|spawn_weight1_tag                = heist_equipment_reward
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

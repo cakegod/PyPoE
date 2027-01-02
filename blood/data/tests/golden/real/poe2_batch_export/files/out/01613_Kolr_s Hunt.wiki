@@ -1,0 +1,19 @@
+{{Item
+|name = Kolr's Hunt
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneWarpingMarksmanInfluence
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 65
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = Gloves: Can roll Marksman modifiers
+|augment_stat_text_bonded = Gloves: 20% increased [[Projectile]] Damage
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 10
+|stack_size_currency_tab = 5000
+|flavour_text = To win over the Wildking, Aldur spent a winter on the<br>hunt with Kolr and his men. He did not land a single<br>arrow on any stag, yet Kolr agreed to unify. It was not<br>an arrow that mattered. It was the determined attempt.
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanKulemak4
+|mod_groups                       = DummyStatDisplayNothing
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = DummyStatDisplayNothing
+|tags                             = soul_entrapment_soul
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLocalMaimOnCrit1
+|mod_groups                       = LocalMaimOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalMaimOnCrit
+|stat1_id                         = local_always_maim_on_crit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Maim]] on [[Critical Hit]]
+}}

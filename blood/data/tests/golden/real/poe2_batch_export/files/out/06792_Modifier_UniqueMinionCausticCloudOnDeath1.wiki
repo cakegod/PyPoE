@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMinionCausticCloudOnDeath1
+|mod_groups                       = MinionCausticCloudOnDeath
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionCausticCloudOnDeath
+|tags                             = chaos_damage, minion_damage, damage, chaos, minion
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 1200
+|stat1_max                        = 1200
+|stat_text                        = 
+}}

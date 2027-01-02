@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanMonk6
+|mod_groups                       = OpeningBlowDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = OpeningBlowDamage
+|tags                             = soul_entrapment_soul, attack
+|stat1_id                         = opening_strike_damage_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = [[Opening Blows]] deal 50% increased Damage
+}}

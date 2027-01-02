@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ExpeditionRelicUpsideIncreasedArtifactsMonster
+|mod_groups                       = ExpeditionRelicModifierIncreasedArtifactMonster
+|domain                           = 31
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = ExpeditionRelicModifierIncreasedArtifactMonster
+|domain_name                      = Expedition Relic
+|stat1_id                         = expedition_monsters_currency_drop_quantity_+%
+|stat1_min                        = 80
+|stat1_max                        = 80
+|stat_text                        = 80% increased Quantity of Artifacts dropped by Monsters
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

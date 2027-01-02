@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = armour31
+|name                                = Projectile Bulwark
+|is_notable                          = True
+|icon                                = dmgreduction
+|stat1_id                            = physical_damage_reduction_rating_+%
+|stat1_value                         = 30
+|stat2_id                            = defend_with_%_armour_against_ranged_attacks
+|stat2_value                         = 120
+|stat_text                           = 30% increased [[Armour]]<br>Defend with 120% of [[Armour]] against [[Projectile]] [[Attack]]s
+|tree1_id                            = Default
+|tree1_connections                   = armour4_
+|connections                         = armour4_
+}}

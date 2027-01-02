@@ -1,0 +1,11 @@
+{{Area
+|id                               = G2_13
+|name                             = Trial of the Sekhemas
+|act                              = 2
+|area_level                       = 22
+|loading_screen                   = TrialofSekhemas
+|parent_area_id                   = G2_town
+|has_waypoint                     = True
+|connection_ids                   = G2_town
+|flavour_text                     = Those who would be Sekhema had to prove themselves exceptional.
+}}

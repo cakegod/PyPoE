@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable16
+|name                                = I know your childhood fears...
+|atlas_sub_tree                      = Delirium
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable7 (AtlasTrees)
+|stat1_id                            = map_delirium_emotions_converted_to_timelost_jewel_emotion_chance_%
+|stat1_value                         = 20
+|stat2_id                            = map_delirium_emotion_drop_chance_+%
+|stat2_value                         = 25
+|stat_text                           = [[Liquid Emotion]]s found have a 20% chance to be [[DistilledEmotionAncient|Ancient Liquid Emotions]]<br>25% increased [[Liquid Emotion]]s dropped by Monsters
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasDeliriumSmall11
+|connections                         = AtlasDeliriumSmall11
+}}

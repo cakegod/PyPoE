@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = lightning31
+|name                                = Sigil of Lightning
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = damage_vs_shocked_enemies_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased Damage with Hits against Shocked Enemies
+|tree1_id                            = Default
+|tree1_connections                   = mastery_elemental93,elemental8_
+|connections                         = mastery_elemental93,elemental8_
+}}

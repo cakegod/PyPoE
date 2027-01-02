@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelFlaskDuration
+|mod_groups                       = FlaskDuration
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Prolonging
+|mod_type                         = FlaskDuration
+|tags                             = flask
+|stat1_id                         = flask_duration_+%
+|stat1_min                        = 6
+|stat1_max                        = 9
+|stat_text                        = (6-9)% increased [[Flask]] Effect Duration
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

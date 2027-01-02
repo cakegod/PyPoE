@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = axe6
+|name                                = Executioner
+|is_notable                          = True
+|icon                                = damageaxe
+|stat1_id                            = damage_vs_enemies_on_low_life_+%
+|stat1_value                         = 40
+|stat_text                           = 40% increased Damage with [[Hit]]s against Enemies that are on [[LowLife|Low Life]]
+}}

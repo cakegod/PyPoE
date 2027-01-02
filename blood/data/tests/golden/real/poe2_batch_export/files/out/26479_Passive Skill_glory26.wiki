@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = glory26
+|name                                = Glory Generation
+|icon                                = IncreasedPhysicalDamage
+|stat1_id                            = glory_generation_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Glory]] generation
+|tree1_id                            = Default
+|tree1_connections                   = glory27_,glory25
+|connections                         = glory27_,glory25
+}}

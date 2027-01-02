@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMaximumQualityOverride2
+|mod_groups                       = IncreasedQuality
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumQualityOverride
+|stat1_id                         = local_maximum_quality_is_%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = Maximum [[Quality]] is 40%
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyMercenary2Notable4
+|name                                = No Mercy
+|ascendancy_class                    = Witchhunter
+|is_notable                          = True
+|icon                                = WitchunterDamageMonsterMissingFocus (Witchhunter)
+|stat1_id                            = witchhunter_up_to_damage_+%_final_against_targets_with_missing_focus
+|stat1_value                         = 40
+|stat_text                           = Deal up to 40% more Damage to Enemies based on their missing [[Concentration]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary2Small4
+|connections                         = AscendancyMercenary2Small4
+}}

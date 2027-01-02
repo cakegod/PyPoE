@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapCanyon
+|name                             = Canyon
+|act                              = 10
+|area_level                       = 65
+|tags                             = map, has_mountain_biome_monsters
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/Goblins/Beast/FireBeastBoss/FireBeastBossMAP__
+|is_map_area                      = True
+|flavour_text                     = These gates have facilitated many trades. Silks, spices, and now horrors.
+}}

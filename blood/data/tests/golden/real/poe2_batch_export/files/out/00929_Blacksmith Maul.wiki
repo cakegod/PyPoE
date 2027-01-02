@@ -1,0 +1,19 @@
+{{Item
+|name = Blacksmith Maul
+|class_id = Two Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace3Cruel
+|size_x = 2
+|size_y = 4
+|tags = mace, two_hand_weapon, twohand, weapon, default
+|drop_level = 48
+|required_level = 48
+|required_strength = 86
+|attack_speed = 1.1
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitLocalCrushOnHit1
+|physical_damage_max = 88
+|physical_damage_min = 65
+|weapon_range = 1.5
+}}

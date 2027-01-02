@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1StyleSelection2Choice2
+|name                                = Mutewind
+|flavour_text                        = You proved yourself atop the uncaring<br>summits of the Mutewind mountains.<br>The winter storms are yours to wield.
+|ascendancy_class                    = Master at Arms
+|granted_skill                       = MutewindTempestPlayer
+|is_notable                          = True
+|icon                                = MasterAtArmsWarbandChoiceMutewind (MasterAtArms)
+|stat_text                           = Grants Skill: [[Tempest of the Snowy Peaks]]
+}}

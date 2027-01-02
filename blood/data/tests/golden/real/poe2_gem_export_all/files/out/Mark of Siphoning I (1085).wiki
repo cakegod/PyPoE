@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Mark of Siphoning I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemMarkOfSiphoning
+|gem_effect_id                           = MarkOfSiphoningSupport
+|skill_id                                = SupportMarkOfSiphoningPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Mark
+|gem_tier                                = 1
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Mark of Siphoning
+|gem_description                         = Supports [[Mark]] Skills, causing targets they Mark to Leech [[Mana Leech|Mana]] to you when you [[Hit]] them with [[Attack]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Enemies [[Mark]]ed by Supported Skills cause you to [[Leech Mana]] equal to 8% of [[Physical]] [[Attack]] [[Hit Damage|Damage]] they take from your Hits
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = marked_enemies_leech_physical_attack_damage_taken_as_mana_to_you_permyriad
+|static_stat1_value                      = 800
+|level1                                  = 1
+}}

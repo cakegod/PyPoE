@@ -1,0 +1,19 @@
+{{Item
+|name = Marching Mace
+|class_id = One Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace6Cruel
+|size_x = 2
+|size_y = 3
+|tags = mace, one_hand_weapon, onehand, weapon, default
+|drop_level = 54
+|required_level = 54
+|required_strength = 96
+|attack_speed = 1.35
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitEmpoweredAttacksAftershockChance1
+|physical_damage_max = 73
+|physical_damage_min = 35
+|weapon_range = 1.3
+}}

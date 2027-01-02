@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = spells58_
+|name                                = Spell Damage
+|icon                                = damagespells
+|stat1_id                            = spell_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Spell]] Damage
+}}

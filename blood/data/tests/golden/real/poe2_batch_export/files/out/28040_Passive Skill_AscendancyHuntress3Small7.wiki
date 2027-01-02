@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress3Small7
+|name                                = Movement Speed
+|ascendancy_class                    = Ritualist
+|icon                                = PrimalistNode (Primalist)
+|stat1_id                            = base_movement_velocity_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased Movement Speed
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress3Notable8,AscendancyHuntress3Notable7
+|connections                         = AscendancyHuntress3Notable8,AscendancyHuntress3Notable7
+}}

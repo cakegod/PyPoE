@@ -1,0 +1,17 @@
+{{Mod
+|id                               = BerserkInfluenceRageLossDelay2
+|mod_groups                       = RageLossDelay
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of the Berserker
+|mod_type                         = RageLossDelay
+|stat1_id                         = rage_loss_delay_ms_+
+|stat1_min                        = 3000
+|stat1_max                        = 5000
+|stat_text                        = Inherent [[Rage]] loss starts (3-5) seconds later
+|spawn_weight1_tag                = berserking
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

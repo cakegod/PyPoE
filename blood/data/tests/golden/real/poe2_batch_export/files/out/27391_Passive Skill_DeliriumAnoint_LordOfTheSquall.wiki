@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_LordOfTheSquall
+|name                                = Lord of the Squall
+|is_notable                          = True
+|icon                                = MinionAccuracyDamage
+|stat1_id                            = grant_elemental_archon_to_minions_for_x_ms_when_they_revive
+|stat1_value                         = 5000
+|stat_text                           = Grant [[ElementalArchon|Elemental Archon]] to your [[Minion]]s for 5 seconds when they Revive
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = Head of the Winter Wolf
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Act1/CroneDrop
+|size_x = 2
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|description = Grants +10% to Cold Resistance
+|help_text = Right-click to crush it, undoing the Crone's curse.
+|flavour_text = It howled alone on the eve of<br>the first snow. Now, it snarls<br>forever, heralding the cold.
+}}

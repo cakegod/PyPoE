@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = minion_defence31
+|name                                = Minion Life and Chaos Resistance
+|icon                                = minionlife
+|stat1_id                            = minion_maximum_life_+%
+|stat1_value                         = 8
+|stat2_id                            = minion_chaos_resistance_%
+|stat2_value                         = 7
+|stat_text                           = [[Minion]]s have 8% increased maximum Life<br>[[Minion]]s have +7% to [[Chaos]] [[Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence47,minion_defence33
+|connections                         = intelligence47,minion_defence33
+}}

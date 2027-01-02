@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsGlovesPinConsumption1
+|mod_groups                       = PinBuildup
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = PinConsumptionVsRareAndUnique
+|tags                             = conquerors_ezomyte_mod
+|domain_name                      = Conquerors
+|stat1_id                         = pinned_consumptions_+_vs_rare_or_unique_enemies
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Pinned]] you inflict on [[Rare]] or [[Unique]] targets can be [[Effect Consumption|Consumed]] +1 time before being removed
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

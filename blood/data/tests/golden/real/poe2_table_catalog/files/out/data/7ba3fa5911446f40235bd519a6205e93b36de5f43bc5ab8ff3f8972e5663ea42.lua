@@ -1,0 +1,2 @@
+return {["fields"]={"GrantedEffect","BuffDefinition","Key0","EffectPack"},["types"]={"ref|out","ref|out","ref|out","ref|out"},["key"]="",["count"]=2,["links"]={["GrantedEffect"]={"GrantedEffects",0,""},["BuffDefinition"]={"BuffDefinitions",0,""},["EffectPack"]={"MiscEffectPacks",0,""}},["rows"]={{329,nil,nil,795},
+{325,2259,nil,nil}},["ids"]={}}

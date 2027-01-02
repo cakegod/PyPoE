@@ -1,0 +1,16 @@
+{{Mod
+|id                               = JewelRadiusIncLightningColdToFire
+|mod_groups                       = TransformIncreasedDamageInRadius
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Anger
+|mod_type                         = IncreasedLightningColdToFire
+|tags                             = elemental, fire, cold, lightning
+|stat1_id                         = local_jewel_transform_damage_increases_from_cold_lightning_to_fire
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Increases and Reductions to<br> [[Cold]] and [[Lightning]] Damage in Radius are transformed to apply to [[Fire]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

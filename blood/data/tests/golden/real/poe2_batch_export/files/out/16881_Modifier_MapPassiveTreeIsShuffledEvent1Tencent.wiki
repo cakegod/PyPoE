@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapPassiveTreeIsShuffledEvent1Tencent
+|mod_groups                       = MapPassiveTreeIsShuffled
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapPassiveTreeIsShuffled
+|stat1_id                         = map_character_passive_tree_shuffle_seed
+|stat1_min                        = 54321
+|stat1_max                        = 54321
+|stat_text                        = 
+}}

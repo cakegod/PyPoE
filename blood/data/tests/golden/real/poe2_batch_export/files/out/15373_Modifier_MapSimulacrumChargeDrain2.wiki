@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapSimulacrumChargeDrain2
+|mod_groups                       = MapSimulacrumMonsterAnnoying
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumChargeDrain
+|tags                             = endurance_charge, frenzy_charge, power_charge
+|stat1_id                         = map_monsters_remove_charges_on_hit_%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Monsters have 10% chance to remove Charges on Hit
+}}

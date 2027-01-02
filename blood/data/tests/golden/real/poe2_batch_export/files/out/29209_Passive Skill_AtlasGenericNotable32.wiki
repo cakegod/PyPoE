@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable32
+|name                                = Mystic Guardians
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = Shrines (AtlasTrees)
+|stat1_id                            = map_shrines_x%_chance_all_packs_are_magic
+|stat1_value                         = 33
+|stat_text                           = 33% chance for [[Shrine]] [[ShrineMonster|Worshippers]] to be [[Magic]]
+}}

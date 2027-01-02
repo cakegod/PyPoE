@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duelist35
+|name                                = Champion of Theopolis
+|is_notable                          = True
+|icon                                = ReadyStanceNotable
+|stat1_id                            = gain_bloodthirsty_gladiator_for_x_ms_when_enterring_blood_stance
+|stat1_value                         = 8000
+|stat_text                           = Gain [[BloodGladiator|Champion of Theopolis]] for 8 seconds when you enter a [[ReadyStance|Blood Stance]]
+|tree1_id                            = Default
+|tree1_connections                   = duelist16,duelist75,duelist18,duelist19
+|connections                         = duelist16,duelist75,duelist18,duelist19
+}}

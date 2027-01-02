@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = marks13
+|name                                = Mark Duration
+|icon                                = MarkNode
+|stat1_id                            = mark_skill_duration_+%
+|stat1_value                         = 25
+|stat_text                           = [[Mark]] Skills have 25% increased Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = marks8,marks5_,marks17
+|connections                         = marks8,marks5_,marks17
+}}

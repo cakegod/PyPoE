@@ -1,0 +1,1 @@
+return {["fields"]={"RegularLeagueMonster","GauntletMonster"},["types"]={"ref|out","ref|out"},["key"]="",["count"]=0,["links"]={["RegularLeagueMonster"]={"MonsterVarieties",0,""},["GauntletMonster"]={"MonsterVarieties",0,""}},["rows"]={},["ids"]={}}

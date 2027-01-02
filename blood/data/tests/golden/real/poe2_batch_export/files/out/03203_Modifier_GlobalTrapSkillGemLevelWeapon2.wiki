@@ -1,0 +1,17 @@
+{{Mod
+|id                               = GlobalTrapSkillGemLevelWeapon2
+|mod_groups                       = IncreaseSocketedGemLevel
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 18
+|name                             = of Shrapnel
+|mod_type                         = GlobalIncreaseTrapSkillGemLevelWeapon
+|stat1_id                         = trap_skill_gem_level_+
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2 to Level of all [[Trap]] Skills
+|spawn_weight1_tag                = trap
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

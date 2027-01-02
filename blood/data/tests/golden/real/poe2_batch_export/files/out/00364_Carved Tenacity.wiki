@@ -1,0 +1,18 @@
+{{Item
+|name = Carved Tenacity
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/CarvedTenacity
+|size_x = 1
+|size_y = 1
+|tags = rune, default
+|drop_level = 65
+|required_level = 60
+|help_text = Place into an empty [[Augment]] Socket in an Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[Ancient|Ancient Augment]]
+|augment_stat_text = Helmets: Enemies have no [[CriticalDamageBonus|Critical Damage Bonus]] for 4 seconds after you Blind them<br>Gloves: Enemies you [[Critical]]ly [[Hit]] get 100% reduced Life Regeneration Rate for 4 seconds<br>Boots: Your speed is unaffected by [[Slow]]s while [[Sprint]]ing
+|augment_stat_text_bonded = Helmets: 20% increased [[Blind]] Effect<br>Gloves: 15% increased [[Critical Hit]] Chance<br>Boots: 8% increased Movement Speed while [[Sprint]]ing
+|augment_type = Idol
+|augment_type_id = Idol
+|flavour_text = "Stay in the light, lest the Bodach take you. You'll disappear<br>so completely none will know you existed."<br>- Chronicler of Fables
+}}

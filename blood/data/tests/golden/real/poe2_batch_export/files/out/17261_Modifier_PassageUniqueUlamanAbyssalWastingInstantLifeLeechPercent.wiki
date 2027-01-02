@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PassageUniqueUlamanAbyssalWastingInstantLifeLeechPercent
+|mod_groups                       = AbyssalWasting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AbyssalWastingInstantLifeLeechPercent
+|stat1_id                         = abyssal_wasting_instant_life_leech_%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% of Life [[Leech]]ed from targets affected by [[Abyssal Wasting]] is Instant
+}}

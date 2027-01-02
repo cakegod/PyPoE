@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable16b
+|name                                = Sacred Sap: Commingled
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_tormented_spirits_sacred_spirit_possess_with_other_spirit
+|stat1_value                         = 1
+|stat2_id                            = map_tormented_spirit_release_chance_+%_if_possessed_by_sacred_spirit
+|stat2_value                         = -20
+|stat_text                           = When a Monster is [[SpiritPossessed|Possessed]] by a Sacred [[Azmerian wisp|Spirit]] it is also [[SpiritPossessed|Possessed]] by another random [[Azmerian wisp|Spirit]]<br>Monsters [[SpiritPossessed|Possessed]] by Sacred [[Azmerian wisp|Spirits]] have 20% reduced chance to [[ReleaseAzmeriSpirits|Release Spirits]] on death
+}}

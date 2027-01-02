@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = bleed31
+|name                                = Barbed Head
+|is_notable                          = True
+|icon                                = Blood2
+|stat1_id                            = faster_bleed_%
+|stat1_value                         = 12
+|stat_text                           = [[Bleeding]] you inflict deals damage 12% faster
+|tree1_id                            = Default
+|tree1_connections                   = bleed43,mastery_bleeding_6327,bleed39
+|connections                         = bleed43,mastery_bleeding_6327,bleed39
+}}

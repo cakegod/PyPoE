@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SkeletonCastSpeedUniqueJewel1
+|mod_groups                       = SkeletonSpeed
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SkeletonCastSpeed
+|tags                             = caster_speed, minion_speed, caster, speed, minion
+|stat1_id                         = skeleton_cast_speed_+%
+|stat1_min                        = 7
+|stat1_max                        = 10
+|stat_text                        = (7-10)% increased Skeleton Cast Speed
+}}

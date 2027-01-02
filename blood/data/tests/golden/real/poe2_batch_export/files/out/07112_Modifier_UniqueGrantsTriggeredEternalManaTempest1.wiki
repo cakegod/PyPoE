@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGrantsTriggeredEternalManaTempest1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsTriggeredEternalManaTempest
+|stat1_id                         = trigger_eternal_mana_tempest_on_mana_flask_use
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

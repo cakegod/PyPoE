@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = chaos38
+|name                                = Wither Away
+|is_notable                          = True
+|icon                                = ChaosDamagenode
+|stat1_id                            = withered_magnitude_+%
+|stat1_value                         = 20
+|stat2_id                            = inflict_withered_for_x_seconds_on_unwithered_enemies_when_they_enter_your_presence
+|stat2_value                         = 8
+|stat_text                           = 20% increased [[Withered]] [[Magnitude]]<br>Unwithered enemies are [[Withered]] for 8 seconds when they enter your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = chaos22,mastery_chaos_6363
+|connections                         = chaos22,mastery_chaos_6363
+}}

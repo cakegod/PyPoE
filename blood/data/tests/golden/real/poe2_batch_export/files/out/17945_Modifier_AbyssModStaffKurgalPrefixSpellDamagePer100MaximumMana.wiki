@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModStaffKurgalPrefixSpellDamagePer100MaximumMana
+|mod_groups                       = WeaponCasterDamagePrefix
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Kurgal's
+|mod_type                         = SpellDamagePer100Mana
+|tags                             = caster_damage, resource, unveiled_mod, kurgal_mod, mana, damage, caster
+|stat1_id                         = spell_damage_+%_per_100_maximum_mana
+|stat1_min                        = 4
+|stat1_max                        = 5
+|stat_text                        = (4-5)% increased [[Spell]] Damage per 100 maximum Mana
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = kurgal_mod
+|spawn_weight3_value              = 1
+}}

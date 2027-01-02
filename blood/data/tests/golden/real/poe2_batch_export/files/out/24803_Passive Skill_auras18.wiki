@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = auras18
+|name                                = Bolstering Presence
+|is_notable                          = True
+|icon                                = auraeffect
+|stat1_id                            = aura_effect_+%
+|stat1_value                         = 12
+|stat_text                           = [[Aura]] Skills have 12% increased [[Magnitude]]s
+|tree1_id                            = Default
+|tree1_connections                   = auras1,mastery_aura_6312,auras4
+|connections                         = auras1,mastery_aura_6312,auras4
+}}

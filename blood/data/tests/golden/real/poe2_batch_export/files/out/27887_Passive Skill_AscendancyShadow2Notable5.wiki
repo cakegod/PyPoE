@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Notable5
+|name                                = Stolen Sight
+|flavour_text                        = They cannot catch what they cannot see.
+|ascendancy_class                    = Infiltrator
+|is_notable                          = True
+|icon                                = InflitratorStolenSight (Infiltrator)
+|stat1_id                            = you_have_stolen_sight_while_blind_enemy_in_your_presence
+|stat1_value                         = 1
+|stat2_id                            = enemies_you_blind_have_critical_strike_chance_+%
+|stat2_value                         = -30
+|stat_text                           = You have [[StolenSight|Stolen Sight]] while a [[Blind]]ed enemy is in your [[Presence]]<br>Enemies [[Blind]]ed by you have 30% reduced [[Critical Hit]] Chance
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow2Small7,AscendancyShadow2Small6
+|connections                         = AscendancyShadow2Small7,AscendancyShadow2Small6
+}}

@@ -1,0 +1,22 @@
+{{Mod
+|id                               = CorruptionLocalAddedChaosDamage1
+|mod_groups                       = LocalChaosDamage
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = LocalChaosDamage
+|tags                             = chaos_damage, damage, chaos, attack
+|stat1_id                         = local_minimum_added_chaos_damage
+|stat1_min                        = 7
+|stat1_max                        = 11
+|stat2_id                         = local_maximum_added_chaos_damage
+|stat2_min                        = 12
+|stat2_max                        = 18
+|stat_text                        = Adds (7-11) to (12-18) [[Chaos]] damage
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = one_hand_weapon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

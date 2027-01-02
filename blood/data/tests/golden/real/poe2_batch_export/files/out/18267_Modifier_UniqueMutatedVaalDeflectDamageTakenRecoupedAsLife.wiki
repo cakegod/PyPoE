@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalDeflectDamageTakenRecoupedAsLife
+|mod_groups                       = DeflectDamageTakenRecoupedAsLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DeflectDamageTakenRecoupedAsLife
+|tags                             = mutatedunique_vaal
+|stat1_id                         = deflected_hit_damage_taken_%_recouped_as_life
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% of Damage taken from [[Deflect]]ed [[Hit Damage|Hits]] [[Recoup]]ed as Life
+}}

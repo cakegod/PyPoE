@@ -1,0 +1,15 @@
+{{Item
+|name = Galvanic Wand
+|class_id = Wand
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand6
+|size_x = 1
+|size_y = 3
+|tags = no_fire_spell_mods, no_cold_spell_mods, no_chaos_spell_mods, no_physical_spell_mods, lightning_implicit_skill, wand, onehand, default
+|drop_level = 25
+|required_level = 25
+|required_intelligence = 46
+|drop_rarities_ids = normal, magic, rare, unique
+|inherent_skill1_id = GalvanicFieldBuffPlayer
+|inherent_skill1_max_level = 20
+}}

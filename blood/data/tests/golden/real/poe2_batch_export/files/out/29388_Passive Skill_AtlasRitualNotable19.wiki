@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable19
+|name                                = Hour of the Nameless
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RitualReducedCostDeferRewards (AtlasTrees)
+|stat1_id                            = map_ritual_rite_enable_better_specific_item_rewards
+|stat1_value                         = 1
+|stat_text                           = The Rite of the Nameless can rarely offer specific valuable Unique Items
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall13_
+|connections                         = AtlasRitualSmall13_
+}}

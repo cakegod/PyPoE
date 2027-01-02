@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModWandUlamanPrefixDamageAsExtraPhysical
+|mod_groups                       = MartialWeaponGainedDamage
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Ulaman's
+|mod_type                         = DamageasExtraPhysical
+|tags                             = physical_damage, unveiled_mod, ulaman_mod, damage, physical
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_physical
+|stat1_min                        = 21
+|stat1_max                        = 25
+|stat_text                        = [[Gain]] (21-25)% of Damage as Extra [[Physical]] Damage
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

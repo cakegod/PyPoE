@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Culmination I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemCulmination
+|gem_effect_id                           = CulminationSupport
+|skill_id                                = SupportCulminationPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Conditional
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Culmination
+|gem_description                         = Supports [[Melee]] [[Attack]] Skills you use yourself that [[Hit]]. Supported Skills gain [[Combo]] when you successfully [[Strike]] targets with other [[Melee]] [[Attack]]s. Supported Skills reset their [[Combo]] on use, dealing more damage the higher [[Combo]] you had on use. Cannot Support Skills which already gain [[Combo]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills can gain up to 10 [[Combo]]<br>Supported Skills expend all [[Combo]] on use<br>Supported Skills deal 3% more Damage per [[Combo]] expended
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = skill_maximum_number_of_combo_stacks
+|static_stat1_value                      = 10
+|static_stat2_id                         = support_culmination_damage_+%_final_per_combo_stack
+|static_stat2_value                      = 3
+|level1                                  = 1
+}}

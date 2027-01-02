@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_chaos49
+|name                                = Chaos Mastery
+|is_icon_only                        = True
+|icon                                = MasteryChaos
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = chaos32,chaos5
+|connections                         = chaos32,chaos5
+}}

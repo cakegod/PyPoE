@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall72
+|name                                = Primal Flow
+|is_multiple_choice_option           = True
+|is_atlas_passive                    = True
+|icon                                = MorePrimalWisps (AtlasTrees)
+|stat1_id                            = map_primal_spirit_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance for [[Azmeri Spirit]]s to be Primal Spirits
+}}

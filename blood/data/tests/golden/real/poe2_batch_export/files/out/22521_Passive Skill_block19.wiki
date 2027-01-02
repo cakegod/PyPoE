@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = block19
+|name                                = Block Recovery
+|icon                                = blockstr
+|stat1_id                            = block_recovery_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[Block]] Recovery
+|tree1_id                            = Default
+|tree1_connections                   = block18,block17
+|connections                         = block18,block17
+}}

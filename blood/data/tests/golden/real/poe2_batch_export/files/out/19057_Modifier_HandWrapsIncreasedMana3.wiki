@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsIncreasedMana3
+|mod_groups                       = AttackDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Azure
+|mod_type                         = HandWrapsAttackDamageOnLowMana
+|stat1_id                         = hand_wraps_attack_damage_+%_final_on_low_mana
+|stat1_min                        = 14
+|stat1_max                        = 15
+|stat_text                        = (14-15)% more [[Attack]] damage while on [[Low Mana]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

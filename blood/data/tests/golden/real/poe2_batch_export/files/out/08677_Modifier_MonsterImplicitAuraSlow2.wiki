@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterImplicitAuraSlow2
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 4
+|mod_type                         = MonsterAuraSlow
+|tags                             = speed
+|granted_buff_id                  = monster_aura_slow
+|granted_buff_value               = 40
+|stat1_id                         = base_movement_velocity_+%
+|stat1_min                        = -60
+|stat1_max                        = -60
+|stat_text                        = 
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWarrior1Small4
+|name                                = Stun Buildup
+|ascendancy_class                    = Titan
+|icon                                = TitanNode (Titan)
+|stat1_id                            = hit_damage_stun_multiplier_+%
+|stat1_value                         = 18
+|stat_text                           = 18% increased [[Stun]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior1Notable3,AscendancyWarrior1Notable4
+|connections                         = AscendancyWarrior1Notable3,AscendancyWarrior1Notable4
+}}

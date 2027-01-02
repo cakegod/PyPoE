@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Cast when Damage Taken
+|class_id                                = Meta Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SkillGemCastWhenDamageTaken
+|gem_effect_id                           = CastWhenDamageTaken
+|skill_id                                = MetaCastWhenDamageTakenPlayer
+|active_skill_name                       = Cast when Damage Taken
+|additional_skill_ids                    = SupportMetaCastWhenDamageTakenPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = gem, default
+|gem_tags                                = Buff, Persistent, Trigger, Meta
+|gem_tier                                = 0
+|strength_percent                        = 50
+|intelligence_percent                    = 50
+|cast_time                               = 0.0
+|gem_description                         = While active, gains [[Energy]] when you take damage and triggers socketed spells on reaching maximum [[Energy]].
+|help_text                               = Place one or more Skill Gems into this Meta Gem's sockets in the Skills Panel. The socketed Skills will be incorporated into the Meta Gem's effect.
+|stat_text                               = <big>{{c|gem|Cast when Damage Taken}}</big><br>Gains 30 [[Energy]] when you take Damage from a [[Hit]]<br>Triggers all Socketed [[Spell]]s and loses all [[Energy]] on reaching maximum [[Energy]]<br><br><big>{{c|gem|Support}}</big><br>Has 10 maximum Energy per 0.1 seconds of base cast time of Socketed [[Spell]]s
+|static_attack_speed_multiplier          = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 100
+|static_stat1_id                         = generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills
+|static_stat1_value                      = 1
+|static_stat2_id                         = cast_on_damage_taken_gain_X_centienergy_when_hit
+|static_stat2_value                      = 30
+|static_stat3_id                         = generic_ongoing_trigger_triggers_at_maximum_energy
+|static_stat3_value                      = 1
+|level1                                  = 11
+|level1_level_requirement                = 41
+|level1_strength_requirement             = 41
+|level1_intelligence_requirement         = 41
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable3
+|name                                = Defensive Training
+|ascendancy_class                    = Knight
+|granted_skill                       = CommandSquireShieldWallPlayer
+|is_notable                          = True
+|icon                                = KnightSquireHold (Knight)
+|stat1_id                            = squire_command_skill_skill_speed_+%
+|stat1_value                         = 15
+|stat_text                           = Grants Skill: [[Bolstered Bulwark]]<br>Squire has 15% increased [[SkillSpeed|Skill Speed]] with [[Command]] Skills
+}}

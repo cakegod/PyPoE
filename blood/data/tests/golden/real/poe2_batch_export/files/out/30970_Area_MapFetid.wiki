@@ -1,0 +1,11 @@
+{{Area
+|id                               = MapFetid
+|name                             = Fetid
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/DwarvenPipeCaster/DwarvenPipeBossMAP_
+|is_map_area                      = True
+}}

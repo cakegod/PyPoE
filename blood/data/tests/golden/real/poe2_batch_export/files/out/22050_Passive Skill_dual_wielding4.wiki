@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = dual_wielding4
+|name                                = Cross Strike
+|is_notable                          = True
+|icon                                = NodeDualWieldingDamage
+|stat1_id                            = accuracy_rating_while_dual_wielding_+%
+|stat1_value                         = 20
+|stat2_id                            = movement_speed_+%_while_dual_wielding
+|stat2_value                         = 3
+|stat_text                           = 20% increased Accuracy Rating while [[Dual Wielding]]<br>3% increased Movement Speed while [[Dual Wielding]]
+|tree1_id                            = Default
+|tree1_connections                   = dual_wielding3,mastery_dualwield85
+|connections                         = dual_wielding3,mastery_dualwield85
+}}

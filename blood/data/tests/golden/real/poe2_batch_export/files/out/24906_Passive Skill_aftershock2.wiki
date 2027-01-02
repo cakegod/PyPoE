@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = aftershock2
+|name                                = Clawed Hammer
+|is_notable                          = True
+|icon                                = AreaDmgNode
+|stat1_id                            = your_slam_aftershock_chance_%
+|stat1_value                         = 10
+|stat2_id                            = surpassing_chance_%_to_create_an_additional_fissure
+|stat2_value                         = 15
+|stat_text                           = 10% [[Surpassing]] chance for [[Slam]] Skills you use yourself to cause an [[Aftershock]]<br>15% [[Surpassing|Surpassing Chance]] to create an additional Fissure
+|tree1_id                            = Default
+|tree1_connections                   = aftershock6_
+|connections                         = aftershock6_
+}}

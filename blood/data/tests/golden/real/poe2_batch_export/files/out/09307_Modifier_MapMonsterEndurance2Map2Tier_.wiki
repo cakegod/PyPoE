@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapMonsterEndurance2Map2Tier_
+|mod_groups                       = MapMonsterEndurance
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Endurance
+|mod_type                         = MapMonsterEnduranceMap2Tier
+|tags                             = endurance_charge
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 14
+|stat1_max                        = 14
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 7
+|stat2_max                        = 7
+|stat3_id                         = map_monsters_gain_x_endurance_charges_every_20_seconds
+|stat3_min                        = 2
+|stat3_max                        = 2
+|stat_text                        = 14% increased Quantity of Items found in this Area<br>7% increased [[Rarity]] of Items found in this Area<br>Monsters gain 2 Endurance Charges every 20 seconds
+|spawn_weight1_tag                = mid_tier_map
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

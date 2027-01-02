@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalLocalEvasionRating
+|mod_groups                       = BaseLocalDefences
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalEvasionRating
+|tags                             = defences, mutatedunique_vaal, evasion
+|stat1_id                         = local_base_evasion_rating
+|stat1_min                        = 50
+|stat1_max                        = 150
+|stat_text                        = +(50-150) to [[Evasion]] Rating
+}}

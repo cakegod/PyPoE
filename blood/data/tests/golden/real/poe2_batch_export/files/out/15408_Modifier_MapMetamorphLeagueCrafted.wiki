@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapMetamorphLeagueCrafted
+|mod_groups                       = MapMetamorphLeagueCrafted
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = MapMetamorphLeagueCrafted
+|stat1_id                         = map_area_contains_metamorphs
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_extra_content_weighting
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Area contains Metamorph Monsters
+}}

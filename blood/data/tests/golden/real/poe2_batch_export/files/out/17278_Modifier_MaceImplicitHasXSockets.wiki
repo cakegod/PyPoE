@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MaceImplicitHasXSockets
+|mod_groups                       = Other
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HasXSockets
+|stat1_id                         = local_has_X_sockets
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Has 3 Sockets
+}}

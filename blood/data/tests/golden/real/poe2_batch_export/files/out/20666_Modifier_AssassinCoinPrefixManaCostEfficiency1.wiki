@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixManaCostEfficiency1
+|mod_groups                       = ManaCostEfficiency
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ManaCostEfficiency
+|tags                             = resource, mana
+|domain_name                      = Assassin Coin
+|stat1_id                         = base_mana_cost_efficiency_+%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% increased Mana Cost [[Efficiency]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

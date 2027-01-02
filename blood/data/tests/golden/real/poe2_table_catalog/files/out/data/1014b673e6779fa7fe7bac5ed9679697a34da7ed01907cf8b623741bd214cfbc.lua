@@ -1,0 +1,11 @@
+return {["fields"]={"DuplicantType","Unknown0","DuplicantVarieties","Unknown1","Stat"},["types"]={"ref|out","int","ref|list|ref|out","int","ref|out"},["key"]="",["count"]=11,["links"]={["DuplicantType"]={"DuplicantType",0,""},["DuplicantVarieties"]={"DuplicantVarieties",0,""},["Stat"]={"Stats",0,""}},["rows"]={{1,0,{1},1,nil},
+{1,1,{2},1,nil},
+{1,2,{3},1,nil},
+{1,3,{4},1,nil},
+{0,0,{0},1,nil},
+{2,0,{5},1,nil},
+{2,1,{6},1,nil},
+{2,2,{7},1,nil},
+{2,3,{8},1,nil},
+{2,4,{9},1,nil},
+{3,0,{10},1,nil}},["ids"]={}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RitualRiteContainsGreaterRegal5
+|mod_groups                       = RitualRiteContainsGreaterRegal
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualRiteContainsGreaterRegal
+|stat1_id                         = map_ritual_contains_greater_regal
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = [[Foretold Bounty]]: 5 Greater Regal Orbs
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCLockpickNoAlertMultiplier1_
+|mod_groups                       = HeistNPCJobNoAlertMultiplier
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 81
+|name                             = of Aplomb
+|mod_type                         = HeistNPCLockpickNoAlertMultiplier
+|stat1_id                         = heist_job_lockpicking_no_alert_multiplier
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Performing Lockpicking during Lockdown doesn't take additional time
+|spawn_weight1_tag                = heist_equipment_lockpick
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

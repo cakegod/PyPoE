@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeCityNotable10a
+|name                                = History of the Faridun: Vastiri Woes
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DesertBiome (AtlasTrees)
+|stat1_id                            = map_city_faridun_also_count_as_desert
+|stat1_value                         = 1
+|stat_text                           = Faridun [[Biome|Cities]] are also considered [[Biome|Desert]] Areas
+}}

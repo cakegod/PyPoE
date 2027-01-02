@@ -1,0 +1,15 @@
+{{Item
+|name = Guiding Palm of the Heart
+|class_id = Sceptre
+|rarity_id = unique
+|base_item = Shrine Sceptre
+|implicit1_text = Grants Skill: Purity of Fire
+|explicit1_text = 50% reduced Spirit
+|explicit2_text = Gain 25% of Damage as Extra Fire Damage
+|explicit3_text = Allies in your Presence deal (15-23) to (28-35) added Attack Fire Damage
+|explicit4_text = 50% of your Base Life Regeneration is granted to Allies in your Presence
+|explicit5_text = +(20-30) to Strength
+|explicit6_text = 25% increased Light Radius
+|explicit7_text = Grants effect of Guided Meteoric Shrine
+|flavour_text = "When the Third Pact was written in stone, the Dreamer gave the alliance of men and<br>beasts knowledge. In return, they gave him a drop of blood; one from each of the<br>races of Wraeclast. In the centuries that followed, his Will began to subtly change."<br>- Book of the Benevolent Dreamer, Histories 220:5
+}}

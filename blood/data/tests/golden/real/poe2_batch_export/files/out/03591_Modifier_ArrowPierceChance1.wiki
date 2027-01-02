@@ -1,0 +1,17 @@
+{{Mod
+|id                               = ArrowPierceChance1
+|mod_groups                       = ChanceToPierce
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 11
+|name                             = of Piercing
+|mod_type                         = ChanceToPierce
+|stat1_id                         = base_chance_to_pierce_%
+|stat1_min                        = 12
+|stat1_max                        = 14
+|stat_text                        = +(12-14)% [[Surpassing]] chance to [[Pierce]] a target
+|spawn_weight1_tag                = quiver
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

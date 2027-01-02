@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UnaffectedByShockUnique__2
+|mod_groups                       = UnaffectedByShock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UnaffectedByShock
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = unaffected_by_shock
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You are [[Unaffected]] by [[Shock]]
+}}

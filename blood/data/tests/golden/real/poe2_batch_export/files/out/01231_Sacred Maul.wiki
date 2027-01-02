@@ -1,0 +1,18 @@
+{{Item
+|name = Sacred Maul
+|class_id = Two Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace6Endgame
+|size_x = 2
+|size_y = 4
+|tags = mace, two_hand_weapon, twohand, weapon, default
+|drop_level = 72
+|required_level = 72
+|required_strength = 149
+|attack_speed = 1.2
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 144
+|physical_damage_min = 69
+|weapon_range = 1.5
+}}

@@ -1,0 +1,23 @@
+{{Mod
+|id                               = AbyssModWandAmanamuPrefixHybridSpellAndMinionDamage
+|mod_groups                       = MinionDamage, WeaponCasterDamagePrefix
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Amanamu's
+|mod_type                         = MinionAndSpellDamageHybrid
+|tags                             = unveiled_mod, amanamu_mod, caster, minion
+|stat1_id                         = minion_damage_+%
+|stat1_min                        = 55
+|stat1_max                        = 64
+|stat2_id                         = spell_damage_+%
+|stat2_min                        = 55
+|stat2_max                        = 64
+|stat_text                        = [[Minion]]s deal (55-64)% increased Damage<br>(55-64)% increased [[Spell]] Damage
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 0
+}}

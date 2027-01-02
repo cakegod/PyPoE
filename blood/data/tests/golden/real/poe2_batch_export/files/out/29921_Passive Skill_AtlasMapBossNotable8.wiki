@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasMapBossNotable8
+|name                                = Pathkeepers
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableDropMoreWaystone (AtlasTrees)
+|stat1_id                            = map_map_boss_bonus_map_drop_chance_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased Quantity of [[Waystone]]s dropped by [[MapBoss|Map Bosses]]
+}}

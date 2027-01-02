@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = energy_shield_and_armour29_
+|name                                = Iron Slippers
+|is_notable                          = True
+|icon                                = ArmourAndEnergyShieldNode
+|stat1_id                            = armour_+_per_1_boots_energy_shield
+|stat1_value                         = 2
+|stat2_id                            = base_slow_potency_+%
+|stat2_value                         = -12
+|stat_text                           = +2 to [[Armour]] per 1 [[ItemEnergyShield|Item Energy Shield]] on Equipped Boots<br>12% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|tree1_id                            = Default
+|tree1_connections                   = mastery_armour_and_energy_shield_6273,energy_shield_and_armour27,energy_shield_and_armour28__
+|connections                         = mastery_armour_and_energy_shield_6273,energy_shield_and_armour27,energy_shield_and_armour28__
+}}

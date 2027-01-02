@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumFountainDoubleGoldChance4
+|mod_groups                       = SanctumFountainDoubleGoldChance
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 70
+|name                             = of Abundance
+|mod_type                         = SanctumFountainDoubleGoldChance
+|stat1_id                         = sanctum_fountain_double_gold_%
+|stat1_min                        = 11
+|stat1_max                        = 15
+|stat_text                        = Fountains have (11-15)% chance to grant double [[Sacred Water]]
+|spawn_weight1_tag                = small_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

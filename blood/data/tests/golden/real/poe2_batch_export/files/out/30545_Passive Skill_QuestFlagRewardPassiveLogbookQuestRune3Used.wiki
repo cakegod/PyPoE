@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveLogbookQuestRune3Used
+|name                                = Uhtred's Boon
+|is_free                             = True
+|stat1_id                            = base_spirit
+|stat1_value                         = 10
+|stat_text                           = +10 to [[Spirit]]
+}}

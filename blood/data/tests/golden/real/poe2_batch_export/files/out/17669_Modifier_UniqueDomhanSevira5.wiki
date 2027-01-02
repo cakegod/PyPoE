@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSevira5
+|mod_groups                       = BloodCoating
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = GainCoatedInBloodAfterReadiedSkillUse
+|tags                             = soul_entrapment_soul
+|stat1_id                         = gain_coated_in_blood_after_readied_skill_use
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain [[Blood-Soaked]] after using a Skill from [[Ready Stance]]
+}}

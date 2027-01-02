@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = chill_and_freeze17
+|name                                = Freeze Buildup
+|icon                                = avoidchilling
+|stat1_id                            = hit_damage_freeze_multiplier_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Freeze]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = chill_and_freeze13,chill_and_freeze15
+|connections                         = chill_and_freeze13,chill_and_freeze15
+}}

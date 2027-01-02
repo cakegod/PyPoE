@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeDeflectDamageTakenRecoupedAsLife
+|mod_groups                       = DeflectDamageTakenRecoupedAsLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DeflectDamageTakenRecoupedAsLife
+|tags                             = upgraded_corruption_mod
+|stat1_id                         = deflected_hit_damage_taken_%_recouped_as_life
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = (5-10)% of Damage taken from [[Deflect]]ed [[Hit Damage|Hits]] [[Recoup]]ed as Life
+}}

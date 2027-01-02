@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UltimatumMonsterBuffVinesOnHit
+|mod_groups                       = MonsterModGraspingVines
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GraspingVinesOnHit
+|stat1_id                         = add_x_grasping_vines_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Inflict 1 Grasping Vine on Hit (Hidden)
+}}

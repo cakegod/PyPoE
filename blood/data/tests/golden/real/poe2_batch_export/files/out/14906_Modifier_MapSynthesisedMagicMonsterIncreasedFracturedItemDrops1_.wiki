@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedMagicMonsterIncreasedFracturedItemDrops1__
+|mod_groups                       = MapSynthesisedMonsterIncreasedFracturedItemDrops
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 1
+|mod_type                         = MapSynthesisedMagicMonsterIncreasedFracturedItemDrops
+|stat1_id                         = map_synthesised_magic_monster_fractured_item_drop_chance_+%
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat_text                        = Synthesised Magic Monsters have 200% increased chance to drop a Fractured Item
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

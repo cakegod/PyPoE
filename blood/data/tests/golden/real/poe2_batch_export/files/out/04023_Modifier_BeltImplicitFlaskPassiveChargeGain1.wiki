@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BeltImplicitFlaskPassiveChargeGain1
+|mod_groups                       = FlaskChargeGeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 78
+|mod_type                         = AllFlaskChargeGeneration
+|stat1_id                         = generate_x_charges_for_any_flask_per_minute
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = [[Flask]]s gain (0.25-0.33) charges per Second
+}}

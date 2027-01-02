@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyTemporaryMinionSkillLimit1
+|mod_groups                       = TemporaryMinionLimit
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 25
+|name                             = of the Stars
+|mod_type                         = TemporaryMinionLimit
+|tags                             = minion
+|stat1_id                         = temporary_minion_limit_+
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = [[Temporary Minion]] Skills have +(1-2) to [[Limit]] of [[Minion]]s summoned
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

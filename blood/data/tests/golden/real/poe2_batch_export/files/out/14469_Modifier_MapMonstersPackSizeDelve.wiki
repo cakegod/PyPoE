@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapMonstersPackSizeDelve
+|mod_groups                       = MapMonstersPackSizeDelve
+|domain                           = 18
+|generation_type                  = 14
+|required_level                   = 1
+|max_level                        = 65536
+|mod_type                         = MapMonstersPackSizeDelve
+|stat1_id                         = map_pack_size_+%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% increased Pack size
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

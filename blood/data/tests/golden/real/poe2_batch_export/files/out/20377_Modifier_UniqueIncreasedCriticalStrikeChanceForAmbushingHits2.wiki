@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueIncreasedCriticalStrikeChanceForAmbushingHits2
+|mod_groups                       = IncreasedCriticalStrikeChanceForAmbushingHits
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedCriticalStrikeChanceForAmbushingHits
+|tags                             = critical
+|stat1_id                         = ambushing_skill_critical_strike_chance_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased [[Critical Hit]] chance with [[Ambushing]] Skills
+}}

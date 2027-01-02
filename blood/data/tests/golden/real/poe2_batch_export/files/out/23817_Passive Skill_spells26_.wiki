@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = spells26_
+|name                                = Spell Critical Damage
+|icon                                = damagespells
+|stat_text                           = 
+}}

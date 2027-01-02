@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = dagger16
+|name                                = Dagger Critical Damage
+|icon                                = criticaldaggerint
+|stat1_id                            = critical_strike_multiplier_with_dagger_+
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[CriticalDamageBonus|Critical Damage Bonus]] with [[Dagger]]s
+}}

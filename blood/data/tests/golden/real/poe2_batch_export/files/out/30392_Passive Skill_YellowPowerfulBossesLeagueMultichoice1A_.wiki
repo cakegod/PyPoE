@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = YellowPowerfulBossesLeagueMultichoice1A_
+|name                                = Overlord's Influence: Strongbox
+|is_atlas_passive                    = True
+|icon                                = BossNotableSpawnAdditionalStrongbox (AtlasTrees)
+|stat1_id                            = maps_with_powerful_bosses_additional_strongbox_+
+|stat1_value                         = 1
+|stat_text                           = Areas with [[PowerfulMapBoss|Powerful Map Bosses]] contain an additional [[Strongbox]]
+}}

@@ -1,0 +1,12 @@
+{{Item
+|name = Dunkelhalt
+|class_id = Buckler
+|rarity_id = unique
+|base_item = Leather Buckler
+|implicit1_text = Grants Skill: Parry
+|explicit1_text = (20-30)% increased Block chance
+|explicit2_text = +(20-30) to Evasion Rating
+|explicit3_text = You take 50% of damage from Blocked Hits
+|explicit4_text = 50% increased Parried Debuff Magnitude
+|flavour_text = "A thief in the night, Draven did creep,<br>families asleep, taken, held on high.<br>Clever, he thought, 'til his children paid.<br>Nay, villain, a man never bleeds alone."
+}}

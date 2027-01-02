@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable3_
+|name                                = The Quest Continues
+|atlas_sub_tree                      = Expedition
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable2 (AtlasTrees)
+|stat1_id                            = dummy_expedition_logbooks_have_up_to_3_modifiers
+|stat1_value                         = 1
+|stat2_id                            = map_expedition_logbook_level_+
+|stat2_value                         = 1
+|stat_text                           = [[GrandExpedition|Grand Expeditions]] may have up to 3 Modifiers<br>[[GrandExpedition|Grand Expeditions]] have +1 Area Level
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasExpeditionSmall2,AtlasExpeditionSmall1
+|connections                         = AtlasExpeditionSmall2,AtlasExpeditionSmall1
+}}

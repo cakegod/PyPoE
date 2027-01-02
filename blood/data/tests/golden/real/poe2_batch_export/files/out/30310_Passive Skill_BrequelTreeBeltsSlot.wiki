@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = BrequelTreeBeltsSlot
+|name                                = Belt Womb
+|is_keystone                         = True
+|icon                                = MasteryBlank
+|stat_text                           = 
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeBelts1_,BrequelTreeBeltsStartNode
+|connections                         = BrequelTreeBelts1_,BrequelTreeBeltsStartNode
+}}

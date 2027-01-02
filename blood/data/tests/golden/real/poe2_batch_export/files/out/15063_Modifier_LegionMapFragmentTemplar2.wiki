@@ -1,0 +1,19 @@
+{{Mod
+|id                               = LegionMapFragmentTemplar2
+|mod_groups                       = LegionMapFragment
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LegionMapFragmentTemplar2
+|tags                             = resource, life, damage
+|stat1_id                         = map_fragment_level_+
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat2_id                         = map_monsters_damage_+%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_monsters_life_+%
+|stat3_min                        = 10
+|stat3_max                        = 10
+|stat_text                        = 10% more Monster Life
+}}

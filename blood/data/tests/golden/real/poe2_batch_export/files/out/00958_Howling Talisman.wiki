@@ -1,0 +1,20 @@
+{{Item
+|name = Howling Talisman
+|class_id = Talisman
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Talismans/Talisman6Cruel
+|size_x = 2
+|size_y = 2
+|tags = maraketh_basetype, talisman, two_hand_weapon, twohand, weapon, default
+|drop_level = 55
+|required_level = 55
+|required_strength = 63
+|required_intelligence = 45
+|attack_speed = 1.25
+|critical_strike_chance = 9
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = TalismanImplicitAdditionalBlock1
+|physical_damage_max = 83
+|physical_damage_min = 55
+|weapon_range = 1.2
+}}

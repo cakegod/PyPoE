@@ -1,0 +1,15 @@
+{{Item
+|name = Perfect Orb of Augmentation
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyAddModToMagic3
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 72
+|description = Augments a [[Magic]] item with a new random modifier
+|help_text = Right click this item then left click a magic item to apply it. Magic items can have up to two random modifiers.
+|crafting_mod_level_min = 70
+|stack_size = 30
+|stack_size_currency_tab = 5000
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = UniqueFlaskWardGainedAsGuard1
+|mod_groups                       = FlaskRecoveryAmount
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskWardGainedAsGuard
+|stat1_id                         = local_flask_ward_regeneration_per_minute_%_during_flask_effect
+|stat1_min                        = 150
+|stat1_max                        = 300
+|stat2_id                         = local_unique_flask_gain_%_of_current_ward_as_guard_when_flask_effect_ends
+|stat2_min                        = 100
+|stat2_max                        = 100
+|stat3_id                         = local_unique_flask_ward_gained_as_guard_duration_ms_when_flask_effect_ends
+|stat3_min                        = 10000
+|stat3_max                        = 10000
+|stat_text                        = Regenerate (2.5-5.0)% of maximum [[Runic Ward]] per second during Effect<br>Gain [[Guard]] equal to Current [[Runic Ward]] for 10 seconds when Effect ends
+}}

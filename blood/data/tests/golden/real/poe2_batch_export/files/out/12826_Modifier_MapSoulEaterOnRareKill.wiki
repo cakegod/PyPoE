@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapSoulEaterOnRareKill
+|mod_groups                       = MapSoulEaterOnRareKill
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSoulEaterOnRareKill
+|stat1_id                         = map_players_gain_soul_eater_on_rare_kill_ms
+|stat1_min                        = 10000
+|stat1_max                        = 10000
+|stat_text                        = Players gain Soul Eater for 10 seconds on Rare Monster Kill
+}}

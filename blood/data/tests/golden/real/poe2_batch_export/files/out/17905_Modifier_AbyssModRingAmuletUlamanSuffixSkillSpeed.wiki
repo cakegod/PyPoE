@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModRingAmuletUlamanSuffixSkillSpeed
+|mod_groups                       = IncreasedSpeed
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = IncreasedSkillSpeed
+|tags                             = unveiled_mod, ulaman_mod, speed
+|stat1_id                         = skill_speed_+%
+|stat1_min                        = 3
+|stat1_max                        = 6
+|stat_text                        = (3-6)% increased [[Skill Speed]]
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = ulaman_mod
+|spawn_weight4_value              = 1
+}}

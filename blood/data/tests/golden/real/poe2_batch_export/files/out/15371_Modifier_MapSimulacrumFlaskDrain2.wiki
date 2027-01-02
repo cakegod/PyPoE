@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapSimulacrumFlaskDrain2
+|mod_groups                       = MapSimulacrumMonsterAnnoying
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumFlaskDrain
+|tags                             = flask
+|stat1_id                         = map_monsters_remove_enemy_flask_charge_on_hit_%_chance
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = Monsters have 40% chance to remove a [[Flask]] Charge on Hit
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeGlobalIncreasePhysicalSpellSkillGemLevel
+|mod_groups                       = IncreaseSocketedGemLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalIncreasePhysicalSpellSkillGemLevel
+|tags                             = upgraded_corruption_mod, physical, caster, gem
+|stat1_id                         = physical_spell_skill_gem_level_+
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = +(2-3) to Level of all [[Physical]] [[Spell]] Skills
+}}

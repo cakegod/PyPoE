@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsDecayInfluenceWitherMagnitude2
+|mod_groups                       = ChaosPenetrationWithAttacks
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Decay
+|mod_type                         = ChaosPenetrationWithAttacks
+|tags                             = chaos_damage, damage, chaos, attack
+|stat1_id                         = reduce_enemy_chaos_resistance_with_weapons_%
+|stat1_min                        = 14
+|stat1_max                        = 19
+|stat_text                        = Damage with Weapons [[Resistance Penetration|Penetrates]] (14-19)% [[Chaos Resistance]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

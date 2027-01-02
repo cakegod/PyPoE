@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterImplicitAuraResistsSextant
+|mod_groups                       = MonsterModSpecialAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterAuraResists
+|tags                             = elemental_resistance, elemental, resistance
+|granted_buff_id                  = monster_aura_resists
+|granted_buff_value               = 140
+|stat1_id                         = base_resist_all_elements_%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 
+}}

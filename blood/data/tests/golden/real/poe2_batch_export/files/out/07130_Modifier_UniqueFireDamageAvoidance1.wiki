@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFireDamageAvoidance1
+|mod_groups                       = FireDamageAvoidance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FireDamageAvoidance
+|tags                             = elemental, fire
+|stat1_id                         = avoid_fire_damage_%
+|stat1_min                        = 10
+|stat1_max                        = 30
+|stat_text                        = (10-30)% chance to Avoid [[Fire]] Damage from [[Hit Damage|Hits]]
+}}

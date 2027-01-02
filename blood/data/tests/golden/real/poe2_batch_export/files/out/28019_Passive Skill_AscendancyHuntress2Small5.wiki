@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyHuntress2Small5
+|name                                = Projectile Damage
+|ascendancy_class                    = Spirit Walker
+|icon                                = WildspeakerNode (Wildspeaker)
+|stat1_id                            = projectile_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Projectile]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress2Notable5,AscendancyHuntress2Start
+|connections                         = AscendancyHuntress2Notable5,AscendancyHuntress2Start
+}}

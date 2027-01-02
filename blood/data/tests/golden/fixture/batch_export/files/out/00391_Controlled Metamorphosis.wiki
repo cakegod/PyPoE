@@ -1,0 +1,11 @@
+{{Item
+|name = Controlled Metamorphosis
+|class_id = Jewel
+|rarity_id = unique
+|base_item = Diamond
+|drop_text = Dropped by Xesht, We That Are One
+|explicit1_text = Only affects Passives in Medium-Large Ring
+|explicit2_text = Passives in Radius can be Allocated without being connected to your tree
+|explicit3_text = (-20--5)% to all Elemental Resistances
+|flavour_text = Our world was dying, but we chose to survive.<br>We broke free from the chains within.
+}}

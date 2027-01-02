@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable10
+|name                                = Craftsman's Creed
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = dummy_display_strongbox_attribute_replacements
+|stat1_value                         = 1
+|stat_text                           = 0% increased Quantity of Items contained in Blacksmith's, Armourer's and [[BasicStrongbox|Basic]] [[Strongbox]]es and enables Prefix Modifiers that cause dropped items to require particular Attributes
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = abyss_notable_3
+|name                                = Creature of Magic
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = AbyssIntNotable
+|stat1_id                            = damage_taken_goes_to_mana_%_per_10_tribute
+|stat1_min                           = 1
+|stat1_max                           = 1
+|stat2_id                            = recover_%_maximum_mana_on_kill_per_50_tribute
+|stat2_min                           = 1
+|stat2_max                           = 1
+|stat_text                           = 1% of damage taken Recouped as Mana per 10 Tribute<br>Recover 1% of maximum Mana on Kill per 50 Tribute
+}}

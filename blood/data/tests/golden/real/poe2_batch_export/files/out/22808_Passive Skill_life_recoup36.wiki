@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = life_recoup36
+|name                                = Flow of Time
+|is_notable                          = True
+|icon                                = LifeRecoupNotable
+|stat1_id                            = recoup_speed_+%
+|stat1_value                         = 20
+|stat2_id                            = buff_time_passed_+%_only_buff_category
+|stat2_value                         = -10
+|stat_text                           = 20% increased speed of [[Recoup]] Effects<br>[[Buff]]s on you expire 10% slower
+|tree1_id                            = Default
+|tree1_connections                   = life_recoup30,life_recoup33,mastery_recovery_6673
+|connections                         = life_recoup30,life_recoup33,mastery_recovery_6673
+}}

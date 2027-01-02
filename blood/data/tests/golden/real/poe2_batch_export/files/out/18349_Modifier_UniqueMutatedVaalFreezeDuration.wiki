@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalFreezeDuration
+|mod_groups                       = FreezeDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FreezeDuration
+|tags                             = mutatedunique_vaal
+|stat1_id                         = freeze_duration_+%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased [[Freeze]] Duration on Enemies
+}}

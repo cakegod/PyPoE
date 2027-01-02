@@ -1,0 +1,30 @@
+{{Mod
+|id                               = IncreasedLife9
+|mod_groups                       = IncreasedLife
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 60
+|name                             = Athlete's
+|mod_type                         = IncreasedLife
+|tags                             = resource, life
+|stat1_id                         = base_maximum_life
+|stat1_min                        = 140
+|stat1_max                        = 159
+|stat_text                        = +(140-159) to maximum Life
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = shield
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = helmet
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = gloves
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = boots
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = belt
+|spawn_weight6_value              = 1
+|spawn_weight7_tag                = amulet
+|spawn_weight7_value              = 1
+|spawn_weight8_tag                = default
+|spawn_weight8_value              = 0
+}}

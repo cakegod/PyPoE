@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style3Reroute3
+|name                                = Two Pronged Assault
+|ascendancy_class                    = Master at Arms
+|is_free                             = True
+|icon                                = plusstrengthdexterity
+|stat_text                           = 
+}}

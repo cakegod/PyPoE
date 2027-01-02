@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapMagicChestCountIncrease3
+|mod_groups                       = MapMagicChestCountIncrease
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Archivist's
+|mod_type                         = MapMagicChestCountIncrease
+|stat1_id                         = map_magic_chest_amount_+%
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = (80-100)% increased amount of [[Magic]] Chests
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

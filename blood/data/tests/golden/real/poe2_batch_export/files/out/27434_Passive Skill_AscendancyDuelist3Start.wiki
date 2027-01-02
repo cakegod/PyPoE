@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyDuelist3Start
+|name                                = Champion
+|ascendancy_class                    = [DNT-UNUSED] Waterman
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist3Small1,AscendancyDuelist3Small3,AscendancyDuelist3Small4,AscendancyDuelist3Small5__,AscendancyDuelist3Small6,AscendancyDuelist3Small7_,duelist597
+|connections                         = AscendancyDuelist3Small1,AscendancyDuelist3Small3,AscendancyDuelist3Small4,AscendancyDuelist3Small5__,AscendancyDuelist3Small6,AscendancyDuelist3Small7_,duelist597
+}}

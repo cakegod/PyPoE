@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MinionPhysicalDamageAddedAsColdUnique__1_
+|mod_groups                       = MinionPhysicalDamageAddedAsCold
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionPhysicalDamageAddedAsCold
+|tags                             = elemental_damage, minion_damage, physical_damage, damage, physical, elemental, cold, minion
+|stat1_id                         = minion_physical_damage_%_to_gain_as_cold
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = [[Minion]]s [[Gain]] 20% of their [[Physical]] Damage as Extra [[Cold]] Damage
+}}

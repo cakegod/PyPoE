@@ -1,0 +1,15 @@
+{{Item
+|name = Nighthowl
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Lunar Amulet
+|implicit1_text = Grants Skill: Level 11 Shred
+|implicit2_text = +(20-30) to maximum Energy Shield
+|explicit1_text = Adds (8-13) to (19-25) Cold damage to Attacks
+|explicit2_text = +(40-60) to maximum Life
+|explicit3_text = +(30-42)% to Cold Resistance
+|explicit4_text = Hits that Freeze targets always inflict Bleeding
+|explicit5_text = Every Rage also Grants 2% increased Freeze Buildup
+|explicit6_text = 10% increased Movement Speed while Sprinting
+|explicit7_text = Feral
+}}

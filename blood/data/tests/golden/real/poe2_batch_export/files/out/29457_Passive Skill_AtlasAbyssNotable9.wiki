@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable9
+|name                                = Vile Treasures
+|atlas_sub_tree                      = Abyss
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable3 (AtlasTrees)
+|stat1_id                            = dummy_display_abyss_eye_omen_lineage_drop_selector
+|stat1_value                         = 50
+|stat_text                           = 50% increased chance to find Abyssal Items
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall15
+|connections                         = AtlasAbyssSmall15
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = IncreasedCastSpeedTwoHand3
+|mod_groups                       = IncreasedCastSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 30
+|name                             = of Expertise
+|mod_type                         = IncreasedCastSpeed
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = base_cast_speed_+%
+|stat1_min                        = 24
+|stat1_max                        = 28
+|stat_text                        = (24-28)% increased Cast Speed
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

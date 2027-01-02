@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Bhatair's Vengeance
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemBhatairsVengeance
+|gem_effect_id                           = BhatairsVengeanceSupport
+|skill_id                                = SupportBhatairsVengeancePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Warcry, Cold, Duration
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Ice Bite
+|gem_description                         = Supports [[Attack]]s and [[Warcries]] you use or [[Trigger]] yourself that [[Hit]]. [[Freezing]] a target with Supported Skills infuses you and your allies with [[Cold]] for a short time. 
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = It is said that the Steward of Tales roams Wraeclast still,<br>lost in the form of a Wyvern, full of sorrow and fury at<br>the loss of his beloved pupils to the King in the Mists...
+|stat_text                               = When you [[Freeze]] a target with Supported Skills, for each 2 [[Rage]] you have, you and [[Allies]] in your [[Presence]] gain 1% of Damage as [[Cold]] Damage for 15 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = supported_skill_grants_shatter_fang_to_you_and_allies_in_presence_for_base_X_ms_on_freeze
+|static_stat1_value                      = 15000
+|level1                                  = 1
+}}

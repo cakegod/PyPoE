@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duration8
+|name                                = Tides of Change
+|is_notable                          = True
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = skill_effect_duration_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = mastery_reservation209,duration4
+|connections                         = mastery_reservation209,duration4
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana17
+|name                                = Sturdy Mind
+|is_notable                          = True
+|icon                                = mana
+|stat1_id                            = mana_regeneration_rate_+%
+|stat1_value                         = 14
+|stat2_id                            = base_maximum_mana
+|stat2_value                         = 30
+|stat_text                           = 14% increased Mana Regeneration Rate<br>+30 to maximum Mana
+|tree1_id                            = Default
+|tree1_connections                   = mana4
+|connections                         = mana4
+}}

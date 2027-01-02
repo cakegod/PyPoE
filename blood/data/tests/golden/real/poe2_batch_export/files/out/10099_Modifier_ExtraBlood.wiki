@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ExtraBlood
+|mod_groups                       = ExtraBlood
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ExtraBlood
+|stat1_id                         = blood_price_extra_blood
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Extra blood
+}}

@@ -1,0 +1,21 @@
+{{Item
+|name = Bleak Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow8Cruel
+|size_x = 2
+|size_y = 4
+|tags = crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 62
+|required_level = 62
+|required_strength = 60
+|required_dexterity = 60
+|attack_speed = 1.55
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = CrossbowImplicitAdditionalAmmo1
+|physical_damage_max = 95
+|physical_damage_min = 24
+|reload_time = 1
+|weapon_range = 12
+}}

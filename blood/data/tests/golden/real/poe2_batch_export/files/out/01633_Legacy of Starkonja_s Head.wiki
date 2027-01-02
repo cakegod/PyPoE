@@ -1,0 +1,20 @@
+{{Item
+|name = Legacy of Starkonja's Head
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneOlrothsLegacyStarkonjasHead
+|size_x = 1
+|size_y = 1
+|tags = rune, aldurs_legacy_dex, default
+|drop_level = 65
+|required_level = 65
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[AldursLegacy|Aldur's Legacy]]
+|augment_stat_text = Helmets: 5% of Damage from [[Hit]]s is taken from your Damageable [[Companion]]'s Life before you<br>100% increased Global [[Evasion]] Rating when on [[LowLife|Low Life]]
+|augment_stat_text_bonded = Helmets: 5% of Damage from [[Hit]]s is taken from your Damageable [[Companion]]'s Life before you
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = Attempting to redeem himself, Erian slew the Great<br>Beast Starkonja by creeping in during its hibernation.<br>For this, he was not lauded. None looked him in the eye.
+}}

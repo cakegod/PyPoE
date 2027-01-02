@@ -1,0 +1,18 @@
+{{Mod
+|id                               = DecayInfluenceAilmentDuration2
+|mod_groups                       = DamagingAilmentDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Decay
+|mod_type                         = DamagingAilmentDuration
+|tags                             = ailment
+|stat1_id                         = damaging_ailment_duration_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Duration of [[Damaging Ailment]]s on Enemies
+|spawn_weight1_tag                = decay
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

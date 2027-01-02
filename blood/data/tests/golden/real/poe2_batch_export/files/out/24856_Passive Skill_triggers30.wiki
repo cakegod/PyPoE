@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = triggers30
+|name                                = Deadly Invocations
+|is_notable                          = True
+|icon                                = auraeffect
+|stat1_id                            = invocation_spell_critical_strike_multiplier_+
+|stat1_value                         = 50
+|stat_text                           = [[Invocation]] [[Spell]]s have 50% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_caster_6359,triggers27
+|connections                         = mastery_caster_6359,triggers27
+}}

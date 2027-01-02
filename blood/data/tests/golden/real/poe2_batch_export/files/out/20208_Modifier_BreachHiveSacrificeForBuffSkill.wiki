@@ -1,0 +1,14 @@
+{{Mod
+|id                               = BreachHiveSacrificeForBuffSkill
+|mod_groups                       = BreachHiveSacrificeForBuffSkill
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BreachHiveSacrificeForBuffSkill
+|stat1_id                         = map_breach_additional_sacrifice_for_buff_skill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Ailith can create the [[Dreamer's Might]] skill
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

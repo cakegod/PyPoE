@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueManaCostReduction2
+|mod_groups                       = ManaCostReduction
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaCostReduction
+|tags                             = resource, mana
+|stat1_id                         = base_mana_cost_-%
+|stat1_min                        = -10
+|stat1_max                        = -10
+|stat_text                        = 10% increased Mana Cost of Skills
+}}

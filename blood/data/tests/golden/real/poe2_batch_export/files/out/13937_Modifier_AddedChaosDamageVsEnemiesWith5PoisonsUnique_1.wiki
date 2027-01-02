@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AddedChaosDamageVsEnemiesWith5PoisonsUnique__1
+|mod_groups                       = AddedChaosDamageVsEnemiesWith5Poisons
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AddedChaosDamageVsEnemiesWith5Poisons
+|tags                             = chaos_damage, damage, chaos, attack
+|stat1_id                         = minimum_added_chaos_damage_vs_enemies_with_5+_poisons
+|stat1_min                        = 80
+|stat1_max                        = 80
+|stat2_id                         = maximum_added_chaos_damage_vs_enemies_with_5+_poisons
+|stat2_min                        = 120
+|stat2_max                        = 120
+|stat_text                        = [[Attack]]s with this Weapon deal 80 to 120 added Chaos Damage against<br>Enemies affected by at least 5 Poisons
+}}

@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Healing Runes
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemHealingRunes
+|gem_effect_id                           = HealingRunesSupport
+|skill_id                                = SupportHealingRunesPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = runeforged, support_gem, gem, default
+|gem_tags                                = Support, Buff, Persistent
+|gem_tier                                = 0
+|is_support                              = True
+|support_gem_category                    = Healing Runes
+|gem_description                         = Supports [[Persistent]] [[Buff]] Skills, causing you to lose [[Runic Ward]] and heal nearby allies based on the [[Ward]] lost. Healing done is split between allies who are not on full Life.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Lose up to 10% of your maximum [[Runic Ward]] every 5 seconds to heal nearby allies for a total of 200% of the amount of [[Ward]] lost
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 10
+|static_stat1_id                         = support_healing_runes_maximum_ward_spent_per_pulse_%
+|static_stat1_value                      = 10
+|static_stat2_id                         = support_healing_runes_healing_pulse_interval_ms
+|static_stat2_value                      = 5000
+|static_stat3_id                         = support_healing_runes_healing_per_ward_spent_%
+|static_stat3_value                      = 200
+|level1                                  = 1
+}}

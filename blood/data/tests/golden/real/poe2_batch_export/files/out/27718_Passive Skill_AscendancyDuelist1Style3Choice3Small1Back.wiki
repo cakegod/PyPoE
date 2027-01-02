@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style3Choice3Small1Back
+|name                                = Physical Damage
+|ascendancy_class                    = Master at Arms
+|icon                                = plusintelligence
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Physical]] Damage
+}}

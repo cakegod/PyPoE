@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = immobilisation5
+|name                                = Damage vs Immobilised
+|icon                                = trapsmax
+|stat1_id                            = damage_+%_vs_immobilised_enemies
+|stat1_value                         = 20
+|stat_text                           = 20% increased Damage against [[Immobilised]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = immobilisation6,immobilisation4
+|connections                         = immobilisation6,immobilisation4
+}}

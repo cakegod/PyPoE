@@ -1,0 +1,4 @@
+return {["fields"]={"Id","Slot","Unknown0","Keys0","Unknown1","Keys1"},["types"]={"ref|string","ref|list|ref|out","ref|string","ref|list|ref|out","ref|string","ref|list|ref|out"},["key"]="Id",["count"]=4,["links"]={["Slot"]={"MicrotransactionSlot",0,""},["Keys0"]={"MicrotransactionSlot",0,""},["Keys1"]={"MicrotransactionSlot",0,""}},["rows"]={{"character",{0,1,2,3,4,5,35,36,37,38,39,40,41,42,43,44,45,46,6,7,20,8,9,10,11,24,30,31,23},"Character",{},"Art/2DArt/UIImages/InGame/Cosmetics/CosmeticsBgCharacter",{}},
+{"extra",{17,18,19,55,14,13,32,33,12,16,22,25,26,47,48,49,34,53,60},"Extras",{34,35,36,50},"Art/2DArt/UIImages/InGame/Cosmetics/CosmeticsBgExtras",{}},
+{"skill",{54},"Skills",{37,38,39,40,43,44,45,46,47,48,49},"",{}},
+{"consumable",{},"Consumables",{19,21},"",{}}},["ids"]={["character"]=1,["extra"]=2,["skill"]=3,["consumable"]=4}}

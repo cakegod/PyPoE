@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueEnergyShieldOvercappedColdResistance1
+|mod_groups                       = EnergyShieldPercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnergyShieldUncappedColdResistance
+|tags                             = defences, energy_shield
+|stat1_id                         = energy_shield_increased_by_uncapped_cold_resistance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Energy Shield]] is increased by [[Uncapped Resistance|Uncapped]] [[Cold Resistance]]
+}}

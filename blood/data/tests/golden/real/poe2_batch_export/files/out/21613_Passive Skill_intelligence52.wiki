@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence52
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = energy_shield9,intelligence53_,slowed_enemies16,intelligence51,elemental64,life_recoup5
+|connections                         = energy_shield9,intelligence53_,slowed_enemies16,intelligence51,elemental64,life_recoup5
+}}

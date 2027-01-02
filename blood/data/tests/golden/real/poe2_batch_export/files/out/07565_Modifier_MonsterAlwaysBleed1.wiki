@@ -1,0 +1,17 @@
+{{Mod
+|id                               = MonsterAlwaysBleed1
+|mod_groups                       = BleedChanceIncrease
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 16
+|name                             = of Bloodletting
+|mod_type                         = AlwaysBleed
+|stat1_id                         = global_bleed_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Inflict [[Bleeding]] on [[Hit]] (Hidden)
+|spawn_weight1_tag                = physical_affinity
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

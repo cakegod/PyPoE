@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueManaRegeneration18
+|mod_groups                       = ManaRegeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 40
+|mod_type                         = ManaRegeneration
+|tags                             = resource, mana
+|stat1_id                         = mana_regeneration_rate_+%
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = (25-35)% increased Mana Regeneration Rate
+}}

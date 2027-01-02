@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AscendancyWarrior2Notable6
+|name                                = Answered Call
+|ascendancy_class                    = Warbringer
+|granted_skill                       = AncestralSpiritsPlayer
+|is_notable                          = True
+|icon                                = WarbringerTotemsDefendedByAncestors (Warbringer)
+|stat1_id                            = spawn_defender_with_totem
+|stat1_value                         = 1
+|stat2_id                            = number_of_additional_totems_allowed
+|stat2_value                         = 1
+|stat_text                           = Grants Skill: [[Ancestral Spirits]]<br>Trigger Ancestral Spirits when you Summon a [[Totem]]<br>+1 to maximum number of Summoned [[Totem]]s
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior2Small7_,AscendancyWarrior2Small6
+|connections                         = AscendancyWarrior2Small7_,AscendancyWarrior2Small6
+}}

@@ -1,0 +1,17 @@
+{{Item
+|name = Primate Idol
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/TalismanMonkey
+|size_x = 1
+|size_y = 1
+|tags = idol, primal_idol, default
+|drop_level = 35
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_stat_text = Helmets: [[Minion]]s have 15% increased maximum Life<br>Sceptres: [[Allies]] in your [[Presence]] deal 40% increased Damage
+|augment_stat_text_bonded = Helmets: [[Remnant]]s can be collected from 30% further away<br>Sceptres: 40% increased Damage while [[Shapeshift]]ed
+|augment_type = Idol
+|augment_type_id = Idol
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

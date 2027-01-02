@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GrantsIntimidatingCry1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsIntimidatingCry
+|tags                             = skill
+|stat1_id                         = local_display_grants_skill_intimidating_cry_level
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Grants Level 20 Intimidating Cry Skill
+}}

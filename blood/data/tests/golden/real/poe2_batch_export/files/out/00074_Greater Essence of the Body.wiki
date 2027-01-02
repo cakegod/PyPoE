@@ -1,0 +1,15 @@
+{{Item
+|name = Greater Essence of the Body
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyGreaterEssenceLife
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 60
+|description = Upgrades a [[Magic]] item to a [[Rare]] item, adding a guaranteed modifier<br>Belt, Body Armour, Helmet or [[Shield]]: +(120-139) to maximum Life<br>Amulet, Boots or Gloves: +(100-119) to maximum Life
+|help_text = Right click this item then left click a Magic item to apply it.
+|essence_monster_modifier_ids = MonsterGreaterEssenceModLife1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

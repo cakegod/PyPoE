@@ -1,0 +1,16 @@
+{{Mod
+|id                               = IncursionTempleAttackCastSpeed1
+|mod_groups                       = IncursionTempleAttackCastSpeed
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionTempleAttackCastSpeed
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = map_monsters_cast_speed_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = map_monsters_attack_speed_+%
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat_text                        = 10% increased Monster Cast Speed<br>10% increased Monster [[Attack]] Speed
+}}

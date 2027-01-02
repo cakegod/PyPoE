@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Notable2
+|name                                = Target: The Lord's Labyrinth
+|flavour_text                        = Izaro's imperial heart sought to build the ultimate trial.<br>His trap-laden garden must hold many forgotten tools of great challenge.
+|ascendancy_class                    = Infiltrator
+|granted_skill                       = ReleaseDartsPlayer
+|is_notable                          = True
+|icon                                = InflitratorTargetLabyrinth (Infiltrator)
+|stat1_id                            = dummy_display_dart_traps
+|stat1_value                         = 1
+|stat_text                           = Grants Skill: [[Dart Traps]]<br>You secretly entered the Lord's Labyrinth, taking its defences for your own:<br>• [[Trigger]] Dart Traps when one of your [[Hazard]]s detonate
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow2Small10,AscendancyShadow2Small2
+|connections                         = AscendancyShadow2Small10,AscendancyShadow2Small2
+}}

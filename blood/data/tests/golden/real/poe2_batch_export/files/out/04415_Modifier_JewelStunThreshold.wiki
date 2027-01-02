@@ -1,0 +1,17 @@
+{{Mod
+|id                               = JewelStunThreshold
+|mod_groups                       = IncreasedStunThreshold
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Withstanding
+|mod_type                         = IncreasedStunThreshold
+|stat1_id                         = stun_threshold_+%
+|stat1_min                        = 9
+|stat1_max                        = 12
+|stat_text                        = (9-12)% increased [[Stun Threshold]]
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

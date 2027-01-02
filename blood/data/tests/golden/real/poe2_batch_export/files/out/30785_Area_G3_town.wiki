@@ -1,0 +1,12 @@
+{{Area
+|id                               = G3_town
+|name                             = Ziggurat Encampment
+|act                              = 3
+|area_level                       = 44
+|tags                             = area_with_water
+|loading_screen                   = ZiggarautEncampment
+|is_town_area                     = True
+|has_waypoint                     = True
+|connection_ids                   = G3_1, G3_3, G3_12, G3_14, G3_8
+|flavour_text                     = Only a small crown of stone remains above the deadly waters.
+}}

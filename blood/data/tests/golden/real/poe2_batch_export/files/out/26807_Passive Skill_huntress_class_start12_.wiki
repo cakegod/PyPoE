@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = huntress_class_start12_
+|name                                = Attuned with Nature
+|is_notable                          = True
+|icon                                = StunAvoidNotable
+|stat1_id                            = ailment_threshold_+%
+|stat1_value                         = 25
+|stat2_id                            = stun_threshold_+%_when_on_full_life
+|stat2_value                         = 25
+|stat_text                           = 25% increased [[Ailment|Elemental Ailment Threshold]]<br>25% increased [[Stun Threshold]] while on Full Life
+}}

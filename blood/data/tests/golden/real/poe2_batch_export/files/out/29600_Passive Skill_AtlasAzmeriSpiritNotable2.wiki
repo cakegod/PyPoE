@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable2
+|name                                = Spirit-Touched Spoils
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_monster_dropped_item_rarity_permyriad_if_possessed
+|stat1_value                         = 2000
+|stat_text                           = 20% increased Rarity of Items dropped by [[SpiritPossessed|Possessed]] Monsters
+}}

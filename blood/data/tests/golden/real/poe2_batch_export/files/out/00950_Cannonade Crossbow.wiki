@@ -1,0 +1,21 @@
+{{Item
+|name = Cannonade Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow7Cruel
+|size_x = 2
+|size_y = 4
+|tags = crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 59
+|required_level = 59
+|required_strength = 58
+|required_dexterity = 58
+|attack_speed = 1.55
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = CrossbowImplicitGrenadeProjectiles1
+|physical_damage_max = 90
+|physical_damage_min = 19
+|reload_time = 0.75
+|weapon_range = 12
+}}

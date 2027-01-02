@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConvertedNearbyAlliesAddedChaosDamage9
+|mod_groups                       = ChaosDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Baleful
+|mod_type                         = AlliesInPresenceAddedChaosDamage
+|tags                             = chaos_damage, damage, chaos, attack
+|stat1_id                         = allies_in_presence_attack_minimum_added_chaos_damage
+|stat1_min                        = 24
+|stat1_max                        = 29
+|stat2_id                         = allies_in_presence_attack_maximum_added_chaos_damage
+|stat2_min                        = 38
+|stat2_max                        = 47
+|stat_text                        = [[Allies]] in your [[Presence]] deal (24-29) to (38-47) added [[Attack]] [[Chaos]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

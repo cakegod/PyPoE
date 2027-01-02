@@ -1,0 +1,14 @@
+{{Item
+|name = Olroth's Crest of the Sun
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyVerisiumMetalUnique4
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 65
+|help_text = Can be used at the Verisium Anvil to transform [[Unique]] items.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+|flavour_text = The Knights of the Sun defined what it<br>means to be a hero in a world full of<br>monsters, mysteries, and darkness.
+}}

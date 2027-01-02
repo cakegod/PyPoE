@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = armour_and_evasion55
+|name                                = Armour applies to Elemental Damage and Deflection
+|icon                                = ArmourElementalDamageDeflect
+|stat1_id                            = armour_%_applies_to_fire_cold_lightning_damage
+|stat1_value                         = 6
+|stat2_id                            = base_deflection_rating_%_of_evasion_rating
+|stat2_value                         = 4
+|stat_text                           = +6% of [[Armour]] also applies to [[Elemental Damage]]<br>Gain [[Deflect|Deflection Rating]] equal to 4% of [[Evasion Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = armour_and_evasion52,armour_and_evasion48
+|connections                         = armour_and_evasion52,armour_and_evasion48
+}}

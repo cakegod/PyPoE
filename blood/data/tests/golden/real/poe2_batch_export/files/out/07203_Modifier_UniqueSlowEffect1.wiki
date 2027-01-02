@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSlowEffect1
+|mod_groups                       = SlowEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SlowEffect
+|stat1_id                         = base_debuff_slow_magnitude_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Debuff]]s you inflict have (20-30)% increased [[Slow Magnitude Modifier|Slow Magnitude]]
+}}

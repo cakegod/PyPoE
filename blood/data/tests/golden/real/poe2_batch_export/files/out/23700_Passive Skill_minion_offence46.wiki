@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_offence46
+|name                                = Minion Attack and Cast Speed
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_attack_and_cast_speed_+%
+|stat1_value                         = 5
+|stat_text                           = [[Minion]]s have 5% increased [[Attack]] and Cast Speed
+|tree1_id                            = Default
+|tree1_connections                   = minion_offence48,minion_offence42
+|connections                         = minion_offence48,minion_offence42
+}}

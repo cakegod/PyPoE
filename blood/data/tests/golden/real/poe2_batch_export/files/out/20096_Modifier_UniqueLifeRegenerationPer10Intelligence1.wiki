@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLifeRegenerationPer10Intelligence1
+|mod_groups                       = LifeRegenerationPer10Intelligence
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRegenerationPer10Intelligence
+|tags                             = resource, life
+|stat1_id                         = base_life_regeneration_rate_per_minute_per_10_intelligence
+|stat1_min                        = 120
+|stat1_max                        = 120
+|stat_text                        = Regenerate 2 Life per second for every 10 [[Intelligence]]
+}}

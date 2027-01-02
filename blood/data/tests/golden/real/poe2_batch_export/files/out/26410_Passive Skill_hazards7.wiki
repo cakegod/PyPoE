@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = hazards7
+|name                                = Hazard Duration
+|icon                                = trapsmax
+|stat1_id                            = hazard_duration_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Hazard]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = hazards5,hazards10
+|connections                         = hazards5,hazards10
+}}

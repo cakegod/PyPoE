@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HeistMonsterLifeBonusesFromSextantStat
+|mod_groups                       = HeistMonsterLifeBonusesFromSextantStat
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeistMonsterLifeBonusesFromSextantStat
+|stat1_id                         = heist_monster_life_+%_final_from_sextant
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

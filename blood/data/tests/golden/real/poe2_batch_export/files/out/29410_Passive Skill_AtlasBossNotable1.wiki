@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBossNotable1
+|name                                = Brutal Lessons
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableGrantMoreExperience (AtlasTrees)
+|stat1_id                            = map_boss_experience_+%_final
+|stat1_value                         = 50
+|stat_text                           = [[MapBoss|Map Bosses]] grant 50% increased Experience
+}}

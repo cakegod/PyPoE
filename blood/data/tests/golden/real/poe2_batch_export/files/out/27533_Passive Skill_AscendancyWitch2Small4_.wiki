@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Small4_
+|name                                = Physical Damage
+|ascendancy_class                    = Blood Mage
+|icon                                = BloodMageNode (Bloodmage)
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch2Notable4,AscendancyWitch2Notable3
+|connections                         = AscendancyWitch2Notable4,AscendancyWitch2Notable3
+}}

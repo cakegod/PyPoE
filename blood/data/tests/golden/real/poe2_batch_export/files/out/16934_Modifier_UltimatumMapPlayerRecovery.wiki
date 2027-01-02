@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UltimatumMapPlayerRecovery
+|mod_groups                       = UltimatimMapDownsideModifier
+|domain                           = 37
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Suffocation
+|mod_type                         = UltimatumMapPlayerRecovery
+|domain_name                      = Ultimatum Key
+|stat1_id                         = map_player_status_recovery_speed_+%
+|stat1_min                        = -75
+|stat1_max                        = -50
+|stat_text                        = Players have (50-75)% less Recovery Rate of Life, Mana and [[Energy Shield]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

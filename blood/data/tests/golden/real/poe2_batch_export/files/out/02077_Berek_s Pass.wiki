@@ -1,0 +1,12 @@
+{{Item
+|name = Berek's Pass
+|class_id = Ring
+|rarity_id = unique
+|base_item = Two-Stone Ring
+|implicit1_text = +(12-16)% to Fire and Cold Resistances
+|explicit1_text = +(10-20) to Strength and Intelligence
+|explicit2_text = +(10-20)% to Fire and Cold Resistances
+|explicit3_text = Regenerate (1-2)% of maximum Life per second while Ignited
+|explicit4_text = Wind Skills which can be boosted by Elemental Ground Surfaces count as being boosted by Chilled Ground
+|flavour_text = "From Frost's ice-bound pass<br>Berek taunted and jeered<br>Until furious Flame scaled the mountain<br>Berek escaped through the thaw<br>And Frost's tortured moans."<br>- Berek and the Untamed
+}}

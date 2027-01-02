@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ManaRegenerationTwoHand2
+|mod_groups                       = ManaRegeneration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 18
+|name                             = of Joy
+|mod_type                         = ManaRegeneration
+|tags                             = resource, mana
+|stat1_id                         = mana_regeneration_rate_+%
+|stat1_min                        = 30
+|stat1_max                        = 44
+|stat_text                        = (30-44)% increased Mana Regeneration Rate
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

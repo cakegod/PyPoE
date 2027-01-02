@@ -1,0 +1,17 @@
+{{Item
+|name = Snake Idol
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/TalismanSnake
+|size_x = 1
+|size_y = 1
+|tags = idol, primal_idol, default
+|drop_level = 35
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_stat_text = Gloves: 8% increased [[Curse]] [[Magnitude]]s<br>Sceptres: [[Allies]] in your [[Presence]] have 10% increased [[Attack]] Speed
+|augment_stat_text_bonded = Gloves: [[Remnant]]s you create have 15% increased effect<br>Sceptres: 10% increased [[SkillSpeed|Skill Speed]] while [[Shapeshift]]ed
+|augment_type = Idol
+|augment_type_id = Idol
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = Lapis Amulet
+|class_id = Amulet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Amulets/FourAmulet5
+|size_x = 1
+|size_y = 1
+|tags = amulet, default
+|drop_level = 8
+|required_level = 8
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = AmuletImplicitIntelligence1
+}}

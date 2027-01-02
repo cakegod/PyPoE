@@ -1,0 +1,10 @@
+{{Item
+|name = Heroic Tragedy
+|class_id = Jewel
+|rarity_id = unique
+|base_item = Timeless Jewel
+|drop_text = Dropped by Olroth, Origin of the Fall
+|explicit1_text = Remembrancing (100-8000) songworthy deeds by the line of Vorana Passives in radius are Conquered by the Kalguur
+|explicit2_text = Historic
+|flavour_text = They believed themselves courageous and selfless,<br>but that bravery became the doom at their door.
+}}

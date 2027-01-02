@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dagger18
+|name                                = Sharpened Storm
+|is_notable                          = True
+|icon                                = criticaldaggerint
+|stat1_id                            = dagger_skills_%_chance_to_fire_doubled_amount_of_projectiles
+|stat1_value                         = 20
+|stat_text                           = [[Dagger]] Skills have 20% chance to double number of [[Projectile]]s fired
+|tree1_id                            = Default
+|tree1_connections                   = dagger14,jewel_slot1997
+|connections                         = dagger14,jewel_slot1997
+}}

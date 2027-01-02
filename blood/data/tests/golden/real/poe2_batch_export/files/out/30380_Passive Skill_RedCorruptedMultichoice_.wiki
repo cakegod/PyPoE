@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = RedCorruptedMultichoice_
+|name                                = Heart of Corruption
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = Blood2
+|stat1_id                            = dummy_display_corrupted_multichoice
+|stat1_value                         = 1
+|stat_text                           = Select a bonus for a certain content type in [[ContainsCorruption|Corruption]] Areas
+|tree1_id                            = Atlas
+|tree1_connections                   = RedCorruptedNotable
+|connections                         = RedCorruptedNotable
+}}

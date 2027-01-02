@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GrantsPurityOfLightningUnique__1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PurityOfLightningSkill
+|tags                             = skill
+|stat1_id                         = local_display_grants_skill_purity_of_lightning_level
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = Grants Level 25 Purity of Lightning Skill
+}}

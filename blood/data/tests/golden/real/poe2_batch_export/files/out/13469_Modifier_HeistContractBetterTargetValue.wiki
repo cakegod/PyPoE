@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistContractBetterTargetValue
+|mod_groups                       = HeistContractBetterTargetValue
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeistContractBetterTargetValue
+|stat1_id                         = map_heist_contract_primary_target_value_+%_final
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat2_id                         = map_heist_contract_npc_items_cannot_drop
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 200% more Rogue's Marker value of primary Heist Target<br>Rogue Equipment cannot be found
+}}

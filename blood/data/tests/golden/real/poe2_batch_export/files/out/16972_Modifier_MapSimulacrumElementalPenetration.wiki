@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapSimulacrumElementalPenetration
+|mod_groups                       = MapSimulacrumMonsterOffence
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumElementalPenetration
+|stat1_id                         = map_monsters_penetrate_elemental_resistances_%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = Monster Damage Penetrates (15-25)% Elemental Resistances (Hidden)
+}}

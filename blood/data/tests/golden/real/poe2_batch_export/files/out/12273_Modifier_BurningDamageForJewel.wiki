@@ -1,0 +1,16 @@
+{{Mod
+|id                               = BurningDamageForJewel
+|mod_groups                       = BurnDamage
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Combusting
+|mod_type                         = BurningDamageForJewel
+|tags                             = elemental_damage, damage, elemental, fire, ailment
+|stat1_id                         = burn_damage_+%
+|stat1_min                        = 16
+|stat1_max                        = 20
+|stat_text                        = (16-20)% increased Burning Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

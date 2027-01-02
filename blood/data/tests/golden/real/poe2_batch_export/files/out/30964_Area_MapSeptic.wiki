@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapSeptic
+|name                             = Septic
+|act                              = 10
+|area_level                       = 65
+|tags                             = map, area_with_water
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/RatKing/RatKingMAP_
+|is_map_area                      = True
+|flavour_text                     = Sprawling infrastructure of waste and water.
+}}

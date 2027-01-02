@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapSimulacrumHiddenReducedPackSize_
+|mod_groups                       = MapSimulacrumHiddenReducedPackSize
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumHiddenReducedPackSize
+|stat1_id                         = map_hidden_pack_size_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

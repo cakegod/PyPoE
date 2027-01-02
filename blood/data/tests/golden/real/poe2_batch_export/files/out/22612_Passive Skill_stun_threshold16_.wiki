@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = stun_threshold16_
+|name                                = Wary Dodging
+|is_notable                          = True
+|icon                                = life1
+|stat1_id                            = cannot_be_light_stunned_if_have_not_been_hit_recently
+|stat1_value                         = 1
+|stat_text                           = Cannot be [[LightStun|Light Stunned]] if you haven't been [[Hit]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = stun_threshold17,stun_threshold18
+|connections                         = stun_threshold17,stun_threshold18
+}}

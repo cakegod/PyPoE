@@ -1,0 +1,19 @@
+{{Mod
+|id                               = HandWrapsAbyssModArmourJewelleryAmanamuSuffixFireChaosResistance
+|mod_groups                       = FireAndChaosDamageResistance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Amanamu
+|mod_type                         = ChaosAndMaxFireResistance
+|tags                             = chaos_resistance, elemental_resistance, fire_resistance, elemental, fire, chaos, resistance
+|stat1_id                         = base_chaos_damage_resistance_%
+|stat1_min                        = 13
+|stat1_max                        = 17
+|stat2_id                         = base_maximum_fire_damage_resistance_%
+|stat2_min                        = 2
+|stat2_max                        = 3
+|stat_text                        = +(13-17)% to [[Chaos Resistance]]<br>+(2-3)% to [[Maximum Fire Resistance]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

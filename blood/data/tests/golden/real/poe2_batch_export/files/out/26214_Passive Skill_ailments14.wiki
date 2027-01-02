@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = ailments14
+|name                                = Ailment Chance and Effect
+|icon                                = PhysicalDamageChaosNode
+|stat1_id                            = ailment_chance_+%
+|stat1_value                         = 6
+|stat2_id                            = base_damaging_ailment_effect_+%
+|stat2_value                         = 6
+|stat_text                           = 6% increased chance to inflict [[Ailments]]<br>6% increased [[Magnitude]] of [[Damaging Ailment]]s you inflict
+|tree1_id                            = Default
+|tree1_connections                   = ailments16,ailments15
+|connections                         = ailments16,ailments15
+}}

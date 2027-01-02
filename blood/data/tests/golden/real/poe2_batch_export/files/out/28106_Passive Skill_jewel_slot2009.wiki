@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = jewel_slot2009
+|name                                = Jewel Socket
+|is_jewel_socket                     = True
+|icon                                = MasteryBlank
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = minion_reservation15_,physical6
+|connections                         = minion_reservation15_,physical6
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = ColdCritChanceJewel
+|mod_groups                       = ColdCritChance
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Avalanching
+|mod_type                         = ColdCritChanceForJewel
+|tags                             = elemental, cold, critical
+|stat1_id                         = cold_critical_strike_chance_+%
+|stat1_min                        = 14
+|stat1_max                        = 18
+|stat_text                        = (14-18)% increased [[Critical Hit]] Chance with Cold Skills
+|spawn_weight1_tag                = not_dex
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

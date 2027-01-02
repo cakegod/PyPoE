@@ -1,0 +1,17 @@
+{{Item
+|name = Omen Sceptre
+|class_id = Sceptre
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptre4
+|size_x = 2
+|size_y = 3
+|tags = sceptre, onehand, default
+|drop_level = 16
+|required_level = 16
+|required_strength = 12
+|required_intelligence = 25
+|drop_rarities_ids = normal, magic, rare, unique
+|inherent_skill1_id = MalicePlayer
+|inherent_skill1_max_level = 20
+|spirit = 100
+}}

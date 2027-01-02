@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterBloodlinesBeaconOnDeathLightning
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Storm Bearers
+|mod_type                         = MonsterBloodlinesBeaconOnDeath
+|stat1_id                         = bloodlines_beacon_on_death_variation
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

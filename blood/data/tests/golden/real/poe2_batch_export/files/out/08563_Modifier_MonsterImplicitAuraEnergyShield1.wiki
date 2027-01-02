@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterImplicitAuraEnergyShield1
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 4
+|mod_type                         = MonsterAuraEnergyShield
+|tags                             = defences, energy_shield
+|granted_buff_id                  = monster_aura_energy_shield
+|granted_buff_value               = 50
+|stat1_id                         = base_maximum_life_%_to_gain_as_total_energy_shield
+|stat1_min                        = 35
+|stat1_max                        = 35
+|stat_text                        = 
+}}

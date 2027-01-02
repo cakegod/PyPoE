@@ -1,0 +1,22 @@
+{{Mod
+|id                               = WitherEffect2
+|mod_groups                       = WitheredEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 78
+|name                             = of Entropy
+|mod_type                         = WitheredEffect
+|tags                             = chaos
+|stat1_id                         = withered_magnitude_+%
+|stat1_min                        = 31
+|stat1_max                        = 37
+|stat_text                        = (31-37)% increased [[Withered]] [[Magnitude]]
+|spawn_weight1_tag                = no_chaos_spell_mods
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = wand
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = staff
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

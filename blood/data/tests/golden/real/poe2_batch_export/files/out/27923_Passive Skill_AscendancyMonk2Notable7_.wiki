@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Notable7_
+|name                                = ...and Scatter Them to the Winds
+|ascendancy_class                    = Invoker
+|granted_skill                       = ElementalExpressionTriggeredPlayer
+|is_notable                          = True
+|icon                                = InvokerWildStrike (Invoker)
+|stat1_id                            = trigger_wild_strike_on_attack_crit
+|stat1_value                         = 1
+|stat_text                           = Grants Skill: [[Elemental Expression]]<br>Trigger Elemental Expression on [[Melee]] [[Critical Hit]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Small7
+|connections                         = AscendancyMonk2Small7
+}}

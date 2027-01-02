@@ -1,0 +1,12 @@
+{{Item
+|name = Nazir's Judgement
+|class_id = Warstaff
+|rarity_id = unique
+|base_item = Steelpoint Quarterstaff
+|explicit1_text = Adds (30-36) to (75-81) Physical Damage
+|explicit2_text = +(50-100) to Accuracy Rating
+|explicit3_text = (10-20)% increased Stun Duration
+|explicit4_text = Dazes on Hit
+|explicit5_text = (35-50)% increased Melee Damage against Heavy Stunned enemies
+|flavour_text = The first witch hunter knew one critical tactic:<br>never let your enemy have a clear moment.
+}}

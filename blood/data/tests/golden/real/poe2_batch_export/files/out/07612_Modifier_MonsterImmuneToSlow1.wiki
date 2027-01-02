@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterImmuneToSlow1
+|mod_groups                       = SlowPotency
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 7
+|name                             = of Freedom
+|mod_type                         = MonsterModSlowResist
+|stat1_id                         = monster_slow_potency_+%_final
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = 50% less [[Slow]]ing Potency of [[Debuff]]s on me
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

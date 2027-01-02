@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dual_wielding8
+|name                                = Blade Flurry
+|is_notable                          = True
+|icon                                = NodeDualWieldingDamage
+|stat1_id                            = attack_speed_while_dual_wielding_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Attack]] Speed while [[Dual Wielding]]
+|tree1_id                            = Default
+|tree1_connections                   = dual_wielding9,mastery_dualwield85
+|connections                         = dual_wielding9,mastery_dualwield85
+}}

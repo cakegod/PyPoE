@@ -1,0 +1,1 @@
+return {["fields"]={"MtxType","Id","Unknown0"},["types"]={"ref|out","ref|string","ref|string"},["key"]="Id",["count"]=1,["links"]={["MtxType"]={"MtxTypeGameSpecific",0,""}},["rows"]={{6374,"MysteryPackSalvageBox",""}},["ids"]={["MysteryPackSalvageBox"]=1}}

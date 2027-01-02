@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = fire4
+|name                                = Flammability Magnitude
+|icon                                = firedamagestr
+|stat1_id                            = ignite_chance_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased [[Flammability]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = fire26,fire27
+|connections                         = fire26,fire27
+}}

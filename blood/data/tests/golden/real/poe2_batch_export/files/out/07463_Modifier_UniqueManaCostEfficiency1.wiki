@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueManaCostEfficiency1
+|mod_groups                       = ManaCostEfficiency
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaCostEfficiency
+|tags                             = resource, mana
+|stat1_id                         = base_mana_cost_efficiency_+%
+|stat1_min                        = 20
+|stat1_max                        = 40
+|stat_text                        = (20-40)% increased Mana Cost [[Efficiency]]
+}}

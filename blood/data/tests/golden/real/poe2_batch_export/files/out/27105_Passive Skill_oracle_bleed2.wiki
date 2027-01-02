@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_bleed2
+|name                                = Bleed Duration
+|icon                                = Blood2
+|stat1_id                            = base_bleed_duration_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Bleeding]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = oracle_bleed3,oracle_bleed1
+|connections                         = oracle_bleed3,oracle_bleed1
+}}

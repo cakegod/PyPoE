@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PassageUniqueKurgalHybridManaPercentTakenBeforeLife
+|mod_groups                       = UniqueHybridManaPercentTakenBeforeLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueHybridManaPercentTakenBeforeLife
+|tags                             = resource, mana
+|stat1_id                         = maximum_mana_+%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat2_id                         = base_damage_removed_from_mana_before_life_%
+|stat2_min                        = 10
+|stat2_max                        = 14
+|stat_text                        = (5-10)% increased maximum Mana<br>(10-14)% of Damage is taken from Mana before Life
+}}

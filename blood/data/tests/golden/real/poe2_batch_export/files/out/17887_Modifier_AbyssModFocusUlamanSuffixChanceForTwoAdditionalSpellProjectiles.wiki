@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModFocusUlamanSuffixChanceForTwoAdditionalSpellProjectiles
+|mod_groups                       = SpellsFire2AdditionalProjectileChance
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = SpellChanceToFireTwoAdditionalProjectiles
+|tags                             = unveiled_mod, ulaman_mod, caster
+|stat1_id                         = spell_skills_fire_2_additional_projectiles_final_chance_%
+|stat1_min                        = 10
+|stat1_max                        = 16
+|stat_text                        = (10-16)% chance for [[Spell]] Skills to fire 2 additional [[Projectile]]s
+|spawn_weight1_tag                = focus
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Subjugation
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemRefractionThree
+|gem_effect_id                           = RefractionSupportThree
+|skill_id                                = SupportRefractionPlayerThree
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Buff, Persistent
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Refraction
+|gem_description                         = Supports [[Banner]] Skills, causing enemies within the area of [[Banner]]s you place to have lowered [[Elemental Resistance]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Enemies within radius of Supported [[Banner]]s you place have 2% [[Exposure|Elemental Exposure]] per 1000 player [[Armour]], up to a maximum of 50%
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 10
+|static_stat1_id                         = support_tempered_valour_banner_applies_%_elemental_exposure_per_1000_armour
+|static_stat1_value                      = 2
+|level1                                  = 1
+}}

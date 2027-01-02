@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDruid2Small1
+|name                                = Elemental Damage
+|ascendancy_class                    = Shaman
+|icon                                = ShamanNode (Shaman)
+|stat1_id                            = elemental_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Elemental Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid2Notable1,AscendancyDruid2Start
+|connections                         = AscendancyDruid2Notable1,AscendancyDruid2Start
+}}

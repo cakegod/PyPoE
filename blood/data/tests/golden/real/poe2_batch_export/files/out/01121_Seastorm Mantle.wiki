@@ -1,0 +1,20 @@
+{{Item
+|name = Seastorm Mantle
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrInt8Endgame
+|size_x = 2
+|size_y = 3
+|tags = str_int_armour, karui_basetype, body_armour, armour, default
+|drop_level = 80
+|required_level = 80
+|required_strength = 67
+|required_intelligence = 67
+|armour_max = 273
+|armour_min = 273
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 76
+|energy_shield_min = 76
+|implicit1 = BodyArmourImplicitLifeRecoupForJewel1
+|movement_speed = -4
+}}

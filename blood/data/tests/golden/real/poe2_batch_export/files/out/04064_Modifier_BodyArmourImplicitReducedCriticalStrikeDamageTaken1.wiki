@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BodyArmourImplicitReducedCriticalStrikeDamageTaken1
+|mod_groups                       = ReducedCriticalStrikeDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedCriticalStrikeDamageTaken
+|tags                             = damage, critical
+|stat1_id                         = base_self_critical_strike_multiplier_-%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = [[Hit Damage|Hits]] against you have (15-25)% reduced [[Critical Damage Bonus]]
+}}

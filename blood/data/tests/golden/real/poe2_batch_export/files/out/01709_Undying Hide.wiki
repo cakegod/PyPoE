@@ -1,0 +1,15 @@
+{{Item
+|name = Undying Hide
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/ConquerorsReforgeArmourHigh
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 75
+|description = Applies a [[Forgemarks|Perfect Forgemark]] in place of a modifier of your choice<br>on an [[Armour (equipment)|Armour]] or Belt
+|help_text = Right click this item then left click an armour or belt to apply it.
+|crafting_mod_level_min = 50
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

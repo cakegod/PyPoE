@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = chaos28
+|name                                = Withered Expiry Rate
+|icon                                = ChaosDamagenode
+|stat1_id                            = dummy_stat_display_nothing
+|stat1_value                         = -15
+|stat_text                           = 
+}}

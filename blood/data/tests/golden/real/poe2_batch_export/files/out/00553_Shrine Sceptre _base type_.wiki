@@ -1,0 +1,18 @@
+{{Item
+|name = Shrine Sceptre
+|class_id = Sceptre
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/Sceptres/FourSceptreUnique1
+|size_x = 2
+|size_y = 3
+|tags = sceptre, onehand, default
+|inventory_icon = Shrine Sceptre (base type)
+|drop_level = 26
+|required_level = 26
+|required_strength = 17
+|required_intelligence = 38
+|drop_rarities_ids = normal, magic, rare, unique
+|inherent_skill1_id = ImpurityPlayer
+|inherent_skill1_max_level = 20
+|spirit = 100
+}}

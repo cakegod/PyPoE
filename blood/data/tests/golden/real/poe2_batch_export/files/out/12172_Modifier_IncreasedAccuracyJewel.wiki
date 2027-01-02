@@ -1,0 +1,16 @@
+{{Mod
+|id                               = IncreasedAccuracyJewel
+|mod_groups                       = IncreasedAccuracy
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Accuracy
+|mod_type                         = IncreasedAccuracyForJewel
+|tags                             = attack
+|stat1_id                         = accuracy_rating
+|stat1_min                        = 20
+|stat1_max                        = 40
+|stat_text                        = +(20-40) to [[Accuracy]] Rating
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

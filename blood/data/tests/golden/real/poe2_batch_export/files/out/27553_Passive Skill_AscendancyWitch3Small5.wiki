@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch3Small5
+|name                                = Life
+|ascendancy_class                    = Lich
+|icon                                = LichNode (Lich)
+|stat1_id                            = maximum_life_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch3Notable6,AscendancyWitch3Notable5
+|connections                         = AscendancyWitch3Notable6,AscendancyWitch3Notable5
+}}

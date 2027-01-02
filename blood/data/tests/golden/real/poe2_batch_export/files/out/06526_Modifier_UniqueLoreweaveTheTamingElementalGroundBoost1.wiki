@@ -1,0 +1,19 @@
+{{Mod
+|id                               = UniqueLoreweaveTheTamingElementalGroundBoost1
+|mod_groups                       = ElementalGroundOnWindSkills
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WindSkillsBoostedByElementalGrounds
+|tags                             = elemental
+|stat1_id                         = wind_skills_count_as_empowered_by_shocked_ground_chance_%
+|stat1_min                        = 33
+|stat1_max                        = 33
+|stat2_id                         = wind_skills_count_as_empowered_by_chilled_ground_chance_%
+|stat2_min                        = 33
+|stat2_max                        = 33
+|stat3_id                         = wind_skills_count_as_empowered_by_ignited_ground_chance_%
+|stat3_min                        = 33
+|stat3_max                        = 33
+|stat_text                        = [[Wind Skills]] which can be boosted by [[Elemental Ground Surfaces]] have:<br>33% chance to count as being boosted by [[Ignited Ground]],<br>33% chance to count as being boosted by [[Shocked Ground]],<br>33% chance to count as being boosted by [[Chilled Ground]]
+}}

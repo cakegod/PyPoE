@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency77_
+|name                                = Increased Regal Orb Chance
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_regal_orb_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance to Birth [[RegalOrb|Regal Orbs]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency76
+|connections                         = BrequelTreeCurrency76
+}}

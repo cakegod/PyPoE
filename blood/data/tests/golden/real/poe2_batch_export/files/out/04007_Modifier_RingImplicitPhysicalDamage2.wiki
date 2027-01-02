@@ -1,0 +1,16 @@
+{{Mod
+|id                               = RingImplicitPhysicalDamage2
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 50
+|mod_type                         = PhysicalDamage
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = attack_minimum_added_physical_damage
+|stat1_min                        = 6
+|stat1_max                        = 9
+|stat2_id                         = attack_maximum_added_physical_damage
+|stat2_min                        = 11
+|stat2_max                        = 15
+|stat_text                        = Adds (6-9) to (11-15) [[Physical]] Damage to [[Attack]]s
+}}

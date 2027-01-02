@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable10a
+|name                                = Atziri's Assets: Offerings
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable3 (AtlasTrees)
+|stat1_id                            = map_incursion_atziri_chest_drops_extra_vaal_unique
+|stat1_value                         = 1
+|stat_text                           = [[UniqueCulture|Vaal]] [[Unique]] Item
+}}

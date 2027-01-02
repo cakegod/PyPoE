@@ -1,0 +1,24 @@
+{{Item
+|name = Avian Targe
+|class_id = Targe
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Shields/FourShieldStrDex6Cruel
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, str_dex_shield, targe, shield, armour, default
+|drop_level = 62
+|required_level = 62
+|required_strength = 48
+|required_dexterity = 48
+|armour_max = 107
+|armour_min = 107
+|block = 25
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 97
+|evasion_min = 97
+|implicit1 = BucklerImplicitDisplayParry1
+|inherent_skill1_id = ParryPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|movement_speed = -1.5
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = TowerBreachRareMonsterIncrease
+|mod_groups                       = BreachRareMonsterIncrease
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of the Commander
+|mod_type                         = BreachRareMonsterIncrease
+|domain_name                      = Tablet
+|stat1_id                         = map_breach_X_additional_rare_monsters
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = Breaches in Map spawn (1-2) additional Rare Monsters
+|spawn_weight1_tag                = tower_augment_breach
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

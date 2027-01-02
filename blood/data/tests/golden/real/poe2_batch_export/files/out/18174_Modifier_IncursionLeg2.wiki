@@ -1,0 +1,14 @@
+{{Mod
+|id                               = IncursionLeg2
+|mod_groups                       = MovementVelocityWhileSprinting
+|domain                           = 39
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = MovementVelocityWhileSprinting
+|tags                             = speed
+|domain_name                      = Incursion Limb
+|stat1_id                         = sprint_movement_speed_+%
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = (6-10)% increased Movement Speed while [[Sprint]]ing
+}}

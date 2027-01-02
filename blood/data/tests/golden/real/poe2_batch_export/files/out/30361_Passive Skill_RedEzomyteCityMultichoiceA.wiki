@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = RedEzomyteCityMultichoiceA
+|name                                = History of the Ezomytes: Eastern Phaaryl
+|is_atlas_passive                    = True
+|icon                                = GrassBiome (AtlasTrees)
+|stat1_id                            = map_city_ezomyte_also_count_as_grass
+|stat1_value                         = 1
+|stat_text                           = Ezomyte [[Biome|Cities]] are also considered [[Biome|Grass]] Areas
+}}

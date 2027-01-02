@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AlloyMaximumRunicWardPercent1
+|mod_groups                       = RunicWardPercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 13
+|name                             = Verisium
+|mod_type                         = GlobalRunicWardPercent
+|tags                             = runic_ward
+|stat1_id                         = maximum_ward_+%
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = (6-10)% increased maximum [[Runic Ward]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

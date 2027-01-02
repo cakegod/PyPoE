@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyAltWitch1Notable2
+|name                                = Umbral Well
+|ascendancy_class                    = Abyssal Lich
+|is_notable                          = True
+|icon                                = AbyssalLichBoneGraft (Lich)
+|stat1_id                            = ascendancy_lich_skeletons_are_buffs_instead_of_minions
+|stat1_value                         = 1
+|stat_text                           = Skeletal [[Minion]]s you would create instead grant you [[LichSkeletalBuff|Umbral Souls]] for each [[Minion]] you would have created
+}}

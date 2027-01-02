@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = criticals14
+|name                                = Critical Damage
+|icon                                = criticalstrikechance
+|stat1_id                            = base_critical_strike_multiplier_+
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = criticals15,attack_speed27
+|connections                         = criticals15,attack_speed27
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = boss_slaying9_
+|name                                = Cull the Hordes
+|is_notable                          = True
+|icon                                = executioner
+|stat1_id                            = culling_strike_threshold_+%_vs_rare_or_unique_monsters
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[Culling Strike]] Threshold against [[Rarity|Rare or Unique]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = mastery_twohand242,boss_slaying3
+|connections                         = mastery_twohand242,boss_slaying3
+}}

@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Sin's Lament
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemFreezefork
+|gem_effect_id                           = FreezeForkSupport
+|skill_id                                = SupportFreezeforkPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Projectile, Cold
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Sin's Lament
+|gem_description                         = Supports Skills which can fire [[Projectile]]s. [[Projectile]]s from Supported Skills always [[Fork]] when the initial [[Projectile]] [[Hit Damage|Hits]] a [[Frozen]] target, but Supported Skills cannot build up [[Freeze]] themselves.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = His ashes blanketed the sky. The earth ran cold.<br>Moulded was he to his brother's shadow.
+|stat_text                               = [[Projectile]]s from Supported Skills [[Fork]] after hitting a [[Freeze|Frozen]] enemy<br>[[Projectile]]s from Supported Skills deal 40 to 60 added [[Cold]] Damage after [[Fork]]ing<br>Supported Skills cannot cause [[Freeze]] buildup
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = freezefork_fork_once_on_hitting_frozen_enemy
+|static_stat1_value                      = 1
+|static_stat2_id                         = freezefork_minimum_added_cold_damage_if_forked_from_frozen_enemy
+|static_stat2_value                      = 40
+|static_stat3_id                         = freezefork_maximum_added_cold_damage_if_forked_from_frozen_enemy
+|static_stat3_value                      = 60
+|static_stat4_id                         = never_freeze
+|static_stat4_value                      = 1
+|level1                                  = 1
+}}

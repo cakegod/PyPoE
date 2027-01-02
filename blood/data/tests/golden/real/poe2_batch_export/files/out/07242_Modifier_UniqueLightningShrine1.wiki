@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLightningShrine1
+|mod_groups                       = UniqueLightningShrine
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = UniqueLightningShrine
+|stat1_id                         = has_unique_lightning_shrine_effect
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Grants effect of [[Guided Tempest Shrine]]
+}}

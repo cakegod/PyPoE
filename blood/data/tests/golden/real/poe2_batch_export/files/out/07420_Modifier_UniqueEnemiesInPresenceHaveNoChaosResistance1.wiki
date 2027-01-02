@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueEnemiesInPresenceHaveNoChaosResistance1
+|mod_groups                       = EnemyChaosResistanceIsZero
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemiesInPresenceNoChaosResistance
+|tags                             = chaos, aura
+|stat1_id                         = enemies_in_presence_have_no_chaos_resistance
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Chaos]] [[Resistance]] of Enemies in your [[Presence]] is 0
+}}

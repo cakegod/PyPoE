@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyDruid2Notable8
+|name                                = Wisdom of the Maji
+|ascendancy_class                    = Shaman
+|is_notable                          = True
+|icon                                = ShamanRunesTalismans (Shaman)
+|stat1_id                            = ascendancy_shaman_gain_additional_socketable_mods
+|stat1_value                         = 1
+|stat_text                           = Gain the benefits of [[ShamanOnlyMods|Bonded]] modifiers on [[Rune]]s and [[Idol]]s
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid2Small8
+|connections                         = AscendancyDruid2Small8
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueCanActiveBlockAllDirections1
+|mod_groups                       = IncreasedBlockChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CanActiveBlockAllDirections
+|stat1_id                         = can_block_from_all_directions
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Blocking]] Skills can [[Block]] [[Hit Damage|Hits]] from any direction
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMaximumLifeIncrease6
+|mod_groups                       = MaximumLifeIncreasePercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 71
+|mod_type                         = MaximumLifeIncreasePercent
+|tags                             = resource, life
+|stat1_id                         = maximum_life_+%
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = (6-10)% increased maximum Life
+}}

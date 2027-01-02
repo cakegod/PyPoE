@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = bleed33
+|name                                = Practised Hunter
+|is_notable                          = True
+|icon                                = Blood2
+|stat1_id                            = damage_+%_for_4_seconds_when_you_kill_a_bleeding_enemy
+|stat1_value                         = 30
+|stat_text                           = 30% increased Damage if you've killed a [[Bleeding]] Enemy [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_bleeding_6327,bleed43,bleed44
+|connections                         = mastery_bleeding_6327,bleed43,bleed44
+}}

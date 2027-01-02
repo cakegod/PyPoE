@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = YellowRareMultichoiceA
+|name                                = Nemesis Rising: Effectiveness
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = map_rare_monster_potency_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased [[MonsterEffectiveness|Effectiveness]] of [[Rare]] Monsters in your Maps
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = shapeshifting33_
+|name                                = Shapeshifting
+|icon                                = DruidGenericShapeshiftNode
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Attack]] Damage
+}}

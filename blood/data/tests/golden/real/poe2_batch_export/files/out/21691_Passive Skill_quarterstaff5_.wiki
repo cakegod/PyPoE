@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = quarterstaff5_
+|name                                = Resonating Impact
+|is_notable                          = True
+|icon                                = damagestaff
+|stat1_id                            = attack_area_of_effect_+%_while_wielding_quarterstaff
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Attack]] Area of Effect while wielding a [[Quarterstaff]]
+}}

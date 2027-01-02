@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = life_costs14
+|name                                = Life Costs
+|icon                                = manastr
+|stat_text                           = 
+}}

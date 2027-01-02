@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketAdditionalTalismanRewardsFromRewardChests3_
+|mod_groups                       = HeistTrinketAdditionalTalismanRewardsFromRewardChests
+|domain                           = 25
+|generation_type                  = 2
+|required_level                   = 70
+|name                             = of Superstition
+|mod_type                         = HeistTrinketAdditionalTalismanRewardsFromRewardChests
+|stat1_id                         = heist_additional_talisman_rewards_from_reward_chests_%
+|stat1_min                        = 7
+|stat1_max                        = 8
+|stat_text                        = (7-8)% chance to receive additional Talismans when opening a Reward Chest in a Heist
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

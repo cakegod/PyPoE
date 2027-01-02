@@ -1,0 +1,13 @@
+return {["fields"]={"Key0","ItemVisualIdentity1","ItemVisualIdentity2"},["types"]={"ref|out","ref|out","ref|out"},["key"]="",["count"]=13,["links"]={["ItemVisualIdentity1"]={"ItemVisualIdentity",0,""},["ItemVisualIdentity2"]={"ItemVisualIdentity",0,""}},["rows"]={{5123,17281,17282},
+{5124,17281,17282},
+{5125,17281,17282},
+{5126,17281,17282},
+{5127,17281,17282},
+{5128,17281,17282},
+{5129,17283,17284},
+{5130,17283,17284},
+{5131,17283,17284},
+{5132,17283,17284},
+{5133,17283,17284},
+{5134,17283,17284},
+{5135,17285,17282}},["ids"]={}}

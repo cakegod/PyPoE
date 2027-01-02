@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueWatcherVeiledAlliesInPresenceFlatLifeRegen
+|mod_groups                       = LifeRegeneration
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = UniqueAlliesInPresenceFlatLifeRegen
+|tags                             = resource, unveiled_mod, watcher_abyss_suffix, life, aura
+|stat1_id                         = allies_in_presence_life_regeneration_rate_per_minute
+|stat1_min                        = 1746
+|stat1_max                        = 1980
+|stat_text                        = [[Allies]] in your [[Presence]] Regenerate (29.1-33) Life per second
+|spawn_weight1_tag                = watcher_abyss_suffix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

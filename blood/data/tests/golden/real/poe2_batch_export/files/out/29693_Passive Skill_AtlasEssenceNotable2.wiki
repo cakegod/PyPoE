@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasEssenceNotable2
+|name                                = Imprisoned Monstrosities
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_rare_monster_modifiers_chance_%
+|stat1_value                         = 40
+|stat_text                           = [[Rare]] [[Essence (encounter)|Essence]] Monsters have a 40% increased chance of [[Monster Modifier]]s
+}}

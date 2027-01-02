@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ControlledDestructionSupportUnique__1New_
+|mod_groups                       = ControlledDestructionSupport
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 45
+|mod_type                         = ControlledDestructionSupport
+|tags                             = support, gem
+|stat1_id                         = local_display_socketed_gems_supported_by_x_controlled_destruction
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Socketed Gems are Supported by Level 10 Controlled Destruction
+}}

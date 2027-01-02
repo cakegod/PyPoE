@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumMaximumHonourResistance2
+|mod_groups                       = SanctumMaximumHonourResistance
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 78
+|name                             = of Brilliance
+|mod_type                         = SanctumMaximumHonourResistance
+|stat1_id                         = sanctum_additional_max_honour_resistance_%
+|stat1_min                        = 4
+|stat1_max                        = 5
+|stat_text                        = +(4-5)% to Maximum [[Honour Resistance]]
+|spawn_weight1_tag                = large_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

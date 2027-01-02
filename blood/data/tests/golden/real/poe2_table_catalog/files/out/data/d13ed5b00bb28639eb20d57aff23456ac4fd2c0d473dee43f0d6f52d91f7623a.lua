@@ -1,0 +1,13 @@
+return {["fields"]={"Tier","IsMap","Unknown0","MinItemLvl"},["types"]={"int","bool","int","int"},["key"]="",["count"]=13,["links"]={},["rows"]={{1,false,725,1},
+{2,false,1450,45},
+{3,false,2706,68},
+{1,true,8250,1},
+{2,true,8800,1},
+{3,true,9350,1},
+{4,true,9900,1},
+{5,true,10450,1},
+{6,true,11050,1},
+{7,true,11600,1},
+{8,true,12200,1},
+{9,true,12800,1},
+{10,true,13400,1}},["ids"]={}}

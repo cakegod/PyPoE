@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UltimatumUniqueMapDealNoDamagePeriodically
+|mod_groups                       = UltimatumUniqueMapDealNoDamagePeriodically
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UltimatumUniqueMapDealNoDamagePeriodically
+|stat1_id                         = map_ultimatum_unique_map_boss_deal_no_damage_periodically
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

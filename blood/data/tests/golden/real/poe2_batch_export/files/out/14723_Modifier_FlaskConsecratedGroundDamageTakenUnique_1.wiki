@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FlaskConsecratedGroundDamageTakenUnique__1
+|mod_groups                       = FlaskConsecratedGroundDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskConsecratedGroundDamageTaken
+|tags                             = flask, damage
+|stat1_id                         = local_flask_during_effect_enemy_damage_taken_+%_on_consecrated_ground
+|stat1_min                        = 7
+|stat1_max                        = 10
+|stat_text                        = Consecrated Ground created during Effect applies (7-10)% increased Damage taken to Enemies
+}}

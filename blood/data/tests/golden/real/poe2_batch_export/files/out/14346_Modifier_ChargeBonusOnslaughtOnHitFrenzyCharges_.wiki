@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ChargeBonusOnslaughtOnHitFrenzyCharges_
+|mod_groups                       = OnslaughtOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OnslaughtOnHitMaximumFrenzyCharge
+|stat1_id                         = gain_onslaught_on_hit_chance_while_at_maximum_frenzy_charges_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Gain Onslaught for 4 seconds on Hit while at maximum Frenzy Charges
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedFireDamageIfUsedColdSkillRecentlyUnique__1
+|mod_groups                       = IncreasedFireDamageIfUsedColdSkillRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedFireDamageIfUsedColdSkillRecently
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = fire_damage_+%_if_you_have_used_a_cold_skill_recently
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Fire Damage if you have used a Cold Skill [[Recently]]
+}}

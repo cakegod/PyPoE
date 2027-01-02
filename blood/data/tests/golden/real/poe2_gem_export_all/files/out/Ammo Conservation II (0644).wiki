@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Ammo Conservation II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemAmmoConservationTwo
+|gem_effect_id                           = AmmoConservationSupportTwo
+|skill_id                                = SupportAmmoConservationPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Ammunition, Projectile
+|gem_tier                                = 4
+|support_item_level                      = 45
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Ammo Conservation
+|gem_description                         = Supports [[Crossbow]] [[Ammunition]] Skills, granting a chance to not consume a bolt when firing.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Bolts fired by Supported [[Crossbow]] [[Attack]]s have 25% chance to not expend [[Ammunition]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = crossbow_attack_%_chance_to_not_consume_ammo
+|static_stat1_value                      = 25
+|level1                                  = 1
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = StunAvoidanceUnique___1
+|mod_groups                       = AvoidStun
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AvoidStun
+|stat1_id                         = base_avoid_stun_%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% chance to Avoid being Stunned
+}}

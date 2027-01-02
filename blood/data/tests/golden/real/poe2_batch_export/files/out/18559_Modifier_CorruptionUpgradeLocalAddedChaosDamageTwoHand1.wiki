@@ -1,0 +1,22 @@
+{{Mod
+|id                               = CorruptionUpgradeLocalAddedChaosDamageTwoHand1
+|mod_groups                       = LocalChaosDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalChaosDamage
+|tags                             = chaos_damage, upgraded_corruption_mod, damage, chaos, attack
+|stat1_id                         = local_minimum_added_chaos_damage
+|stat1_min                        = 40
+|stat1_max                        = 46
+|stat2_id                         = local_maximum_added_chaos_damage
+|stat2_min                        = 67
+|stat2_max                        = 75
+|stat_text                        = Adds (40-46) to (67-75) [[Chaos]] damage
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = two_hand_weapon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

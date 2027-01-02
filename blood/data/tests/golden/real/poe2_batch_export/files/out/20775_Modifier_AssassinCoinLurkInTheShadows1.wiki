@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinLurkInTheShadows1
+|mod_groups                       = MaximumDarkness
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Lurk in the Shadows
+|mod_type                         = MaximumDarkness
+|domain_name                      = Assassin Coin
+|stat1_id                         = maximum_darkness
+|stat1_min                        = 5
+|stat1_max                        = 7
+|stat_text                        = +(5-7) to Maximum [[Darkness]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

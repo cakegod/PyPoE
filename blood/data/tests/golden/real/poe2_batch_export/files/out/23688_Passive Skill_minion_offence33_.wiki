@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = minion_offence33_
+|name                                = Grip of Evil
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_critical_strike_multiplier_+
+|stat1_value                         = 40
+|stat_text                           = [[Minion]]s have 40% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minion_offence_6620_,minion_offence30_
+|connections                         = mastery_minion_offence_6620_,minion_offence30_
+}}

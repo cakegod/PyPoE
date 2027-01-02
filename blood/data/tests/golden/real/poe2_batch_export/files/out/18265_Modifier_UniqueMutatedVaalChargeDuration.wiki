@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalChargeDuration
+|mod_groups                       = ChargeDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChargeDuration
+|tags                             = endurance_charge, frenzy_charge, power_charge, mutatedunique_vaal
+|stat1_id                         = charge_duration_+%
+|stat1_min                        = -60
+|stat1_max                        = 60
+|stat_text                        = (-60-60)% increased [[Charge|Endurance, Frenzy and Power Charge]] Duration
+}}

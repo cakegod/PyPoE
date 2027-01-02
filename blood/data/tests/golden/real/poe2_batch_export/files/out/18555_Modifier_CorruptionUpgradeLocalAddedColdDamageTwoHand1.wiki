@@ -1,0 +1,22 @@
+{{Mod
+|id                               = CorruptionUpgradeLocalAddedColdDamageTwoHand1
+|mod_groups                       = ColdDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalColdDamage
+|tags                             = elemental_damage, upgraded_corruption_mod, damage, elemental, cold, attack
+|stat1_id                         = local_minimum_added_cold_damage
+|stat1_min                        = 51
+|stat1_max                        = 57
+|stat2_id                         = local_maximum_added_cold_damage
+|stat2_min                        = 88
+|stat2_max                        = 96
+|stat_text                        = Adds (51-57) to (88-96) [[Cold]] Damage
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = two_hand_weapon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Area
+|id                               = G5_15
+|name                             = Noble Terraces
+|act                              = 5
+|area_level                       = 60
+|loading_screen                   = GatesBeast
+|parent_area_id                   = G5_town
+|boss_monster_ids                 = Metadata/Monsters/TwilightOrder/TwilightOrderTenderizer/TwilightOrderTenderizer
+|has_waypoint                     = True
+|connection_ids                   = G5_14, G5_16
+|flavour_text                     = Gilded bastion of aristocratic philosophy.
+}}

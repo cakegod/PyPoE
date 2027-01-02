@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ZealotryCastSpeed
+|mod_groups                       = AuraBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ZealotryCastSpeed
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = cast_speed_+%_while_affected_by_zealotry
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% increased Cast Speed while affected by Zealotry
+}}

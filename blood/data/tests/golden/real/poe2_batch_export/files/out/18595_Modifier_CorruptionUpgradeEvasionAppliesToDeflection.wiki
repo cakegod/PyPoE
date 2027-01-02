@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeEvasionAppliesToDeflection
+|mod_groups                       = EvasionAppliesToDeflection
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EvasionAppliesToDeflection
+|tags                             = defences, upgraded_corruption_mod, evasion
+|stat1_id                         = base_deflection_rating_%_of_evasion_rating
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = Gain [[Deflect|Deflection Rating]] equal to (30-50)% of [[Evasion Rating]]
+}}

@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife
+|mod_groups                       = LifeCost
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = LifeCost
+|tags                             = resource, unveiled_mod, ulaman_mod, life
+|stat1_id                         = base_skill_cost_life_instead_of_mana_%
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% of Skill Mana Costs [[Stat conversion|Converted]] to Life Costs
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = slowed_enemies30
+|name                                = Alchemical Oil
+|is_notable                          = True
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = exposure_effect_+%
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[Exposure]] Effect
+|tree1_id                            = Default
+|tree1_connections                   = mastery_elemental_6469,slowed_enemies29
+|connections                         = mastery_elemental_6469,slowed_enemies29
+}}

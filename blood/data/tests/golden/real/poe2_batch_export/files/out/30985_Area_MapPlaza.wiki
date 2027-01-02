@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapPlaza
+|name                             = Plaza
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/MinibossFountainStatueMess/FountainStatueBossMAP_
+|is_map_area                      = True
+|flavour_text                     = Shadow oozes from the cracks of gilded glory.
+}}

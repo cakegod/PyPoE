@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanSiro3
+|mod_groups                       = AllAttributes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 58
+|mod_type                         = AllAttributes
+|tags                             = soul_entrapment_soul, attribute
+|stat1_id                         = additional_all_attributes
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = +15 to all [[Attributes]]
+}}

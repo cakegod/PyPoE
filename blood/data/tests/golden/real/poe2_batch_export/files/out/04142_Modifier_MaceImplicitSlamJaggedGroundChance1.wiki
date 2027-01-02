@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MaceImplicitSlamJaggedGroundChance1
+|mod_groups                       = JaggedGroundOnSlamChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = JaggedGroundOnSlamChance
+|stat1_id                         = slams_create_jagged_ground_chance_%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% chance for [[Slam]] Skills to create [[Jagged Ground]]
+}}

@@ -1,0 +1,11 @@
+{{Area
+|id                               = Abyss_Hub
+|name                             = The Well of Souls
+|act                              = 2
+|area_level                       = 22
+|loading_screen                   = AlternateWellofSoulsLoadingScreen
+|parent_area_id                   = G2_town
+|has_waypoint                     = True
+|connection_ids                   = Abyss_Intro
+|flavour_text                     = An endless swirling vortex of souls calls you forward.
+}}

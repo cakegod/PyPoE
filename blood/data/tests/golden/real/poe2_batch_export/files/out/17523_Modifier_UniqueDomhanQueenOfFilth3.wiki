@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanQueenOfFilth3
+|mod_groups                       = IncreasedLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 41
+|mod_type                         = IncreasedLife
+|tags                             = resource, soul_entrapment_soul, life
+|stat1_id                         = base_maximum_life
+|stat1_min                        = 80
+|stat1_max                        = 80
+|stat_text                        = +80 to maximum Life
+}}

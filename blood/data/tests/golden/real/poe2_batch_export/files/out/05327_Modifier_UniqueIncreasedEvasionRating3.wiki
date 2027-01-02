@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueIncreasedEvasionRating3
+|mod_groups                       = IncreasedEvasionRating
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EvasionRating
+|tags                             = defences, evasion
+|stat1_id                         = base_evasion_rating
+|stat1_min                        = 100
+|stat1_max                        = 150
+|stat_text                        = +(100-150) to [[Evasion]] Rating
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalRandomKeystoneFromTable
+|mod_groups                       = Incursion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueVivisectionRandomKeystoneMutated
+|tags                             = mutatedunique_vaal
+|stat1_id                         = local_additional_vivisection_random_keystone_index
+|stat1_min                        = 1
+|stat1_max                        = 38
+|stat_text                        = &lt;Keystone Passive Skill&gt;
+}}

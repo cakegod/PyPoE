@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterImplicitIncreasedCastSpeedPerPowerCharge
+|mod_groups                       = MonsterCastSpeedPerPowerCharge
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterIncreasedCastSpeedPerPowerCharge
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = cast_speed_+%_per_power_charge
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased Cast Speed per Power Charge (Hidden)
+}}

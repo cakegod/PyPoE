@@ -1,0 +1,14 @@
+{{Item
+|name = Double Vision
+|class_id = Crossbow
+|rarity_id = unique
+|base_item = Dyad Crossbow
+|implicit1_text = Grants Skill: Level 6 Gemini Surge
+|implicit2_text = Rain Skills fire 1 additional Projectiles
+|explicit1_text = Adds (14-21) to (25-37) Physical Damage
+|explicit2_text = +5% to Critical Hit Chance
+|explicit3_text = (15-25)% increased Reload speed
+|explicit4_text = When you Reload, triggers Gemini Surge to alternately gain (2-6) Cold Surges or (2-6) Fire Surges
+|explicit5_text = trigger reload infusion on reload [1]
+|flavour_text = For those without a home in the Vastiri, the<br>hot day is harsh, but the chill night is far worse.
+}}

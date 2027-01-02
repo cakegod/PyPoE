@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = passive_keystone_dance_with_death
+|name                                = Dance with Death
+|flavour_text                        = You circle the black scorpion with enmity, daring it time and again.
+|is_keystone                         = True
+|icon                                = DancewithDeathKeystone
+|stat1_id                            = keystone_dance_with_death
+|stat1_value                         = 1
+|stat_text                           = Hits with Parry Heavily Stun Enemies unless you have Danced<br>Gain Danced when you Heavily Stun with Parry for 2 second per Monster Power<br>Hits you take while using Parry Heavily Stun you unless you started using Parry in the past 0.5 seconds
+}}

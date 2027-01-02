@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssMod2HSwordUlamanPrefixDamagingAilmentMagnitude
+|mod_groups                       = AilmentEffect
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Ulaman's
+|mod_type                         = DamagingAilmentEffect
+|tags                             = unveiled_mod, ulaman_mod, ailment
+|stat1_id                         = base_damaging_ailment_effect_+%
+|stat1_min                        = 40
+|stat1_max                        = 64
+|stat_text                        = (40-64)% increased [[Magnitude]] of [[Damaging Ailment]]s you inflict
+|spawn_weight1_tag                = one_hand_weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = sword
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = ulaman_mod
+|spawn_weight4_value              = 1
+}}

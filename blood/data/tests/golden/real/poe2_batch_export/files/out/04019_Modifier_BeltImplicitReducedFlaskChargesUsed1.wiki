@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BeltImplicitReducedFlaskChargesUsed1
+|mod_groups                       = BeltFlaskChargesUsed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 50
+|mod_type                         = BeltReducedFlaskChargesUsed
+|tags                             = flask
+|stat1_id                         = flask_charges_used_+%
+|stat1_min                        = -15
+|stat1_max                        = -10
+|stat_text                        = (10-15)% reduced [[Flask]] Charges used
+}}

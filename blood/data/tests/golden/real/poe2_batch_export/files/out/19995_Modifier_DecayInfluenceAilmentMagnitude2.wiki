@@ -1,0 +1,18 @@
+{{Mod
+|id                               = DecayInfluenceAilmentMagnitude2
+|mod_groups                       = AilmentEffect
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 75
+|name                             = Katla's
+|mod_type                         = AilmentEffect
+|tags                             = damage, ailment
+|stat1_id                         = ailment_effect_+%
+|stat1_min                        = 26
+|stat1_max                        = 32
+|stat_text                        = (26-32)% increased [[Magnitude]] of [[Ailments]] you inflict
+|spawn_weight1_tag                = decay
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

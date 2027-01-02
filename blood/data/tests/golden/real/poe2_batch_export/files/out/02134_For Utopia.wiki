@@ -1,0 +1,9 @@
+{{Item
+|name = For Utopia
+|class_id = UtilityFlask
+|rarity_id = unique
+|base_item = Stone Charm
+|implicit1_text = Used when you become Stunned
+|explicit1_text = Defend with 200% of Armour during effect
+|flavour_text = "It may be centuries hence, but I still hold utmost faith.<br>The Saviour will rise, and mankind will be free."
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = shock24
+|name                                = Shock Chance
+|icon                                = lightningint
+|stat1_id                            = shock_chance_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased chance to [[Shock]]
+}}

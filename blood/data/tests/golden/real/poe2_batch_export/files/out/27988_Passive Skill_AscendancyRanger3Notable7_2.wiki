@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable7_2
+|name                                = Shattering Concoction
+|ascendancy_class                    = Pathfinder
+|granted_skill                       = ShatteringConcoctionPlayer
+|is_notable                          = True
+|icon                                = PathfinderBrewConcoctionCold (PathFinder)
+|stat_text                           = Grants Skill: [[Shattering Concoction]]
+}}

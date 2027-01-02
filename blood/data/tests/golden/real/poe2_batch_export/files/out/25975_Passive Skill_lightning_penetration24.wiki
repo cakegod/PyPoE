@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = lightning_penetration24
+|name                                = Storm Surge
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = base_reduce_enemy_cold_resistance_%
+|stat1_value                         = 8
+|stat2_id                            = base_reduce_enemy_lightning_resistance_%
+|stat2_value                         = 15
+|stat_text                           = Damage [[Penetration|Penetrates]] 8% [[Cold Resistance]]<br>Damage [[Penetration|Penetrates]] 15% [[Lightning Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_elemental_6476_,elemental20,lightning_penetration7
+|connections                         = mastery_elemental_6476_,elemental20,lightning_penetration7
+}}

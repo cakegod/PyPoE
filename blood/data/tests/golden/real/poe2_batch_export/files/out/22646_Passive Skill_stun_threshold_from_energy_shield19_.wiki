@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = stun_threshold_from_energy_shield19_
+|name                                = Abasement
+|is_notable                          = True
+|icon                                = EnergyShieldNode
+|stat1_id                            = add_%_maximum_energy_shield_to_stun_threshold
+|stat1_value                         = 30
+|stat2_id                            = base_stun_recovery_+%
+|stat2_value                         = 20
+|stat_text                           = Add 30% of maximum [[EnergyShield|Energy Shield]] to your [[Stun Threshold]]<br>20% increased [[StunRecovery|Stun Recovery]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_energy_shield_6493,stun_threshold_from_energy_shield18
+|connections                         = mastery_energy_shield_6493,stun_threshold_from_energy_shield18
+}}

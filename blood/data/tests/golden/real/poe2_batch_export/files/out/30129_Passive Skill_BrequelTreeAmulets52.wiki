@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets52
+|name                                = Mana Modifier Level
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_minimum_mana_modifier_levela
+|stat1_value                         = 55
+|stat_text                           = Mana Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 55
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets50
+|connections                         = BrequelTreeAmulets50
+}}

@@ -1,0 +1,1 @@
+return {["fields"]={"WorldAreasKey","InheritsFrom","RecipeId"},["types"]={"ref|out","ref|string","int"},["key"]="",["count"]=0,["links"]={["WorldAreasKey"]={"WorldAreas",0,""}},["rows"]={},["ids"]={}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = minion_offence28
+|name                                = Right Hand of Darkness
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_skill_area_of_effect_+%
+|stat1_value                         = 20
+|stat2_id                            = minions_have_%_chance_to_inflict_wither_on_hit
+|stat2_value                         = 10
+|stat3_id                            = non_skill_base_all_damage_%_to_gain_as_chaos_with_spells
+|stat3_value                         = 5
+|stat_text                           = [[Minion]]s have 20% increased Area of Effect<br>[[Minion]]s have 10% chance to inflict [[Withered]] on [[Hit]]<br>[[Spell]]s [[Gain]] 5% of Damage as extra [[Chaos]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minionoffence192,minion_offence27_
+|connections                         = mastery_minionoffence192,minion_offence27_
+}}

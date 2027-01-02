@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = spear18
+|name                                = Roll and Strike
+|is_notable                          = True
+|icon                                = SpearsNotable1
+|stat1_id                            = spear_damage_+%
+|stat1_value                         = 25
+|stat2_id                            = spear_attack_speed_+%
+|stat2_value                         = 10
+|stat_text                           = 25% increased Damage with [[Spear]]s<br>10% increased [[Attack]] Speed with [[Spear]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_spear_6704,jewel_slot1970,spear7
+|connections                         = mastery_spear_6704,jewel_slot1970,spear7
+}}

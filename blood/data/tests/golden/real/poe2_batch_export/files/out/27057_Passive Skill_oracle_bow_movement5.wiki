@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_bow_movement5
+|name                                = Reduced Movement Penalty
+|icon                                = MovementSpeedandEvasion
+|stat1_id                            = movement_speed_penalty_+%_while_performing_action
+|stat1_value                         = -6
+|stat_text                           = 6% reduced Movement Speed Penalty from using Skills while moving
+|tree1_id                            = Default
+|tree1_connections                   = oracle_bow_movement4_,oracle_bow_movement1
+|connections                         = oracle_bow_movement4_,oracle_bow_movement1
+}}

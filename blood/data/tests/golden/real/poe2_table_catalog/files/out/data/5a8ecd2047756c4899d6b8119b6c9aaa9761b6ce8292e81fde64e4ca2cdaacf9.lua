@@ -1,0 +1,2 @@
+return {["fields"]={"Id","Beam","Unknown0","Unknown1","Unknown2","Flag0","Key0"},["types"]={"ref|string","ref|out","ref|string","ref|string","ref|string","bool","ref|out"},["key"]="Id",["count"]=2,["links"]={["Beam"]={"MiscBeams",0,""}},["rows"]={{"MicrotransactionBloodGolemBeam",563,"","","blade",true,2},
+{"MicrotransactionSandwraithBeam",771,"","","",true,nil}},["ids"]={["MicrotransactionBloodGolemBeam"]=1,["MicrotransactionSandwraithBeam"]=2}}

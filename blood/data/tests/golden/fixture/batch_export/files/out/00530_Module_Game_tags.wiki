@@ -1,0 +1,6 @@
+local data = {
+	TagFire = {
+		name = 'Fire',
+	},
+}
+return data

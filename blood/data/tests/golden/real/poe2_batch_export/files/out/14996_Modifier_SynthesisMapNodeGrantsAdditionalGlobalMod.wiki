@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SynthesisMapNodeGrantsAdditionalGlobalMod
+|mod_groups                       = SynthesisMapCellMod
+|domain                           = 21
+|generation_type                  = 17
+|required_level                   = 1
+|mod_type                         = SynthesisMapNodeGrantsAdditionalGlobalMod
+|stat1_id                         = synthesis_map_node_grants_additional_global_mod
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Applies a Memory Modifier to Memories placed on or next to this location
+}}

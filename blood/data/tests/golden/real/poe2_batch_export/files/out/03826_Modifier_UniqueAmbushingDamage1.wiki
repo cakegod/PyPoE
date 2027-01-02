@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueAmbushingDamage1
+|mod_groups                       = AmbushDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AmbushDamage
+|tags                             = damage
+|stat1_id                         = ambushing_skill_damage_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Damage with [[Ambushing]] Skills
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMaximumEvadeChanceOverride1
+|mod_groups                       = IncreasedEvasionRating
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumEvadeChanceOverride
+|stat1_id                         = maximum_chance_to_evade_is_50%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Maximum Chance to [[Evasion|Evade]] is 50%
+}}

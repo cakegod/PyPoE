@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBossNotable15
+|name                                = Witness to History
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossingNode (AtlasTrees)
+|stat1_id                            = map_pinnacle_boss_additional_unique_drop_chance_%
+|stat1_value                         = 20
+|stat_text                           = [[PinnacleBoss|Pinnacle Bosses]] have 20% chance to drop an additional [[Unique]] item
+}}

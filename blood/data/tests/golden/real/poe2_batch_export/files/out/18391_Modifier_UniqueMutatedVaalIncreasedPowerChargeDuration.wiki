@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalIncreasedPowerChargeDuration
+|mod_groups                       = IncreasedPowerChargeDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedPowerChargeDuration
+|tags                             = power_charge, mutatedunique_vaal
+|stat1_id                         = power_charge_duration_+%
+|stat1_min                        = -60
+|stat1_max                        = 60
+|stat_text                        = (-60-60)% increased [[Power Charge]] Duration
+}}

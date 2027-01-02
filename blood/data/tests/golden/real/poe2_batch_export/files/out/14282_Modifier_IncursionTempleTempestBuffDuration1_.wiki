@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncursionTempleTempestBuffDuration1__
+|mod_groups                       = IncursionTempleTempestBuffDuration
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionTempleTempestBuffDuration
+|stat1_id                         = map_storm_buff_duration_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 
+}}

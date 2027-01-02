@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence27
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence37,cast_speed28__,attributes2
+|connections                         = intelligence37,cast_speed28__,attributes2
+}}

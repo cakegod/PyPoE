@@ -1,0 +1,8 @@
+{{Area
+|id                               = HideoutPietyArena
+|name                             = Morbid Hideout
+|act                              = 1
+|area_level                       = 20
+|loading_screen                   = AtlasLoadingScreen
+|is_hideout_area                  = True
+}}

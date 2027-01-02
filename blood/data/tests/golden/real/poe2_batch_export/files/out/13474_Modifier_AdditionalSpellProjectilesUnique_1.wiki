@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AdditionalSpellProjectilesUnique__1
+|mod_groups                       = AdditionalSpellProjectiles
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 85
+|mod_type                         = AdditionalSpellProjectiles
+|tags                             = caster
+|stat1_id                         = spells_number_of_additional_projectiles
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Spells fire an additional Projectile
+}}

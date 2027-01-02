@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = mace9
+|name                                = Mace Area
+|icon                                = macedmg
+|stat_text                           = 
+}}

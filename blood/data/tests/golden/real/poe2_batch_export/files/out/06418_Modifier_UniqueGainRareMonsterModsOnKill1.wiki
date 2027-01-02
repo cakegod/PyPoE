@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainRareMonsterModsOnKill1
+|mod_groups                       = GainRareMonsterModsOnKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainRareMonsterModsOnKill
+|stat1_id                         = gain_rare_monster_mods_on_kill_ms
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = When you kill a [[Rare]] monster, you gain its [[Monster modifier|Modifiers]] for 60 seconds
+}}

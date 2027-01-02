@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = fragment2_
+|name                                = Fragment Skill Area of Effect
+|icon                                = RangerShearingBolts
+|stat1_id                            = fragment_skill_area_of_effect_+%
+|stat1_value                         = 8
+|stat_text                           = [[Fragment]] Skills have 8% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = fragment3,fragment1
+|connections                         = fragment3,fragment1
+}}

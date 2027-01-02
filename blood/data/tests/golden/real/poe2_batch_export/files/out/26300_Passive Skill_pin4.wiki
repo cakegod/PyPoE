@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = pin4
+|name                                = Pin Buildup
+|icon                                = IncreasedProjectileSpeedNode
+|stat1_id                            = hit_damage_pin_multiplier_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Pinned|Pin]] Buildup
+}}

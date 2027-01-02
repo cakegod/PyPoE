@@ -1,0 +1,10 @@
+{{Mod
+|id                               = PowerChargeOnTrapThrowChanceUniqueShieldDexInt1
+|mod_groups                       = PowerChargeOnTrapThrow
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PowerChargeOnTrapThrow
+|tags                             = power_charge
+|stat_text                        = 
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumDodgeRollDistance2
+|mod_groups                       = SanctumDodgeRollDistance
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 70
+|name                             = of Eluding
+|mod_type                         = SanctumDodgeRollDistance
+|stat1_id                         = map_player_dodge_roll_base_travel_distance
+|stat1_min                        = 5
+|stat1_max                        = 7
+|stat_text                        = +(0.5-0.7) metres to Dodge Roll distance
+|spawn_weight1_tag                = small_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

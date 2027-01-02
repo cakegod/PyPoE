@@ -1,0 +1,21 @@
+{{Mod
+|id                               = EndgameCorruptionRarityTankinessPerPortalMerge
+|mod_groups                       = EndgameCorruptionBonus
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EndgameCorruptionRarityTankinessPerPortalMerge
+|stat1_id                         = map_beyond_monster_difficulty_tankiness_+%_per_portal_merge
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat2_id                         = map_beyond_maximum_monster_difficulty_tankiness_+%_per_portal_merge
+|stat2_min                        = 100
+|stat2_max                        = 100
+|stat3_id                         = map_beyond_from_league_item_rarity_+%_permyriad_per_portal_merge
+|stat3_min                        = 100
+|stat3_max                        = 100
+|stat4_id                         = map_beyond_maximum_from_league_item_rarity_+%_permyriad_per_portal_merge
+|stat4_min                        = 5000
+|stat4_max                        = 5000
+|stat_text                        = Amalgamations of Corruption become more difficult and rewarding each time [[Coalesced Corruption|Corruption Coalesces]]
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalVolatilityDamageTakenAsColdPercent
+|mod_groups                       = VolatilityDamageTakenAs
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = VolatilityDamageTakenAsColdPercent
+|tags                             = mutatedunique_vaal
+|stat1_id                         = volatility_physical_damage_taken_%_as_cold
+|stat1_min                        = 50
+|stat1_max                        = 100
+|stat_text                        = (50-100)% of [[Volatility]] [[Physical]] Damage Taken as [[Cold]] Damage
+}}

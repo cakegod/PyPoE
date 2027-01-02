@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChaosResistancePerPoisonOnSelfUnique__1
+|mod_groups                       = ChaosResistancePerPoisonOnSelf
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosResistancePerPoisonOnSelf
+|tags                             = chaos_resistance, chaos, resistance
+|stat1_id                         = chaos_damage_resistance_%_per_poison_stack
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1% to [[Chaos Resistance]] per [[Poison]] on you
+}}

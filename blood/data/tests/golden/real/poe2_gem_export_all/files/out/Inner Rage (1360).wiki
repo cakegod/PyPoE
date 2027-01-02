@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Inner Rage
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemInnerRage
+|gem_effect_id                           = DeathsFurySupport
+|skill_id                                = SupportDeathsFuryPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Inner Rage
+|gem_description                         = Supports [[Attack]]s, causing them to grant [[Rage]] when [[Effect Consumption|Consuming]] [[Darkness]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills grant [[Rage]] equal to 100% of [[Darkness]] [[Effect Consumption|Consumed]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_deaths_fury_gain_x%_of_darkness_consumed_as_rage
+|static_stat1_value                      = 100
+|level1                                  = 1
+}}

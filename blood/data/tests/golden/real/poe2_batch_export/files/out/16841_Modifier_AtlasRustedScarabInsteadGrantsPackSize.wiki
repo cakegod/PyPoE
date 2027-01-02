@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AtlasRustedScarabInsteadGrantsPackSize
+|mod_groups                       = AtlasRustedScarabInsteadGrantsPackSize
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AtlasRustedScarabInsteadGrantsPackSize
+|stat1_id                         = map_pack_size_+%
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = 5% increased Pack size
+}}

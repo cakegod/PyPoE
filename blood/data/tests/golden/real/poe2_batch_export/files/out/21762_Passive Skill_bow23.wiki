@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = bow23
+|name                                = Quick Fingers
+|is_notable                          = True
+|icon                                = BowDamage
+|stat1_id                            = chance_to_fire_1_additional_projectile_%_with_rollover_with_bow_attacks
+|stat1_value                         = 24
+|stat_text                           = Bow [[Attack]]s have +24% [[Surpassing]] chance to fire an additional [[Projectile]]
+|tree1_id                            = Default
+|tree1_connections                   = bow21,bow22
+|connections                         = bow21,bow22
+}}

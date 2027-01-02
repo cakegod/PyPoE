@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mercenary_fire7
+|name                                = Fire Damage
+|icon                                = firedamagestr
+|stat1_id                            = fire_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Fire]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = mercenary_fire2,mercenary_fire8
+|connections                         = mercenary_fire2,mercenary_fire8
+}}

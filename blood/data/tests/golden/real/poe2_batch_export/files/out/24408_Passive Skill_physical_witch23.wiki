@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = physical_witch23
+|name                                = Pin Duration
+|icon                                = WitchBoneStorm
+|stat1_id                            = pin_duration_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Pinned|Pin]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = intelligence59,physical_witch24
+|connections                         = intelligence59,physical_witch24
+}}

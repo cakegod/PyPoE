@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueEnemyKnockbackDirectionReversed1
+|mod_groups                       = EnemyKnockbackDirectionReversed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemyKnockbackDirectionReversed
+|stat1_id                         = enemy_knockback_direction_is_reversed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Knockback]] direction is reversed
+}}

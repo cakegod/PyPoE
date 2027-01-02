@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModTrapUlamanPrefixTrapSurpassingRearmChance
+|mod_groups                       = TrapRearmChance
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Ulaman's
+|mod_type                         = TrapRearmChance
+|tags                             = unveiled_mod, ulaman_mod
+|stat1_id                         = trap_rearm_surpassing_%_chance
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = [[Trap]]s have (15-25)% [[Surpassing Chance]] to [[Rearm]]
+|spawn_weight1_tag                = trap
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = ulaman_mod
+|spawn_weight3_value              = 1
+}}

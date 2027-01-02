@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = evasion35
+|name                                = Afterimage
+|is_notable                          = True
+|icon                                = evade
+|stat1_id                            = evasion_rating_+%_if_you_have_hit_an_enemy_recently
+|stat1_value                         = 60
+|stat2_id                            = movement_speed_penalty_+%_while_performing_action
+|stat2_value                         = -5
+|stat_text                           = 60% increased [[Evasion Rating]] if you have Hit an Enemy [[Recently]]<br>5% reduced Movement Speed Penalty from using Skills while moving
+|tree1_id                            = Default
+|tree1_connections                   = evasion36
+|connections                         = evasion36
+}}

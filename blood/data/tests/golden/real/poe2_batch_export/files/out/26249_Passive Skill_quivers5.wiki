@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = quivers5
+|name                                = Projectile Stun Buildup
+|icon                                = attackspeedbow
+|stat1_id                            = projectile_hit_damage_stun_multiplier_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Projectile]] [[Stun|Stun Buildup]]
+|tree1_id                            = Default
+|tree1_connections                   = quivers4
+|connections                         = quivers4
+}}

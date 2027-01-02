@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Notable8_1
+|name                                = Surrender to Beidat
+|ascendancy_class                    = Infernalist
+|granted_skill                       = CovenantOfBeidatPlayer
+|is_notable                          = True
+|icon                                = FuryManifest (Infernalist)
+|stat_text                           = Grants Skill: [[Covenant of Beidat]]
+}}

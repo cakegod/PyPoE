@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UltimatumWave2MonsterLife
+|mod_groups                       = IncreasedLife
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UltimatumWaveMonsterLife
+|stat1_id                         = ultimatum_monster_life_+%_final
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 
+}}

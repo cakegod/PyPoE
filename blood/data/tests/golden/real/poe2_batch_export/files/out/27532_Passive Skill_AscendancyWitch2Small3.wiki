@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Small3
+|name                                = Life
+|ascendancy_class                    = Blood Mage
+|icon                                = BloodMageNode (Bloodmage)
+|stat1_id                            = maximum_life_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased maximum Life
+}}

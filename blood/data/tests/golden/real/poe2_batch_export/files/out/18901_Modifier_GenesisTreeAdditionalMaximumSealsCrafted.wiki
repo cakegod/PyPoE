@@ -1,0 +1,17 @@
+{{Mod
+|id                               = GenesisTreeAdditionalMaximumSealsCrafted
+|mod_groups                       = AdditionalMaximumSeals
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Esh
+|mod_type                         = AdditionalMaximumSeals
+|stat1_id                         = base_maximum_seals_for_skill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Seals and Sealed Skills|Sealed]] Skills have +1 to maximum [[Seals and Sealed Skills|Seals]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 0
+}}

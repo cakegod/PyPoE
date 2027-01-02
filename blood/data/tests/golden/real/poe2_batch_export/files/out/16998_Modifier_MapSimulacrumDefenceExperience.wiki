@@ -1,0 +1,21 @@
+{{Mod
+|id                               = MapSimulacrumDefenceExperience
+|mod_groups                       = MapSimulacrumDefenceExperience
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumDefenceExperience
+|stat1_id                         = map_monsters_maximum_life_%_to_add_to_maximum_energy_shield
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat2_id                         = map_monsters_additional_strength_ratio_%_for_armour
+|stat2_min                        = 50
+|stat2_max                        = 50
+|stat3_id                         = map_monsters_additional_dexterity_ratio_%_for_evasion
+|stat3_min                        = 50
+|stat3_max                        = 50
+|stat4_id                         = map_monster_slain_experience_+%
+|stat4_min                        = 60
+|stat4_max                        = 60
+|stat_text                        = Monsters gain 15% of maximum Life as Extra maximum [[Energy Shield]] (Hidden)<br>Monsters are [[Armoured]] (Hidden)<br>Monsters are [[Evasive]] (Hidden)<br>Monsters grant 60% increased Experience (Hidden)
+}}

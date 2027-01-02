@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsUniqueMutatedVaalMaximumRagePerGlorySkillUsed
+|mod_groups                       = RageOnHit
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = RageOnHit
+|tags                             = mutatedunique_vaal, attack
+|stat1_id                         = gain_x_rage_on_melee_hit
+|stat1_min                        = 1
+|stat1_max                        = 3
+|stat_text                        = Gain (1-3) [[Rage]] on [[Melee]] [[Hit]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

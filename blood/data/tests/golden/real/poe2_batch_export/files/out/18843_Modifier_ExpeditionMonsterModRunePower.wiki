@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ExpeditionMonsterModRunePower
+|mod_groups                       = ExpeditionMonsterModRunePower
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Power Rune
+|mod_type                         = ExpeditionMonsterModRunePower
+|tags                             = expedition_monster_mod_rune
+|stat1_id                         = dummy_expedition_rune_power
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

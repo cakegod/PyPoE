@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModRingAmuletUlamanSuffixRecoverPercentMaxLifeOnKill
+|mod_groups                       = RecoverPercentMaxLifeOnKill
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = RecoverPercentMaxLifeOnKill
+|tags                             = resource, unveiled_mod, ulaman_mod, life
+|stat1_id                         = recover_%_maximum_life_on_kill
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = Recover (2-3)% of maximum Life on Kill
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = ulaman_mod
+|spawn_weight4_value              = 1
+}}

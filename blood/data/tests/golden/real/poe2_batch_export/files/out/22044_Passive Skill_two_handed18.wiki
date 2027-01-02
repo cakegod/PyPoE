@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = two_handed18
+|name                                = Overwhelm
+|is_notable                          = True
+|icon                                = 2handeddamage
+|stat1_id                            = damage_+%_with_two_handed_weapons
+|stat1_value                         = 25
+|stat2_id                            = hit_damage_stun_multiplier_+%
+|stat2_value                         = 15
+|stat_text                           = 25% increased Damage with Two Handed Weapons<br>15% increased [[Stun]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = mastery_two_hand_6774,two_handed17
+|connections                         = mastery_two_hand_6774,two_handed17
+}}

@@ -1,0 +1,14 @@
+{{Item
+|name = Origin Core
+|class_id = PinnacleKeyStackable
+|rarity_id = normal
+|metadata_id = Metadata/Items/Pinnacle/MothersoulCombined
+|size_x = 2
+|size_y = 2
+|tags = default
+|drop_level = 1
+|help_text = Bring to the apex of the Tower of Origins.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = A paradox, whose very existence <br>would change... everything.
+}}

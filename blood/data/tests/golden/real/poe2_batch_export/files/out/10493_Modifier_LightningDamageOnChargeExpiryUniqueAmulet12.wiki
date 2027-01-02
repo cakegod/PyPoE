@@ -1,0 +1,16 @@
+{{Mod
+|id                               = LightningDamageOnChargeExpiryUniqueAmulet12
+|mod_groups                       = LightningDamageOnChargeExpiry
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningDamageOnChargeExpiry
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = base_minimum_lightning_damage_on_charge_expiry
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = base_maximum_lightning_damage_on_charge_expiry
+|stat2_min                        = 1000
+|stat2_max                        = 1000
+|stat_text                        = Deal 1 to 1000 Lightning Damage to nearby Enemies when you lose a Power, Frenzy, or Endurance Charge
+}}

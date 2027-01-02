@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Elemental Confluence
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemPrimalArmamentThree
+|gem_effect_id                           = ElementalArmamentSupportThree
+|skill_id                                = SupportElementalArmamentPlayerThree
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack
+|gem_tier                                = 5
+|support_item_level                      = 55
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Elemental Armament
+|gem_description                         = Supports [[Attack]]s that [[Hit]], causing them to deal more [[Elemental]] damage and to deal more damage for each [[Elemental Ailment]] on targets they [[Hit]]. Supported Skills cannot themselves inflict [[Elemental Ailment]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills deal 20% more [[Elemental]] [[Attack]] damage<br>Supported Skills cannot inflict [[Elemental Ailment]]s<br>Supported Skills deal 5% more [[Attack]] Damage for each [[Elemental Ailment]] on Enemies they [[Hit]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_attack_skills_elemental_damage_+%_final
+|static_stat1_value                      = 20
+|static_stat2_id                         = cannot_inflict_elemental_ailments
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_elemental_armament_attack_damage_+%_final_per_elemental_ailment_on_target
+|static_stat3_value                      = 5
+|level1                                  = 1
+}}

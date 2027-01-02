@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueManaTempestAffectsAttacks1
+|mod_groups                       = ManaTempestAppliesToAttacks
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaTempestAffectsAttacks
+|stat1_id                         = mana_tempest_affects_attacks
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Benefits granted by Mana Tempest also apply to [[Attack]]s
+}}

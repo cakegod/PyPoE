@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shock_mitigation8_
+|name                                = Coursing Energy
+|is_notable                          = True
+|icon                                = lightningint
+|stat1_id                            = all_lightning_damage_to_enemies_on_shocked_ground_can_electrocute
+|stat1_value                         = 1
+|stat_text                           = [[Lightning]] Damage from [[Hit]]s against enemies on [[ShockedGround|Shocked Ground]] [[Contributes]] to [[Electrocution]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = shock_mitigation5
+|connections                         = shock_mitigation5
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueNoExtraBleedDamageWhileMoving1
+|mod_groups                       = NoExtraBleedDamageWhileMoving
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = NoExtraBleedDamageWhileMoving
+|tags                             = bleed, physical, attack, ailment
+|stat1_id                         = no_extra_bleeding_damage_while_moving
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Moving while [[Bleeding]] doesn't cause you to take extra damage
+}}

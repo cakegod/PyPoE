@@ -1,0 +1,18 @@
+{{Mod
+|id                               = StanceMaidenParasiteCharge
+|mod_groups                       = Stance
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StanceMaidenParasiteCharge
+|stat1_id                         = stance_movement_speed_+%_final
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = melee_range_+
+|stat2_min                        = -5
+|stat2_max                        = -5
+|stat3_id                         = spell_maximum_action_distance_+%
+|stat3_min                        = -40
+|stat3_max                        = -40
+|stat_text                        = -0.5 metres to [[Melee]] [[Strike]] Range (Hidden)
+}}

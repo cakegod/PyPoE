@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ScarabShaperRares4_
+|mod_groups                       = ScarabMod
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ScarabModShaperRares
+|stat1_id                         = map_shaper_rare_chance_+%
+|stat1_min                        = 150
+|stat1_max                        = 150
+|stat_text                        = 150% more Rare Shaper Items found in Area
+}}

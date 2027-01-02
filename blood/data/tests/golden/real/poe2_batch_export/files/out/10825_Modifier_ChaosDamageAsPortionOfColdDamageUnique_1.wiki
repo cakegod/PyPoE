@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChaosDamageAsPortionOfColdDamageUnique__1
+|mod_groups                       = ChaosDamageAsPortionOfColdDamage
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChaosDamageAsPortionOfColdDamage
+|tags                             = chaos_damage, elemental_damage, damage, elemental, cold, chaos
+|stat1_id                         = non_skill_base_cold_damage_%_to_gain_as_chaos
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = [[Gain]] (6-10)% of [[Cold]] Damage as Extra [[Chaos]] Damage
+}}

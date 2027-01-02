@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = projectiles39
+|name                                = Sling Shots
+|is_notable                          = True
+|icon                                = ProjectileDmgNotable
+|stat1_id                            = projectile_damage_+%
+|stat1_value                         = 20
+|stat2_id                            = projectile_ailment_chance_+%
+|stat2_value                         = 20
+|stat_text                           = 20% increased [[Projectile]] Damage<br>20% increased chance to inflict [[Ailments]] with [[Projectile]]s
+|tree1_id                            = Default
+|tree1_connections                   = projectiles40,projectiles41,projectiles38_
+|connections                         = projectiles40,projectiles41,projectiles38_
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalChillEffect
+|mod_groups                       = ChillEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChillEffect
+|tags                             = mutatedunique_vaal, elemental, cold, ailment
+|stat1_id                         = chill_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 40
+|stat_text                        = (20-40)% increased [[Magnitude]] of [[Chill]] you inflict
+}}

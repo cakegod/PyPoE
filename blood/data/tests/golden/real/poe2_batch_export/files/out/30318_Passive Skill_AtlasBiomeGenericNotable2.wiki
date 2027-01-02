@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasBiomeGenericNotable2
+|name                                = Plentiful Lands
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = GemlingSkillsAdditionalSupport (Gemling)
+|stat1_id                            = map_water_number_of_magic_packs_+%
+|stat1_value                         = 20
+|stat2_id                            = map_grass_number_of_magic_packs_+%
+|stat2_value                         = 20
+|stat_text                           = 20% increased [[Magic]] Monsters in [[Biome|Water]] Areas<br>20% increased [[Magic]] Monsters in [[Biome|Grass]] Areas
+}}

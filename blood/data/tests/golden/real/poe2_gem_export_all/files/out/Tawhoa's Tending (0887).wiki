@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Tawhoa's Tending
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemHardyTotemsThree
+|gem_effect_id                           = HardyTotemsSupportThree
+|skill_id                                = SupportHardyTotemsPlayerThree
+|additional_skill_ids                    = TriggeredSplinterExplosionHardyTotems
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Totem, Trigger, AoE, Physical
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Hardy Totems
+|gem_description                         = Supports Skills which create [[Totem]]s, causing those [[Totem]]s to have more Life. [[Totem]]s created by Supported Skills explode on death, dealing [[Physical]] damage based on their Life.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = A scavenging warrior found Tawhoa meditating in a grove.<br>"There is only so much jade in this world," intoned the god.<br>"Take my gift to your tribe. Ironwood will grow for all time." 
+|stat_text                               = <big>{{c|gem|Support}}</big><br>[[Totem]]s created by Supported<br>Skills have 25% more maximum Life<br>[[Totem]]s created by Supported Skills trigger Tawhoa's Vengeance on death<br><br><big>{{c|gem|Tawhoa's Vengeance}}</big><br>[[Critical Hit]] Chance: 5%<br>Deals [[Physical]] Damage in an area, based on [[Totem]] Life.<br>Explosion radius is 3 metres<br>Explosion deals base [[Physical]] Damage equal to 20% of [[Totem|Totem's]] maximum Life
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_totem_life_+%_final
+|static_stat1_value                      = 25
+|static_stat2_id                         = support_hardy_totems_trigger_splinter_explosion_on_death_chance_%
+|static_stat2_value                      = 100
+|level1                                  = 1
+}}

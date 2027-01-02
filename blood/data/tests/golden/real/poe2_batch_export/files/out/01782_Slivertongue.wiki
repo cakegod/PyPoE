@@ -1,0 +1,13 @@
+{{Item
+|name = Slivertongue
+|class_id = Bow
+|rarity_id = unique
+|base_item = Zealot Bow
+|explicit1_text = Adds (40-48) to (65-72) Physical Damage
+|explicit2_text = +(4-6)% to Critical Hit Chance
+|explicit3_text = Leeches (5-8)% of Physical Damage as Life
+|explicit4_text = Leeches (4-7)% of Physical Damage as Mana
+|explicit5_text = Arrows Fork
+|explicit6_text = Arrows Pierce all targets after Forking
+|flavour_text = A hundred blind heads, each seeking the taste of prey on the air.
+}}

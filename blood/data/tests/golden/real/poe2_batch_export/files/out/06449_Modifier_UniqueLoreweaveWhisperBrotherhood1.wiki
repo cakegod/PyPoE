@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveWhisperBrotherhood1
+|mod_groups                       = BaseElementalConversion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ColdDamageConvertToLightning
+|stat1_id                         = non_skill_base_cold_damage_%_to_convert_to_lightning
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% of [[Cold]] Damage [[Damage conversion|Converted]] to [[Lightning]] Damage
+}}

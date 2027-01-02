@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistTrapDisarmamentLevel1
+|mod_groups                       = HeistNPCSpecificJobLevel
+|domain                           = 24
+|generation_type                  = 1
+|required_level                   = 83
+|name                             = Dismantling
+|mod_type                         = HeistTrapDisarmamentLevel
+|stat1_id                         = heist_job_trap_disarmament_level_+
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to Trap Disarmament Level for Heists
+|spawn_weight1_tag                = heist_equipment_trapdisarmament
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainDarkWhispers1
+|mod_groups                       = DarkWhispers
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueDarkWhispers
+|stat1_id                         = gain_dark_whispers_every_second_there_is_a_cursed_enemy_in_presence
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain 1 [[Dark Whispers|Dark Whisper]] every second there is a [[Curse]]d Enemy in your [[Presence]]
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = shadow_traps1
+|name                                = Specialty Sapper
+|is_notable                          = True
+|icon                                = DexteritySpeedrecoveryNode
+|stat1_id                            = hazard_rearm_surpassing_%_chance
+|stat1_value                         = 10
+|stat2_id                            = electrocute_applied_by_hazards_can_be_consumed_an_additional_time
+|stat2_value                         = 1
+|stat3_id                            = freeze_applied_by_hazards_can_be_consumed_an_additional_time
+|stat3_value                         = 1
+|stat_text                           = [[Hazard]]s have 10% [[Surpassing|Surpassing Chance]] to [[Rearm]]<br>[[Electrocute]] you inflict with [[Hazard]]s can be [[Consume]]d an additional time<br>[[Freeze]] you inflict with [[Hazard]]s can be [[Consume]]d an additional time
+|tree1_id                            = Default
+|tree1_connections                   = shadow_traps12,mastery_trap239,shadow_traps9
+|connections                         = shadow_traps12,mastery_trap239,shadow_traps9
+}}

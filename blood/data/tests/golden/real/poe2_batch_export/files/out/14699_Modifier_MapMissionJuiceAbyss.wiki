@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapMissionJuiceAbyss
+|mod_groups                       = MapMissionJuice
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapMissionJuiceAbyss
+|stat1_id                         = map_abyss_monster_spawn_amount_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Abyss]]es spawn 100% increased Monsters
+}}

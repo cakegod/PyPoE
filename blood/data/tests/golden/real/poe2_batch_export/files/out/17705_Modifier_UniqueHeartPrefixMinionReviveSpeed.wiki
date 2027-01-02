@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartPrefixMinionReviveSpeed
+|mod_groups                       = MinionReviveSpeed
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionReviveSpeed
+|tags                             = unveiled_mod, heart_unique_jewel_prefix, minion
+|stat1_id                         = minion_resummon_speed_+%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = [[Minion]]s [[Reviving Minions|Revive]] (5-10)% faster
+|spawn_weight1_tag                = heart_unique_jewel_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

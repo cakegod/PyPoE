@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = bear12
+|name                                = Shapeshifted Damage against Immobilised
+|icon                                = DruidShapeshiftBearNode
+|stat1_id                            = damage_+%_vs_immobilised_enemies_while_shapeshifted
+|stat1_value                         = 20
+|stat_text                           = 20% increased Damage against [[Immobilised]] Enemies while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = bear7
+|connections                         = bear7
+}}

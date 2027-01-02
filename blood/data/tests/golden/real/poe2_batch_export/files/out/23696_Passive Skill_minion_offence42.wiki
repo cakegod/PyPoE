@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = minion_offence42
+|name                                = Minion Damage
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_damage_+%
+|stat1_value                         = 10
+|stat_text                           = [[Minion]]s deal 10% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = minion_offence43,minion_offence44_,minion_offence45,minion_offence46,minion_offence41
+|connections                         = minion_offence43,minion_offence44_,minion_offence45,minion_offence46,minion_offence41
+}}

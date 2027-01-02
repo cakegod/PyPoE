@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CannotBeBuffedByAlliedAurasUniqueOneHandSword11
+|mod_groups                       = CannotBeBuffedByAlliedAuras
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotBeBuffedByAlliedAuras
+|tags                             = aura
+|stat1_id                         = immune_to_ally_buff_auras
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Allies' Aura Buffs do not affect you
+}}

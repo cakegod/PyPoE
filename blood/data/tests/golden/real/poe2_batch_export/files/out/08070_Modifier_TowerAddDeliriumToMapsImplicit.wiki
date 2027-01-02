@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TowerAddDeliriumToMapsImplicit
+|mod_groups                       = TowerAddContent
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TowerAddDeliriumToMaps
+|domain_name                      = Tablet
+|stat1_id                         = tower_add_delirium_to_X_maps
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Adds a [[Delirium|Mirror of Delirium]] to a Map <br>10 uses remaining
+}}

@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = poison26
+|name                                = Poison Duration
+|is_notable                          = True
+|icon                                = Poison
+|stat1_id                            = base_poison_duration_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Poison]] Duration
+}}

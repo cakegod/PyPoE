@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = elemental35
+|name                                = Exposure Effect
+|icon                                = elementaldamage
+|stat1_id                            = exposure_effect_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Exposure]] Effect
+|tree1_id                            = Default
+|tree1_connections                   = elemental21,elemental36,elemental34,elemental51
+|connections                         = elemental21,elemental36,elemental34,elemental51
+}}

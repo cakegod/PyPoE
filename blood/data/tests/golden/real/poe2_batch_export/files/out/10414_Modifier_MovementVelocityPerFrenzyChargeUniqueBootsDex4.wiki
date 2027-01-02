@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MovementVelocityPerFrenzyChargeUniqueBootsDex4
+|mod_groups                       = MovementVelocityPerFrenzyCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MovementVelocityPerFrenzyCharge
+|tags                             = speed
+|stat1_id                         = movement_velocity_+%_per_frenzy_charge
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = 2% increased Movement Speed per [[Frenzy Charge]]
+}}

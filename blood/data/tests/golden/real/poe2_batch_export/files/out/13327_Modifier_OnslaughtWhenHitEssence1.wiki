@@ -1,0 +1,15 @@
+{{Mod
+|id                               = OnslaughtWhenHitEssence1
+|mod_groups                       = OnslaughtWhenHitChance
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|name                             = of the Essence
+|mod_type                         = OnslaughtWhenHitChance
+|stat1_id                         = gain_onslaught_for_3_seconds_%_chance_when_hit
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Gain Onslaught for 3 seconds when Hit
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

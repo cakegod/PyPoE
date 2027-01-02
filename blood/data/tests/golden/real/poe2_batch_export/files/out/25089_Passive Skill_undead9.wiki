@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = undead9
+|name                                = Undead Damage
+|icon                                = minionint
+|stat_text                           = 
+}}

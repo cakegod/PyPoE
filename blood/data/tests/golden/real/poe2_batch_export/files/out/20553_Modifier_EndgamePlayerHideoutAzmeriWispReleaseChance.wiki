@@ -1,0 +1,17 @@
+{{Mod
+|id                               = EndgamePlayerHideoutAzmeriWispReleaseChance
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Azmeri Wisp
+|mod_type                         = EndgamePlayerHideoutMapAzmeriWispReleaseChance
+|stat1_id                         = map_unique_tormented_spirit_release_chance_%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat2_id                         = map_spawn_extra_torment_spirits
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Possessed]] [[Unique]] Monsters have 0.25% chance per empowerment to [[Released Azmeri Spirits|Release Spirits]] on death<br>Map contains 1 additional [[Azmeri Spirit]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

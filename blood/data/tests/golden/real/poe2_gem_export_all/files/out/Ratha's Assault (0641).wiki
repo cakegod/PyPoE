@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Ratha's Assault
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemCombatReload
+|gem_effect_id                           = CombatReloadSupport
+|skill_id                                = SupportCombatReloadPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Ammunition, Projectile
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Double Barrel
+|gem_description                         = Supports [[Crossbow]] [[Ammunition]] Skills, causing them to load multiple extra bolts and [[Attack]] faster. Supported Skills cannot [[Reload]] normally, instead loading bolts when you Dodge Roll.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "No plan. No stealth. I want shock. Awe. I want them to<br>know who did it, and I want them telling tales. That's the<br>only way for us to earn their respect... and their fear."
+|stat_text                               = Supported [[Crossbow]] [[Ammunition]] Skills cannot [[Reload]]<br>Supported Skills load 4 bolts when you Dodge<br>Supported Skills load 3 additional bolts
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = active_skill_cannot_manually_reload
+|static_stat1_value                      = 1
+|static_stat2_id                         = crossbow_load_x_bolts_on_dodge
+|static_stat2_value                      = 4
+|static_stat3_id                         = support_double_barrel_number_of_crossbow_bolts_+
+|static_stat3_value                      = 3
+|level1                                  = 1
+}}

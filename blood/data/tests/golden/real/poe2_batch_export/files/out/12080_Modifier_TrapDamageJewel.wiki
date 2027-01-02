@@ -1,0 +1,18 @@
+{{Mod
+|id                               = TrapDamageJewel
+|mod_groups                       = DamageForm
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Trapping
+|mod_type                         = TrapDamageForJewel
+|tags                             = damage
+|stat1_id                         = trap_damage_+%
+|stat1_min                        = 14
+|stat1_max                        = 16
+|stat_text                        = (14-16)% increased [[Trap]] Damage
+|spawn_weight1_tag                = not_str
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

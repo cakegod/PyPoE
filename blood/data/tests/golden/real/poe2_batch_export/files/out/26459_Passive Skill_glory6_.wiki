@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = glory6_
+|name                                = Invigorating Grandeur
+|is_notable                          = True
+|icon                                = IncreasedPhysicalDamage
+|stat1_id                            = recover_%_maximum_life_per_glory_consumed
+|stat1_value                         = 1
+|stat_text                           = Recover 1% of maximum Life per [[Glory]] consumed
+}}

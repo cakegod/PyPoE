@@ -1,0 +1,17 @@
+{{Mod
+|id                               = StrongboxChestDropsIdentified1
+|mod_groups                       = ChestDropsIdentified
+|domain                           = 5
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Wisdom
+|mod_type                         = ChestDropsIdentified
+|stat1_id                         = chest_items_drop_identified
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contains Identified Items
+|spawn_weight1_tag                = currency_strongbox
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BeltImplicitIncreasedCharmChargesGained1
+|mod_groups                       = BeltCharmChargesGained
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 55
+|mod_type                         = BeltIncreasedCharmChargesGained
+|tags                             = charm
+|stat1_id                         = charm_charges_gained_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Charm]] Charges gained
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChargeBonusPhysicalDamageReductionPerPowerCharge_
+|mod_groups                       = AdditionalPhysicalDamageReduction
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageReductionPerPowerCharge
+|tags                             = physical
+|stat1_id                         = physical_damage_reduction_percent_per_power_charge
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 1% additional Physical Damage Reduction per Power Charge
+}}

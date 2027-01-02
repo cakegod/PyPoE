@@ -1,0 +1,12 @@
+{{Mod
+|id                               = RitualRiteContainsGreaterChaos
+|mod_groups                       = RitualRiteContainsGreaterChaos
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualRiteContainsGreaterChaos
+|stat1_id                         = map_ritual_contains_greater_chaos
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Foretold Bounty]]: Greater Chaos Orb
+}}

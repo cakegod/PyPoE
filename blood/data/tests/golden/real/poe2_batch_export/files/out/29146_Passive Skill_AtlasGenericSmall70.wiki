@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall70
+|name                                = Essence and Azmeri Spirit Chance
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_monolith_chance_+%
+|stat1_value                         = 20
+|stat2_id                            = map_tormented_spirit_chance_+%
+|stat2_value                         = 20
+|stat_text                           = 20% increased chance of [[Essence (encounter)|Essences]]<br>20% increased chance of [[Azmeri Spirit]]s
+}}

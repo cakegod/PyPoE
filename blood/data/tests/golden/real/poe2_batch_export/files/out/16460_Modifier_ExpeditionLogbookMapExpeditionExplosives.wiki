@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ExpeditionLogbookMapExpeditionExplosives
+|mod_groups                       = MapExpeditionExplosives
+|domain                           = 6
+|generation_type                  = 23
+|required_level                   = 1
+|mod_type                         = MapExpeditionExplosives
+|stat1_id                         = map_expedition_explosives_+%
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = (25-50)% increased number of [[Expedition]] Explosives
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

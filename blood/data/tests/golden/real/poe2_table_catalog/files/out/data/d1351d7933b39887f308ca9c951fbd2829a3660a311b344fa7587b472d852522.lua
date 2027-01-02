@@ -1,0 +1,1 @@
+return {["fields"]={"Id","Key0","Archetype","Gem","BK2File"},["types"]={"ref|string","ref|out","ref|list|ref|out","ref|out","ref|string"},["key"]="Id",["count"]=0,["links"]={["Archetype"]={"Archetypes",0,""},["Gem"]={"BaseItemTypes",0,""}},["rows"]={},["ids"]={}}

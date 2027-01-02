@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable6
+|name                                = Twin Threats
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNode (AtlasTrees)
+|stat1_id                            = map_duplicate_x_rare_monsters
+|stat1_value                         = 1
+|stat_text                           = 1 [[Rare]] Monster per Area is Duplicated
+}}

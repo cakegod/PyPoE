@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Spar
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemSpar
+|gem_effect_id                           = SparSupport
+|skill_id                                = SupportSparPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Spar
+|gem_description                         = Supports [[Melee]] [[Attack]]s that [[Hit]]. Supported Skills are more capable of [[Stun]]ning targets the closer you are to being [[Heavily Stun]]ned.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Hit Damage|Hits]] from Supported Skills [[Stun]] Enemies as though dealing more Damage equivalent to the<br>current percentage of your [[Heavy Stun|Stun Bar]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_hit_damage_stun_multiplier_+%_final_from_current_poise
+|static_stat1_value                      = 100
+|level1                                  = 1
+}}

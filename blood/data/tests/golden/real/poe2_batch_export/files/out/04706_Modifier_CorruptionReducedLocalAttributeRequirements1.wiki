@@ -1,0 +1,24 @@
+{{Mod
+|id                               = CorruptionReducedLocalAttributeRequirements1
+|mod_groups                       = LocalAttributeRequirements
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = LocalAttributeRequirements
+|stat1_id                         = local_attribute_requirements_+%
+|stat1_min                        = -20
+|stat1_max                        = -10
+|stat_text                        = (10-20)% reduced [[Attribute]] Requirements
+|spawn_weight1_tag                = armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = weapon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = wand
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = staff
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = sceptre
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 0
+}}

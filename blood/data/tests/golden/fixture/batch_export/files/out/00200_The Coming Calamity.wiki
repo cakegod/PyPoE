@@ -1,0 +1,14 @@
+{{Item
+|name = The Coming Calamity
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Heroic Armour
+|implicit1_text = Grants Skill: Level 14 Herald of Ash
+|implicit2_text = Grants Skill: Level 14 Herald of Ice
+|implicit3_text = Grants Skill: Level 14 Herald of Thunder
+|implicit4_text = Banner Skills have (12-20)% increased Aura Magnitudes
+|explicit1_text = +(30-40)% to all Elemental Resistances
+|explicit2_text = Enemies in your Presence have no Elemental Resistances
+|explicit3_text = Herald Skills deal (50-100)% increased Damage
+|flavour_text = Whiff of cold, tiny spark, faintest flicker in the dark.<br>Embers swirl, ice takes form, sky exposed - Death's perfect storm.<br>Frost and thunder, flames shine bright, ruin walks the land tonight.<br>By your hand they dance and bend, wield them and brook no end.
+}}

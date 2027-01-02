@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = block14
+|name                                = Towering Shield
+|is_notable                          = True
+|icon                                = blockstr
+|stat1_id                            = block_chance_+%_if_blocked_with_active_block_recently
+|stat1_value                         = 25
+|stat2_id                            = shield_armour_evasion_energy_shield_+%
+|stat2_value                         = 50
+|stat_text                           = 25% increased Chance to [[Block]] if you've [[Block]]ed a [[Hit]] with a [[ActiveBlocking|Blocking]] Skill [[Recently]]<br>50% increased [[Armour]], [[Evasion]] and [[EnergyShield|Energy Shield]] from Equipped [[Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = shield27,block4
+|connections                         = shield27,block4
+}}

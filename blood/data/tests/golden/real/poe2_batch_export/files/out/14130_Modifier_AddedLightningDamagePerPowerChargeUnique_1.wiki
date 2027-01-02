@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AddedLightningDamagePerPowerChargeUnique__1
+|mod_groups                       = AddedLightningDamagePerPowerCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AddedLightningDamagePerPowerCharge
+|tags                             = caster_damage, elemental_damage, damage, elemental, lightning, caster
+|stat1_id                         = minimum_added_lightning_damage_to_spells_per_power_charge
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat2_id                         = maximum_added_lightning_damage_to_spells_per_power_charge
+|stat2_min                        = 9
+|stat2_max                        = 9
+|stat_text                        = Adds 3 to 9 Lightning Damage to Spells per Power Charge
+}}

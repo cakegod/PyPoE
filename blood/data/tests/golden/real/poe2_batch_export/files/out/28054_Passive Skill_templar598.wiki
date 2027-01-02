@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = templar598
+|name                                = TEMPLAR
+|icon                                = axedmgspeed
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = placeholder1,AscendancyTemplar1Start,AscendancyTemplar2Start,AscendancyTemplar3Start,AscendancyDruid3Start,AscendancyDruid2Start,AscendancyDruid1Start,placeholder2
+|connections                         = placeholder1,AscendancyTemplar1Start,AscendancyTemplar2Start,AscendancyTemplar3Start,AscendancyDruid3Start,AscendancyDruid2Start,AscendancyDruid1Start,placeholder2
+}}

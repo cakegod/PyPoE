@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SocketedGemsGetElementalProliferationUniqueBodyInt5
+|mod_groups                       = DisplaySocketedGemGetsElementalProliferation
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedGemGetsElementalProliferation
+|tags                             = support, gem
+|stat1_id                         = local_display_socketed_gems_get_elemental_proliferation_level
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Socketed Gems are Supported by Level 5 Elemental Proliferation
+}}

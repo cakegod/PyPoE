@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMinionReviveSpeed2
+|mod_groups                       = MinionReviveSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionReviveSpeed
+|tags                             = minion
+|stat1_id                         = minion_resummon_speed_+%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = [[Minion]]s [[Reviving Minions|Revive]] (10-15)% faster
+}}

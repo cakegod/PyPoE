@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MovementVelocityWhileIgnitedUnique__2
+|mod_groups                       = MovementVelocityWhileIgnited
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MovementVelocityWhileIgnited
+|tags                             = speed
+|stat1_id                         = movement_velocity_+%_while_ignited
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased Movement Speed while Ignited
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency30
+|name                                = Refuse Emptiness
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_orbs_of_transmutation
+|stat1_value                         = 1
+|stat2_id                            = brequel_reward_no_orbs_of_annulment
+|stat2_value                         = 1
+|stat_text                           = Cannot Birth [[OrbOfTransmutation|Orbs of Transmutation]]<br>Cannot Birth [[AnnulmentOrb|Orbs of Annulment]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency29
+|connections                         = BrequelTreeCurrency29
+}}

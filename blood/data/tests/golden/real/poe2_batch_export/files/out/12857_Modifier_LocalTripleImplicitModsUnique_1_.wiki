@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LocalTripleImplicitModsUnique__1__
+|mod_groups                       = LocalModifiesImplicitMods
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalModifiesImplicitMods
+|stat1_id                         = local_implicit_stat_magnitude_+%
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat_text                        = Implicit Modifier magnitudes are tripled
+}}

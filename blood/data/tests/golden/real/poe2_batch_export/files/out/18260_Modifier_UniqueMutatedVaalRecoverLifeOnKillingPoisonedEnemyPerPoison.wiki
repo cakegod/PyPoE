@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalRecoverLifeOnKillingPoisonedEnemyPerPoison
+|mod_groups                       = RecoverLifeOnKillingPoisonedEnemy
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RecoverLifeOnKillingPoisonedEnemyPerPoison
+|tags                             = mutatedunique_vaal
+|stat1_id                         = recover_permyriad_maximum_life_per_poison_on_enemy_on_kill
+|stat1_min                        = 50
+|stat1_max                        = 100
+|stat_text                        = Recover (0.5-1)% of maximum Life per Poison affecting Enemies you Kill
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ClawAttackSpeedModsAlsoAffectUnarmed__1
+|mod_groups                       = ClawAttackSpeedModsAlsoAffectUnarmed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ClawAttackSpeedModsAlsoAffectUnarmed
+|tags                             = attack, speed
+|stat1_id                         = modifiers_to_claw_attack_speed_also_affect_unarmed_melee_attack_speed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Modifiers to Claw [[Attack]] Speed also apply to Unarmed [[Attack]] Speed with [[Melee]] Skills
+}}

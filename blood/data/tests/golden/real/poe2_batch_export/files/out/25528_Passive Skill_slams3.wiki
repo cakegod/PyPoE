@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = slams3
+|name                                = Slam Skill Area
+|icon                                = AreaDmgNode
+|stat1_id                            = slam_skill_area_of_effect_+%
+|stat1_value                         = 10
+|stat_text                           = [[Slam]] Skills have 10% increased Area of Effect
+}}

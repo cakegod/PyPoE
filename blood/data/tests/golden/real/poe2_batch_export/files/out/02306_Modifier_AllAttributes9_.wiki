@@ -1,0 +1,18 @@
+{{Mod
+|id                               = AllAttributes9_
+|mod_groups                       = AllAttributes
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 82
+|name                             = of the Infinite
+|mod_type                         = AllAttributes
+|tags                             = attribute
+|stat1_id                         = additional_all_attributes
+|stat1_min                        = 23
+|stat1_max                        = 24
+|stat_text                        = +(23-24) to all [[Attributes]]
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

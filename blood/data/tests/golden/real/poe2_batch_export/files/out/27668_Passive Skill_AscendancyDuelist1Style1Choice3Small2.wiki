@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style1Choice3Small2
+|name                                = Stun Buildup
+|ascendancy_class                    = Master at Arms
+|icon                                = WeaponMasterNode (MasterAtArms)
+|stat1_id                            = hit_damage_stun_multiplier_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Stun]] Buildup
+}}

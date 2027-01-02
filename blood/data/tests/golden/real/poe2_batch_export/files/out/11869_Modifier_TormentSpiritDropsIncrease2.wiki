@@ -1,0 +1,15 @@
+{{Mod
+|id                               = TormentSpiritDropsIncrease2
+|mod_groups                       = TormentSpiritDropsIncrease
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TormentSpiritDropsIncrease
+|stat1_id                         = monster_dropped_item_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = monster_dropped_item_rarity_+%
+|stat2_min                        = 3400
+|stat2_max                        = 3400
+|stat_text                        = 
+}}

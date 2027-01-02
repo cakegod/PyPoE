@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = curses10
+|name                                = Master of Hexes
+|is_notable                          = True
+|icon                                = CurseEffectNotable
+|stat1_id                            = curse_effect_+%
+|stat1_value                         = 18
+|stat2_id                            = base_curse_duration_+%
+|stat2_value                         = -25
+|stat_text                           = 18% increased [[Curse]] [[Magnitude]]s<br>25% reduced [[Curse]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = curses21,mastery_curse69
+|connections                         = curses21,mastery_curse69
+}}

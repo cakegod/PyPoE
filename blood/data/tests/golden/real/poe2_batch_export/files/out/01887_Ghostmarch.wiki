@@ -1,0 +1,12 @@
+{{Item
+|name = Ghostmarch
+|class_id = Boots
+|rarity_id = unique
+|base_item = Threaded Shoes
+|explicit1_text = 15% increased Movement Speed
+|explicit2_text = (100-150)% increased Evasion and Energy Shield
+|explicit3_text = +(30-50) to maximum Mana
+|explicit4_text = +(17-23)% to Chaos Resistance
+|explicit5_text = Dodge Roll passes through Enemies
+|flavour_text = The cursed ones march forever,<br>On their hopeless, last endeavour.
+}}

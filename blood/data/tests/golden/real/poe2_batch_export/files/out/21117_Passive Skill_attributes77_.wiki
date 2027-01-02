@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes77_
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence44,power_charges17,passive_keystone_auto_invocation,cold_penetration11,triggers11,intelligence36_
+|connections                         = intelligence44,power_charges17,passive_keystone_auto_invocation,cold_penetration11,triggers11,intelligence36_
+}}

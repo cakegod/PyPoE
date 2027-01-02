@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BetrayalChestAdditionalUnique
+|mod_groups                       = ChestDropPoolTypeUnique
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestDropPoolTypeUnique
+|stat1_id                         = chest_drop_additional_number_of_uniques_of_drop_pool_types
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contains an additional Unique Item
+}}

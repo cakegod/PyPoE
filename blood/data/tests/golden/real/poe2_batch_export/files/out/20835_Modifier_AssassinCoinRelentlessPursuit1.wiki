@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinRelentlessPursuit1
+|mod_groups                       = SlowPotency
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Relentless Pursuit
+|mod_type                         = SlowPotency
+|domain_name                      = Assassin Coin
+|stat1_id                         = base_slow_potency_+%
+|stat1_min                        = -50
+|stat1_max                        = -35
+|stat_text                        = (35-50)% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

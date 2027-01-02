@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AllResistancesImplictHelmetDemigods1
+|mod_groups                       = AllResistances
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AllResistances
+|tags                             = cold_resistance, elemental_resistance, fire_resistance, lightning_resistance, elemental, fire, cold, lightning, resistance
+|stat1_id                         = base_resist_all_elements_%
+|stat1_min                        = 8
+|stat1_max                        = 16
+|stat_text                        = +(8-16)% to all [[Elemental]] [[Resistances]]
+}}

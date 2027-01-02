@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterFlaskRecoveryIncreaseKaomSummon
+|mod_groups                       = MonsterSlainFlaskCharges
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterSlainFlaskChargesIncrease
+|tags                             = flask
+|stat1_id                         = monster_slain_flask_charges_granted_+%
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat_text                        = 
+}}

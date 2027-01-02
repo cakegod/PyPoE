@@ -1,0 +1,17 @@
+{{Mod
+|id                               = TimeInfluenceCharges1
+|mod_groups                       = ChargeChanceToNotConsume
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Chronomancy
+|mod_type                         = ChargeChanceToNotConsume
+|stat1_id                         = charge_skip_consume_chance_%
+|stat1_min                        = 7
+|stat1_max                        = 10
+|stat_text                        = Skills have (7-10)% chance to not remove [[Charges]] but still count as consuming them
+|spawn_weight1_tag                = chronomancy
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

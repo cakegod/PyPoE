@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = energy_shield_recovery1
+|name                                = Energy Shield Delay
+|icon                                = EnergyShieldRechargeDeflect
+|stat1_id                            = energy_shield_delay_-%
+|stat1_value                         = 4
+|stat2_id                            = base_deflection_rating_%_of_evasion_rating
+|stat2_value                         = 4
+|stat3_id                            = base_mana_cost_efficiency_+%
+|stat3_value                         = 5
+|stat_text                           = 4% [[Energy Shield|faster start of Energy Shield Recharge]]<br>Gain [[Deflect|Deflection Rating]] equal to 4% of [[Evasion Rating]]<br>5% increased Mana Cost [[Efficiency]]
+}}

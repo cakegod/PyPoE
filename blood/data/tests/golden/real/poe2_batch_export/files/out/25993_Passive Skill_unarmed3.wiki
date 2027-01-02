@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = unarmed3
+|name                                = Attack Damage
+|icon                                = MonkStrengthChakra
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Attack]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = unarmed4_,unarmed1
+|connections                         = unarmed4_,unarmed1
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveKulemak12
+|mod_groups                       = ChaosResistance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = YouAndAlliesInPresenceChaosResistance
+|stat1_id                         = you_and_allies_in_presence_chaos_damage_resistance_%
+|stat1_min                        = 17
+|stat1_max                        = 23
+|stat_text                        = You and [[Allies]] in your [[Presence]] have +(17-23)% to [[Chaos]] Resistance
+}}

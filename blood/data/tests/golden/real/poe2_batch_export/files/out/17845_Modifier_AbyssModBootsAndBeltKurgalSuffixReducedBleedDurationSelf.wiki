@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModBootsAndBeltKurgalSuffixReducedBleedDurationSelf
+|mod_groups                       = ReducedAilmentDuration
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Kurgal
+|mod_type                         = ReducedBleedDuration
+|tags                             = bleed, unveiled_mod, kurgal_mod, physical, ailment
+|stat1_id                         = self_bleed_duration_+%
+|stat1_min                        = -30
+|stat1_max                        = -20
+|stat_text                        = (20-30)% reduced Duration of [[Bleeding]] on You
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = kurgal_mod
+|spawn_weight4_value              = 1
+}}

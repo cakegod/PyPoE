@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency32
+|name                                = Catalyst Chance
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_catalyst_chance_%
+|stat1_value                         = 15
+|stat_text                           = 15% chance for Birthed Currency to be a [[Catalyst]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency38,BrequelTreeCurrency36,BrequelTreeCurrency34,BrequelTreeCurrency33,BrequelTreeCurrency11
+|connections                         = BrequelTreeCurrency38,BrequelTreeCurrency36,BrequelTreeCurrency34,BrequelTreeCurrency33,BrequelTreeCurrency11
+}}

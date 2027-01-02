@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = sentinels11
+|name                                = Holy Protector
+|is_notable                          = True
+|icon                                = MiracleMaker
+|stat1_id                            = minion_maximum_life_+%
+|stat1_value                         = 25
+|stat2_id                            = block_chance_+%
+|stat2_value                         = 10
+|stat_text                           = [[Minion]]s have 25% increased maximum Life<br>10% increased [[Block]] chance
+|tree1_id                            = Default
+|tree1_connections                   = mastery_miniondefence179,sentinels3
+|connections                         = mastery_miniondefence179,sentinels3
+}}

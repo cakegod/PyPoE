@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PhysicalDamageConvertedToChaosPerLevelUnique__1
+|mod_groups                       = PhysicalDamageConvertToChaos
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageConvertToChaosPerLevel
+|tags                             = chaos_damage, physical_damage, damage, physical, chaos
+|stat1_id                         = non_skill_base_physical_damage_%_to_convert_to_chaos_per_level
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = krillsons_choice
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 1% of [[Physical]] Damage [[Damage conversion|Converted]] to [[Chaos]] Damage per Level
+}}

@@ -1,0 +1,3 @@
+return {["fields"]={"Id","Unknown0","ContentType","Mods","Animation"},["types"]={"ref|string","int","ref|out","ref|list|ref|out","ref|out"},["key"]="Id",["count"]=3,["links"]={["ContentType"]={"EndgameMapContent",0,""},["Mods"]={"Mods",0,""},["Animation"]={"MiscAnimated",0,""}},["rows"]={{"Blackblood",1,67,{18006,18007,18008,18009,18010,18011},11655},
+{"Lightless",2,67,{18012,18013,18014,18015,18016,18017},11656},
+{"OfThePit",3,6,{18018,18019,18020,18021,18022,18023},11657}},["ids"]={["Blackblood"]=1,["Lightless"]=2,["OfThePit"]=3}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = ignite_mitigation12
+|name                                = Melting Flames
+|is_notable                          = True
+|icon                                = firedamagestr
+|stat1_id                            = permanent_fire_damage_+%_per_second_of_ignite_up_to_10%
+|stat1_value                         = 1
+|stat_text                           = Enemies [[Ignite]]d by you permanently take 1% increased [[Fire]] Damage for each second they have ever been [[Ignite]]d by you, up to a maximum of 10%
+|tree1_id                            = Default
+|tree1_connections                   = mastery_fire117,ignite_mitigation9
+|connections                         = mastery_fire117,ignite_mitigation9
+}}

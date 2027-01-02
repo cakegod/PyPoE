@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Tactician
+|flavour_text = ''Countless wars have left you with skills somewhat resembling a decent officer...''
+}}

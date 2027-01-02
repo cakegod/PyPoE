@@ -1,0 +1,21 @@
+{{Item
+|name = Shrouded Mail
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrDex4aEndgame
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, body_armour, armour, default
+|inventory_icon = Cloaked Mail
+|drop_level = 70
+|required_level = 70
+|required_strength = 67
+|required_dexterity = 67
+|armour_max = 273
+|armour_min = 273
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 248
+|evasion_min = 248
+|implicit1 = BodyArmourImplicitFireResistance1
+|movement_speed = -4
+}}

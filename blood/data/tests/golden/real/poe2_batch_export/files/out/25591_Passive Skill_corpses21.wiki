@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = corpses21
+|name                                = Utmost Offering
+|is_notable                          = True
+|icon                                = CorpseDamage
+|stat1_id                            = offerings_cannot_be_damaged_if_created_recently
+|stat1_value                         = 1
+|stat_text                           = [[Offering]]s cannot be damaged if they have been created [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = corpses22,corpses19,corpses20___
+|connections                         = corpses22,corpses19,corpses20___
+}}

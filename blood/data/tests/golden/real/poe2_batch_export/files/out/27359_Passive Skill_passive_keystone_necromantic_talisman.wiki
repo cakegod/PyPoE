@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_necromantic_talisman
+|name                                = Necromantic Talisman
+|flavour_text                        = I give you everything, my pets. Do not disappoint me.
+|is_keystone                         = True
+|icon                                = NecromanticTalismanKeystone
+|stat1_id                            = minions_get_amulet_stats_instead_of_you
+|stat1_value                         = 1
+|stat_text                           = All bonuses from [[Equipped]] Amulet apply to your [[Minion]]s instead of you
+|tree1_id                            = Default
+|tree1_connections                   = attributes63
+|connections                         = attributes63
+}}

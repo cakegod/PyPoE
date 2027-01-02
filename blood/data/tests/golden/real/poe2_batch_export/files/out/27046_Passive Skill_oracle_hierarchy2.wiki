@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_hierarchy2
+|name                                = Physical Damage
+|icon                                = PhysicalDamageNode
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = oracle_hierarchy7,oracle_hierarchy1
+|connections                         = oracle_hierarchy7,oracle_hierarchy1
+}}

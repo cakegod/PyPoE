@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MinionBlindImmunityUnique__1
+|mod_groups                       = MinionBlindImmunity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionBlindImmunity
+|tags                             = minion
+|stat1_id                         = minions_cannot_be_blinded
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Minions cannot be Blinded
+}}

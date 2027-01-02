@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = lightning56
+|name                                = Archon Effect
+|icon                                = ArchonGeneric
+|stat1_id                            = archon_effect_on_you_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased effect of [[Archon]] [[Buff]]s on you
+|tree1_id                            = Default
+|tree1_connections                   = lightning57,lightning54
+|connections                         = lightning57,lightning54
+}}

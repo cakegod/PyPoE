@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = melee31
+|name                                = Infused Edge
+|is_notable                          = True
+|icon                                = Poison
+|stat1_id                            = recover_%_maximum_mana_on_killing_enemy_afflicted_with_necrotic_poison
+|stat1_value                         = 2
+|stat2_id                            = base_poison_duration_+%
+|stat2_value                         = 15
+|stat_text                           = Recover 2% of maximum Mana on kill against enemies affected by [[NecroticPoison|Necrotic Poison]]<br>15% increased [[Poison]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = mana_leech6,mastery_attack279,attack17
+|connections                         = mana_leech6,mastery_attack279,attack17
+}}

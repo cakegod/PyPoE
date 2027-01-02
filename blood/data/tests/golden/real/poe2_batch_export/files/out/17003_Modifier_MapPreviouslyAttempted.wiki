@@ -1,0 +1,21 @@
+{{Mod
+|id                               = MapPreviouslyAttempted
+|mod_groups                       = Nothing
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapPreviouslyAttempted
+|stat1_id                         = map_no_natural_core_leagues
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_previously_attempted
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = map_item_drop_quantity_+%
+|stat3_min                        = -50
+|stat3_max                        = -50
+|stat4_id                         = map_monster_slain_experience_+%_final_from_attempted_map
+|stat4_min                        = -50
+|stat4_max                        = -50
+|stat_text                        = 50% reduced Quantity of Items found in this Area
+}}

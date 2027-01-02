@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasConquerersCastle1
+|name                                = Rathmire Castle
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|stat_text                           = 
+|tree1_id                            = EndgameMap
+|tree1_connections                   = AtlasConquerersMission3,AtlasConquerorsEzomyteHuntingGrounds1,AtlasConquerorsEzomyteHuntingGrounds3,AtlasConquerersMission22,AtlasConquerersMission5
+|connections                         = AtlasConquerersMission3,AtlasConquerorsEzomyteHuntingGrounds1,AtlasConquerorsEzomyteHuntingGrounds3,AtlasConquerersMission22,AtlasConquerersMission5
+}}

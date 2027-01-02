@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = slam_area5
+|name                                = Behemoth
+|is_notable                          = True
+|icon                                = AreaDmgNode
+|stat1_id                            = maximum_life_+%
+|stat1_value                         = 3
+|stat2_id                            = attack_area_of_effect_+%
+|stat2_value                         = 8
+|stat3_id                            = your_slam_aftershock_chance_%
+|stat3_value                         = 10
+|stat_text                           = 3% increased maximum Life<br>8% increased Area of Effect for [[Attack]]s<br>10% [[Surpassing]] chance for [[Slam]] Skills you use yourself to cause an [[Aftershock]]
+|tree1_id                            = Default
+|tree1_connections                   = slam_area4,slam_area3
+|connections                         = slam_area4,slam_area3
+}}

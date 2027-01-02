@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Cold Inhibitor
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemColdInhibitor
+|gem_effect_id                           = ColdInhibitionSupport
+|skill_id                                = SupportColdInhibitionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Cold
+|gem_tier                                = 4
+|support_item_level                      = 45
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Infusion Inhibitor
+|gem_description                         = Supports [[Infusion|Infusible]] [[Spell]]s you use or [[Trigger]] yourself, causing them to deal more [[Fire]] and [[Lightning]] Damage if you have a [[Infusion|Cold Infusion]] but prevents them from consuming [[Infusion|Cold Infusions]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills cannot consume [[Cold]] [[Infusion]]s<br>Supported Skills deal 15% more [[Fire]] and [[Lightning]] Damage if you have a [[Infusion|Cold Infusion]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = cannot_consume_cold_infusions
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_cold_inhibitor_fire_and_lightning_damage_+%_final_if_you_have_a_cold_infusion
+|static_stat2_value                      = 15
+|level1                                  = 1
+}}

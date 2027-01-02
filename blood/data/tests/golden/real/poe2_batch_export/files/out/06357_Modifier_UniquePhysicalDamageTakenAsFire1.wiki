@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniquePhysicalDamageTakenAsFire1
+|mod_groups                       = DamageTakenAsFire
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalHitAndDoTDamageTakenAsFire
+|stat1_id                         = physical_hit_and_dot_damage_%_taken_as_fire
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% of [[Physical]] Damage taken as [[Fire]] Damage
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_power_charge1
+|name                                = Gain Maximum Power Charges on Gaining Power Charge
+|icon                                = chargeint
+|stat1_id                            = gain_maximum_power_charges_on_power_charge_gained_%_chance
+|stat1_value                         = 2
+|stat_text                           = 2% chance that if you would gain [[Power Charge]]s, you instead gain up to<br>your maximum number of [[Power Charge]]s
+|tree1_id                            = Default
+|tree1_connections                   = oracle_power_charge3,oracle_power_charge2,strength51
+|connections                         = oracle_power_charge3,oracle_power_charge2,strength51
+}}

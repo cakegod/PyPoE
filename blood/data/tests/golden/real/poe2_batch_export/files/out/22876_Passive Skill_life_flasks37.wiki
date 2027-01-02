@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = life_flasks37
+|name                                = Blood of Rage
+|is_notable                          = True
+|icon                                = flaskstr
+|stat1_id                            = rage_gained_on_life_flask_use
+|stat1_value                         = 8
+|stat_text                           = Gain 8 [[Rage]] when you use a Life [[Flask]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_rage_6670,life_flasks35,life_flasks36
+|connections                         = mastery_rage_6670,life_flasks35,life_flasks36
+}}

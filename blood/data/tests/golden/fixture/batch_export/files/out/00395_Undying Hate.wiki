@@ -1,0 +1,10 @@
+{{Item
+|name = Undying Hate
+|class_id = Jewel
+|rarity_id = unique
+|base_item = Timeless Jewel
+|drop_text = Dropped by Abyss
+|explicit1_text = Glorifying the defilement of (79-30977) souls in tribute to Amanamu Passives in radius are Conquered by the Abyssals Desecration makes this item unstable
+|explicit2_text = Historic
+|flavour_text = They believed themselves driven by necessity,<br>but that desperation made them monstrous.
+}}

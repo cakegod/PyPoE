@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_energyshield104
+|name                                = Energy Shield Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupEnergyShield
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = energy_shield38,energy_shield39,stun_threshold_from_energy_shield12
+|connections                         = energy_shield38,energy_shield39,stun_threshold_from_energy_shield12
+}}

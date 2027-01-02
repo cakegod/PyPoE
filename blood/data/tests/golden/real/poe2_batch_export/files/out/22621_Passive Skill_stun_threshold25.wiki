@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = stun_threshold25
+|name                                = Stun Threshold and Strength
+|icon                                = life1
+|stat1_id                            = stun_threshold_+%
+|stat1_value                         = 10
+|stat2_id                            = base_strength
+|stat2_value                         = 5
+|stat_text                           = 10% increased [[Stun Threshold]]<br>+5 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = stun_threshold27,strength61_
+|connections                         = stun_threshold27,strength61_
+}}

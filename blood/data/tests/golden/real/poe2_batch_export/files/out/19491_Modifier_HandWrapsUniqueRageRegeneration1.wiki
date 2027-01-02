@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueRageRegeneration1
+|mod_groups                       = RageRegenerationPerMinute
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RageRegenerationPerMinute
+|stat1_id                         = base_rage_regeneration_per_minute
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat_text                        = Regenerate 5 [[Rage]] per second
+}}

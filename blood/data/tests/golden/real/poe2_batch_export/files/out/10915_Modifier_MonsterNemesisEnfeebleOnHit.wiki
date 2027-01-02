@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterNemesisEnfeebleOnHit
+|mod_groups                       = MonsterNemesis
+|domain                           = 3
+|generation_type                  = 4
+|required_level                   = 4
+|name                             = Bringer of Weakness
+|mod_type                         = MonsterNemesisEnfeebleOnHit
+|tags                             = caster, curse
+|stat1_id                         = curse_on_hit_%_enfeeble
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Curse]] Enemies with Enfeeble on Hit (Hidden)
+|spawn_weight1_tag                = rare
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mace13
+|name                                = Mace Aftershock Chance
+|icon                                = macedmg
+|stat1_id                            = your_slam_aftershock_chance_%
+|stat1_value                         = 8
+|stat_text                           = 8% [[Surpassing]] chance for [[Slam]] Skills you use yourself to cause an [[Aftershock]]
+|tree1_id                            = Default
+|tree1_connections                   = mace3,mace12,strength65_
+|connections                         = mace3,mace12,strength65_
+}}

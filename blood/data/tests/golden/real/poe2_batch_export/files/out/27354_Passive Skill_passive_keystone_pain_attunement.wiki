@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_pain_attunement
+|name                                = Pain Attunement
+|flavour_text                        = Embrace the pain, drink it in.<br>Your enemies will know your agony tenfold.
+|is_keystone                         = True
+|icon                                = KeystonePainAttunement
+|stat1_id                            = keystone_pain_attunement
+|stat1_value                         = 1
+|stat_text                           = Deal 20% more Damage for 8 seconds when you are [[Hit]] by an Enemy when on [[LowLife|Low Life]]<br>Hits against you have 50% more [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = intelligence72
+|connections                         = intelligence72
+}}

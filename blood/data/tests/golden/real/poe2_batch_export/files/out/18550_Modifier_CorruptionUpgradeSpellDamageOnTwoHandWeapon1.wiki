@@ -1,0 +1,17 @@
+{{Mod
+|id                               = CorruptionUpgradeSpellDamageOnTwoHandWeapon1
+|mod_groups                       = WeaponCasterDamagePrefix
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponSpellDamage
+|tags                             = caster_damage, upgraded_corruption_mod, damage, caster
+|stat1_id                         = spell_damage_+%
+|stat1_min                        = 120
+|stat1_max                        = 180
+|stat_text                        = (120-180)% increased [[Spell]] Damage
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

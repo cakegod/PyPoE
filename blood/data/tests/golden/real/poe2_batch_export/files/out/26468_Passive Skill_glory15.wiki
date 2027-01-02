@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = glory15
+|name                                = Glorious Anticipation
+|is_notable                          = True
+|icon                                = IncreasedPhysicalDamage
+|stat1_id                            = gain_X_glory_every_2_seconds_per_rare_unique_monster_in_presence
+|stat1_value                         = 1
+|stat_text                           = Skills gain 1 [[Glory]] every 2 seconds for each [[Rarity|Rare or Unique]] monster in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack7,glory14
+|connections                         = mastery_attack7,glory14
+}}

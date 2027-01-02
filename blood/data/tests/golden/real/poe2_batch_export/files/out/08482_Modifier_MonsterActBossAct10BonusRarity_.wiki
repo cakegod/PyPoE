@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterActBossAct10BonusRarity_
+|mod_groups                       = MonsterDroppedItemRarity
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterDroppedItemRarityIncrease
+|stat1_id                         = monster_dropped_item_rarity_+%
+|stat1_min                        = 20000
+|stat1_max                        = 20000
+|stat_text                        = 
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SpellBlockIncreasedDuringFlaskEffectUnique__1_
+|mod_groups                       = SpellBlockDuringFlaskEffect
+|domain                           = 2
+|generation_type                  = 3
+|required_level                   = 85
+|mod_type                         = SpellBlockDuringFlaskEffect
+|tags                             = block, flask
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = 
+}}

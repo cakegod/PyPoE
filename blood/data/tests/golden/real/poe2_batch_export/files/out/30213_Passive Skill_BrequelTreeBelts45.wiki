@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts45
+|name                                = Caster Suffix Modifier Level
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_minimum_caster_suffix_modifier_levela
+|stat1_value                         = 50
+|stat_text                           = Caster Suffix Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 50
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeBelts43
+|connections                         = BrequelTreeBelts43
+}}

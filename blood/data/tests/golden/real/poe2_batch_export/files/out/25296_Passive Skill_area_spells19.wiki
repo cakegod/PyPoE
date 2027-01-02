@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = area_spells19
+|name                                = Spell Area of Effect
+|icon                                = areaofeffect
+|stat_text                           = 
+}}

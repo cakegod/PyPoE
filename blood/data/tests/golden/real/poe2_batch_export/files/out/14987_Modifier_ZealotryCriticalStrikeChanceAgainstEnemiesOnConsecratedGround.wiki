@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ZealotryCriticalStrikeChanceAgainstEnemiesOnConsecratedGround
+|mod_groups                       = AuraBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ZealotryCriticalStrikeChanceAgainstEnemiesOnConsecratedGround
+|tags                             = critical
+|stat1_id                         = critical_strike_chance_+%_against_enemies_on_consecrated_ground_while_affected_by_zealotry
+|stat1_min                        = 100
+|stat1_max                        = 120
+|stat_text                        = (100-120)% increased [[Critical Hit]] Chance against Enemies on Consecrated Ground while affected by Zealotry
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFreezeBuildupAgainstParriedEnemies1
+|mod_groups                       = FreezeDamageIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FreezeBuildupAgainstParriedEnemies
+|tags                             = block, ailment
+|stat1_id                         = freeze_buildup_+%_against_parried_enemy
+|stat1_min                        = 200
+|stat1_max                        = 300
+|stat_text                        = (200-300)% increased [[Freeze]] Buildup inflicted on [[Parried]] targets
+}}

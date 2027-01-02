@@ -1,0 +1,20 @@
+{{Mod
+|id                               = MonsterIgniteChanceIncrease1
+|mod_groups                       = IgniteChanceIncrease
+|domain                           = 3
+|generation_type                  = 2
+|required_level                   = 12
+|name                             = of Ignition
+|mod_type                         = MonsterModAlwaysIgnite
+|stat1_id                         = all_damage_can_ignite
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = always_ignite
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Damage type|All Damage]] from [[Hit Damage|Hits]] [[Contributes]] to [[Flammability]] and [[Ignite]] [[Magnitude]]s (Hidden)<br>Hits always [[Ignite]] (Hidden)
+|spawn_weight1_tag                = fire_affinity
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

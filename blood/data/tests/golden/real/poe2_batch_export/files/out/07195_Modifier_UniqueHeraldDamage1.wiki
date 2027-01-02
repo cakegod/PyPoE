@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueHeraldDamage1
+|mod_groups                       = HeraldDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeraldDamage
+|tags                             = damage
+|stat1_id                         = damage_+%_with_herald_skills
+|stat1_min                        = 50
+|stat1_max                        = 100
+|stat_text                        = [[Herald]] Skills deal (50-100)% increased Damage
+}}

@@ -1,0 +1,11 @@
+{{Item
+|rarity_id                               = normal
+|name                                    = Fireball
+|class_id                                = Active Skill Gem
+|size_x                                  = 1
+|size_y                                  = 1
+|drop_level                              = 5
+|tags                                    = gem, default
+|metadata_id                             = Metadata/Items/Gems/SkillGemFireball
+|help_text                               = Place into an item socket to gain this skill. Right click to remove from a socket.
+}}

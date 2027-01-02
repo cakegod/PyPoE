@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AttackSpeedPerGreenSocketUniqueOneHandSword5
+|mod_groups                       = AttackSpeedPerGreenSocket
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackSpeedPerGreenSocket
+|tags                             = attack, speed
+|stat1_id                         = global_attack_speed_+%_per_green_socket_on_item
+|stat1_min                        = 12
+|stat1_max                        = 12
+|stat_text                        = 12% increased Global [[Attack]] Speed per Green Socket
+}}

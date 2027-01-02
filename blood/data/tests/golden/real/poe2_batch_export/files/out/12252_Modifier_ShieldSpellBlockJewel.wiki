@@ -1,0 +1,20 @@
+{{Mod
+|id                               = ShieldSpellBlockJewel
+|mod_groups                       = FormSpellBlock
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Thwarting
+|mod_type                         = ShieldSpellBlockForJewel
+|tags                             = block
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = two_handed_mod
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = dual_wielding_mod
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 1
+}}

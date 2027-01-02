@@ -1,0 +1,14 @@
+Usage: pypoe wiki publish [OPTIONS] APPROVAL --sha256 HASH
+
+Regenerate every approved change. Stop if anything changed or verification
+fails. Retry the same approval to resume.
+
+Arguments:
+  APPROVAL        File saved by wiki review
+
+Options:
+  --sha256 HASH   Exact approval digest printed by wiki review
+  --limit N       Maximum writes, including PNGs (default: approved selection)
+  --batch-size N  Verify every N saves (1-50, default: 25)
+  --no-input      Use environment credentials without prompting
+  --run-id NAME   New report folder name (default: automatic)

@@ -1,0 +1,1 @@
+return {["fields"]={"PassiveSkillTree"},["types"]={"ref|out"},["key"]="",["count"]=1,["links"]={["PassiveSkillTree"]={"PassiveSkillTrees",0,""}},["rows"]={{0}},["ids"]={}}

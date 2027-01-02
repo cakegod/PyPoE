@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = life_recoup13
+|name                                = Loose Flesh
+|is_notable                          = True
+|icon                                = LifeRecoupNotable
+|stat1_id                            = elemental_damage_taken_%_recouped_as_life
+|stat1_value                         = 20
+|stat_text                           = 20% of [[Elemental Damage]] taken [[Recoup]]ed as Life
+|tree1_id                            = Default
+|tree1_connections                   = mastery_recovery_6677,life_recoup4__
+|connections                         = mastery_recovery_6677,life_recoup4__
+}}

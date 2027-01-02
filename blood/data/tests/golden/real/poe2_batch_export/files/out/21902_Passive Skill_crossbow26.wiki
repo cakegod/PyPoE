@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = crossbow26
+|name                                = Efficient Loading
+|is_notable                          = True
+|icon                                = CrossbowNotable
+|stat1_id                            = %_chance_for_crossbow_reload_to_be_instant
+|stat1_value                         = 30
+|stat_text                           = 30% chance when you [[Reload]] a [[Crossbow]] to be immediate
+|tree1_id                            = Default
+|tree1_connections                   = crossbow23,mastery_crossbow_6418,crossbow24
+|connections                         = crossbow23,mastery_crossbow_6418,crossbow24
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_traps15
+|name                                = Trap Damage
+|icon                                = DexteritySpeedrecoveryNode
+|stat1_id                            = trap_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Trap]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = mastery_trap_6757,shadow_traps17,shadow_traps23
+|connections                         = mastery_trap_6757,shadow_traps17,shadow_traps23
+}}

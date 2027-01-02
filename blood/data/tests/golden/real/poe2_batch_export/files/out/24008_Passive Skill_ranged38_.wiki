@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = ranged38_
+|name                                = Close Confines
+|is_notable                          = True
+|icon                                = projectilespeed
+|stat1_id                            = projectile_chance_to_piece_vs_enemies_within_3m_distance_of_player
+|stat1_value                         = 50
+|stat_text                           = 50% chance for [[Projectile]]s to [[Pierce]] Enemies within 3m distance of you
+|tree1_id                            = Default
+|tree1_connections                   = ranged28,mastery_projectile_6651,ranged27
+|connections                         = ranged28,mastery_projectile_6651,ranged27
+}}

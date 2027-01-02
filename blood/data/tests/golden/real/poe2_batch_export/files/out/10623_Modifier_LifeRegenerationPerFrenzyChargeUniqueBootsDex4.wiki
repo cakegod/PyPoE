@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeRegenerationPerFrenzyChargeUniqueBootsDex4
+|mod_groups                       = LifeRegenerationPerFrenzyCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeRegenerationPerFrenzyCharge
+|tags                             = resource, life
+|stat1_id                         = life_regeneration_rate_per_minute_%_per_frenzy_charge
+|stat1_min                        = 48
+|stat1_max                        = 48
+|stat_text                        = Regenerate 0.8% of maximum Life per second per [[Frenzy Charge]]
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterIgnoreMeleePatternRange____
+|mod_groups                       = MonsterMeleePattern
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterMeleePatternRange
+|stat1_id                         = use_melee_pattern_range
+|stat1_min                        = -1
+|stat1_max                        = -1
+|stat_text                        = 
+}}

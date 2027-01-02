@@ -1,0 +1,11 @@
+{{Mod
+|id                               = AgnarVerisiumImplicitSandDiskAgainstFrozen1
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SandDiskDamageFinalAgainstFrozenEnemies
+|stat1_id                         = sand_disk_damage_+%_final_against_frozen_enemies
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = Your Sand Disks deal (25-35)% more Damage against [[Frozen]] enemies
+}}

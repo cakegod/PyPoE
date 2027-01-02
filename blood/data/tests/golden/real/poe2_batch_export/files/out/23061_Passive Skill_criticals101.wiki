@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = criticals101
+|name                                = Gelid Fangs
+|is_notable                          = True
+|icon                                = DruidShapeshiftWolfNotable
+|stat1_id                            = fragment_skill_hit_damage_freeze_multiplier_+%
+|stat1_value                         = 35
+|stat2_id                            = penetrate_elemental_resistance_%_while_shapeshifted
+|stat2_value                         = 10
+|stat_text                           = [[Fragment]] Skills have 35% increased [[Freeze|Freeze Buildup]]<br>Damage [[Penetration|Penetrates]] 10% of Enemy [[Elemental]] [[Resistances]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_critical_269,criticals95
+|connections                         = mastery_critical_269,criticals95
+}}

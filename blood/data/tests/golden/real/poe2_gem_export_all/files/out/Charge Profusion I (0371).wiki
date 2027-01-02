@@ -1,0 +1,25 @@
+{{Item
+|name                                    = Charge Profusion I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemProfusion
+|gem_effect_id                           = ChargeProfusionSupport
+|skill_id                                = SupportChargeProfusionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 1
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Charge Profusion
+|gem_description                         = Supports Skills that can generate [[Charges]], giving them a chance to generate an additional [[Charge]] when they do so.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 30% chance to<br>grant an additional [[Charge]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = chance_to_gain_1_more_charge_%
+|static_stat1_value                      = 30
+|level1                                  = 1
+}}

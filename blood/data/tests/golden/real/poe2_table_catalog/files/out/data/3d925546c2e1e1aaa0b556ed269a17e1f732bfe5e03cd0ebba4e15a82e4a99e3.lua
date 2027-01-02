@@ -1,0 +1,1 @@
+return {["fields"]={"StoredItem","IsInGame","IsEnabled"},["types"]={"ref|out","bool","bool"},["key"]="StoredItem",["count"]=0,["links"]={["StoredItem"]={"BaseItemTypes",0,""}},["rows"]={},["ids"]={}}

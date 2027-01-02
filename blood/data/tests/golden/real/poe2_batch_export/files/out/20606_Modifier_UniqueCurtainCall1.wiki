@@ -1,0 +1,15 @@
+{{Mod
+|id                               = UniqueCurtainCall1
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CurtainCallSkill
+|granted_skill                    = CurtainCallPlayer
+|stat1_id                         = unique_trigger_hold_your_applause_when_mark_activates
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = spotlight_marked_targets_and_self_while_not_in_stealth
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Trigger]] Curtain Call when your [[Mark]]s Activate
+}}

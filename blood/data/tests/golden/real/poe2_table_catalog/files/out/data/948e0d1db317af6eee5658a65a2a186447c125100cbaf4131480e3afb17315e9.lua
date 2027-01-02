@@ -1,0 +1,1 @@
+return {["fields"]={"Id","Unknown0","Unknown1","Unknown2","ItemClass","Name"},["types"]={"ref|string","int","int","int","ref|out","ref|string"},["key"]="Id",["count"]=0,["links"]={["ItemClass"]={"ItemClasses",0,""}},["rows"]={},["ids"]={}}

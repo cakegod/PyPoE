@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Infernal Empowerment
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemInfernalEmpowerment
+|gem_effect_id                           = InfernalEmpowermentSupport
+|skill_id                                = SupportInfernalEmpowermentPlayer
+|additional_skill_ids                    = TriggeredInfernalEmpowermentExplosionPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Trigger, AoE, Fire
+|gem_tier                                = 1
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Infernal Empowerment
+|gem_description                         = Supports Skills that can [[Empower]] Skills other than themselves. [[Melee]] [[Attack]]s [[Empowered]] by Supported Skills will cause targets to Combust when [[Kill]]ed.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>[[Melee]] [[Attack]]s [[Empowered]] by Supported Skills Trigger Combust on [[Killing Blow]]<br><br><big>{{c|gem|Combust}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Attack Damage: (30-122)% of base<br>[[Critical Hit]] Chance: 7%<br>The enemy's [[Corpse]] violently explodes, dealing [[Fire]] damage in an area around it.<br>[[Damage conversion|Converts]] 100% of [[Physical]] damage to [[Fire]] damage<br>Deals 10% more [[Fire]] Damage per 1 [[Power]] of exploding [[Corpse]]<br>Explosion radius is 1.6 metres
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_trigger_empowered_fire_explosion_on_kill
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

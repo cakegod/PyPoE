@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanZalmarath3
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 25
+|mod_type                         = LocalIncreasedAttackSpeed
+|tags                             = soul_entrapment_soul, attack, speed
+|stat1_id                         = local_attack_speed_+%
+|stat1_min                        = -10
+|stat1_max                        = -10
+|stat_text                        = 10% reduced [[Attack]] Speed
+}}

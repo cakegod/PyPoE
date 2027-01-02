@@ -1,0 +1,13 @@
+{{Mod
+|id                               = KilledMonsterItemRarityOnCritUniqueRing11
+|mod_groups                       = KilledMonsterItemRarityOnCrit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = KilledMonsterItemRarityOnCrit
+|tags                             = critical
+|stat1_id                         = killed_monster_dropped_item_rarity_+%_on_crit
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased [[Rarity|Rarity of Items]] Dropped by Enemies killed with a [[Critical Hit]]
+}}

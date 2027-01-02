@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist108
+|name                                = Reduced Movement Penalty
+|icon                                = legstrength
+|stat1_id                            = movement_speed_penalty_+%_while_performing_action
+|stat1_value                         = -3
+|stat_text                           = 3% reduced Movement Speed Penalty from using Skills while moving
+|tree1_id                            = Default
+|tree1_connections                   = attributes7,duelist107
+|connections                         = attributes7,duelist107
+}}

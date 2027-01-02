@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = abyss_notable_1
+|name                                = Disciple of Darkness
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_notable                          = True
+|icon                                = AbyssDexNotable
+|stat1_id                            = tribute_+%
+|stat1_min                           = 20
+|stat1_max                           = 20
+|stat_text                           = 20% increased Tribute
+}}

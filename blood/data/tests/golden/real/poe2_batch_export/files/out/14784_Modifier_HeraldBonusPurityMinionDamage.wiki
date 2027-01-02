@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HeraldBonusPurityMinionDamage
+|mod_groups                       = HeraldBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeraldBonusPurityMinionDamage
+|tags                             = minion_damage, damage, minion
+|stat1_id                         = sentinel_of_purity_damage_+%
+|stat1_min                        = 70
+|stat1_max                        = 100
+|stat_text                        = Sentinels of Purity deal (70-100)% increased Damage
+}}

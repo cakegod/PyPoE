@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketCurrencyAlterationDropsAsChaos3
+|mod_groups                       = HeistTrinketCurrencyAlterationDropsAsChaos
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 70
+|name                             = Lucky
+|mod_type                         = HeistTrinketCurrencyAlterationDropsAsChaos
+|stat1_id                         = heist_currency_alteration_drops_as_chaos_%
+|stat1_min                        = 13
+|stat1_max                        = 15
+|stat_text                        = (13-15)% chance in Heists for Orbs of Alteration to drop as Chaos Orbs instead
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

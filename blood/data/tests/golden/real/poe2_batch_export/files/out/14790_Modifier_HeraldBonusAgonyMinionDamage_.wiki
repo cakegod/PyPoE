@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HeraldBonusAgonyMinionDamage_
+|mod_groups                       = HeraldBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeraldBonusAgonyMinionDamage
+|tags                             = minion_damage, damage, minion
+|stat1_id                         = agony_crawler_damage_+%
+|stat1_min                        = 70
+|stat1_max                        = 100
+|stat_text                        = Agony Crawler deals (70-100)% increased Damage
+}}

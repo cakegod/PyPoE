@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasBiomeDesertNotable2
+|name                                = Survival of the Fittest
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DesertBiome (AtlasTrees)
+|stat1_id                            = map_desert_rare_in_rare_pack_chance_converted_to_effectiveness
+|stat1_value                         = 1
+|stat2_id                            = map_desert_additional_rare_in_rare_pack_chance_+%
+|stat2_value                         = 100
+|stat_text                           = [[Rare]] Monster [[Pack]]s in [[Biome|Desert]] Areas with [[AdditionalRareMonster|Additional Rare Monsters]] instead have a single [[Rare]] Monster with doubled Effectiveness<br>[[Rare]] Monster [[Pack]]s in [[Biome|Desert]] Areas have a 100% increased chance to have an [[AdditionalRareMonster|Additional Rare Monster]]
+}}

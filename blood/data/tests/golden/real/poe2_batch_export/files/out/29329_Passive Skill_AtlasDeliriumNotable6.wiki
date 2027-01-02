@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable6
+|name                                = Get out of my head!
+|atlas_sub_tree                      = Delirium
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable6 (AtlasTrees)
+|stat1_id                            = map_chance_magic_monsters_gain_an_additional_affliction_modifier_%
+|stat1_value                         = 25
+|stat_text                           = Magic Monsters within [[ContainsDelirium|Delirium Fog]] have 25% chance to have an additional [[ContainsDelirium|Delirium]] Modifier
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasDeliriumSmall6_
+|connections                         = AtlasDeliriumSmall6_
+}}

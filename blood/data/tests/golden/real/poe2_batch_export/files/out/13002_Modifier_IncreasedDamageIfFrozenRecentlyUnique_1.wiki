@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedDamageIfFrozenRecentlyUnique__1
+|mod_groups                       = IncreasedDamageIfFrozenRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 44
+|mod_type                         = IncreasedDamageIfFrozenRecently
+|tags                             = damage
+|stat1_id                         = damage_+%_if_you_have_frozen_enemy_recently
+|stat1_min                        = 60
+|stat1_max                        = 60
+|stat_text                        = 60% increased Damage if you've Frozen an Enemy [[Recently]]
+}}

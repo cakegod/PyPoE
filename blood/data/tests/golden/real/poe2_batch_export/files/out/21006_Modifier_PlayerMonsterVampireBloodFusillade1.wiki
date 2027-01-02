@@ -1,0 +1,11 @@
+{{Mod
+|id                               = PlayerMonsterVampireBloodFusillade1
+|mod_groups                       = MonsterVampireBloodFusillade
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 0
+|mod_type                         = MonsterVampireBloodFusillade
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

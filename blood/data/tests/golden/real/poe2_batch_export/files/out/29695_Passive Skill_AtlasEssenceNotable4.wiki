@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasEssenceNotable4
+|name                                = Greater Pattern
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_mini_monolith_%_chance_monsters_are_empowered
+|stat1_value                         = 100
+|stat2_id                            = map_essence_minions_drop_random_greater_essence_chance_%
+|stat2_value                         = 2
+|stat_text                           = Minions of [[Essence (encounter)|Essence]] Monsters are [[EmpoweredMonsterMinions|Empowered]]<br>2% chance for minions of [[Essence (encounter)|Essence]] Monsters to drop a random Greater Essence
+}}

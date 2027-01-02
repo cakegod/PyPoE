@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinApexoftheMoment1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Apex of the Moment
+|mod_type                         = AssassinCoinApexoftheMoment
+|domain_name                      = Assassin Coin
+|stat1_id                         = ascendancy_chronomancer_apex_of_the_moment_base_slow_aura_value
+|stat1_min                        = -10
+|stat1_max                        = -10
+|stat_text                        = Enemies in your [[Presence]] are [[Slow]]ed by 10%
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

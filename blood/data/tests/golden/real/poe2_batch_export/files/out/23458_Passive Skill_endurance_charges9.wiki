@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = endurance_charges9
+|name                                = Grit
+|is_notable                          = True
+|icon                                = chargestr
+|stat1_id                            = chance_to_gain_1_more_endurance_charge_%
+|stat1_value                         = 20
+|stat_text                           = 20% chance when you gain an [[Endurance Charge]] to gain an additional [[Endurance Charge]]
+|tree1_id                            = Default
+|tree1_connections                   = endurance_charges12
+|connections                         = endurance_charges12
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Small9
+|name                                = Energy Shield Recharge Rate
+|ascendancy_class                    = Invoker
+|icon                                = InvokerNode (Invoker)
+|stat1_id                            = energy_shield_recharge_rate_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Energy Shield Recharge Rate]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Notable8,AscendancyMonk2Start
+|connections                         = AscendancyMonk2Notable8,AscendancyMonk2Start
+}}

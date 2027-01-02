@@ -1,0 +1,15 @@
+{{Item
+|name = Warmonger Greathelm
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStr2Endgame
+|size_x = 2
+|size_y = 2
+|tags = str_armour, helmet, armour, default
+|drop_level = 65
+|required_level = 65
+|required_strength = 91
+|armour_max = 325
+|armour_min = 325
+|drop_rarities_ids = normal, magic, rare, unique
+}}

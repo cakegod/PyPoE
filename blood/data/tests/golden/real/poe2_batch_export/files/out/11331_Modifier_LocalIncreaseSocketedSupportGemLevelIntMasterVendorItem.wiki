@@ -1,0 +1,16 @@
+{{Mod
+|id                               = LocalIncreaseSocketedSupportGemLevelIntMasterVendorItem
+|mod_groups                       = IncreaseSpecificSocketedGemLevel
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Catarina's
+|mod_type                         = LocalIncreaseSocketedSupportGemLevel
+|tags                             = gem
+|stat1_id                         = local_socketed_support_gem_level_+
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to Level of Socketed Support Gems
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

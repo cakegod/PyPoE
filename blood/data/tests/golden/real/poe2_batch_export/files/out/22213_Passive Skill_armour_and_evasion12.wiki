@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = armour_and_evasion12
+|name                                = Defiance
+|is_notable                          = True
+|icon                                = ArmourAndEvasionNode
+|stat1_id                            = evasion_and_physical_damage_reduction_rating_+%
+|stat1_value                         = 20
+|stat2_id                            = armour_and_evasion_on_low_life_+%
+|stat2_value                         = 80
+|stat_text                           = 20% increased [[Armour]] and [[Evasion]] Rating<br>80% increased [[Armour]] and [[Evasion]] Rating when on [[LowLife|Low Life]]
+|tree1_id                            = Default
+|tree1_connections                   = armour_and_evasion10,armour_and_evasion18
+|connections                         = armour_and_evasion10,armour_and_evasion18
+}}

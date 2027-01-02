@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MonsterMapBossLegends
+|mod_groups                       = MonsterMapBoss
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterMapBoss
+|stat1_id                         = monster_map_key_of_at_least_same_tier_as_current_map_drop_chance_%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = monster_dropped_item_quantity_+%
+|stat2_min                        = 3000
+|stat2_max                        = 3000
+|stat3_id                         = monster_dropped_item_rarity_+%
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = monster_slain_experience_+%
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat5_id                         = unique_monster_guarantee_one_rare
+|stat5_min                        = 0
+|stat5_max                        = 0
+|stat_text                        = 
+}}

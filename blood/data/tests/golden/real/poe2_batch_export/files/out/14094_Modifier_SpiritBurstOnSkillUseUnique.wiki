@@ -1,0 +1,9 @@
+{{Mod
+|id                               = SpiritBurstOnSkillUseUnique
+|mod_groups                       = SpiritBurstOnSkillUseUnique
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpiritBurstOnSkillUseUnique
+|stat_text                        = 
+}}

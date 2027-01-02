@@ -1,0 +1,14 @@
+{{Item
+|name = Secondary Calamity Fragment
+|class_id = PinnacleKeyStackable
+|rarity_id = normal
+|metadata_id = Metadata/Items/Pinnacle/BurningMonolithKeyUber2
+|size_x = 1
+|size_y = 1
+|tags = default
+|drop_level = 1
+|help_text = Can be placed in a door in The Burning Monolith.
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = It bears a pictograph of three stones<br>being placed at the foot of a great tower.
+}}

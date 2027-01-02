@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueIntelligence43
+|mod_groups                       = Intelligence
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = Intelligence
+|tags                             = attribute
+|stat1_id                         = additional_intelligence
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = +(15-25) to [[Intelligence]]
+}}

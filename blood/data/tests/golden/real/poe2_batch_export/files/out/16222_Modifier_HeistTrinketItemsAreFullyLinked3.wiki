@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketItemsAreFullyLinked3
+|mod_groups                       = HeistTrinketItemsAreFullyLinked
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 70
+|name                             = Lucky
+|mod_type                         = HeistTrinketItemsAreFullyLinked
+|stat1_id                         = heist_items_are_fully_linked_%
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = 3% chance in Heists for Items to drop fully linked
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

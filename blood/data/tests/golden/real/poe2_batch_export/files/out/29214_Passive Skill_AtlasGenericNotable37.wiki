@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable37
+|name                                = Exile Attribute Selector
+|is_notable                          = True
+|is_multiple_choice                  = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat_text                           = 
+}}

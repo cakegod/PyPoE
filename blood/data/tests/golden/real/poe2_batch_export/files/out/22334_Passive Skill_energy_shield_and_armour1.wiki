@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = energy_shield_and_armour1
+|name                                = Armour and Energy Shield
+|icon                                = ArmourAndEnergyShieldNode
+|stat1_id                            = base_physical_damage_reduction_rating
+|stat1_value                         = 10
+|stat2_id                            = base_maximum_energy_shield
+|stat2_value                         = 5
+|stat_text                           = +10 to [[Armour]]<br>+5 to maximum [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = energy_shield_and_armour2,placeholder1
+|connections                         = energy_shield_and_armour2,placeholder1
+}}

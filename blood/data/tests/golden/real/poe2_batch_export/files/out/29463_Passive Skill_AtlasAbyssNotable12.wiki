@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable12
+|name                                = From Below
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable3 (AtlasTrees)
+|stat1_id                            = map_abyss_num_additional_pits
+|stat1_value                         = 1
+|stat_text                           = [[ContainsAbyss|Abysses]] contain an additional Pit
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall8,AtlasAbyssSmall6_
+|connections                         = AtlasAbyssSmall8,AtlasAbyssSmall6_
+}}

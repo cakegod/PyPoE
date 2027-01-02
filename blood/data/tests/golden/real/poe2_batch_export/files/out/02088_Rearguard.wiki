@@ -1,0 +1,12 @@
+{{Item
+|name = Rearguard
+|class_id = Quiver
+|rarity_id = unique
+|base_item = Blunt Quiver
+|implicit1_text = (25-40)% increased Stun Buildup
+|explicit1_text = Adds (7-11) to (14-20) Physical Damage to Attacks
+|explicit2_text = +(150-200) to Armour
+|explicit3_text = (20-30)% increased Projectile Speed
+|explicit4_text = +(15-25)% to Block chance
+|flavour_text = "It's a rare man that has eyes in the back of his head."<br>- Kiravi, Vaal Archer
+}}

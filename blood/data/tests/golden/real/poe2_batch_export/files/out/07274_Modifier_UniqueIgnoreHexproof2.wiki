@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueIgnoreHexproof2
+|mod_groups                       = IgnoreHexproof
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IgnoreHexproof
+|stat1_id                         = ignore_hexproof
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Curse]]s you inflict can affect [[Hexproof]] Enemies
+}}

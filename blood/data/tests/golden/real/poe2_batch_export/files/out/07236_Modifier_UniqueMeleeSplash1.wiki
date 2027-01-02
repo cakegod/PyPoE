@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMeleeSplash1
+|mod_groups                       = MeleeSplash
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MeleeSplash
+|tags                             = attack
+|stat1_id                         = melee_splash
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Strike]]s deal [[Splash Damage]]
+}}

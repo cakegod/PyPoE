@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LocalIncreasedMeleeWeaponRangeUniqueTwoHandAxe7_
+|mod_groups                       = MeleeWeaponAndUnarmedRange
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalMeleeWeaponRange
+|tags                             = attack
+|stat1_id                         = local_weapon_range_+
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = +10 to Weapon Range
+}}

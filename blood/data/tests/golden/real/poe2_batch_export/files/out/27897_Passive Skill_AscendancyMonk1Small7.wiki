@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk1Small7
+|name                                = Attributes
+|ascendancy_class                    = Martial Artist
+|icon                                = MartialArtistNode (MartialArtist)
+|stat1_id                            = base_all_attributes
+|stat1_value                         = 5
+|stat_text                           = +5 to all [[Attributes]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk1Notable5,AscendancyMonk1Start
+|connections                         = AscendancyMonk1Notable5,AscendancyMonk1Start
+}}

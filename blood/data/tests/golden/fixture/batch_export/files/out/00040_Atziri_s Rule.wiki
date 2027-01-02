@@ -1,0 +1,14 @@
+{{Item
+|name = Atziri's Rule
+|class_id = Staff
+|rarity_id = unique
+|base_item = Reflecting Staff
+|drop_text = Dropped by Fate of the Vaal
+|implicit1_text = Grants Skill: Mirror of Refraction
+|explicit1_text = +(3-5) to Level of all Corrupted Spell Skill Gems
+|explicit2_text = (10-20)% increased maximum Life
+|explicit3_text = (10-20)% increased Cast Speed
+|explicit4_text = +(20-30) to Intelligence
+|explicit5_text = Spells which cost Life Gain (80-120)% of Damage as Extra Physical Damage
+|flavour_text = Bow before her... or suffer the most gruelling death imaginable.
+}}

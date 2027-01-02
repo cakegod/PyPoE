@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = marks12
+|name                                = Marked for Sickness
+|is_notable                          = True
+|icon                                = MarkNode
+|stat1_id                            = marked_enemy_damage_taken_+%
+|stat1_value                         = 10
+|stat2_id                            = marked_enemy_accuracy_rating_+%
+|stat2_value                         = -10
+|stat_text                           = Enemies you [[Mark]] take 10% increased Damage<br>Enemies you [[Mark]] have 10% reduced [[Accuracy|Accuracy Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = marks15,marks14,mastery_mark_6606
+|connections                         = marks15,marks14,mastery_mark_6606
+}}

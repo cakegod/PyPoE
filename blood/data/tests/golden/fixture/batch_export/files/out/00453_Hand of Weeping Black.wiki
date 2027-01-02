@@ -1,0 +1,13 @@
+{{Item
+|name = Hand of Weeping Black
+|class_id = Sceptre
+|rarity_id = unique
+|base_item = Rattling Sceptre
+|implicit1_text = Grants Skill: Skeletal Warrior
+|explicit1_text = Has No Spirit
+|explicit2_text = Allies in your Presence deal (6-10) to (12-17) added Attack Physical Damage
+|explicit3_text = Raise Zombie does not Consume a Corpse or Power Charge
+|explicit4_text = Take Physical Damage equal to 20% of your maximum Life plus maximum Energy Shield when you Raise a Zombie
+|explicit5_text = Raised Zombies are always empowered
+|explicit6_text = Raised Zombies have infinite Duration
+}}

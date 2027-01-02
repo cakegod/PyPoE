@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle7
+|name                                = Elemental Penetration
+|icon                                = elementaldamage
+|stat1_id                            = base_penetrate_elemental_resistances_%
+|stat1_value                         = 3
+|stat_text                           = Damage [[Penetration|Penetrates]] 3% of Enemy [[Elemental]] [[Resistances]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle3,oracle1,oracle5,attributes3
+|connections                         = oracle3,oracle1,oracle5,attributes3
+}}

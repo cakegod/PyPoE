@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RabbitAllDropsGold
+|mod_groups                       = RabbitWisp
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Change of the Chrysalis
+|mod_type                         = RabbitAllDropsGold
+|stat1_id                         = all_items_drop_as_gold
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinCalledShots1
+|mod_groups                       = CurseEffectiveness
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Called Shots
+|mod_type                         = MarkEffect
+|domain_name                      = Assassin Coin
+|stat1_id                         = mark_effect_+%
+|stat1_min                        = 35
+|stat1_max                        = 40
+|stat_text                        = (35-40)% increased Effect of your [[Mark]] Skills
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

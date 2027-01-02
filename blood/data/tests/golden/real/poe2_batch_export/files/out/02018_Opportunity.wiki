@@ -1,0 +1,15 @@
+{{Item
+|name = Opportunity
+|class_id = LifeFlask
+|rarity_id = unique
+|base_item = Ultimate Life Flask
+|drop_text = Dropped by The Arbiter of Divinity
+|explicit1_text = Effect is not removed when Unreserved Life is Filled
+|explicit2_text = Cannot be Used manually
+|explicit3_text = Used when you release a skill with Perfect Timing
+|explicit4_text = Skills have (80-120)% longer Perfect Timing window during effect
+|explicit5_text = (50-75)% reduced Charges per use
+|explicit6_text = (100-150)% increased Amount Recovered
+|explicit7_text = (25-50)% reduced Recovery rate
+|flavour_text = "Calculations complete, and He is assembled.<br>Our immaculate tactics are set in motion."
+}}

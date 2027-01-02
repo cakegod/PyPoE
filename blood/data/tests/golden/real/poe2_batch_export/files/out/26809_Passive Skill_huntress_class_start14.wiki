@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = huntress_class_start14
+|name                                = Stun Threshold during Parry
+|icon                                = BucklerNode1
+|stat1_id                            = parry_stun_threshold_+%_during_parry
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Stun Threshold]] while [[Parry]]ing
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = Shackles of the Wretched
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Aged Cuffs
+|explicit1_text = (30-50)% increased Armour and Energy Shield
+|explicit2_text = You cannot be Chilled for 6 seconds after being Chilled
+|explicit3_text = You cannot be Frozen for 6 seconds after being Frozen
+|explicit4_text = You cannot be Ignited for 6 seconds after being Ignited
+|explicit5_text = You cannot be Shocked for 6 seconds after being Shocked
+|explicit6_text = Curses you inflict are reflected back to you
+|flavour_text = Captivity breeds creativity.
+}}

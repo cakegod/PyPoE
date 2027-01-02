@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModRingAmuletAmanamuSuffixRemnantCollectionRange
+|mod_groups                       = RemnantPickupRadius
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = RemnantPickupRadiusIncrease
+|tags                             = unveiled_mod, amanamu_mod
+|stat1_id                         = remnant_pickup_range_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Remnant]]s can be collected from (20-30)% further away
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = amulet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = amanamu_mod
+|spawn_weight4_value              = 1
+}}

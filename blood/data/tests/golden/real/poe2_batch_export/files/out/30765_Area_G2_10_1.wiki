@@ -1,0 +1,11 @@
+{{Area
+|id                               = G2_10_1
+|name                             = Mawdun Quarry
+|act                              = 2
+|area_level                       = 17
+|loading_screen                   = CaravanLandscape
+|parent_area_id                   = G2_town
+|has_waypoint                     = True
+|connection_ids                   = G2_town, G2_10_2
+|flavour_text                     = The Faridun toiled away for reasons unknown.
+}}

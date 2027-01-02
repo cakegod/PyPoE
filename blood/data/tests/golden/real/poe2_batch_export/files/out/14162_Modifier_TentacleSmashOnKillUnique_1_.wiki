@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TentacleSmashOnKillUnique__1_
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 100
+|mod_type                         = TentacleSmashOnKill
+|tags                             = green_herring, skill
+|stat1_id                         = local_display_trigger_tentacle_smash_on_kill_%_chance
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% chance to Trigger Level 20 Tentacle Whip on Kill
+}}

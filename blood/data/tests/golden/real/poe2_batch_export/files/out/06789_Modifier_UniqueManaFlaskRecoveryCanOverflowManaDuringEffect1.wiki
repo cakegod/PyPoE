@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueManaFlaskRecoveryCanOverflowManaDuringEffect1
+|mod_groups                       = ManaOverflow
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaFlaskRecoveryCanOverflowManaDuringFlaskEffect
+|tags                             = resource, mana
+|stat1_id                         = local_unique_flask_mana_flask_recovery_can_overcap_mana_during_flask_effect
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Mana Recovery from [[Flask]]s can [[Overflow]] maximum Mana during Effect
+}}

@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Minion Pact II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemMinionPactTwo
+|gem_effect_id                           = MinionPactSupportTwo
+|skill_id                                = SupportMinionPactPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Minion
+|gem_tier                                = 4
+|support_item_level                      = 45
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Minion Pact
+|gem_description                         = Supports damaging Skills you use yourself, draining the life from one of your [[Minion]]s on use in order to boost the Skill's damage. Only takes effect if you have a [[Minion]] with enough Life to drain the full amount.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills remove 150% of your maximum Life from a nearby [[Minion]] on use to deal 35% more damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_minion_pact_user_life_%_removed_from_nearby_minion
+|static_stat1_value                      = 150
+|static_stat2_id                         = support_minion_pact_damage_+%_final
+|static_stat2_value                      = 35
+|level1                                  = 1
+}}

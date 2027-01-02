@@ -1,0 +1,24 @@
+{{Item
+|name = Coursing Spear
+|class_id = Spear
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandSpears/FourSpear3Cruel
+|size_x = 1
+|size_y = 4
+|tags = spear, one_hand_weapon, onehand, weapon, default
+|drop_level = 48
+|required_level = 48
+|required_strength = 27
+|required_dexterity = 67
+|attack_speed = 1.55
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = SpearImplicitDisplaySpearThrow1
+|implicit2 = SpearImplicitLocalChanceToMaim1
+|inherent_skill1_id = SpearThrowPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|physical_damage_max = 52
+|physical_damage_min = 31
+|weapon_range = 1.5
+}}

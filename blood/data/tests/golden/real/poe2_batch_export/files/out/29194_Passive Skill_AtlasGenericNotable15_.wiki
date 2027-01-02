@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable15_
+|name                                = Grueling Journey
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNode2 (AtlasTrees)
+|stat1_id                            = map_mod_effect_+%_per_mod
+|stat1_value                         = 2
+|stat_text                           = 2% increased effect of Explicit Modifiers on your [[Waystone]]s for each Explicit Modifier
+}}

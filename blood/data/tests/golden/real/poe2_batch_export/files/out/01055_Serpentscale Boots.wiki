@@ -1,0 +1,15 @@
+{{Item
+|name = Serpentscale Boots
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsDex5Cruel
+|size_x = 2
+|size_y = 2
+|tags = dex_armour, boots, armour, default
+|drop_level = 59
+|required_level = 59
+|required_dexterity = 78
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 203
+|evasion_min = 203
+}}

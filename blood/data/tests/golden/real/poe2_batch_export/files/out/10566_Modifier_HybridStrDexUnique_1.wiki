@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HybridStrDexUnique__1
+|mod_groups                       = HybridStat
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HybridStrDex
+|tags                             = attribute
+|stat1_id                         = additional_strength_and_dexterity
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = +(30-50) to [[Strength]] and [[Dexterity]]
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueProjectilesSplitCount1
+|mod_groups                       = ProjectilesSplitCount
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ProjectilesSplitCount
+|stat1_id                         = projectile_number_to_split
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Projectiles [[Split]] towards +2 targets
+}}

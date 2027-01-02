@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AscendancyMercenary2Notable5
+|name                                = Obsessive Rituals
+|ascendancy_class                    = Witchhunter
+|granted_skill                       = SorceryWardPlayer
+|is_notable                          = True
+|icon                                = WitchunterArmourEvasionConvertedSpellAegis (Witchhunter)
+|stat1_id                            = witchhunter_armour_evasion_+%_final
+|stat1_value                         = -50
+|stat_text                           = Grants Skill: [[Sorcery Ward]]<br>50% less [[Armour]] and [[Evasion]] Rating
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary2Small6,AscendancyMercenary2Small5
+|connections                         = AscendancyMercenary2Small6,AscendancyMercenary2Small5
+}}

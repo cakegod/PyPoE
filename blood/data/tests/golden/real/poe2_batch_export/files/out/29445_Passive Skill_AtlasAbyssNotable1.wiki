@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasAbyssNotable1
+|name                                = Stir the Swarm
+|atlas_sub_tree                      = Abyss
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AbyssNotable5 (AtlasTrees)
+|stat1_id                            = map_chance_to_add_abyss_overrun_on_completing_abyss
+|stat1_value                         = 5
+|stat_text                           = 5% chance on completing [[ContainsAbyss|Abysses]] in your Maps for a nearby map to be Overrun by the Abyssal
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasAbyssSmall17,AtlasAbyssSmall13
+|connections                         = AtlasAbyssSmall17,AtlasAbyssSmall13
+}}

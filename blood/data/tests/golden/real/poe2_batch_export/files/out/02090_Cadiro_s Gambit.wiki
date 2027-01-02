@@ -1,0 +1,9 @@
+{{Item
+|name = Cadiro's Gambit
+|class_id = Quiver
+|rarity_id = unique
+|base_item = Primed Quiver
+|implicit1_text = (7-10)% increased Attack Speed
+|explicit1_text = Each Arrow fired is a Crescendo, Splinter, Reversing, Diamond, Covetous, or Blunt Arrow
+|flavour_text = "One can never fully eliminate Chance, but with the right<br>machinations, all the outcomes may be turned in your favour..."<br>- Cadiro Perandus
+}}

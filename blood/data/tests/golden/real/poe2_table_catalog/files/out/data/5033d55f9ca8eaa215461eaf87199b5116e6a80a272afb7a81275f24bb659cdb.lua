@@ -1,0 +1,11 @@
+return {["fields"]={"Id"},["types"]={"ref|string"},["key"]="Id",["count"]=11,["links"]={},["rows"]={{"Generic"},
+{"BodyArmour"},
+{"Weapon"},
+{"OffHand"},
+{"Helmet"},
+{"Amulet"},
+{"Ring1"},
+{"Ring2"},
+{"Belt"},
+{"Gloves"},
+{"Boots"}},["ids"]={["Generic"]=1,["BodyArmour"]=2,["Weapon"]=3,["OffHand"]=4,["Helmet"]=5,["Amulet"]=6,["Ring1"]=7,["Ring2"]=8,["Belt"]=9,["Gloves"]=10,["Boots"]=11}}

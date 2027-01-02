@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedWeaponElementalDamageDuringFlaskUniqueBelt10
+|mod_groups                       = IncreasedWeaponElementalDamagePercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedWeaponElementalDamageDuringFlask
+|tags                             = elemental_damage, flask, damage, elemental, attack
+|stat1_id                         = elemental_damage_with_attack_skills_+%_while_using_flask
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = 30% increased Elemental Damage with [[Attack]] Skills during any [[Flask]] Effect
+}}

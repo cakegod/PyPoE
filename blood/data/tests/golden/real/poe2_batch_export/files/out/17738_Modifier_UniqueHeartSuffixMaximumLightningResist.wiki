@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartSuffixMaximumLightningResist
+|mod_groups                       = MaximumLightningResistance
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumLightningResistance
+|tags                             = elemental_resistance, lightning_resistance, unveiled_mod, heart_unique_jewel_suffix, elemental, lightning, resistance
+|stat1_id                         = base_maximum_lightning_damage_resistance_%
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1% to [[Maximum Lightning Resistance]]
+|spawn_weight1_tag                = heart_unique_jewel_suffix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

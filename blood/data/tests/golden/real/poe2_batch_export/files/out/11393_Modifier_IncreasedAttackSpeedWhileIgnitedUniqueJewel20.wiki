@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedAttackSpeedWhileIgnitedUniqueJewel20
+|mod_groups                       = AttackSpeedIncreasedWhileIgnited
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackSpeedIncreasedWhileIgnited
+|tags                             = attack, speed
+|stat1_id                         = attack_speed_+%_while_ignited
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased [[Attack]] Speed while Ignited
+}}

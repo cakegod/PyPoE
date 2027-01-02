@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SynthesisMapNodeLevelMid
+|mod_groups                       = SynthesisMapCellMod
+|domain                           = 21
+|generation_type                  = 17
+|required_level                   = 1
+|mod_type                         = SynthesisMapNodeLevel
+|stat1_id                         = synthesis_map_node_level_+
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = Memories placed on this location are 2 Levels Higher
+}}

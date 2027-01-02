@@ -1,0 +1,19 @@
+{{Mod
+|id                               = MonsterBloodlinesThorns
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Thornflesh
+|mod_type                         = MonsterBloodlinesThorns
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental
+|granted_buff_id                  = monster_thorns_bloodline
+|granted_buff_value               = 0
+|stat1_id                         = physical_damage_taken_%_to_deal_to_attacker
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat2_id                         = elemental_damage_taken_%_to_deal_to_attacker
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat_text                        = 
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style1Choice3Notable2
+|name                                = Keep them Off-Balance
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = plusintelligence
+|stat_text                           = 
+}}

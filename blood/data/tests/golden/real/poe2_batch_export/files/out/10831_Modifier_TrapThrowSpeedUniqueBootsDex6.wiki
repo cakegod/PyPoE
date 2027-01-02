@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TrapThrowSpeedUniqueBootsDex6
+|mod_groups                       = TrapAndMineThrowSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TrapThrowSpeed
+|tags                             = speed
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 14
+|stat1_max                        = 18
+|stat_text                        = 
+}}

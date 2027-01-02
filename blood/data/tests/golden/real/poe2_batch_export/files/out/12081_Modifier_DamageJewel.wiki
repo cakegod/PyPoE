@@ -1,0 +1,16 @@
+{{Mod
+|id                               = DamageJewel
+|mod_groups                       = DamageForm
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Wounding
+|mod_type                         = DamageForJewel
+|tags                             = damage
+|stat1_id                         = damage_+%
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = (8-10)% increased Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

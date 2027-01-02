@@ -1,0 +1,20 @@
+{{Mod
+|id                               = MoreSpellDamageAndManaOnWeapon7
+|mod_groups                       = SpellDamageAndMana
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 80
+|name                             = Lich's
+|mod_type                         = WandMoreSpellDamageManaHybrid
+|stat1_id                         = wand_mod_all_spell_damage_+%_final
+|stat1_min                        = 25
+|stat1_max                        = 28
+|stat2_id                         = base_maximum_mana
+|stat2_min                        = 42
+|stat2_max                        = 45
+|stat_text                        = (25-28)% more [[Spell]] Damage<br>+(42-45) to maximum Mana
+|spawn_weight1_tag                = wand
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

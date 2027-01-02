@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable10
+|name                                = Quickened Flow
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_tormented_spirit_release_chance
+|stat1_value                         = 10
+|stat_text                           = [[SpiritPossessed|Possessed]] Monsters have 0.1% chance per empowerment to [[ReleaseAzmeriSpirits|Release Spirits]] on death
+}}

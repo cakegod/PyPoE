@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = physical38
+|name                                = Physical Attack Damage
+|icon                                = DexterityAttackDamageNode
+|stat1_id                            = physical_attack_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Attack]] [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = physical39,mastery_attack10_,physical27_
+|connections                         = physical39,mastery_attack10_,physical27_
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueInflictGruelingMadnessOnHit1
+|mod_groups                       = GruelingMadness
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = InflictGruelingMadnessOnHit
+|stat1_id                         = local_inflict_x_stacks_of_gruelling_madness_on_hit
+|stat1_min                        = 2
+|stat1_max                        = 5
+|stat_text                        = [[Hit Damage|Hits]] with this Weapon inflict (2-5) [[Gruelling Madness]]
+}}

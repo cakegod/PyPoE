@@ -1,0 +1,13 @@
+{{Mod
+|id                               = EnemiesOnLowLifeTakeMoreDamagePerFrenzyChargeUniqueBootsDex4
+|mod_groups                       = EnemiesOnLowLifeTakeMoreDamagePerFrenzyCharge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemiesOnLowLifeTakeMoreDamagePerFrenzyCharge
+|tags                             = damage
+|stat1_id                         = damage_+%_vs_enemies_on_low_life_per_frenzy_charge
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Damage per Frenzy Charge with Hits against Enemies on [[Low Life]]
+}}

@@ -1,0 +1,20 @@
+{{Item
+|name = Fang Talisman
+|class_id = Talisman
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Talismans/Talisman4Endgame
+|size_x = 2
+|size_y = 2
+|tags = maraketh_basetype, talisman, two_hand_weapon, twohand, weapon, default
+|drop_level = 77
+|required_level = 77
+|required_strength = 89
+|required_intelligence = 68
+|attack_speed = 1.2
+|critical_strike_chance = 8
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = TalismanImplicitMinionDamage1
+|physical_damage_max = 124
+|physical_damage_min = 74
+|weapon_range = 1.2
+}}

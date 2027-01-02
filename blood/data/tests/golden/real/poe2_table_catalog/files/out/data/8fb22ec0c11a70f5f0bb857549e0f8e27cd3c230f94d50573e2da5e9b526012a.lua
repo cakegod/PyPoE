@@ -1,0 +1,13 @@
+return {["fields"]={"Id","Name","Order","Flag0"},["types"]={"ref|string","ref|string","int","bool"},["key"]="Id",["count"]=13,["links"]={},["rows"]={{"Boss","Boss Fights",6,false},
+{"Town","Encampments",7,true},
+{"Act1","Act I",0,false},
+{"Act2","Act II",1,false},
+{"Act3","Act III",2,false},
+{"Act4","Act IV",3,false},
+{"Act5","Act V",4,false},
+{"Act6","Act VI",5,false},
+{"Map","Unique Maps",8,false},
+{"Expansions","Expansions",9,false},
+{"Other","Other",10,false},
+{"Hideouts","Hideouts",11,false},
+{"Ascendancy","Ascendancy",12,false}},["ids"]={["Boss"]=1,["Town"]=2,["Act1"]=3,["Act2"]=4,["Act3"]=5,["Act4"]=6,["Act5"]=7,["Act6"]=8,["Map"]=9,["Expansions"]=10,["Other"]=11,["Hideouts"]=12,["Ascendancy"]=13}}

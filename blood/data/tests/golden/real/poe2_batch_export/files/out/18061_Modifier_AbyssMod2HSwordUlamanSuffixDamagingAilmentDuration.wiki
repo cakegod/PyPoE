@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssMod2HSwordUlamanSuffixDamagingAilmentDuration
+|mod_groups                       = DamagingAilmentDuration
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Ulaman
+|mod_type                         = DamagingAilmentDuration
+|tags                             = unveiled_mod, ulaman_mod, ailment
+|stat1_id                         = damaging_ailment_duration_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Duration of [[Damaging Ailment]]s on Enemies
+|spawn_weight1_tag                = one_hand_weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = sword
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = ulaman_mod
+|spawn_weight4_value              = 1
+}}

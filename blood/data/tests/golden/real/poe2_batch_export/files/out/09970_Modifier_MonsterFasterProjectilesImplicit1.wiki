@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterFasterProjectilesImplicit1
+|mod_groups                       = MonsterFasterProjectile
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterFasterProjectile
+|tags                             = speed
+|stat1_id                         = base_projectile_speed_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased [[Projectile]] Speed (Hidden)
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartPrefixCharmEffect
+|mod_groups                       = FlaskEffect
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmEffect
+|tags                             = charm, unveiled_mod, heart_unique_jewel_prefix
+|stat1_id                         = charm_effect_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = [[Charm]]s applied to you have (15-25)% increased Effect
+|spawn_weight1_tag                = heart_unique_jewel_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

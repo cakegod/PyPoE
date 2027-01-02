@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueChilledWhileBleeding1
+|mod_groups                       = ChilledWhileBleeding
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 45
+|mod_type                         = ChilledWhileBleeding
+|tags                             = elemental, cold, ailment
+|stat1_id                         = all_damage_taken_chills_you_while_bleeding
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Damage type|All Damage]] taken from [[Hit Damage|Hits]] while [[Bleeding]] [[Contributes]] to [[Magnitude]] of [[Chill]] on you
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CannotGainFlaskChargesDuringFlaskEffectUnique_1
+|mod_groups                       = CannotGainFlaskChargesDuringFlaskEffect
+|domain                           = 2
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotGainFlaskChargesDuringFlaskEffect
+|tags                             = flask
+|stat1_id                         = local_unique_overflowing_chalice_flask_cannot_gain_flask_charges_during_flask_effect
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gains no Charges during Effect of any Overflowing Chalice [[Flask]]
+}}

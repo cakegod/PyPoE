@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = triggers8_
+|name                                = Energy
+|icon                                = auraeffect
+|stat1_id                            = energy_generated_+%
+|stat1_value                         = 8
+|stat_text                           = [[Meta]] Skills gain 8% increased [[Energy]]
+|tree1_id                            = Default
+|tree1_connections                   = triggers18,triggers7
+|connections                         = triggers18,triggers7
+}}

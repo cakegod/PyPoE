@@ -1,0 +1,12 @@
+{{Item
+|name = Inscribed Ultimatum
+|class_id = UltimatumKey
+|rarity_id = normal
+|metadata_id = Metadata/Items/UltimatumKey
+|size_x = 1
+|size_y = 1
+|tags = not_for_sale, default
+|drop_level = 39
+|help_text = Take this item to The Temple of Chaos to participate in a Trial of Chaos.
+|flavour_text = Mortals spend their lives wondering which<br>fate shall be theirs. Chaos takes amusement<br>in knowing the answer: all of them.
+}}

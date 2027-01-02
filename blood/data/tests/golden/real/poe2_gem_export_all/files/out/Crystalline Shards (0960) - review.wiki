@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Crystalline Shards
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemCrystallineShards
+|gem_effect_id                           = CrystallineShardsSupport
+|skill_id                                = SupportCrystallineShardsPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 1
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Crystalline Shards
+|gem_description                         = Supports Skills which create [[Ice Crystal]]s. Damaging Explosions caused by [[Ice Crystal]]s from Supported Skills will [[Impale]] targets.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills cannot Extract [[Impale]]<br>[[Ice Crystal]]s created by Supported Skills can [[Impale]] with [[Cold]] [[Hit Damage|Damage]] as though it was [[Physical]]<br>[[Ice Crystal]]s created by Supported Skills [[Impale]] on [[Hit]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = impale_visuals_are_ice
+|static_stat1_value                      = 1
+|static_stat2_id                         = cannot_extract_impale
+|static_stat2_value                      = 1
+|static_stat3_id                         = ice_crystal_explosion_cold_damage_can_impale
+|static_stat3_value                      = 1
+|static_stat4_id                         = ice_crystal_explosion_impales_X_times_on_hit
+|static_stat4_value                      = 1
+|level1                                  = 1
+}}

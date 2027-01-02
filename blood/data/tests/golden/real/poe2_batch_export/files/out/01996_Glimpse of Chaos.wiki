@@ -1,0 +1,15 @@
+{{Item
+|name = Glimpse of Chaos
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Tribal Mask
+|drop_text = Dropped by The Trialmaster
+|explicit1_text = Can be modified while Corrupted
+|explicit2_text = +(50-150) to maximum Life
+|explicit3_text = +(50-150) to maximum Mana
+|explicit4_text = (-30-30)% to Fire Resistance
+|explicit5_text = (-30-30)% to Cold Resistance
+|explicit6_text = (-30-30)% to Lightning Resistance
+|explicit7_text = Chaos Resistance is zero
+|flavour_text = Man retains sanity and strives toward civilisation<br>only under the blessed veil of ignorance.
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = duration_spells4
+|name                                = Unimpeded
+|is_notable                          = True
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = base_slow_potency_+%
+|stat1_value                         = -24
+|stat_text                           = 24% reduced [[Slow]]ing Potency of [[Debuff]]s on You
+|tree1_id                            = Default
+|tree1_connections                   = mastery_duration91,duration_spells3,jewel_slot1992
+|connections                         = mastery_duration91,duration_spells3,jewel_slot1992
+}}

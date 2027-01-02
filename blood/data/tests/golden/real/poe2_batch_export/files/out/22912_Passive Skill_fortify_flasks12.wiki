@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = fortify_flasks12
+|name                                = Heavy Draught
+|is_notable                          = True
+|icon                                = flaskstr
+|stat1_id                            = guard_flask_effect_+%
+|stat1_value                         = 40
+|stat2_id                            = movement_speed_+%_during_flask_effect
+|stat2_value                         = -5
+|stat_text                           = Guard [[Flask]]s applied to you have 40% increased Effect<br>5% reduced Movement Speed during any [[Flask]] Effect
+}}

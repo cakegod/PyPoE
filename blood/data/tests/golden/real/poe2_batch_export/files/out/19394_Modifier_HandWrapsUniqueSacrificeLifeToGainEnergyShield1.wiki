@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueSacrificeLifeToGainEnergyShield1
+|mod_groups                       = SacrificeLifeToGainWardOnAttack
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SacrificeLifeToGainWardOnAttack
+|tags                             = runic_ward, attack
+|stat1_id                         = sacrifice_%_maximum_life_to_gain_half_as_much_ward_on_attack
+|stat1_min                        = 10
+|stat1_max                        = 30
+|stat_text                        = [[Sacrifice (keyword)|Sacrifice]] (10-30)% of maximum Life to gain half that much [[Runic Ward]] when you [[Attack]]
+}}

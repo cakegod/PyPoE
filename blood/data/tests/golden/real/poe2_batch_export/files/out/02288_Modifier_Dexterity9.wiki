@@ -1,0 +1,18 @@
+{{Mod
+|id                               = Dexterity9
+|mod_groups                       = Dexterity
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 81
+|name                             = of the Wind
+|mod_type                         = Dexterity
+|tags                             = attribute
+|stat1_id                         = additional_dexterity
+|stat1_min                        = 34
+|stat1_max                        = 36
+|stat_text                        = +(34-36) to [[Dexterity]]
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = melee32
+|name                                = Personal Touch
+|is_notable                          = True
+|icon                                = IncreasedAttackDamageNotable
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 20
+|stat2_id                            = hit_damage_immobilisation_multiplier_+%
+|stat2_value                         = 12
+|stat_text                           = 20% increased [[Attack]] Damage<br>12% increased [[Immobilised|Immobilisation]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = melee9,mastery_attack25,melee7
+|connections                         = melee9,mastery_attack25,melee7
+}}

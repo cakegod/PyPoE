@@ -1,0 +1,29 @@
+{{Mod
+|id                               = MapBurningGround
+|mod_groups                       = MapGroundEffect
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Flames
+|mod_type                         = MapBurningGround
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 11
+|stat1_max                        = 11
+|stat2_id                         = map_base_ground_fire_damage_to_deal_per_10_seconds
+|stat2_min                        = 15000
+|stat2_max                        = 15000
+|stat3_id                         = map_ground_effect_patches_per_100_tiles
+|stat3_min                        = 20
+|stat3_max                        = 20
+|stat4_id                         = map_ground_effect_radius
+|stat4_min                        = 14
+|stat4_max                        = 14
+|stat_text                        = 11% increased Quantity of Items found in this Area<br>Area has patches of [[Ignited Ground]]
+|spawn_weight1_tag                = secret_area
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = old_map
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

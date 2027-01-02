@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Notable9_
+|name                                = Unleash Hell!
+|ascendancy_class                    = Tactician
+|granted_skill                       = SupportingFirePlayer
+|is_notable                          = True
+|icon                                = TacticianDeathFromAboveCommand (Tactician)
+|stat_text                           = Grants Skill: [[Supporting Fire]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Small9
+|connections                         = AscendancyMercenary1Small9
+}}

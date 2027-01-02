@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = fissure16
+|name                                = Devastation
+|is_notable                          = True
+|icon                                = UpheavalSupport
+|stat1_id                            = surpassing_chance_%_to_create_an_additional_fissure
+|stat1_value                         = 30
+|stat_text                           = 30% [[Surpassing|Surpassing Chance]] to create an additional Fissure
+|tree1_id                            = Default
+|tree1_connections                   = fissure15
+|connections                         = fissure15
+}}

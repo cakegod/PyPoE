@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = physical20
+|name                                = Spell Impale Magnitude
+|icon                                = WitchBoneStorm
+|stat1_id                            = spell_impale_magnitude_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Magnitude]] of [[Impale]]s inflicted with Spells
+|tree1_id                            = Default
+|tree1_connections                   = physical21,physical6
+|connections                         = physical21,physical6
+}}

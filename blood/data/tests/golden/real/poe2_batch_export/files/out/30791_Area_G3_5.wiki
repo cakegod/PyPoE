@@ -1,0 +1,13 @@
+{{Area
+|id                               = G3_5
+|name                             = Chimeral Wetlands
+|act                              = 3
+|area_level                       = 36
+|tags                             = area_with_water
+|loading_screen                   = Act3ForestExpedition
+|parent_area_id                   = G3_town
+|boss_monster_ids                 = Metadata/Monsters/ChimeraWetlandsBoss/ChimeraWetlandsBoss
+|has_waypoint                     = True
+|connection_ids                   = G3_2_1, G3_6_1, G3_10_Airlock
+|flavour_text                     = Beautiful, but deadly.
+}}

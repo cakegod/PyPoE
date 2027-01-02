@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMoreFireSpellDamageOnWeapon1
+|mod_groups                       = WeaponCasterDamagePrefix
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StaffMoreFireSpellDamage
+|stat1_id                         = staff_mod_fire_spell_damage_+%_final
+|stat1_min                        = 51
+|stat1_max                        = 62
+|stat_text                        = (51-62)% more [[Spell]] [[Fire]] Damage
+}}

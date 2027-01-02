@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsSceptrePuppetMasterEffect1
+|mod_groups                       = PuppeteerEffect
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = PuppeteerEffect
+|tags                             = conquerors_karui_mod
+|domain_name                      = Conquerors
+|stat1_id                         = puppet_master_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Effect of [[Puppet Master]]
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

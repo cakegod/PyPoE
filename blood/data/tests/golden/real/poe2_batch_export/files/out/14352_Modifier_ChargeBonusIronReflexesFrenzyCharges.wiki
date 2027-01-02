@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChargeBonusIronReflexesFrenzyCharges
+|mod_groups                       = IronReflexes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IronReflexesMaximumFrenzyCharge
+|tags                             = defences, armour, evasion
+|stat1_id                         = gain_iron_reflexes_while_at_maximum_frenzy_charges
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = You have [[Iron Reflexes]] while at maximum [[Frenzy Charge]]s
+}}

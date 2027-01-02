@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LeftRingSlotElementalReflectDamageTakenUniqueRing10
+|mod_groups                       = LeftRingSlotElementalReflectDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 57
+|mod_type                         = LeftRingSlotElementalReflectDamageTaken
+|tags                             = elemental
+|stat1_id                         = local_left_ring_slot_elemental_reflect_damage_taken_+%
+|stat1_min                        = -80
+|stat1_max                        = -80
+|stat_text                        = Left ring slot: You and your Minions take 80% reduced Reflected Elemental Damage
+}}

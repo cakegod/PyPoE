@@ -1,0 +1,15 @@
+{{Item
+|name = Volatile Wand
+|class_id = Wand
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/Wands/FourWand5
+|size_x = 1
+|size_y = 3
+|tags = no_cold_spell_mods, no_lightning_spell_mods, no_chaos_spell_mods, no_physical_spell_mods, fire_implicit_skill, wand, onehand, default
+|drop_level = 16
+|required_level = 16
+|required_intelligence = 31
+|drop_rarities_ids = normal, magic, rare, unique
+|inherent_skill1_id = VolatileDeadPlayer
+|inherent_skill1_max_level = 20
+}}

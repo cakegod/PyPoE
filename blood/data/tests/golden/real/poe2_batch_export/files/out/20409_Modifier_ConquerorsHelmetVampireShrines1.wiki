@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsHelmetVampireShrines1
+|mod_groups                       = ShrinesBecomeVampireShrines
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = ShrinesBecomeVampireShrines
+|tags                             = conquerors_ezomyte_mod
+|domain_name                      = Conquerors
+|stat1_id                         = shrine_buffs_on_self_are_replaced_with_vampiric_shrine_buffs
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Shrine]] [[Buffs]] you gain become [[Shrine|Vampiric Shrine]] [[Buffs]]
+|spawn_weight1_tag                = helmet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

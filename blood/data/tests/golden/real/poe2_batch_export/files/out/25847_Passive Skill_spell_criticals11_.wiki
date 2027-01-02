@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = spell_criticals11_
+|name                                = Sudden Escalation
+|is_notable                          = True
+|icon                                = spellcritical
+|stat1_id                            = spell_damage_+%_if_have_crit_recently
+|stat1_value                         = 25
+|stat2_id                            = cast_speed_+%_if_have_crit_recently
+|stat2_value                         = 8
+|stat_text                           = 25% increased [[Spell]] Damage if you've dealt a [[Critical Hit]] [[Recently]]<br>8% increased Cast Speed if you've dealt a [[Critical Hit]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = spell_criticals8,spell_criticals5
+|connections                         = spell_criticals8,spell_criticals5
+}}

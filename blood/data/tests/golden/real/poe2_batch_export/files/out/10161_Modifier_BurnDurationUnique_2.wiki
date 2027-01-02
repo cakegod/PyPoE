@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BurnDurationUnique__2
+|mod_groups                       = BurnDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IgniteDuration
+|tags                             = elemental, fire, ailment
+|stat1_id                         = ignite_duration_+%
+|stat1_min                        = 10000
+|stat1_max                        = 10000
+|stat_text                        = 10000% increased Ignite Duration on Enemies
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = life_flasks42
+|name                                = Lavianga's Brew
+|is_notable                          = True
+|icon                                = flaskint
+|stat1_id                            = attack_mana_cost_efficiency_+%_if_used_mana_flask_in_past_8_seconds
+|stat1_value                         = 30
+|stat_text                           = 30% increased Mana Cost [[Efficiency]] of [[Attack]]s if you've<br>used a Mana [[Flask]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_life145,life_flasks41
+|connections                         = mastery_life145,life_flasks41
+}}

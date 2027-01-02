@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapIncreasedExperienceGainBreach__2
+|mod_groups                       = MapIncreasedExperienceGain
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapIncreasedExperienceGain
+|stat1_id                         = map_experience_gain_+%
+|stat1_min                        = 150
+|stat1_max                        = 150
+|stat_text                        = 150% increased Experience gain
+}}

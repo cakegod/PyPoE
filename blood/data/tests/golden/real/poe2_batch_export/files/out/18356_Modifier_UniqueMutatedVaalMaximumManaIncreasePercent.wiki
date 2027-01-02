@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalMaximumManaIncreasePercent
+|mod_groups                       = MaximumManaIncreasePercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumManaIncreasePercent
+|tags                             = resource, mutatedunique_vaal, mana
+|stat1_id                         = maximum_mana_+%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased maximum Mana
+}}

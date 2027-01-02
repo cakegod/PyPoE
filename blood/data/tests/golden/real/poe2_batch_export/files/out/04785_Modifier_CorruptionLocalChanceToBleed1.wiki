@@ -1,0 +1,23 @@
+{{Mod
+|id                               = CorruptionLocalChanceToBleed1
+|mod_groups                       = LocalChanceToBleed
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = LocalChanceToBleed
+|tags                             = bleed, physical, attack, ailment
+|stat1_id                         = local_chance_to_bleed_on_hit_%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% chance to inflict [[Bleeding]] on [[Hit]]
+|spawn_weight1_tag                = mace
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = sword
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = axe
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = flail
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+}}

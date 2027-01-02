@@ -1,0 +1,14 @@
+{{Mod
+|id                               = PlayerMonsterFlaskRemovalAura1
+|mod_groups                       = MonsterModSpecialAura
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = MonsterModRemoveFlaskChargeAura
+|stat1_id                         = generate_x_charges_for_any_flask_per_minute
+|stat1_min                        = -3
+|stat1_max                        = -3
+|stat_text                        = [[Flask]]s gain -0.05 charges per Second (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

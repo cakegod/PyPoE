@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MonsterBlock25__
+|mod_groups                       = MonsterBlock
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterBlock
+|tags                             = block
+|stat1_id                         = monster_base_block_%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat2_id                         = additional_maximum_block_%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = 25% Chance to Block [[Attack]] Damage (Hidden)
+}}

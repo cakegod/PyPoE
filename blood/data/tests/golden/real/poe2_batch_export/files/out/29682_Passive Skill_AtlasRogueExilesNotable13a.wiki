@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRogueExilesNotable13a
+|name                                = Well-equipped Opponents: Strength
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_strength_chance_+%
+|stat1_value                         = 100
+|stat_text                           = [[Rogue Exiles]] have 100% increased chance to wear Items requiring [[Strength]]
+}}

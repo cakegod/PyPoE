@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = stun_threshold_from_energy_shield21
+|name                                = Shimmering Mirage
+|is_notable                          = True
+|icon                                = EnergyShieldNode
+|stat1_id                            = add_%_maximum_energy_shield_to_ailment_threshold
+|stat1_value                         = 30
+|stat2_id                            = base_all_ailment_duration_on_self_+%
+|stat2_value                         = -10
+|stat_text                           = Add 30% of maximum [[EnergyShield|Energy Shield]] to your [[Ailment Threshold]]<br>10% reduced duration of [[Ailments]] on you
+|tree1_id                            = Default
+|tree1_connections                   = mastery_energy_shield_6493,stun_threshold_from_energy_shield20
+|connections                         = mastery_energy_shield_6493,stun_threshold_from_energy_shield20
+}}

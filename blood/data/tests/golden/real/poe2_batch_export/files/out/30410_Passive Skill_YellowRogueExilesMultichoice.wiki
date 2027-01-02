@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = YellowRogueExilesMultichoice
+|name                                = Legendary Duels
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = dummy_display_rogue_exile_unique_selector
+|stat1_value                         = 200
+|stat_text                           = [[Rogue Exiles]] have 200% increased chance to have certain types of uniques
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowRogueExilesNotable
+|connections                         = YellowRogueExilesNotable
+}}

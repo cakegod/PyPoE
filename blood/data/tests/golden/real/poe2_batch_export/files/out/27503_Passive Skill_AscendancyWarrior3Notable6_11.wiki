@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyWarrior3Notable6_11
+|name                                = Dedication to Kitava
+|ascendancy_class                    = Smith of Kitava
+|is_notable                          = True
+|icon                                = SmithOfKitavaNormalArmourBonus11 (SmithofKitava)
+|stat1_id                            = body_armour_grants_base_armour_applies_to_chaos_damage
+|stat1_value                         = 1
+|stat2_id                            = base_physical_damage_reduction_rating_no_display
+|stat2_value                         = 200
+|stat_text                           = Body Armour grants +100% of [[Armour]] also applies to [[Chaos|Chaos Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior3Notable6_0
+|connections                         = AscendancyWarrior3Notable6_0
+}}

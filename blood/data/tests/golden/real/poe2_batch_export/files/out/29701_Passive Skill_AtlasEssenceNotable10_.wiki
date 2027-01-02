@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasEssenceNotable10_
+|name                                = Inexplicable Alchemy
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_exalts_can_be_applied_to_essences_limit
+|stat1_value                         = 1
+|stat_text                           = [[ExaltedOrb|Exalted Orbs]] may be used to add an additional [[Essence (encounter)|Essence]] to Essence Monsters
+}}

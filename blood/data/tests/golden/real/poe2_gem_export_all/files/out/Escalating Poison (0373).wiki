@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Escalating Poison
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemComorbidity
+|gem_effect_id                           = EscalatingPoisonSupport
+|skill_id                                = SupportEscalatingPoisonPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Chaos
+|gem_tier                                = 1
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Escalating Poison
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], allowing it to inflict an extra [[Poison]] on targets but shortening the duration of those [[Poison]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Targets can be affected by +1 [[Poison]]s from Supported Skills at the same time<br>Supported Skills have 20% less [[Poison]] Duration
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = number_of_additional_poison_stacks
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_multi_poison_poison_duration_+%_final
+|static_stat2_value                      = -20
+|level1                                  = 1
+}}

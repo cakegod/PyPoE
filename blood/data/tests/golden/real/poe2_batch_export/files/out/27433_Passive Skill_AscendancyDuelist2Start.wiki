@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Start
+|name                                = Knight
+|ascendancy_class                    = Knight
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist2Small7_,AscendancyDuelist2Small6,AscendancyDuelist2Small5,AscendancyDuelist2Small3,AscendancyDuelist2Small2,duelist597
+|connections                         = AscendancyDuelist2Small7_,AscendancyDuelist2Small6,AscendancyDuelist2Small5,AscendancyDuelist2Small3,AscendancyDuelist2Small2,duelist597
+}}

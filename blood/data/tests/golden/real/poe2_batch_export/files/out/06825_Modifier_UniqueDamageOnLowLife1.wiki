@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDamageOnLowLife1
+|mod_groups                       = DamageOnLowLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamagePercentageWhenOnLowLife
+|tags                             = damage
+|stat1_id                         = damage_+%_when_on_low_life
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased Damage while on [[Low Life]]
+}}

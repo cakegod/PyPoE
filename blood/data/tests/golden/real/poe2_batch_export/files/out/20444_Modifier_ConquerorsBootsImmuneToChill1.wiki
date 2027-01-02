@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsBootsImmuneToChill1
+|mod_groups                       = ImmuneToChill
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = ImmuneToChill
+|tags                             = conquerors_ezomyte_mod, elemental, cold, ailment
+|domain_name                      = Conquerors
+|stat1_id                         = base_immune_to_chill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Immune to Chill
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

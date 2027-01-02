@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable9
+|name                                = Expanded Designs
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable3 (AtlasTrees)
+|stat1_id                            = map_incursion_reward_room_extra_from_architect
+|stat1_value                         = 1
+|stat_text                           = Defeating the Architect allows placement of an additional [[IncursionRestrictedRoom|Restricted Room]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall4,AtlasIncursionSmall2
+|connections                         = AtlasIncursionSmall4,AtlasIncursionSmall2
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsIncreasedLife12
+|mod_groups                       = DamageTaken
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Rapturous
+|mod_type                         = HandWrapsDamageTakenOnLowLife
+|stat1_id                         = hand_wraps_damage_taken_+%_final_on_low_life
+|stat1_min                        = -16
+|stat1_max                        = -16
+|stat_text                        = 16% less damage taken while on [[Low Life]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

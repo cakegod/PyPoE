@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_class_start25
+|name                                = Reaping
+|is_notable                          = True
+|icon                                = LifeGainOnHitNotable
+|stat1_id                            = recover_%_maximum_life_on_kill
+|stat1_value                         = 1
+|stat2_id                            = recover_x_life_on_hit_with_opening_strike_against_target
+|stat2_value                         = 10
+|stat_text                           = Recover 1% of maximum Life on Kill<br>Gain 10 Life on dealing an [[OpeningBlow|Opening Blow]]
+}}

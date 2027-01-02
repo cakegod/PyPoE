@@ -1,0 +1,14 @@
+{{Item
+|name = Benevolence
+|class_id = One Hand Sword
+|rarity_id = unique
+|base_item = Commander Sword
+|implicit1_text = Grants Skill: Parry
+|implicit2_text = Grants Skill: Level 13 Tear Through Reality
+|implicit3_text = Rallies for (10-12)% of Weapon Damage
+|explicit1_text = +(10-15)% to Critical Hit Chance
+|explicit2_text = Adds (73-157) to (271-367) Chaos damage
+|explicit3_text = (200-300)% increased Magnitude of Ignite inflicted with this weapon
+|explicit4_text = Chaos Incarnate
+|explicit5_text = play makoto chaos slash effects on strikes [1]
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = duelist52
+|name                                = Greatsword
+|is_notable                          = True
+|icon                                = 2handeddamage
+|stat1_id                            = two_handed_melee_critical_strike_multiplier_+
+|stat1_value                         = 30
+|stat2_id                            = melee_range_+_with_two_handed
+|stat2_value                         = 3
+|stat_text                           = +30% to [[CriticalDamageBonus|Critical Damage Bonus]] with Two Handed [[Melee]] Weapons<br>+0.3 metres to [[Melee]] [[Strike]] Range with Two Handed Weapons
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot1995,duelist76
+|connections                         = jewel_slot1995,duelist76
+}}

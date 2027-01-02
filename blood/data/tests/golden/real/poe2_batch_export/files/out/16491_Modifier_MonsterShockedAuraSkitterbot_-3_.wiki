@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MonsterShockedAuraSkitterbot___
+|mod_groups                       = MonsterShockingAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterShockingAura
+|granted_buff_id                  = generic_buff_aura
+|granted_buff_value               = 20
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

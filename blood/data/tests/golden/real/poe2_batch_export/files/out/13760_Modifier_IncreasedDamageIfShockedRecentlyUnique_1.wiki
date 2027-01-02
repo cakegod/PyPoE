@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedDamageIfShockedRecentlyUnique__1
+|mod_groups                       = IncreasedDamageIfShockedRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedDamageIfShockedRecently
+|tags                             = damage
+|stat1_id                         = damage_+%_if_you_have_shocked_recently
+|stat1_min                        = 20
+|stat1_max                        = 50
+|stat_text                        = (20-50)% increased Damage if you have Shocked an Enemy [[Recently]]
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_rust_king5_
+|name                                = Lightning Damage
+|icon                                = LightningDamagenode
+|stat1_id                            = lightning_damage_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Lightning]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = oracle_rust_king6,oracle_rust_king1
+|connections                         = oracle_rust_king6,oracle_rust_king1
+}}

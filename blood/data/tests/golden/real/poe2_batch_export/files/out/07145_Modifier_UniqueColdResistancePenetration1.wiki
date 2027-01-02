@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueColdResistancePenetration1
+|mod_groups                       = ColdResistancePenetration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 66
+|mod_type                         = ColdResistancePenetration
+|tags                             = elemental_damage, damage, elemental, cold
+|stat1_id                         = base_reduce_enemy_cold_resistance_%
+|stat1_min                        = 75
+|stat1_max                        = 75
+|stat_text                        = Damage [[Resistance Penetration|Penetrates]] 75% [[Cold Resistance]]
+}}

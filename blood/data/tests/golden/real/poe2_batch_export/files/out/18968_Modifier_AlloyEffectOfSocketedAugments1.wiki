@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AlloyEffectOfSocketedAugments1
+|mod_groups                       = SoulCore
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of the Stars
+|mod_type                         = LocalSocketItemsEffect
+|stat1_id                         = local_socketed_items_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased effect of Socketed [[Augment]] Items
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

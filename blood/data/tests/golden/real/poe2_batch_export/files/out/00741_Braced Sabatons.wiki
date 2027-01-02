@@ -1,0 +1,18 @@
+{{Item
+|name = Braced Sabatons
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsStrDex2
+|size_x = 2
+|size_y = 2
+|tags = str_dex_armour, maraketh_basetype, boots, armour, default
+|drop_level = 16
+|required_level = 16
+|required_strength = 14
+|required_dexterity = 14
+|armour_max = 41
+|armour_min = 41
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 35
+|evasion_min = 35
+}}

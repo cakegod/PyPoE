@@ -1,0 +1,22 @@
+{{Mod
+|id                               = MapMonsterCriticalStrikesAndDamageLabyrinth2
+|mod_groups                       = MapMonsterCriticalStrikesAndDamage
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapMonsterCriticalStrikesAndDamageMap2Tier
+|tags                             = damage, critical
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 30
+|stat2_max                        = 30
+|stat3_id                         = map_monsters_critical_strike_chance_+%
+|stat3_min                        = 280
+|stat3_max                        = 280
+|stat4_id                         = map_monsters_critical_strike_multiplier_+
+|stat4_min                        = 38
+|stat4_max                        = 38
+|stat_text                        = 15% increased Quantity of Items found in this Area<br>30% increased [[Rarity]] of Items found in this Area<br>Monsters have 280% increased [[Critical Hit]] Chance<br>Monsters have +38% [[Critical Damage Bonus]]
+}}

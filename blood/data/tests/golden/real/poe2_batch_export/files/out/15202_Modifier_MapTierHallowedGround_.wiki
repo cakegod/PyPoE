@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapTierHallowedGround_
+|mod_groups                       = MapAreaLevel
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapAreaLevel
+|stat1_id                         = map_level_+
+|stat1_min                        = -2
+|stat1_max                        = 2
+|stat_text                        = +(-2-2) to Monster Level of Area
+}}

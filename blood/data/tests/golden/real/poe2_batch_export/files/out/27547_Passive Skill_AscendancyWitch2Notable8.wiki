@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Notable8
+|name                                = Crimson Power
+|ascendancy_class                    = Blood Mage
+|is_notable                          = True
+|icon                                = BloodMageGainLifeEnergyShield (Bloodmage)
+|stat1_id                            = gain_%_life_from_body_es
+|stat1_value                         = 100
+|stat_text                           = Gain additional maximum Life equal to 100% of the [[ItemEnergyShield|Item Energy Shield]] on [[Equipped]] Body Armour
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch2Small8
+|connections                         = AscendancyWitch2Small8
+}}

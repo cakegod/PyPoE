@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = melee7
+|name                                = Attack Damage
+|icon                                = IncreasedAttackDamageNode
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 5
+|stat2_id                            = hit_damage_immobilisation_multiplier_+%
+|stat2_value                         = 8
+|stat_text                           = 5% increased [[Attack]] Damage<br>8% increased [[Immobilised|Immobilisation]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = melee32,melee5
+|connections                         = melee32,melee5
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinFarShot1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Point Blank
+|mod_type                         = AssassinCoinFarShot
+|domain_name                      = Assassin Coin
+|stat1_id                         = deadeye_projectile_damage_+%_final_max_as_distance_travelled_decreases
+|stat1_min                        = 9
+|stat1_max                        = 10
+|stat_text                        = [[Projectile]]s deal (9-10)% more [[Hit]] damage to targets in the first 3.5 metres of their movement, scaling down with distance travelled to reach 0% after 7 metres
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

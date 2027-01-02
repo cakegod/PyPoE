@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasRareMonsterChance10_
+|name                                = Rare Monsters
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = map_number_of_rare_packs_+%
+|stat1_value                         = 5
+|stat_text                           = 5% increased [[Rare]] Monsters
+}}

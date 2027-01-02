@@ -1,0 +1,19 @@
+{{Item
+|name = Scoundrel Armour
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrDex2Cruel
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, body_armour, armour, default
+|drop_level = 48
+|required_level = 48
+|required_strength = 43
+|required_dexterity = 43
+|armour_max = 207
+|armour_min = 207
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 187
+|evasion_min = 187
+|movement_speed = -4
+}}

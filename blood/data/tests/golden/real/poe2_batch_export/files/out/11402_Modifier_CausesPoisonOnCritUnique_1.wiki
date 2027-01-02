@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CausesPoisonOnCritUnique__1
+|mod_groups                       = CausesPoisonOnCrit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CausesPoisonOnCrit
+|tags                             = poison, chaos, attack, critical, ailment
+|stat1_id                         = poison_on_melee_critical_strike_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Melee]] [[Critical Hit]]s Poison the Enemy
+}}

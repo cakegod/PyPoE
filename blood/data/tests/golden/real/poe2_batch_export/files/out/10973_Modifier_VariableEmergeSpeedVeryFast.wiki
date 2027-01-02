@@ -1,0 +1,12 @@
+{{Mod
+|id                               = VariableEmergeSpeedVeryFast
+|mod_groups                       = VariableEmergeSpeed
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = VariableEmergeSpeed
+|stat1_id                         = emerge_speed_+%
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = 
+}}

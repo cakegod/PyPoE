@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueIncreasedLife62
+|mod_groups                       = DamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HandWrapsDamageTakenOnLowLife
+|stat1_id                         = hand_wraps_damage_taken_+%_final_on_low_life
+|stat1_min                        = -13
+|stat1_max                        = -8
+|stat_text                        = (8-13)% less damage taken while on [[Low Life]]
+}}

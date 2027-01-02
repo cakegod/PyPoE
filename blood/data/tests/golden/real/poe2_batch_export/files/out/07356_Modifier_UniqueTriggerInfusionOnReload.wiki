@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueTriggerInfusionOnReload
+|mod_groups                       = ElementalInfusion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TriggerInfusionOnReload
+|granted_skill                    = GeminiSurgePlayer
+|stat1_id                         = trigger_reload_infusion_on_reload
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

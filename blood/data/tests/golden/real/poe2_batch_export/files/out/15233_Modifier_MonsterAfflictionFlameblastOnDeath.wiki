@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterAfflictionFlameblastOnDeath
+|mod_groups                       = MonsterAfflictionNormalMagicOnDeath
+|domain                           = 3
+|generation_type                  = 20
+|required_level                   = 1
+|name                             = Vengeful Blast
+|mod_type                         = MonsterAfflictionDaemonOnDeath
+|granted_buff_id                  = visual_display_buff_not_hidden
+|granted_buff_value               = 0
+|stat_text                        = 
+}}

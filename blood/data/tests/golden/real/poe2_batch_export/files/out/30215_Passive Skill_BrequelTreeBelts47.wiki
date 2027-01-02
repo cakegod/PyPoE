@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts47
+|name                                = Imperfect Sacrifice
+|is_notable                          = True
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_enable_caster_modifiers
+|stat1_value                         = 1
+|stat_text                           = Birthed Items can roll additional Caster-related Modifiers
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeBelts46_,BrequelTreeBelts1_
+|connections                         = BrequelTreeBelts46_,BrequelTreeBelts1_
+}}

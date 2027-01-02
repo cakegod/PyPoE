@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = mastery_attack_area3_
+|name                                = Attack Area Mastery
+|is_icon_only                        = True
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks59
+|connections                         = area_attacks59
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueBreachMinimumRadius
+|mod_groups                       = BreachCloseTime
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BreachCloseTime
+|domain_name                      = Tablet
+|stat1_id                         = map_unstable_breach_additional_x_seconds_before_collapse
+|stat1_min                        = 120
+|stat1_max                        = 120
+|stat_text                        = Unstable [[Breach]]es in Map take 120 additional seconds to collapse after timer is filled
+}}

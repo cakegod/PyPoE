@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Zerphi's Infamy
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemZerphisLegacy
+|gem_effect_id                           = ZerphisLegacySupport
+|skill_id                                = SupportZerphisLegacyPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Warcry
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Zerphi's Legacy
+|gem_description                         = Supports [[Attack]]s and [[Warcries]] you use yourself. Supported Skills gain a [[Glory]] requirement, and build [[Glory]] when you spend Life on Skills. Supported Skills deal more damage and have significantly<br> increased area of effect.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "It was the quality of his heinous acts that set him apart, not<br>the quantity... all of the physical trauma inflicted occurred<br>while the victim was still alive. Perhaps this was the key." 
+|stat_text                               = Supported Skills require 50 [[Glory]] to use<br>Supported Skills gain [[Glory]] equal to 5% of<br> Life spent on other Skills<br>Supported Skills have 50% increased Area of Effect<br>Supported Skills deal 50% more Damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = active_skill_requires_X_glory
+|static_stat1_value                      = 50
+|static_stat2_id                         = active_skill_generates_%_of_life_spent_as_glory
+|static_stat2_value                      = 5
+|static_stat3_id                         = support_zerphis_legacy_area_of_effect_+%
+|static_stat3_value                      = 50
+|static_stat4_id                         = support_zerphis_legacy_damage_+%_final
+|static_stat4_value                      = 50
+|level1                                  = 1
+}}

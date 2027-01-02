@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Notable4
+|name                                = Blood Barbs
+|ascendancy_class                    = Blood Mage
+|granted_skill                       = ExsanguinatePlayer
+|is_notable                          = True
+|icon                                = BloodMageExsanguinate (Bloodmage)
+|stat_text                           = Grants Skill: [[Exsanguinate]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch2Small4_
+|connections                         = AscendancyWitch2Small4_
+}}

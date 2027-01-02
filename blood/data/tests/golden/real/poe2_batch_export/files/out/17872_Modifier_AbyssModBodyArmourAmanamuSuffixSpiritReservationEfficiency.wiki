@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModBodyArmourAmanamuSuffixSpiritReservationEfficiency
+|mod_groups                       = SpiritReservationEfficiency
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = SpiritReservationEfficiency
+|tags                             = unveiled_mod, amanamu_mod
+|stat1_id                         = base_spirit_reservation_efficiency_+%
+|stat1_min                        = 6
+|stat1_max                        = 12
+|stat_text                        = (6-12)% increased [[Spirit]] [[Reservation]] [[Efficiency]] of Skills
+|spawn_weight1_tag                = body_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

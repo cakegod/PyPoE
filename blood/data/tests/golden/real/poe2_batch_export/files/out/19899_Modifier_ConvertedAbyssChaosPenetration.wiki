@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ConvertedAbyssChaosPenetration
+|mod_groups                       = ChaosPenetrationWithAttacks
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Abyssal
+|mod_type                         = LocalChaosPenetration
+|tags                             = chaos_damage, damage, chaos, attack
+|stat1_id                         = local_chaos_penetration_%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = [[Attack]]s with this Weapon Penetrate (15-25)% Chaos Resistance
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

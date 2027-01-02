@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = shadow_monk_notable1
+|name                                = Flow Like Water
+|is_notable                          = True
+|icon                                = Harrier
+|stat1_id                            = skill_speed_+%
+|stat1_value                         = 8
+|stat2_id                            = base_dexterity_and_intelligence
+|stat2_value                         = 5
+|stat_text                           = 8% increased [[SkillSpeed|Skill Speed]]<br>+5 to [[Dexterity]] and [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_trap236,criticals15,intelligence5,evasion_and_energy_shield26,lightning42,attack_damage3,criticals11,attack_speed46,life_on_kill1
+|connections                         = mastery_trap236,criticals15,intelligence5,evasion_and_energy_shield26,lightning42,attack_damage3,criticals11,attack_speed46,life_on_kill1
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSelfStatusAilmentDuration1
+|mod_groups                       = SelfStatusAilmentDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SelfStatusAilmentDuration
+|tags                             = elemental, ailment
+|stat1_id                         = self_elemental_status_duration_-%
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = 50% increased Elemental Ailment Duration on you
+}}

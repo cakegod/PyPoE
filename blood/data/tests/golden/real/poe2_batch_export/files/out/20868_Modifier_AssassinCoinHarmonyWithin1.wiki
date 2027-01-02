@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinHarmonyWithin1
+|mod_groups                       = DamageRemovedFromManaBeforeLife
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Harmony Within
+|mod_type                         = DamageRemovedFromManaBeforeLife
+|tags                             = resource, life, mana
+|domain_name                      = Assassin Coin
+|stat1_id                         = base_damage_removed_from_mana_before_life_%
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% of Damage is taken from Mana before Life
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

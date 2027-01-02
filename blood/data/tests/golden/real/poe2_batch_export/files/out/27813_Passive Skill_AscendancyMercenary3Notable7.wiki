@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyMercenary3Notable7
+|name                                = Integrated Efficiency
+|ascendancy_class                    = Gemling Legionnaire
+|is_notable                          = True
+|icon                                = GemlingBuffSkillsReserveLessSpirit (Gemling)
+|stat1_id                            = skills_gain_damage_+%_per_sockted_or_adjacent_red_support_gem
+|stat1_value                         = 20
+|stat2_id                            = skills_gain_skill_speed_+%_per_sockted_or_adjacent_green_support_gem
+|stat2_value                         = 6
+|stat3_id                            = skills_gain_critical_strike_chance_+%_per_sockted_or_adjacent_blue_support_gem
+|stat3_value                         = 20
+|stat_text                           = Skills deal 20% increased Damage per [[ConnectedGem|Connected]] Red [[Support Gem]]<br>Skills have 6% increased [[SkillSpeed|Skill Speed]] per [[ConnectedGem|Connected]] Green [[Support Gem]]<br>Skills have 20% increased [[Critical Hit Chance]] per [[ConnectedGem|Connected]] Blue [[Support Gem]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary3Small3
+|connections                         = AscendancyMercenary3Small3
+}}

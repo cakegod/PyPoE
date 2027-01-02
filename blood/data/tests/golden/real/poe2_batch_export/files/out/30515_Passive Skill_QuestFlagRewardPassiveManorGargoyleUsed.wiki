@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveManorGargoyleUsed
+|name                                = Candlemass' Essence
+|is_free                             = True
+|stat1_id                            = base_maximum_life
+|stat1_value                         = 20
+|stat_text                           = +20 to maximum Life
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueBeltFlaskDuration1
+|mod_groups                       = BeltFlaskDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BeltIncreasedFlaskDuration
+|tags                             = flask
+|stat1_id                         = flask_duration_+%
+|stat1_min                        = -40
+|stat1_max                        = -30
+|stat_text                        = (30-40)% reduced [[Flask]] Effect Duration
+}}

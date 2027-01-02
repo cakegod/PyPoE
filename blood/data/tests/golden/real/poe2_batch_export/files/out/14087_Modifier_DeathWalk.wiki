@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DeathWalk
+|mod_groups                       = DeathWalk
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DeathWalk
+|tags                             = skill
+|stat1_id                         = local_display_trigger_death_walk_on_equip_level
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Triggers Level 20 Death Walk when Equipped
+}}

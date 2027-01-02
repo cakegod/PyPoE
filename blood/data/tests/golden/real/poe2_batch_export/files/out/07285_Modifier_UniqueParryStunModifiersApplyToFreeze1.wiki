@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueParryStunModifiersApplyToFreeze1
+|mod_groups                       = ParriedDebuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueParryStunModifiersApplyToFreeze1
+|tags                             = block, elemental, cold, ailment
+|stat1_id                         = parry_modifiers_to_stun_buildup_instead_apply_to_freeze
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Modifiers to [[Stun]] Buildup apply to [[Freeze]] Buildup instead for Parry
+}}

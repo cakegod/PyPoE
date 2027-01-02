@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapDisableBloodlines
+|mod_groups                       = MapDisableBloodlines
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapDisableBloodlines
+|stat1_id                         = map_disable_bloodlines
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

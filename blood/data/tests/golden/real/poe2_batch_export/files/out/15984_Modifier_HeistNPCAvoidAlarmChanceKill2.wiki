@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCAvoidAlarmChanceKill2
+|mod_groups                       = HeistNPCAvoidAlarmChanceKill
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Mollifying
+|mod_type                         = HeistNPCAvoidAlarmChanceKill
+|stat1_id                         = heist_contract_avoid_alarm_chance_%_on_kill
+|stat1_min                        = 8
+|stat1_max                        = 9
+|stat_text                        = (8-9)% chance on killing an Enemy to not generate Alert Level
+|spawn_weight1_tag                = heist_equipment_utility
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMercenary3Small4
+|name                                = Skill Gem Quality
+|ascendancy_class                    = Gemling Legionnaire
+|icon                                = GemlingNode (Gemling)
+|stat1_id                            = all_skill_gem_quality_+
+|stat1_value                         = 2
+|stat_text                           = +2% to [[Quality]] of all Skills
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary3Notable4,AscendancyMercenary3Notable1_
+|connections                         = AscendancyMercenary3Notable4,AscendancyMercenary3Notable1_
+}}

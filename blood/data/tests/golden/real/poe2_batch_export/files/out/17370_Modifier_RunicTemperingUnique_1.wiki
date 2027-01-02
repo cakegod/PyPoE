@@ -1,0 +1,10 @@
+{{Mod
+|id                               = RunicTemperingUnique__1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RunicTempering
+|granted_skill                    = RunicTemperingPlayer
+|stat_text                        = 
+}}

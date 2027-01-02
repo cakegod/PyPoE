@@ -1,0 +1,13 @@
+{{Mod
+|id                               = VaultKeyReliquarySetWorldDrop
+|mod_groups                       = Nothing
+|domain                           = 38
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapReliquarySet
+|domain_name                      = Vault Key
+|stat1_id                         = map_reliquary_set
+|stat1_min                        = 12
+|stat1_max                        = 12
+|stat_text                        = 
+}}

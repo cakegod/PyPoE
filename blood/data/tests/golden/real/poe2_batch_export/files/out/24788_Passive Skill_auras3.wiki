@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = auras3
+|name                                = Aura Effect
+|icon                                = auraeffect
+|stat1_id                            = aura_effect_+%
+|stat1_value                         = 5
+|stat_text                           = [[Aura]] Skills have 5% increased [[Magnitude]]s
+|tree1_id                            = Default
+|tree1_connections                   = intelligence34,auras4,criticals2_,minion_offence1
+|connections                         = intelligence34,auras4,criticals2_,minion_offence1
+}}

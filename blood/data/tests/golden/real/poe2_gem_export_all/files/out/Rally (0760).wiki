@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Rally
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemRally
+|gem_effect_id                           = RallySupport
+|skill_id                                = SupportRallyPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee
+|gem_tier                                = 0
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Rally
+|gem_description                         = Supports Melee [[Attack]]s you use yourself. Supported Skills [[Consume]] all [[Endurance Charge]]s on use, causing you to restore a percentage of your maximum Life for each [[Charge]] [[Effect Consumption|Consumed]]. Cannot Support Skills which already consume [[Endurance Charge]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills [[Consume]] all [[Endurance Charge]]s on use<br>Supported Skills restore 10% of your maximum Life on use per [[Endurance Charge]] [[Effect Consumption|Consumed]] this way<br>Supported Skills cannot generate [[Endurance Charge]]s
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = consume_endurance_charges_on_use_to_recover_%_maximum_life_per_charge
+|static_stat1_value                      = 10
+|static_stat2_id                         = skill_cannot_generate_endurance_charges
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

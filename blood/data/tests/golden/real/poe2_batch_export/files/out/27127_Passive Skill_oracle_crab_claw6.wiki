@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_crab_claw6
+|name                                = Block Chance
+|icon                                = dmgreduction
+|stat1_id                            = block_chance_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Block]] chance
+|tree1_id                            = Default
+|tree1_connections                   = oracle_crab_claw7,oracle_crab_claw1
+|connections                         = oracle_crab_claw7,oracle_crab_claw1
+}}

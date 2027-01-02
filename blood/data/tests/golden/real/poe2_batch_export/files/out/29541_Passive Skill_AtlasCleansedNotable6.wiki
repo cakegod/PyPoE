@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasCleansedNotable6
+|name                                = From Distances Untold
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ModifierTier (AtlasTrees)
+|stat1_id                            = map_stone_circle_cleansed_boss_additional_modifier_chance_%
+|stat1_value                         = 25
+|stat2_id                            = map_stone_circle_cleansed_fracturing_orb_chance_%_if_has_rare_modifier
+|stat2_value                         = 5
+|stat_text                           = [[StoneSummoningCircle|Summoning Circle]] Bosses in [[Cleansed]] Areas have a 25% chance to<br>have an additional [[Monster Modifier]]<br>[[StoneSummoningCircle|Summoning Circle]] Bosses with additional [[Monster Modifier]]s in [[Cleansed]] Areas have a 5% chance to drop a [[FracturingOrb|Fracturing Orb]]
+}}

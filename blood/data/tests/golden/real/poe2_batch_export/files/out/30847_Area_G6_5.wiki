@@ -1,0 +1,12 @@
+{{Area
+|id                               = G6_5
+|name                             = Oriana's Dream
+|act                              = 6
+|area_level                       = 63
+|loading_screen                   = Cocoon
+|parent_area_id                   = G6_town
+|boss_monster_ids                 = Metadata/Monsters/TwilightCountessOrder/CountessDreamBoss
+|has_waypoint                     = True
+|connection_ids                   = G6_1, G6_6_1
+|flavour_text                     = To replace the gods with man's own tyranny...
+}}

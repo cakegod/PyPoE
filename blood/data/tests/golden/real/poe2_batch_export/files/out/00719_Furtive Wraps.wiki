@@ -1,0 +1,18 @@
+{{Item
+|name = Furtive Wraps
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesDexInt5
+|size_x = 2
+|size_y = 2
+|tags = dex_int_armour, oriath_basetype, gloves, armour, default
+|drop_level = 54
+|required_level = 54
+|required_dexterity = 37
+|required_intelligence = 37
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 21
+|energy_shield_min = 21
+|evasion_max = 68
+|evasion_min = 68
+}}

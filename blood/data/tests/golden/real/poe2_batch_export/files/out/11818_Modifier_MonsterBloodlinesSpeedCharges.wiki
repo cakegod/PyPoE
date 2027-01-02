@@ -1,0 +1,23 @@
+{{Mod
+|id                               = MonsterBloodlinesSpeedCharges
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Legacy of Vigour
+|mod_type                         = MonsterBloodlinesSpeedCharges
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = maximum_bloodline_speed_charges
+|stat1_min                        = 18
+|stat1_max                        = 18
+|stat2_id                         = attack_speed_+%_per_bloodline_speed_charge
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat3_id                         = cast_speed_+%_per_bloodline_speed_charge
+|stat3_min                        = 10
+|stat3_max                        = 10
+|stat4_id                         = movement_speed_+%_per_bloodline_speed_charge
+|stat4_min                        = 10
+|stat4_max                        = 10
+|stat_text                        = 
+}}

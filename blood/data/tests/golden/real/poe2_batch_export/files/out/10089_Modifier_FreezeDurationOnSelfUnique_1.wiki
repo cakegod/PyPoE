@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FreezeDurationOnSelfUnique__1
+|mod_groups                       = ReducedAilmentDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedFreezeDuration
+|tags                             = elemental, cold, ailment
+|stat1_id                         = base_self_freeze_duration_-%
+|stat1_min                        = -10000
+|stat1_max                        = -10000
+|stat_text                        = 10000% increased [[Freeze]] Duration on you
+}}

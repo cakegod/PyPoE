@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = blind11
+|name                                = Frantic Swings
+|is_notable                          = True
+|icon                                = EvasionNode
+|stat1_id                            = enemies_you_blind_have_critical_strike_chance_+%
+|stat1_value                         = -30
+|stat2_id                            = blind_effect_+%
+|stat2_value                         = 20
+|stat_text                           = Enemies [[Blind]]ed by you have 30% reduced [[Critical Hit]] Chance<br>20% increased [[Blind]] Effect
+|tree1_id                            = Default
+|tree1_connections                   = blind17,mastery_daze3,blind13
+|connections                         = blind17,mastery_daze3,blind13
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueJaggedGroundOnAftershockChance1
+|mod_groups                       = JaggedGroundOnAftershockChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = JaggedGroundOnAftershockChance
+|stat1_id                         = aftershocks_create_jagged_ground_chance_%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = [[Aftershock]]s of [[Slam]] skills have (10-20)% chance to create [[Jagged Ground]]
+}}

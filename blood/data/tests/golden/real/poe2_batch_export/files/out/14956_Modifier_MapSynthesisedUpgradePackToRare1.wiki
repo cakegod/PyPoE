@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedUpgradePackToRare1
+|mod_groups                       = MapSynthesisedUpgradePackToRare
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 1
+|mod_type                         = MapSynthesisedUpgradePackToRare
+|stat1_id                         = map_upgrade_synthesised_pack_to_rare_%_chance
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = 20% chance for Synthesised Packs to be upgraded to Rare
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

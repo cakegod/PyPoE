@@ -1,0 +1,26 @@
+{{Mod
+|id                               = WandAttackSpeedJewel
+|mod_groups                       = SpecificWeaponSpeed
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Jinxing
+|mod_type                         = WandAttackSpeedForJewel
+|tags                             = attack, speed
+|stat1_id                         = wand_attack_speed_+%
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = (6-8)% increased [[Attack]] Speed with Wands
+|spawn_weight1_tag                = melee_mod
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = two_handed_mod
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = wand
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = specific_weapon
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = not_int
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = default
+|spawn_weight6_value              = 1
+}}

@@ -1,0 +1,11 @@
+{{Item
+|name = Kulemak's Invitation
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Abyss/AbyssPinnacleKeyQuest
+|size_x = 1
+|size_y = 1
+|tags = quest_item, default
+|drop_level = 1
+|flavour_text = Something awaits you in the Well.
+}}

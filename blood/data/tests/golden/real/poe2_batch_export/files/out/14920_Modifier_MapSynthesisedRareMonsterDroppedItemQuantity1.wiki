@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedRareMonsterDroppedItemQuantity1
+|mod_groups                       = MapSynthesisedMonsterDroppedItemQuantity
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 1
+|mod_type                         = MapSynthesisedRareMonsterDroppedItemQuantity
+|stat1_id                         = map_synthesised_rare_monster_dropped_item_quantity_+%
+|stat1_min                        = 500
+|stat1_max                        = 500
+|stat_text                        = 500% increased Quantity of Items Dropped by Synthesised Rare Monsters
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

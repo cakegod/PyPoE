@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueDodgeRollAvoidAllDamage1
+|mod_groups                       = DodgeRoll
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DodgeRollAvoidAllDamage
+|stat1_id                         = dodge_roll_can_avoid_all_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Dodge Roll avoids all [[Hit Damage|Hits]]
+}}

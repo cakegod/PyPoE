@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Hyrri's Draw
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemHyrrisDraw
+|gem_effect_id                           = HyrrisDrawSupport
+|skill_id                                = SupportHyrrisDrawPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Projectile
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Additional Projectiles
+|gem_description                         = Supports [[Bow]] [[Attack]]s, making them fire extra [[Projectile]]s but lowering their [[Attack]] speed and [[Projectile]] speed.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = "They misunderstand our Way, and thus, they<br>underestimate us. That will be their demise.<br>Their mistake will rain death upon them."
+|stat_text                               = Supported Skills fire 2 additional [[Projectile]]s<br>Supported Skills have 20% less [[Projectile]] speed<br>Supported Skills have 20% less [[Skill Speed]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = terrain_arrow_attachment_chance_reduction_+%
+|static_stat1_value                      = 200
+|static_stat2_id                         = number_of_additional_projectiles
+|static_stat2_value                      = 2
+|static_stat3_id                         = support_multiple_arrows_projectile_speed_+%_final
+|static_stat3_value                      = -20
+|static_stat4_id                         = support_scattershot_skill_speed_+%_final
+|static_stat4_value                      = -20
+|level1                                  = 1
+}}

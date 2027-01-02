@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MovementSkillsCostNoManaUnique__1
+|mod_groups                       = MovementSkillsCostNoMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MovementSkillsCostNoMana
+|tags                             = resource, mana
+|stat1_id                         = movement_skills_cost_no_mana
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Movement Skills Cost no Mana
+}}

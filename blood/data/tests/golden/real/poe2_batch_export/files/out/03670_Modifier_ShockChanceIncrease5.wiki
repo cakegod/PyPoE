@@ -1,0 +1,22 @@
+{{Mod
+|id                               = ShockChanceIncrease5
+|mod_groups                       = ShockChanceIncrease
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of the Thunderbolt
+|mod_type                         = ShockChanceIncrease
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = shock_chance_+%
+|stat1_min                        = 91
+|stat1_max                        = 100
+|stat_text                        = (91-100)% increased chance to [[Shock]]
+|spawn_weight1_tag                = no_lightning_spell_mods
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = wand
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = staff
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

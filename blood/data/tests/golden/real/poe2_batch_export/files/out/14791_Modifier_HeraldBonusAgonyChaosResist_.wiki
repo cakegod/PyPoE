@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HeraldBonusAgonyChaosResist_
+|mod_groups                       = HeraldBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HeraldBonusAgonyChaosResist
+|tags                             = chaos_resistance, chaos, resistance
+|stat1_id                         = chaos_damage_resistance_%_while_affected_by_herald_of_agony
+|stat1_min                        = 31
+|stat1_max                        = 43
+|stat_text                        = +(31-43)% to [[Chaos]] [[Resistance]] while affected by [[Herald]] of Agony
+}}

@@ -1,0 +1,4 @@
+return {["fields"]={"Region","Unknown0","BaseItemTypes","KeywordPopup","ErrorDescription","Flag0","Unknown1","Unknown2","Key0"},["types"]={"ref|out","int","ref|out","ref|out","ref|out","bool","int","int","ref|out"},["key"]="",["count"]=4,["links"]={["Region"]={"EndgameQuickActionButtons",0,""},["BaseItemTypes"]={"BaseItemTypes",0,""},["KeywordPopup"]={"KeywordPopups",0,""},["ErrorDescription"]={"ClientStrings2",0,""},["Key0"]={"ClientStrings2",0,""}},["rows"]={{0,0,884,851,nil,false,4461,1,nil},
+{0,1,884,851,848,false,5031,2,nil},
+{1,0,925,852,nil,true,5031,1,nil},
+{2,0,1473,853,nil,false,5031,1,nil}},["ids"]={}}

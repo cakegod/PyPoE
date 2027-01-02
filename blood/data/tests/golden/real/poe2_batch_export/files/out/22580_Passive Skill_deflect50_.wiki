@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = deflect50_
+|name                                = Evasion Rating
+|icon                                = EvasionNode
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Evasion Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = deflect49,deflect52_,deflect53
+|connections                         = deflect49,deflect52_,deflect53
+}}

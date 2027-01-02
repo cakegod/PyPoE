@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Rip
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemRip
+|gem_effect_id                           = RipSupport
+|skill_id                                = SupportRipPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Physical, Duration, Remnant
+|gem_tier                                = 3
+|support_item_level                      = 33
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Rip
+|gem_description                         = Supports [[Melee]] [[Attack]]s you use or [[Trigger]] yourself that [[Hit]]. [[Killing Blow]]s with Supported Skills on [[Bleeding]] targets create a Blood [[Remnant]], which can be collected to temporarily increase your Life Regeneration rate.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Remnant]]s created by Supported Skills last for 8 seconds<br>Supported Skills create a Blood [[Remnant]] when dealing a killing blow to a [[Bleeding]] Enemy<br>[[Remnant]]s created this way increase Life regeneration rate by 10% for 8 seconds when collected, up to a maximum of 100%<br>[[Remnant]]s are created within a 1.5 metre radius of the slain Enemy
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 110
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_remnant_duration_ms
+|static_stat1_value                      = 8000
+|static_stat2_id                         = create_life_remnant_on_melee_kill_bleeding_enemy_%
+|static_stat2_value                      = 100
+|static_stat3_id                         = rip_support_life_regeneration_rate_+%
+|static_stat3_value                      = 10
+|static_stat4_id                         = rip_support_buff_base_duration
+|static_stat4_value                      = 8000
+|static_stat5_id                         = rip_support_life_remnant_creation_radius
+|static_stat5_value                      = 15
+|level1                                  = 1
+}}

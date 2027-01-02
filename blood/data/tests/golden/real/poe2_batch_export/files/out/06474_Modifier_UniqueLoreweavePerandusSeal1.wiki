@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLoreweavePerandusSeal1
+|mod_groups                       = ItemFoundRarityIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GoldFoundIncrease
+|tags                             = drop
+|stat1_id                         = gold_+%_from_enemies
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% increased Quantity of Gold Dropped by Slain Enemies
+}}

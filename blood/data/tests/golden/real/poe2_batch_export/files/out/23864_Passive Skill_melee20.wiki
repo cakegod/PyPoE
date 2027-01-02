@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = melee20
+|name                                = Attack Area
+|icon                                = MeleeAoENode
+|stat1_id                            = attack_area_of_effect_+%
+|stat1_value                         = 6
+|stat_text                           = 6% increased Area of Effect for [[Attack]]s
+}}

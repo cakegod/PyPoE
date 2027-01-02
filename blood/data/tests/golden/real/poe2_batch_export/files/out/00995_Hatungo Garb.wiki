@@ -1,0 +1,19 @@
+{{Item
+|name = Hatungo Garb
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyDexInt5Cruel
+|size_x = 2
+|size_y = 3
+|tags = dex_int_armour, body_armour, armour, default
+|drop_level = 59
+|required_level = 59
+|required_dexterity = 52
+|required_intelligence = 52
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 70
+|energy_shield_min = 70
+|evasion_max = 226
+|evasion_min = 226
+|movement_speed = -3
+}}

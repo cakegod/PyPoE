@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLifeGainPerTarget2
+|mod_groups                       = LifeGainPerTarget
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeGainPerTarget
+|tags                             = resource, life, attack
+|stat1_id                         = base_life_gain_per_target
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Gain 5 Life per Enemy Hit with [[Attack]]s
+}}

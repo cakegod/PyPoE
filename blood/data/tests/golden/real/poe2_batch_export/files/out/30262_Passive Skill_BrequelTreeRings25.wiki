@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeRings25
+|name                                = Corpse's Clutch
+|is_notable                          = True
+|icon                                = KeepersMiscellaneousNotable
+|stat1_id                            = brequel_reward_guarantee_x_minion_modifiers
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have a [[Minion]] Modifier
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings27,BrequelTreeRings26,BrequelTreeRings24
+|connections                         = BrequelTreeRings27,BrequelTreeRings26,BrequelTreeRings24
+}}

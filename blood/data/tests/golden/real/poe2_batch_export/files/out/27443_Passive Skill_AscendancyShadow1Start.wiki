@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Start
+|name                                = Assassin
+|ascendancy_class                    = Assassin
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Small1,AscendancyShadow1Small6_,AscendancyShadow1Small3,AscendancyShadow1Small4,AscendancyShadow1Small7,AscendancyShadow1Small8,six704
+|connections                         = AscendancyShadow1Small1,AscendancyShadow1Small6_,AscendancyShadow1Small3,AscendancyShadow1Small4,AscendancyShadow1Small7,AscendancyShadow1Small8,six704
+}}

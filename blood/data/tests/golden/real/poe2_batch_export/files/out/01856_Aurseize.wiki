@@ -1,0 +1,10 @@
+{{Item
+|name = Aurseize
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Layered Gauntlets
+|explicit1_text = (40-60)% increased Armour and Evasion
+|explicit2_text = (40-50)% increased Rarity of Items found
+|explicit3_text = Lose 2% of maximum Life on Kill
+|flavour_text = Wealth is not to be borne lightly.
+}}

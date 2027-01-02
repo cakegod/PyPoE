@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = attack_speed21_
+|name                                = Attack Speed and Dexterity
+|icon                                = attackspeed
+|stat1_id                            = attack_speed_+%
+|stat1_value                         = 2
+|stat2_id                            = base_dexterity
+|stat2_value                         = 5
+|stat_text                           = 2% increased [[Attack]] Speed<br>+5 to [[Dexterity]]
+|tree1_id                            = Default
+|tree1_connections                   = attack_speed18,attack_speed19
+|connections                         = attack_speed18,attack_speed19
+}}

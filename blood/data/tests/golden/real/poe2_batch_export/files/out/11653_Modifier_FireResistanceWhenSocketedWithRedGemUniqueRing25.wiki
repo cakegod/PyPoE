@@ -1,0 +1,13 @@
+{{Mod
+|id                               = FireResistanceWhenSocketedWithRedGemUniqueRing25
+|mod_groups                       = FireResistanceWhenSocketedWithRedGem
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FireResistanceWhenSocketedWithRedGem
+|tags                             = elemental_resistance, fire_resistance, elemental, fire, resistance, gem
+|stat1_id                         = unique_fire_damage_resistance_%_when_red_gem_socketed
+|stat1_min                        = 75
+|stat1_max                        = 100
+|stat_text                        = +(75-100)% to Fire Resistance when Socketed with a Red Gem
+}}

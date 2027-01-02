@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CorruptionUpgradeOneHandDamageGainedAsPhysical
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DamageGainedAsPhysical
+|tags                             = physical_damage, upgraded_corruption_mod, damage, physical
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_physical
+|stat1_min                        = 20
+|stat1_max                        = 35
+|stat_text                        = [[Gain]] (20-35)% of Damage as Extra [[Physical]] Damage
+}}

@@ -1,0 +1,20 @@
+{{Item
+|name = Oak Buckler
+|class_id = Buckler
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Shields/FourShieldDex2Cruel
+|size_x = 2
+|size_y = 2
+|tags = dex_armour, dex_shield, buckler, shield, armour, default
+|drop_level = 45
+|required_level = 45
+|required_dexterity = 64
+|block = 20
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 105
+|evasion_min = 105
+|implicit1 = BucklerImplicitDisplayParry1
+|inherent_skill1_id = ParryPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+}}

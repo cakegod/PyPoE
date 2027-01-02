@@ -1,0 +1,1 @@
+return {["fields"]={"AfflictionRewardTypes","Id","Name"},["types"]={"int","ref|string","ref|string"},["key"]="Id",["count"]=1,["links"]={},["rows"]={{0,"DeliriumRewardGeneric","Delirium"}},["ids"]={["DeliriumRewardGeneric"]=1}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_ancestral_bond
+|name                                = Ancestral Bond
+|flavour_text                        = A wooden construct, mute and blind.<br>But fear the wrath of shackled mind.
+|is_keystone                         = True
+|icon                                = totemmax
+|stat1_id                            = keystone_ancestral_bond
+|stat1_value                         = 1
+|stat_text                           = Your [[Totem]] [[Limit]] is doubled<br>No [[Charge]] requirement for placing [[Totem]]s<br>[[Totem]]s reserve 75 [[Spirit]] each
+|tree1_id                            = Default
+|tree1_connections                   = intelligence71
+|connections                         = intelligence71
+}}

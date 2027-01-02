@@ -1,0 +1,13 @@
+local data = {
+	{
+		id = 'MonsterType1',
+		armour_multiplier = 0.0,
+		evasion_multiplier = 0.0,
+		energy_shield_multiplier = 0.0,
+		damage_spread = 0.0,
+		monster_resistance_ids = {
+
+		},
+	}
+}
+return data

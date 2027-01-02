@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = warcries40
+|name                                = Warcry Speed
+|icon                                = WarCryEffect
+|stat1_id                            = warcry_speed_+%
+|stat1_value                         = 16
+|stat_text                           = 16% increased [[Warcry]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = warcries43,warcries41,strength51
+|connections                         = warcries43,warcries41,strength51
+}}

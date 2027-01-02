@@ -1,0 +1,17 @@
+{{Item
+|name = Wooden Club
+|class_id = One Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace1
+|size_x = 2
+|size_y = 3
+|tags = ezomyte_basetype, mace, one_hand_weapon, onehand, weapon, default
+|drop_level = 1
+|required_level = 1
+|attack_speed = 1.45
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 10
+|physical_damage_min = 6
+|weapon_range = 1.3
+}}

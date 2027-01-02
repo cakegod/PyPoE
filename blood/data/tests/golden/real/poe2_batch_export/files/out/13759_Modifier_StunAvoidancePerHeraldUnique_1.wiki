@@ -1,0 +1,12 @@
+{{Mod
+|id                               = StunAvoidancePerHeraldUnique__1
+|mod_groups                       = StunAvoidancePerHerald
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StunAvoidancePerHerald
+|stat1_id                         = avoid_stun_35%_per_active_herald
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 35% chance to avoid being Stunned for each Herald Buff affecting you
+}}

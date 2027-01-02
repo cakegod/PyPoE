@@ -1,0 +1,10 @@
+{{Item
+|name = Atziri's Medallion
+|class_id = InstanceLocalItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Incursion/AtziriBossVaultKey
+|size_x = 2
+|size_y = 2
+|tags = quest_item, default
+|flavour_text = Passed down through royal bloodlines since<br>the time of the gods, it lies heavy in your hand.
+}}

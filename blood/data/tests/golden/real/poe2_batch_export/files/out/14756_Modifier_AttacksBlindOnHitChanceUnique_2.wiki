@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AttacksBlindOnHitChanceUnique__2
+|mod_groups                       = BlindOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttacksBlindOnHitChance
+|tags                             = attack
+|stat1_id                         = attacks_chance_to_blind_on_hit_%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% chance to [[Blind]] Enemies on [[Hit]] with [[Attack]]s
+}}

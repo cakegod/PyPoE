@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanXesht6
+|mod_groups                       = Unraveling
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = UnravelingBuffOnTimer
+|tags                             = soul_entrapment_soul
+|stat1_id                         = unravelling_cycling_buff_every_x_ms
+|stat1_min                        = 2000
+|stat1_max                        = 2000
+|stat_text                        = Grants [[Unravelling]]
+}}

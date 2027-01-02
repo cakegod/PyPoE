@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = maximum_resistances5
+|name                                = Cold Resistance
+|icon                                = coldresist
+|stat1_id                            = base_cold_damage_resistance_%
+|stat1_value                         = 5
+|stat_text                           = +5% to [[Cold Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = maximum_resistances20,maximum_resistances1
+|connections                         = maximum_resistances20,maximum_resistances1
+}}

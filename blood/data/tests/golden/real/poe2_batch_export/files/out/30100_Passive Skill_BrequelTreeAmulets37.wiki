@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets37
+|name                                = The Burden of Authority
+|is_notable                          = True
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_corona_amulet_chance_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have 5% chance to be [[CoronaAmulet|Corona Amulets]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets30
+|connections                         = BrequelTreeAmulets30
+}}

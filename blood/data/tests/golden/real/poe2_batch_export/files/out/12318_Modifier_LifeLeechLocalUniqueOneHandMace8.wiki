@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeLeechLocalUniqueOneHandMace8
+|mod_groups                       = LifeLeech
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeLeechLocal
+|tags                             = resource, life, physical, attack
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = 
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = deflect63
+|name                                = Evasion and Energy Shield
+|icon                                = EvasionandEnergyShieldNode
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 12
+|stat2_id                            = maximum_energy_shield_+%
+|stat2_value                         = 12
+|stat_text                           = 12% increased [[Evasion Rating]]<br>12% increased maximum [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = deflect66,deflect65
+|connections                         = deflect66,deflect65
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SocketedItemsHaveReducedReservationUniqueBodyDexInt4
+|mod_groups                       = DisplaySocketedGemsGetReducedReservation
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplaySocketedGemsGetReducedReservation
+|tags                             = skill, gem
+|stat1_id                         = local_display_socketed_gems_have_mana_reservation_+%
+|stat1_min                        = -45
+|stat1_max                        = -45
+|stat_text                        = Socketed Gems have 45% increased Reservation Efficiency
+}}

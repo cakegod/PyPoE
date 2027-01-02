@@ -1,0 +1,10 @@
+{{Area
+|id                               = G_Endgame_Town
+|name                             = The Ziggurat Refuge
+|act                              = 10
+|area_level                       = 65
+|loading_screen                   = AtlasLoadingScreen
+|is_town_area                     = True
+|has_waypoint                     = True
+|connection_ids                   = G6_6_2
+}}

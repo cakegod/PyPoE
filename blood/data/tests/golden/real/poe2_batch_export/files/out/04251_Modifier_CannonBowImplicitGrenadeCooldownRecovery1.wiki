@@ -1,0 +1,12 @@
+{{Mod
+|id                               = CannonBowImplicitGrenadeCooldownRecovery1
+|mod_groups                       = CooldownRecovery
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrenadeSkillCooldownSpeed
+|stat1_id                         = grenade_skill_cooldown_speed_+%
+|stat1_min                        = 25
+|stat1_max                        = 35
+|stat_text                        = (25-35)% increased Cooldown Recovery Rate for [[Grenade]] Skills
+}}

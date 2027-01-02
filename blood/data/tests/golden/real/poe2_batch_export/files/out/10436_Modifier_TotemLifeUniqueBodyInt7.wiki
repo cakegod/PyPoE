@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TotemLifeUniqueBodyInt7
+|mod_groups                       = IncreasedTotemLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedTotemLife
+|tags                             = resource, life
+|stat1_id                         = totem_life_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Totem]] Life
+}}

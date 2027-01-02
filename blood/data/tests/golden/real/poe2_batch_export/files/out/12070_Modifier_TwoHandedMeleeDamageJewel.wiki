@@ -1,0 +1,28 @@
+{{Mod
+|id                               = TwoHandedMeleeDamageJewel
+|mod_groups                       = MeleeTypeDamage
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Champion's
+|mod_type                         = IncreasedTwoHandedMeleeDamageForJewel
+|tags                             = damage, attack
+|stat1_id                         = damage_+%_with_two_handed_weapons
+|stat1_min                        = 12
+|stat1_max                        = 14
+|stat_text                        = (12-14)% increased Damage with Two Handed Weapons
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = wand
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = one_handed_mod
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = dual_wielding_mod
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = shield_mod
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = not_int
+|spawn_weight6_value              = 1
+|spawn_weight7_tag                = default
+|spawn_weight7_value              = 0
+}}

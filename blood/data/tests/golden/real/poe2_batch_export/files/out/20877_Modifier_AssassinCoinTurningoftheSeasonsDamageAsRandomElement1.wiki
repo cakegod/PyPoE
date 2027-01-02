@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinTurningoftheSeasonsDamageAsRandomElement1
+|mod_groups                       = DamageAsExtraDamage
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Turning of the Seasons
+|mod_type                         = DamageAsExtraRandomElement
+|tags                             = elemental_damage, damage, elemental
+|domain_name                      = Assassin Coin
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_random_element
+|stat1_min                        = 15
+|stat1_max                        = 18
+|stat_text                        = [[Gain]] (15-18)% of [[Physical]] Damage as Extra Damage of a random [[Elemental damage|Element]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

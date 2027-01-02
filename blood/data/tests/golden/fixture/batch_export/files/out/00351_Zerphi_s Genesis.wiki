@@ -1,0 +1,16 @@
+{{Item
+|name = Zerphi's Genesis
+|class_id = Belt
+|rarity_id = unique
+|base_item = Heavy Belt
+|drop_text = Dropped by The Trialmaster
+|implicit1_text = Has (1-3) Charm Slots
+|implicit2_text = (20-30)% increased Stun Threshold
+|explicit1_text = 50% of Charges consumed by used Charms are granted to your Life Flasks
+|explicit2_text = 50% of Charges consumed by used Life Flasks are granted to your Charms
+|explicit3_text = (25-50)% increased Corrupted Charms effect duration
+|explicit4_text = +(10-30) to Strength
+|explicit5_text = Skills from Corrupted Gems have (15-25)% increased Cost Efficiency during any Flask Effect
+|explicit6_text = Corrupted Blood cannot be inflicted on you
+|flavour_text = The most horrifying ideas often begin with a simple innovation.
+}}

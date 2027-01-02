@@ -1,0 +1,17 @@
+{{Mod
+|id                               = MarksmanInfluenceIncreasedMarkDuration2
+|mod_groups                       = MarkDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of the Hunt
+|mod_type                         = MarkDuration
+|stat1_id                         = mark_skill_duration_+%
+|stat1_min                        = 75
+|stat1_max                        = 100
+|stat_text                        = [[Mark]] Skills have (75-100)% increased Skill Effect Duration
+|spawn_weight1_tag                = marksman
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

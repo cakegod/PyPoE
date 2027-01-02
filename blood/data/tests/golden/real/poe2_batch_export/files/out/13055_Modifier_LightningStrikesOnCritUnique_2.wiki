@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LightningStrikesOnCritUnique__2
+|mod_groups                       = LightningStrikesOnCrit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 87
+|mod_type                         = LightningStrikesOnCrit
+|tags                             = skill, critical
+|stat1_id                         = local_display_cast_lightning_on_critical_strike
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Trigger Level 30 Lightning Bolt when you deal a [[Critical Hit]]
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LifeGainOnEndurangeChargeConsumptionUniqueBodyStrInt6
+|mod_groups                       = LifeGainOnEnduranceChargeConsumption
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeGainOnEnduranceChargeConsumption
+|tags                             = resource, life
+|stat1_id                         = gain_x_life_when_endurance_charge_expires_or_consumed
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Gain 100 Life when you lose an Endurance Charge
+}}

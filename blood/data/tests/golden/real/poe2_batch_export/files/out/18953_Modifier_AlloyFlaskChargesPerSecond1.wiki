@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AlloyFlaskChargesPerSecond1
+|mod_groups                       = FlaskChargeGeneration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of the Stars
+|mod_type                         = AllFlaskChargeGeneration
+|stat1_id                         = generate_x_charges_for_any_flask_per_minute
+|stat1_min                        = 45
+|stat1_max                        = 60
+|stat_text                        = [[Flask]]s gain (0.75-1) charges per Second
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

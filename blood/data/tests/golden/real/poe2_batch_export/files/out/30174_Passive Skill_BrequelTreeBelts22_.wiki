@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts22_
+|name                                = Husk
+|is_notable                          = True
+|icon                                = KeepersUniqueNotable
+|stat1_id                            = brequel_display_cannot_have_modifiers_of_type
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot have Modifiers of type
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeBelts18
+|connections                         = BrequelTreeBelts18
+}}

@@ -1,0 +1,14 @@
+{{Item
+|name = Daevata's Wind
+|class_id = Spear
+|rarity_id = unique
+|base_item = War Spear
+|implicit1_text = Grants Skill: Spear Throw
+|implicit2_text = (25-35)% increased Projectile Speed with this Weapon
+|explicit1_text = Adds (10-15) to (21-26) Physical Damage
+|explicit2_text = +100 to Evasion Rating
+|explicit3_text = (10-20)% increased Attack Speed
+|explicit4_text = (30-60)% increased Melee Damage if you've dealt a Projectile Attack Hit in the past eight seconds
+|explicit5_text = (30-60)% increased Projectile Damage if you've dealt a Melee Hit in the past eight seconds
+|flavour_text = "You killed their Golden Sekhema. The Maraketh will think of nothing<br>but vengeance now." - Dimos, Advisor to General Titucius
+}}

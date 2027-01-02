@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueSoulEaterOpenWeakness1
+|mod_groups                       = UniqueSoulEaterAgainstOpenWeakness
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueSoulEaterAgainstOpenWeakness
+|stat1_id                         = gain_soul_eater_when_hitting_a_rare_or_unique_enemy_that_has_open_weakness
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Eaten Souls|Eat a Soul]] when you [[Hit]] an enemy with an [[Revealing Weaknesses|Open Weakness]]
+}}

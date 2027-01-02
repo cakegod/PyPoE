@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapMagicPackSizeIncrease1
+|mod_groups                       = MapMagicPackSizeIncrease
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Emboldening
+|mod_type                         = MapMagicPackSizeIncrease
+|stat1_id                         = map_magic_pack_size_+%
+|stat1_min                        = 35
+|stat1_max                        = 49
+|stat_text                        = (35-49)% increased [[Magic]] Pack Size
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

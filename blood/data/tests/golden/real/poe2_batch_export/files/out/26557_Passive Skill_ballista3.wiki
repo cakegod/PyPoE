@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ballista3
+|name                                = Ballista Immobilisation Buildup
+|icon                                = RangedTotemDamage
+|stat1_id                            = ballista_hit_damage_immobilisation_multiplier_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Ballista]] [[Immobilised|Immobilisation]] buildup
+|tree1_id                            = Default
+|tree1_connections                   = ballista2,attributes8_
+|connections                         = ballista2,attributes8_
+}}

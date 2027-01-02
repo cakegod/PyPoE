@@ -1,0 +1,18 @@
+{{Item
+|name = Visored Helm
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStrDex3
+|size_x = 2
+|size_y = 2
+|tags = str_dex_armour, maraketh_basetype, helmet, armour, default
+|drop_level = 16
+|required_level = 16
+|required_strength = 15
+|required_dexterity = 15
+|armour_max = 54
+|armour_min = 54
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 46
+|evasion_min = 46
+}}

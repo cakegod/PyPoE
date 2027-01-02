@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = warcries16
+|name                                = Bravado
+|is_notable                          = True
+|icon                                = WarCryEffect
+|stat1_id                            = stun_threshold_+%_during_empowered_attacks
+|stat1_value                         = 100
+|stat2_id                            = empowered_attack_hit_damage_stun_multiplier_+%
+|stat2_value                         = 50
+|stat_text                           = 100% increased [[Stun Threshold]] during [[Empowered]] [[Attack]]s<br>[[Empowered]] [[Attack]]s have 50% increased [[Stun]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = warcries6,mastery_warcry_6793
+|connections                         = warcries6,mastery_warcry_6793
+}}

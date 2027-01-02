@@ -1,0 +1,1 @@
+return {["fields"]={"Id","MonsterPack","Unknown0","Data0","Flag0","Flag1","Unknown1","Unknown2","Unknown3","Flag2"},["types"]={"ref|string","ref|out","int","ref|list|int","bool","bool","int","int","int","bool"},["key"]="Id",["count"]=0,["links"]={["MonsterPack"]={"MonsterPacks",0,""}},["rows"]={},["ids"]={}}

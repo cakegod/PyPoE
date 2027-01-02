@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConvertedLocalAddedChaosDamage7
+|mod_groups                       = LocalChaosDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 60
+|name                             = Twisted
+|mod_type                         = LocalChaosDamage
+|tags                             = chaos_damage, damage, chaos, attack
+|stat1_id                         = local_minimum_added_chaos_damage
+|stat1_min                        = 31
+|stat1_max                        = 43
+|stat2_id                         = local_maximum_added_chaos_damage
+|stat2_min                        = 59
+|stat2_max                        = 71
+|stat_text                        = Adds (31-43) to (59-71) [[Chaos]] damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

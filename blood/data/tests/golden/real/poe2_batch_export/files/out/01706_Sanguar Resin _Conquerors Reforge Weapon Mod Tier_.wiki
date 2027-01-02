@@ -1,0 +1,15 @@
+{{Item
+|name = Sanguar Resin
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/ConquerorsReforgeWeaponModTier
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 9
+|description = Apply an [[Upgrading Forgemarks|Upgrading Forgemark]] to a modifier of your choice on a Weapon or [[Quiver]], allowing you to upgrade the tier of the modifier at the Reforging Bench
+|help_text = Right click this item then left click a weapon or quiver to apply it.
+|crafting_item_level_max = 35
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

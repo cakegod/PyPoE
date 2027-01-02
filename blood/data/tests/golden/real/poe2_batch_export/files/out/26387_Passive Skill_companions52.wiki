@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = companions52
+|name                                = Bond of the Mamba
+|is_notable                          = True
+|icon                                = AzmeriPrimalSnakeNotable
+|stat1_id                            = companion_%_damage_as_chaos
+|stat1_value                         = 12
+|stat2_id                            = non_skill_base_physical_damage_%_to_gain_as_chaos
+|stat2_value                         = 4
+|stat_text                           = [[Companion]]s gain 12% Damage as Extra [[Chaos]] Damage<br>[[Gain]] 4% of [[Physical]] Damage as extra [[Chaos]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = companions68,companions62__
+|connections                         = companions68,companions62__
+}}

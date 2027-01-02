@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyRanger1Notable6
+|name                                = Thrilling Chase
+|ascendancy_class                    = Deadeye
+|is_notable                          = True
+|icon                                = DeadeyeFrenzyChargesHaveMoreEffect (DeadEye)
+|stat1_id                            = chance_%_to_double_effect_of_removing_frenzy_charges
+|stat1_value                         = 50
+|stat_text                           = Benefits from consuming [[Frenzy Charge]]s for your Skills have 50% chance to be doubled
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger1Small6
+|connections                         = AscendancyRanger1Small6
+}}

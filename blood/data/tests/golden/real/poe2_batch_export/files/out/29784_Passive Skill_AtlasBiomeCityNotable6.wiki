@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeCityNotable6
+|name                                = Warring Survivors
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = CityBiome (AtlasTrees)
+|stat1_id                            = map_city_chance_to_be_invaded_%
+|stat1_value                         = 20
+|stat_text                           = [[Biome|City]] Areas have a 20% chance to be [[InvadedCityMap|Invaded]] by another faction
+}}

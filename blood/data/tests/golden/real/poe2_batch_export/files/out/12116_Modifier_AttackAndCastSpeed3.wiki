@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AttackAndCastSpeed3
+|mod_groups                       = AttackCastSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 70
+|name                             = of Haste
+|mod_type                         = AttackAndCastSpeed
+|tags                             = caster_speed, attack, caster, speed
+|stat1_id                         = attack_and_cast_speed_+%
+|stat1_min                        = 7
+|stat1_max                        = 8
+|stat_text                        = (7-8)% increased [[Attack]] and Cast Speed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

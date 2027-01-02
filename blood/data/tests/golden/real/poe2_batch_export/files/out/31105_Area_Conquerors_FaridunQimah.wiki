@@ -1,0 +1,9 @@
+{{Area
+|id                               = Conquerors_FaridunQimah
+|name                             = Arid Reservoir
+|act                              = 2
+|area_level                       = 32
+|loading_screen                   = MarakethLoadingScreen
+|parent_area_id                   = G2_town
+|boss_monster_ids                 = Metadata/Monsters/Conquerors/Bosses/FaridunOlrothConquerorsBoss
+}}

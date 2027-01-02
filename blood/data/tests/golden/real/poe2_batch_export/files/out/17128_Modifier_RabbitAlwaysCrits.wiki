@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RabbitAlwaysCrits
+|mod_groups                       = RabbitWisp
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Fang of the Predator
+|mod_type                         = RabbitAlwaysCrits
+|stat1_id                         = always_crit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

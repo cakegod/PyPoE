@@ -1,0 +1,13 @@
+{{Item
+|name = Rise of the Phoenix
+|class_id = CrestShield
+|rarity_id = unique
+|base_item = Omen Crest Shield
+|implicit1_text = Grants Skill: Raise Shield
+|explicit1_text = +5% to Maximum Fire Resistance
+|explicit2_text = +(20-25)% to Fire Resistance
+|explicit3_text = +25% to Fire Resistance while on Low Life
+|explicit4_text = Regenerate 3% of maximum Life per second
+|explicit5_text = Regenerate 3% of maximum Life per second while on Low Life
+|flavour_text = My bearer shall be guarded by flame,<br>for I am the phoenix, forever radiant in glory.
+}}

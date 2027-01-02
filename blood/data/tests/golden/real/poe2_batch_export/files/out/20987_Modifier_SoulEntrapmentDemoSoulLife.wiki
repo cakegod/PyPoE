@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SoulEntrapmentDemoSoulLife
+|mod_groups                       = IncreasedLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedLife
+|tags                             = resource, soul_entrapment_soul, life
+|stat1_id                         = base_maximum_life
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = +10 to maximum Life
+}}

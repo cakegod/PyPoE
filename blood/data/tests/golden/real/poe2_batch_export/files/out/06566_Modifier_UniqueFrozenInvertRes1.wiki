@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueFrozenInvertRes1
+|mod_groups                       = TreatResistsAsInverted
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 66
+|mod_type                         = UniqueFrozenInvertRes
+|stat1_id                         = treat_frozen_enemy_monster_resistances_as_inverted
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Hit Damage|Hits]] treat [[Freeze|Frozen]] Enemy Monster [[Elemental]] [[Resistance]] values as inverted
+}}

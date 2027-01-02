@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_beast_corruption6
+|name                                = Elemental Threshold
+|icon                                = life1
+|stat1_id                            = ailment_threshold_+%
+|stat1_value                         = 17
+|stat_text                           = 17% increased [[Ailment|Elemental Ailment Threshold]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_beast_corruption1,oracle_beast_corruption5
+|connections                         = oracle_beast_corruption1,oracle_beast_corruption5
+}}

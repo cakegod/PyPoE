@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts25
+|name                                = Minion Modifier Level
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_minimum_minion_modifier_level
+|stat1_value                         = 35
+|stat_text                           = [[Minion]] Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 35
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeBelts26,BrequelTreeBelts32,BrequelTreeBelts36
+|connections                         = BrequelTreeBelts26,BrequelTreeBelts32,BrequelTreeBelts36
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = BerserkInfluenceMaximumRage1
+|mod_groups                       = MaximumRage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 45
+|name                             = Vorana's
+|mod_type                         = MaximumRage
+|stat1_id                         = maximum_rage
+|stat1_min                        = 4
+|stat1_max                        = 7
+|stat_text                        = +(4-7) to Maximum [[Rage]]
+|spawn_weight1_tag                = berserking
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

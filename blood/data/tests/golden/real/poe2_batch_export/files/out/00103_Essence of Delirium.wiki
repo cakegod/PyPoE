@@ -1,0 +1,15 @@
+{{Item
+|name = Essence of Delirium
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyCorruptedEssenceDelirium
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 1
+|description = Removes a random modifier and augments a [[Rare]] item with a new guaranteed modifier<br>Body Armour: Allocates a random Notable Passive Skill
+|help_text = Right click this item then left click a Rare item to apply it.
+|essence_monster_modifier_ids = MonsterCorruptedEssenceDelirium
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

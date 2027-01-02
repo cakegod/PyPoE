@@ -1,0 +1,23 @@
+{{Mod
+|id                               = MapPlayerMaxResists
+|mod_groups                       = MapPlayerMaxResists
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Exposure
+|mod_type                         = MapPlayerMaxResists
+|tags                             = elemental_resistance, elemental, resistance
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat2_id                         = map_additional_player_maximum_resistances_%
+|stat2_min                        = -25
+|stat2_max                        = -15
+|stat_text                        = 30% increased Quantity of Items found in this Area<br>-(25-15)% maximum Player Resistances
+|spawn_weight1_tag                = secret_area
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = old_map
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

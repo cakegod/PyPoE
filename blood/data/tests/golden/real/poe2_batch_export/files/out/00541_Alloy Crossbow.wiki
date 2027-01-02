@@ -1,0 +1,21 @@
+{{Item
+|name = Alloy Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow6
+|size_x = 2
+|size_y = 4
+|tags = maraketh_basetype, crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 26
+|required_level = 26
+|required_strength = 28
+|required_dexterity = 28
+|attack_speed = 1.65
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = CrossbowImplicitMovementSpeedPenalty1
+|physical_damage_max = 45
+|physical_damage_min = 13
+|reload_time = 0.7
+|weapon_range = 12
+}}

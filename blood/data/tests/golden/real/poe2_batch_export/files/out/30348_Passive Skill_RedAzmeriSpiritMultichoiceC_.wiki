@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = RedAzmeriSpiritMultichoiceC_
+|name                                = Sacred Sap: Distilled
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_tormented_spirits_touched_+%_power_when_slain
+|stat1_value                         = 50
+|stat_text                           = 50% increased [[Azmeri Spirit]] empowerment when defeating [[SpiritTouched|Spirit-Influenced]] Monsters
+}}

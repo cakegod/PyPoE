@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = cold1
+|name                                = Cast Speed with Cold Skills
+|icon                                = colddamage
+|stat1_id                            = cast_speed_for_cold_skills_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased Cast Speed with [[Cold]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = cold32,lightning_penetration4,cold35,cold4_
+|connections                         = cold32,lightning_penetration4,cold35,cold4_
+}}

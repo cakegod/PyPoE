@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PoisonDuration2
+|mod_groups                       = PoisonDuration
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 60
+|name                             = of Putrefaction
+|mod_type                         = PoisonDuration
+|tags                             = poison, chaos, ailment
+|stat1_id                         = base_poison_duration_+%
+|stat1_min                        = 13
+|stat1_max                        = 18
+|stat_text                        = (13-18)% increased [[Poison]] Duration
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

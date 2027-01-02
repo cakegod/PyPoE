@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable8
+|name                                = Royal Prerogative
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable1 (AtlasTrees)
+|stat1_id                            = map_incursion_reward_room_avoid_deletion_chance_%
+|stat1_value                         = 15
+|stat_text                           = [[IncursionRestrictedRoom|Restricted Rooms]] have 15% chance to avoid [[IncursionDestabilization|Destabilisation]]
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall6
+|connections                         = AtlasIncursionSmall6
+}}

@@ -1,0 +1,13 @@
+{{Item
+|name = Vorana's Boon
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Endgame/LogbookQuestRune2
+|size_x = 1
+|size_y = 1
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|description = Grants +5% to all Elemental Resistances
+|help_text = Right-click to imbue yourself with ancient Kalguuran power
+|flavour_text = To Vorana the Irrepressible, Cadigan III granted a royal boon<br>of hardiness. They had long clashed, but in this endeavour,<br>the King knew she was the best possible choice for success.
+}}

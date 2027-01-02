@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasBreachNotable15
+|name                                = Moment of Risk
+|atlas_sub_tree                      = Breach
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BreachNotable1 (AtlasTrees)
+|stat1_id                            = map_unstable_breach_enrage_x_additional_rare_monsters
+|stat1_value                         = 2
+|stat2_id                            = map_breach_wombgift_additional_item_level_chance_%_per_explicit_map_mod_affecting_area
+|stat2_value                         = 5
+|stat_text                           = Unstable [[ContainsBreach|Breaches]] spawn 2 additional [[Rare]] Monsters when Stabilised<br>[[BreachWombgift|Wombgifts]] have 5% chance to drop one Level higher per Explicit Modifier on the Map
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasBreachSmall15,AtlasBreachSmall7
+|connections                         = AtlasBreachSmall15,AtlasBreachSmall7
+}}

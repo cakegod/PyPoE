@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = area_attacks18
+|name                                = Area Damage and Armour Break
+|icon                                = AreaDmgNode
+|stat1_id                            = attack_area_damage_+%
+|stat1_value                         = 6
+|stat2_id                            = armour_break_amount_+%
+|stat2_value                         = 10
+|stat_text                           = 6% increased [[Attack]] Area Damage<br>[[Break]] 10% increased [[Armour]]
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks11,area_attacks31
+|connections                         = area_attacks11,area_attacks31
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasEssenceNotable6
+|name                                = Flawless Patterns
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_greater_essence_+%
+|stat1_value                         = 30
+|stat_text                           = 30% increased chance to find Perfect [[Essence (encounter)|Essences]]
+}}

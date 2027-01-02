@@ -1,0 +1,21 @@
+{{Item
+|name = Gemini Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow5Endgame
+|size_x = 2
+|size_y = 4
+|tags = crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 78
+|required_level = 78
+|required_strength = 89
+|required_dexterity = 89
+|attack_speed = 1.55
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = CrossbowImplicitRainSkillAdditionalProjectile1
+|physical_damage_max = 118
+|physical_damage_min = 29
+|reload_time = 0.8
+|weapon_range = 12
+}}

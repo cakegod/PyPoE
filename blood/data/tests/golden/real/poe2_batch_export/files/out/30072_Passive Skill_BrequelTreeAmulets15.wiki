@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets15
+|name                                = Scarred Flesh
+|is_notable                          = True
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_guarantee_resistance_modifier
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have a [[Resistance]] Modifier
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets18,BrequelTreeAmulets17,BrequelTreeAmulets14_
+|connections                         = BrequelTreeAmulets18,BrequelTreeAmulets17,BrequelTreeAmulets14_
+}}

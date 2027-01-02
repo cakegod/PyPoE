@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_class_start29
+|name                                = Mindful Awareness
+|is_notable                          = True
+|icon                                = EvasionandEnergyShieldNode
+|stat1_id                            = evasion_rating_+%
+|stat1_value                         = 24
+|stat2_id                            = maximum_energy_shield_+%
+|stat2_value                         = 24
+|stat_text                           = 24% increased [[Evasion Rating]]<br>24% increased maximum [[EnergyShield|Energy Shield]]
+}}

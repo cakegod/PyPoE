@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = being_surrounded10
+|name                                = Thrill of Battle
+|is_notable                          = True
+|icon                                = PhysicalDamageOverTimeNode
+|stat1_id                            = attack_speed_+%_while_surrounded
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Attack]] Speed while [[Surrounded]]
+|tree1_id                            = Default
+|tree1_connections                   = being_surrounded7,mastery_fortify7
+|connections                         = being_surrounded7,mastery_fortify7
+}}

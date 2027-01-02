@@ -1,0 +1,24 @@
+{{Mod
+|id                               = DelveIncreasedAzuriteGain2_
+|mod_groups                       = DelveIncreasedAzuriteGain
+|domain                           = 18
+|generation_type                  = 14
+|required_level                   = 52
+|max_level                        = 172
+|mod_type                         = DelveIncreasedAzuriteGain
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 6
+|stat2_max                        = 6
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 4
+|stat3_max                        = 4
+|stat4_id                         = delve_biome_azurite_collected_+%
+|stat4_min                        = 41
+|stat4_max                        = 60
+|stat_text                        = 10% increased Quantity of Items found in this Area<br>6% increased [[Rarity]] of Items found in this Area<br>4% increased Pack size<br>Azurite Veins contain (41-60)% more Azurite
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

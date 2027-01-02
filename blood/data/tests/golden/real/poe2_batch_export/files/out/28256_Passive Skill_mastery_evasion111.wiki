@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_evasion111
+|name                                = Evasion Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupEvasion
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = evasion32,evasion33
+|connections                         = evasion32,evasion33
+}}

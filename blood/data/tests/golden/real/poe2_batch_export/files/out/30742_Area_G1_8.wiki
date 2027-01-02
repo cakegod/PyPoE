@@ -1,0 +1,12 @@
+{{Area
+|id                               = G1_8
+|name                             = Mausoleum of the Praetor
+|act                              = 1
+|area_level                       = 8
+|loading_screen                   = Graveyard
+|parent_area_id                   = G1_town
+|boss_monster_ids                 = Metadata/Monsters/HusbandMonster/HusbandMonster
+|has_waypoint                     = True
+|connection_ids                   = G1_7
+|flavour_text                     = The wealthy wished to rest in opulence. They failed to take it with them.
+}}

@@ -1,0 +1,18 @@
+{{Mod
+|id                               = GenesisTreeRingSpellDamageAsExtraChaosCrafted
+|mod_groups                       = ChaosDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Soul Stealer's
+|mod_type                         = SpellDamageGainedAsChaos
+|tags                             = chaos_warband, damage
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_chaos_with_spells
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = [[Spell]]s [[Gain]] (8-12)% of Damage as extra [[Chaos]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasEssenceNotable3
+|name                                = Trapped Subordinate
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_additional_rare_in_rare_pack_chance_+%
+|stat1_value                         = 50
+|stat_text                           = [[Essence (encounter)|Essence]] Monster [[Pack]]s have a 50% increased chance to have an [[AdditionalRareMonster|Additional Rare Monster]]
+}}

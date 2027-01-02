@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBossNotable2
+|name                                = Fit for a King
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = BossNotableDropRarerItems (AtlasTrees)
+|stat1_id                            = map_boss_item_rarity_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Rarity]] of Items dropped by [[MapBoss|Map Bosses]]
+}}

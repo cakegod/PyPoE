@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = wolf14
+|name                                = Shattering Claws
+|is_notable                          = True
+|icon                                = RangerShearingBolts
+|stat1_id                            = ice_fragment_%_chance_to_explode_twice
+|stat1_value                         = 20
+|stat_text                           = [[Fragment]]s have a 20% chance to [[Detonate]] a second time
+|tree1_id                            = Default
+|tree1_connections                   = mastery_critical_269,wolf13_
+|connections                         = mastery_critical_269,wolf13_
+}}

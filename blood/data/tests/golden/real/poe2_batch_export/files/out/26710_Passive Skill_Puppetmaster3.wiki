@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = Puppetmaster3
+|name                                = Puppet Master Duration
+|icon                                = PuppeteerNode
+|stat1_id                            = puppet_master_duration_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased Duration of each [[PuppetMaster|Puppet Master]] stack
+|tree1_id                            = Default
+|tree1_connections                   = Puppetmaster2_
+|connections                         = Puppetmaster2_
+}}

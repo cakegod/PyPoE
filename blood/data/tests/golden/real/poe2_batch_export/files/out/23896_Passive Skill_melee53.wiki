@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = melee53
+|name                                = Melee Damage against Immobilised
+|icon                                = MeleeAoENode
+|stat1_id                            = melee_damage_+%_vs_immobilised_enemies
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Melee|Melee Damage]] against [[Immobilised]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = melee51_,melee52
+|connections                         = melee51_,melee52
+}}

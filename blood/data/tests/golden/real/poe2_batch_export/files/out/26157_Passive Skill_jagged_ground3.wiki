@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = jagged_ground3
+|name                                = Jagged Ground Effect
+|icon                                = icongroundslam
+|stat1_id                            = jagged_ground_effect_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Magnitude]] of [[JaggedGround|Jagged Ground]] you create
+|tree1_id                            = Default
+|tree1_connections                   = jagged_ground4,attributes6,jagged_ground2
+|connections                         = jagged_ground4,attributes6,jagged_ground2
+}}

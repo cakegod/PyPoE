@@ -1,0 +1,12 @@
+{{Mod
+|id                               = TrapImplicitApplyAdditionalImpale1
+|mod_groups                       = AdditionalImpaleOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalAdditionalImpaleOnHit
+|stat1_id                         = local_impaling_hits_impales_inflicted_+
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Impale|Impaling]] [[Hit Damage|Hits]] with this [[Martial Weapons|Weapon]] [[Impale]] +1 time
+}}

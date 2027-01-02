@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = energy_shield_recovery23
+|name                                = Mana Flask Charges Used
+|icon                                = flaskint
+|stat1_id                            = flask_mana_charges_used_+%
+|stat1_value                         = -4
+|stat_text                           = 4% reduced [[Flask]] Charges used from Mana [[Flask]]s
+|tree1_id                            = Default
+|tree1_connections                   = energy_shield_recovery36,intelligence81
+|connections                         = energy_shield_recovery36,intelligence81
+}}

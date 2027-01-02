@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist73
+|name                                = Warcry Area of Effect
+|icon                                = WarCryEffect
+|stat1_id                            = warcry_skill_area_of_effect_+%
+|stat1_value                         = 10
+|stat_text                           = [[Warcry]] Skills have 10% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = duelist53,duelist72
+|connections                         = duelist53,duelist72
+}}

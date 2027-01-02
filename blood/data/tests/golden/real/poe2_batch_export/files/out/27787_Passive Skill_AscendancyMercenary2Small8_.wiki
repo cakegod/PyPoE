@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMercenary2Small8_
+|name                                = Cooldown Recovery Rate
+|ascendancy_class                    = Witchhunter
+|icon                                = WitchunterNode (Witchhunter)
+|stat1_id                            = base_cooldown_speed_+%
+|stat1_value                         = 6
+|stat_text                           = 6% increased [[Cooldown Recovery Rate]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary2Notable8,AscendancyMercenary2Start
+|connections                         = AscendancyMercenary2Notable8,AscendancyMercenary2Start
+}}

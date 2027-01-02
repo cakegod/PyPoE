@@ -1,0 +1,14 @@
+{{Mod
+|id                               = TamedMonsterDamageAsLightning
+|mod_groups                       = MonsterDamageAsLightning
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TamedMonsterDamageAsLightning
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_lightning
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = [[Gain]] 50% of Damage as Extra [[Lightning]] Damage (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

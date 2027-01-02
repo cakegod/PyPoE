@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AtlasGenericKeystone1
+|name                                = Corrupted Infusion
+|flavour_text                        = We seek to cleanse Corruption, not intensify it, but there may be merit to a paradoxical strategy.
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = TwistOfFateAtlas (AtlasTrees)
+|stat1_id                            = atlas_keystone_corruption_roulette
+|stat1_value                         = 1
+|stat_text                           = [[Corrupted]] [[Waystone]]s are [[Corrupted]] an additional time when used to traverse a Map
+}}

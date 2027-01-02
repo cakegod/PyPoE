@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueBreakOwnArmourFromPhysicalDamageDealt1
+|mod_groups                       = BreakArmour
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BreakOwnArmourFromPhysicalDamageDealt
+|stat1_id                         = armour_break_physical_damage_%_dealt_as_armour_break_to_self
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Break]] your [[Armour]] equal to 1% of [[Physical]] Damage you deal with [[Hit Damage|Hits]]
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinWhispersoftheFlesh1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Whispers of the Flesh
+|mod_type                         = AssassinCoinWhispersoftheFlesh
+|domain_name                      = Assassin Coin
+|stat1_id                         = enemies_cursed_by_you_have_life_regeneration_rate_+%
+|stat1_min                        = -100
+|stat1_max                        = -100
+|stat_text                        = Targets [[Curse]]d by you have 100% reduced Life Regeneration Rate
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AscendancyShadow1Notable1
+|name                                = Reaper's Touch
+|flavour_text                        = A worthy mark holds sway over its lessers.<br>Cut through that root, and watch the field wither as one.
+|ascendancy_class                    = Assassin
+|is_notable                          = True
+|icon                                = AssassinTheReaper (Assassin)
+|stat1_id                            = gain_X_reapers_touch_per_monster_power_of_slain_rare_or_unique_enemies
+|stat1_value                         = 1
+|stat2_id                            = ascendancy_assassin_damage_vs_rare_and_unique_enemies_+%_final
+|stat2_value                         = 15
+|stat_text                           = Gain 1 [[ReapersTouch|Reaper's Touch]] per [[Power]] of slain [[MonsterRarity|Rare]] or [[MonsterRarity|Unique]] Enemies<br>15% more Damage against [[Rare]] and [[Unique]] enemies
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow1Small2_,AscendancyShadow1Small1
+|connections                         = AscendancyShadow1Small2_,AscendancyShadow1Small1
+}}

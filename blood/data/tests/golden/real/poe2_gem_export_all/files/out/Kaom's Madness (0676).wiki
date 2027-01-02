@@ -1,0 +1,34 @@
+{{Item
+|name                                    = Kaom's Madness
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemKaomsMadness
+|gem_effect_id                           = KaomsMadnessSupport
+|skill_id                                = SupportKaomsMadnessPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Attack, Melee
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Fissures
+|gem_description                         = Supports Skills which create fissures in the ground, causing them to create many additional fissures at the cost of damage, speed, and area of effect.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = As King Kaom delved further into Wraeclast, so, too, did he<br>draw closer to the Beast. One night, in a nightmarish fit, he<br>swung his axe at his own men, slaughtering hundreds.
+|stat_text                               = Supported Skills create 3 additional fissures<br>Supported Skills deal 20% less Damage<br>Supported Skills have 20% less [[Skill Speed]]<br>Supported Skills have 30% less Area of Effect
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_number_of_additional_fissures
+|static_stat1_value                      = 3
+|static_stat2_id                         = support_additional_fissures_damage_+%_final
+|static_stat2_value                      = -20
+|static_stat3_id                         = support_additional_fissures_skill_speed_+%_final
+|static_stat3_value                      = -20
+|static_stat4_id                         = support_upheaval_area_of_effect_+%_final
+|static_stat4_value                      = -30
+|level1                                  = 1
+}}

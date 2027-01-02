@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = melee36_
+|name                                = Unerring Impact
+|is_notable                          = True
+|icon                                = MeleeAoENode
+|stat1_id                            = melee_accuracy_rating_+%
+|stat1_value                         = 20
+|stat2_id                            = melee_range_+
+|stat2_value                         = 3
+|stat_text                           = 20% increased [[Accuracy]] Rating with [[Melee]] Weapons<br>+0.3 metres to [[Melee]] [[Strike]] Range
+|tree1_id                            = Default
+|tree1_connections                   = mastery_physical_6628,melee22
+|connections                         = mastery_physical_6628,melee22
+}}

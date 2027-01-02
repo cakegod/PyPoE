@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = monk_class_start10
+|name                                = Mystic Stance
+|is_notable                          = True
+|icon                                = MineManaReservationNotable
+|stat1_id                            = energy_shield_delay_-%
+|stat1_value                         = 12
+|stat2_id                            = stun_threshold_+%_when_on_full_life
+|stat2_value                         = 30
+|stat_text                           = 12% [[Energy Shield|faster start of Energy Shield Recharge]]<br>30% increased [[Stun Threshold]] while on Full Life
+}}

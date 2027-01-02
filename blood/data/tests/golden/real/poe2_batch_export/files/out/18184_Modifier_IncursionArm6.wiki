@@ -1,0 +1,14 @@
+{{Mod
+|id                               = IncursionArm6
+|mod_groups                       = PresenceRadius
+|domain                           = 39
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = PresenceRadius
+|tags                             = aura
+|domain_name                      = Incursion Limb
+|stat1_id                         = presence_area_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% increased [[Presence]] Area of Effect
+}}

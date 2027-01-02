@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable3_
+|name                                = Spreading Darkness
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RitualReducedCostDeferRewards (AtlasTrees)
+|stat1_id                            = map_ritual_type_rewards_weighting_enabled
+|stat1_value                         = 1
+|stat_text                           = Unique Items have 50% chance to be specific item types, depending on the type of Ritual:<br>- Contaminated: Weapons and Offhands<br>- Infested: Body and Boots<br>- Sapping: Gloves and Rings<br>- Smothered: Helmets and Amulets<br>- Tainted: Belts, Charms and Flasks
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall9
+|connections                         = AtlasRitualSmall9
+}}

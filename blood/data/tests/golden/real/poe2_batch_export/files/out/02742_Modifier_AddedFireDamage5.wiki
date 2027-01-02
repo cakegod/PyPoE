@@ -1,0 +1,25 @@
+{{Mod
+|id                               = AddedFireDamage5
+|mod_groups                       = FireDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 46
+|name                             = Flaming
+|mod_type                         = FireDamage
+|tags                             = elemental_damage, damage, elemental, fire, attack
+|stat1_id                         = attack_minimum_added_fire_damage
+|stat1_min                        = 12
+|stat1_max                        = 13
+|stat2_id                         = attack_maximum_added_fire_damage
+|stat2_min                        = 18
+|stat2_max                        = 20
+|stat_text                        = Adds (12-13) to (18-20) [[Fire]] damage to [[Attack]]s
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = gloves
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = quiver
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = GolemLifeUnique__1
+|mod_groups                       = GolemLifeUnique
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GolemLifeUnique
+|tags                             = resource, life, minion
+|stat1_id                         = golem_maximum_life_+%
+|stat1_min                        = 18
+|stat1_max                        = 22
+|stat_text                        = Golems have (18-22)% increased Maximum Life
+}}

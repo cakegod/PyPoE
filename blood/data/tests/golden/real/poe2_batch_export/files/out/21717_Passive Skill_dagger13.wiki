@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = dagger13
+|name                                = Perandus Heirloom
+|is_notable                          = True
+|icon                                = criticaldaggerint
+|stat1_id                            = projectile_speed_+%_with_daggers
+|stat1_value                         = 20
+|stat2_id                            = melee_range_+_with_dagger
+|stat2_value                         = 4
+|stat_text                           = 20% increased [[Projectile]] Speed while wielding a [[Dagger]]<br>+0.4 metres to [[Melee]] [[Strike]] Range with [[Dagger]]s
+|tree1_id                            = Default
+|tree1_connections                   = dagger15,mastery_stealth4,dagger5,dagger9
+|connections                         = dagger15,mastery_stealth4,dagger5,dagger9
+}}

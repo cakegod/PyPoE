@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueHitDamageAgainstEnemiesInPresence1
+|mod_groups                       = HitDamageAgainstEnemiesInPresence
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HitDamageAgainstEnemiesInPresence
+|tags                             = damage
+|stat1_id                         = hit_damage_+%_against_enemies_in_presence
+|stat1_min                        = 20
+|stat1_max                        = 40
+|stat_text                        = (20-40)% increased Damage with [[Hit Damage|Hits]] against targets in your [[Presence]]
+}}

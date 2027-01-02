@@ -1,0 +1,15 @@
+{{Mod
+|id                               = CraftedJewelBlindOnHitWhileRubySapphireSocketed
+|mod_groups                       = JewelStatusOnHitWhileSocketed, BlindOnHit
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Delirium
+|mod_type                         = BlindOnHitWhileRubySapphireForJewel
+|stat1_id                         = apply_blind_on_hit_while_ruby_sapphire_socketed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Blind]] Enemies on [[Hit]] while you have a Ruby and a Sapphire socketed in your tree
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

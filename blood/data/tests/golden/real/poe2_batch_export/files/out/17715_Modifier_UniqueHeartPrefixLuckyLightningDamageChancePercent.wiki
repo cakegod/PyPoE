@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartPrefixLuckyLightningDamageChancePercent
+|mod_groups                       = LuckyLightningDamageChance
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LuckyLightningDamageChancePercent
+|tags                             = elemental_damage, unveiled_mod, heart_unique_jewel_prefix, damage, elemental, lightning
+|stat1_id                         = chance_for_extra_damage_roll_with_lightning_damage_%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% chance for [[Lightning]] Damage with [[Hit Damage|Hits]] to be [[Lucky]]
+|spawn_weight1_tag                = heart_unique_jewel_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

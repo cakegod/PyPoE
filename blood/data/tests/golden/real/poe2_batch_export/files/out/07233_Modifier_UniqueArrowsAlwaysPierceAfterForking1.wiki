@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueArrowsAlwaysPierceAfterForking1
+|mod_groups                       = ArrowPierce
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ArrowsAlwaysPierceAfterForking
+|tags                             = attack
+|stat1_id                         = arrows_always_pierce_after_forking
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Arrows [[Pierce]] all targets after [[Fork]]ing
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterThrowsPoisonBombsText
+|mod_groups                       = MonsterThrowsPoisonBombsText
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterThrowsPoisonBombsText
+|stat1_id                         = monster_throws_caustic_bombs_text
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

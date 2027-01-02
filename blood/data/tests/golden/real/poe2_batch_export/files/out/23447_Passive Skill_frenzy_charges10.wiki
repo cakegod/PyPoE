@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = frenzy_charges10
+|name                                = Frenzy Charge Duration
+|icon                                = chargedex
+|stat1_id                            = base_frenzy_charge_duration_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Frenzy Charge]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = frenzy_charges11,frenzy_charges5,frenzy_charges8
+|connections                         = frenzy_charges11,frenzy_charges5,frenzy_charges8
+}}

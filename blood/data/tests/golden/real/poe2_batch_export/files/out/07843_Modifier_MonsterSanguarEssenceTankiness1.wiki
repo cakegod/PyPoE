@@ -1,0 +1,17 @@
+{{Mod
+|id                               = MonsterSanguarEssenceTankiness1
+|mod_groups                       = Nothing
+|domain                           = 3
+|generation_type                  = 11
+|required_level                   = 1
+|mod_type                         = MonsterTankinessAndRarity
+|stat1_id                         = monster_difficulty_tankiness_+%
+|stat1_min                        = 200
+|stat1_max                        = 200
+|stat2_id                         = from_league_item_rarity_+%_permyriad
+|stat2_min                        = 200
+|stat2_max                        = 200
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

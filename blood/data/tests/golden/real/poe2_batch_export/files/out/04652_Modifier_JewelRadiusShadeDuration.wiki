@@ -1,0 +1,19 @@
+{{Mod
+|id                               = JewelRadiusShadeDuration
+|mod_groups                       = ShadeDuration
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Night
+|mod_type                         = ShadeDuration
+|stat1_id                         = shade_duration_+%
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = (2-3)% increased [[Shade]] duration
+|spawn_weight1_tag                = dex_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = int_radius_jewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

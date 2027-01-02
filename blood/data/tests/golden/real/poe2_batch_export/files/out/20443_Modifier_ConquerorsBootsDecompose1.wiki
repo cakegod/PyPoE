@@ -1,0 +1,23 @@
+{{Mod
+|id                               = ConquerorsBootsDecompose1
+|mod_groups                       = GrantedSkill
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = ConquerorsDecompose
+|tags                             = conquerors_ezomyte_mod
+|domain_name                      = Conquerors
+|granted_skill                    = CorpsewadeCorpseCloudPlayer
+|stat1_id                         = dummy_display_conquerors_decompose
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = local_display_triggers_corpse_cloud_on_12_units_travelled
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = Grants Skill: Decompose
+|spawn_weight1_tag                = boots
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

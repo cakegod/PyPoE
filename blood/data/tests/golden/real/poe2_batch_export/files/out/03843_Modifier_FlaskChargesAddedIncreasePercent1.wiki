@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskChargesAddedIncreasePercent1
+|mod_groups                       = FlaskRechargeRate
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Constant
+|mod_type                         = FlaskIncreasedChargesAdded
+|tags                             = flask
+|stat1_id                         = local_charges_added_+%
+|stat1_min                        = 23
+|stat1_max                        = 30
+|stat_text                        = (23-30)% increased Charges gained
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

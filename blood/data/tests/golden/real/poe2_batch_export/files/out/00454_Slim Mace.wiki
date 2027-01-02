@@ -1,0 +1,18 @@
+{{Item
+|name = Slim Mace
+|class_id = One Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/OneHandWeapons/OneHandMaces/FourOneHandMace3
+|size_x = 2
+|size_y = 3
+|tags = ezomyte_basetype, mace, one_hand_weapon, onehand, weapon, default
+|drop_level = 10
+|required_level = 10
+|required_strength = 21
+|attack_speed = 1.45
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|physical_damage_max = 18
+|physical_damage_min = 12
+|weapon_range = 1.3
+}}

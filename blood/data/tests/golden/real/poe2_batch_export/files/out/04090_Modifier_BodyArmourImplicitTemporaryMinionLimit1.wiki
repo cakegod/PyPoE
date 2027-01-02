@@ -1,0 +1,13 @@
+{{Mod
+|id                               = BodyArmourImplicitTemporaryMinionLimit1
+|mod_groups                       = TemporaryMinionLimit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TemporaryMinionLimit
+|tags                             = minion
+|stat1_id                         = temporary_minion_limit_+
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = [[Temporary Minion]] Skills have +(1-2) to [[Limit]] of [[Minion]]s summoned
+}}

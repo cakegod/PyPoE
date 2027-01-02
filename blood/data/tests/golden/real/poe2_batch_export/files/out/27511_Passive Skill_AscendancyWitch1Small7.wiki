@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWitch1Small7
+|name                                = Minion Damage
+|ascendancy_class                    = Infernalist
+|icon                                = InfernalistNode (Infernalist)
+|stat1_id                            = minion_damage_+%
+|stat1_value                         = 15
+|stat_text                           = [[Minion]]s deal 15% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch1Notable7,AscendancyWitch1Start__
+|connections                         = AscendancyWitch1Notable7,AscendancyWitch1Start__
+}}

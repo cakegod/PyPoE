@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinElementalExpression4
+|mod_groups                       = DamageWithTriggeredSpells
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Elemental Expression
+|mod_type                         = DamageWithTriggeredSpells
+|tags                             = caster_damage, damage, caster
+|domain_name                      = Assassin Coin
+|stat1_id                         = triggered_spell_spell_damage_+%
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = [[Trigger]]ed [[Spell]]s deal (40-50)% increased [[Spell]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

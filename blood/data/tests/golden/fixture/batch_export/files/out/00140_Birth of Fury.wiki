@@ -1,0 +1,14 @@
+{{Item
+|name = Birth of Fury
+|class_id = Boots
+|rarity_id = unique
+|base_item = Stone Greaves
+|implicit1_text = Grants Skill: Level 9 Flamewalker
+|explicit1_text = 20% increased Movement Speed
+|explicit2_text = +(40-60) to Armour
+|explicit3_text = +(40-60) to maximum Life
+|explicit4_text = +(20-30)% to Fire Resistance
+|explicit5_text = +25% of Armour also applies to Fire Damage
+|explicit6_text = Flammability cannot be inflicted on you
+|flavour_text = As the sun rises and the light approaches,<br>so too shall your enemies fear you.
+}}

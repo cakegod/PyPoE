@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Direstrike II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDireStrikeTwo
+|gem_effect_id                           = DirestrikeSupportTwo
+|skill_id                                = SupportDirestrikePlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Buff, Persistent
+|gem_tier                                = 4
+|support_item_level                      = 45
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Direstrike
+|gem_description                         = Supports [[Persistent]] [[Buff]] Skills, causing you to deal increased [[Attack]] damage while on [[Low Life]] while the Supported Skill is active.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Deal 70% increased [[Attack]] Damage while on [[Low Life]] while a Supported Skill is active
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_spirit_reservation_flat          = 40
+|static_stat1_id                         = support_attack_damage_spirit_cost_attack_damage_+%_on_low_life
+|static_stat1_value                      = 70
+|level1                                  = 1
+}}

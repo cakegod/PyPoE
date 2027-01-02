@@ -1,0 +1,11 @@
+return {["fields"]={"Id","Value"},["types"]={"ref|string","float"},["key"]="Id",["count"]=11,["links"]={},["rows"]={{"ExpectedNumberOfMonsters",40.0},
+{"SpawnRateExponentVsMonsterCount",0.75},
+{"ShaderMaxPercentageOfKills",90.0},
+{"MonsterFirstReviveLessXP",40.0},
+{"MonsterFirstReviveLessIIQ",40.0},
+{"MonsterFirstReviveLessPoints",0.0},
+{"MonsterFirstReviveLessBeyondPortalChance",50.0},
+{"MonsterRepeatReviveLessXP",20.0},
+{"MonsterRepeatReviveLessIIQ",20.0},
+{"MonsterRepeatReviveLessPoints",25.0},
+{"MonsterRepeatReviveLessBeyondPortalChance",50.0}},["ids"]={["ExpectedNumberOfMonsters"]=1,["SpawnRateExponentVsMonsterCount"]=2,["ShaderMaxPercentageOfKills"]=3,["MonsterFirstReviveLessXP"]=4,["MonsterFirstReviveLessIIQ"]=5,["MonsterFirstReviveLessPoints"]=6,["MonsterFirstReviveLessBeyondPortalChance"]=7,["MonsterRepeatReviveLessXP"]=8,["MonsterRepeatReviveLessIIQ"]=9,["MonsterRepeatReviveLessPoints"]=10,["MonsterRepeatReviveLessBeyondPortalChance"]=11}}

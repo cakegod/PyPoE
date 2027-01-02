@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancyWarrior3Notable6_8
+|name                                = Flowing Metal
+|ascendancy_class                    = Smith of Kitava
+|is_notable                          = True
+|icon                                = SmithOfKitavaNormalArmourBonus8 (SmithofKitava)
+|stat1_id                            = body_armour_grants_armour_%_applies_to_fire_cold_lightning_damage
+|stat1_value                         = 50
+|stat2_id                            = base_physical_damage_reduction_rating_no_display
+|stat2_value                         = 200
+|stat_text                           = Body Armour grants +50% of [[Armour]] also applies to [[Elemental Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior3Notable6_0
+|connections                         = AscendancyWarrior3Notable6_0
+}}

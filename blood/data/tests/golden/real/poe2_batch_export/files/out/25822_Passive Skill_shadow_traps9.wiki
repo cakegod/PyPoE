@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = shadow_traps9
+|name                                = Hazard Area of Effect and Trap Cooldown Recovery Rate
+|icon                                = DexteritySpeedrecoveryNode
+|stat1_id                            = hazard_area_of_effect_+%
+|stat1_value                         = 4
+|stat2_id                            = placing_traps_cooldown_recovery_+%
+|stat2_value                         = 6
+|stat_text                           = 4% increased [[Hazard]] Area of Effect<br>6% increased [[Cooldown Recovery Rate]] for throwing [[Trap]]s
+|tree1_id                            = Default
+|tree1_connections                   = shadow_traps1,shadow_traps5
+|connections                         = shadow_traps1,shadow_traps5
+}}

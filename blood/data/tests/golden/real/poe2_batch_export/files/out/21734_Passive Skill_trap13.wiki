@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = trap13
+|name                                = Clever Construction
+|is_notable                          = True
+|icon                                = trapdamage
+|stat1_id                            = trap_skill_gem_level_+
+|stat1_value                         = 1
+|stat2_id                            = base_number_of_traps_allowed
+|stat2_value                         = 1
+|stat_text                           = +1 to Level of all [[Trap]] Skills<br>+1 to [[Trap]] [[Limit]]
+|tree1_id                            = Default
+|tree1_connections                   = trap10,mastery_trap238_,jewel_slot1961,trap12
+|connections                         = trap10,mastery_trap238_,jewel_slot1961,trap12
+}}

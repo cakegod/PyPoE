@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable22
+|name                                = Teeming Horde
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable1 (AtlasTrees)
+|stat1_id                            = map_monster_tre_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased number of Monster Packs in your Maps
+}}

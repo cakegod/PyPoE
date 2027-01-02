@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = banners13
+|name                                = Rallying Icon
+|is_notable                          = True
+|icon                                = BannerAreaNotable
+|stat1_id                            = on_banner_expiry_recover_%_of_required_glory
+|stat1_value                         = 15
+|stat_text                           = When a [[Banner]] expires, recover 15% of the [[Glory]] required for that Banner
+|tree1_id                            = Default
+|tree1_connections                   = banners18,banners21
+|connections                         = banners18,banners21
+}}

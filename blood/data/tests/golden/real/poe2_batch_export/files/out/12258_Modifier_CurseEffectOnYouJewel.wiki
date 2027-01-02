@@ -1,0 +1,16 @@
+{{Mod
+|id                               = CurseEffectOnYouJewel
+|mod_groups                       = ReducedCurseEffect
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Hexwarding
+|mod_type                         = CurseEffectOnYouJewel
+|tags                             = curse
+|stat1_id                         = curse_effect_on_self_+%
+|stat1_min                        = -30
+|stat1_max                        = -25
+|stat_text                        = (25-30)% reduced [[Buff|effect]] of [[Curse]]s on you
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

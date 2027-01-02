@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalChanceToBleed
+|mod_groups                       = BleedChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BleedChanceIncrease
+|tags                             = mutatedunique_vaal
+|stat1_id                         = bleed_chance_+%
+|stat1_min                        = 30
+|stat1_max                        = 50
+|stat_text                        = (30-50)% increased chance to inflict Bleeding
+}}

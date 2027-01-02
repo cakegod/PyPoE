@@ -1,0 +1,11 @@
+{{Mod
+|id                               = PlayerMonsterFlamewaller1
+|mod_groups                       = MonsterModFlamewaller
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = MonsterModFlamewaller
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

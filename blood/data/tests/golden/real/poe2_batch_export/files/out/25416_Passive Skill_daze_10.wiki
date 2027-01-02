@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = daze_10
+|name                                = Daze Magnitude
+|icon                                = DexterityDazeNode
+|stat1_id                            = daze_magnitude_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Magnitude]] of [[Daze]]
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Notable1
+|name                                = A Solid Plan
+|ascendancy_class                    = Tactician
+|is_notable                          = True
+|icon                                = TacticianLessSpiritCostBuff (Tactician)
+|stat1_id                            = tactician_spirit_reservation_+%_final_for_permanent_buffs
+|stat1_value                         = -50
+|stat_text                           = [[Persistent]] [[Buff]]s have 50% less [[Reservation]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Small3,AscendancyMercenary1Small2,AscendancyMercenary1Small1
+|connections                         = AscendancyMercenary1Small3,AscendancyMercenary1Small2,AscendancyMercenary1Small1
+}}

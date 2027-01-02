@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist2Notable6a
+|name                                = Bannerlord of the Maraketh
+|ascendancy_class                    = Knight
+|granted_skill                       = CulturalBannerMarakethPlayer
+|is_notable                          = True
+|icon                                = KnightBannerMaraketh (Knight)
+|stat_text                           = Grants Skill: [[Maraketh Standard]]
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanArbiterOfDivinity6
+|mod_groups                       = LifeLeechAlsoBasedOnLightningDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = LifeLeechAlsoBasedOnLightningDamage
+|tags                             = soul_entrapment_soul, elemental, lightning
+|stat1_id                         = life_leech_also_recovers_based_on_lightning_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Life Leech]] recovers based on your [[Lightning]] damage as well as [[Physical]] damage
+}}

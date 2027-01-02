@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyDruid2Notable3
+|name                                = Druidic Champion
+|ascendancy_class                    = Shaman
+|is_notable                          = True
+|icon                                = ShamanRageAffectsSpells (Shaman)
+|stat1_id                            = ascendancy_shaman_spell_damage_+%_final_per_2_rage
+|stat1_value                         = 1
+|stat_text                           = Every 2 [[Rage]] also grants 1% more [[Spell]] damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid2Small6,AscendancyDruid2Small3
+|connections                         = AscendancyDruid2Small6,AscendancyDruid2Small3
+}}

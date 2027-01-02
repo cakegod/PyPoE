@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_endurance_charge4
+|name                                = Strength of the Deep
+|is_notable                          = True
+|icon                                = chargestr
+|stat1_id                            = gain_maximum_endurance_charges_on_endurance_charge_gained_%_chance
+|stat1_value                         = 10
+|stat_text                           = 10% chance that if you would gain [[Endurance Charge]]s, you instead gain up to maximum [[Endurance Charge]]s
+|tree1_id                            = Default
+|tree1_connections                   = oracle_endurance_charge2
+|connections                         = oracle_endurance_charge2
+}}

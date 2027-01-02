@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasShrinesNotable2
+|name                                = Seasonal Blessing
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = Shrines (AtlasTrees)
+|stat1_id                            = map_shrine_granted_player_buff_duration_+%
+|stat1_value                         = 50
+|stat_text                           = 50% increased Duration of [[Buff]]s granted by [[Shrine]]s
+}}

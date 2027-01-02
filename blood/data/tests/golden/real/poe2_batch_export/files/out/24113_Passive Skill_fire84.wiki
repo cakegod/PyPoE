@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = fire84
+|name                                = Fire Damage
+|is_notable                          = True
+|icon                                = firedamageint
+|stat1_id                            = fire_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Fire]] Damage
+}}

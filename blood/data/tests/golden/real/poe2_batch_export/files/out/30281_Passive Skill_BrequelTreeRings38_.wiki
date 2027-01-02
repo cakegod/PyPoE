@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = BrequelTreeRings38_
+|name                                = Minion Resistance Modifier Level
+|icon                                = KeepersMiscellaneousNode
+|stat1_id                            = brequel_reward_minimum_minion_resistance_modifier_levelb
+|stat1_value                         = 60
+|stat_text                           = [[Minion]] [[Resistance]] Modifiers on Birthed Items have [[BetterCurrencyMinimumLevel|Minimum Modifier Level]] 60
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeRings36_
+|connections                         = BrequelTreeRings36_
+}}

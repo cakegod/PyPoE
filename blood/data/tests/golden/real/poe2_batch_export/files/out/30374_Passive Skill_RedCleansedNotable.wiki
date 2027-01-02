@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = RedCleansedNotable
+|name                                = Healing the Land
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ModifierTier (AtlasTrees)
+|stat1_id                            = map_cleansed_monster_can_drop_fracturing_orb
+|stat1_value                         = 1
+|stat2_id                            = map_cleansed_monster_additional_sanctified_packs
+|stat2_value                         = 8
+|stat_text                           = [[Cleansed]] Monsters have a chance to drop [[FracturingOrb|Fracturing Orbs]]<br>[[Cleansed]] Areas contain 8 additional packs of [[Cleansed]] Monsters
+|tree1_id                            = Atlas
+|tree1_connections                   = YellowBiomeMultichoice4,YellowBiomeMultichoice2,YellowBiomeMultichoice3,YellowExceptionalNotable,RedCleansedMultichoice,YellowPowerfulBossesLeagueMultichoice1
+|connections                         = YellowBiomeMultichoice4,YellowBiomeMultichoice2,YellowBiomeMultichoice3,YellowExceptionalNotable,RedCleansedMultichoice,YellowPowerfulBossesLeagueMultichoice1
+}}

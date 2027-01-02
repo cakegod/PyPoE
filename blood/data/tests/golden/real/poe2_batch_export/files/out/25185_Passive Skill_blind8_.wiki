@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = blind8_
+|name                                = Blind
+|icon                                = EvasionNode
+|stat_text                           = 
+}}

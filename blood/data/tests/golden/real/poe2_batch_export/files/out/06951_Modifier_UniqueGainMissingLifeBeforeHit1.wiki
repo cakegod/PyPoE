@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueGainMissingLifeBeforeHit1
+|mod_groups                       = LifeRegeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainMissingLifeBeforeHit
+|tags                             = resource, life
+|stat1_id                         = missing_life_%_gained_as_life_before_hit
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = Recover (20-30)% of Missing Life before being [[Hit]] by an Enemy
+}}

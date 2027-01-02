@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanPrisonerEndgame6
+|mod_groups                       = LifeRecoveredConditionalCooldown
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = RecoverPercentLifeOnReachingLowLifeCooldown
+|tags                             = resource, soul_entrapment_soul, life
+|stat1_id                         = recover_%_maximum_life_over_10_seconds_on_reaching_low_life_once_per_30_seconds
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = Recover (30-40)% of your maximum Life on reaching [[Low Life]], no more than once every 30 seconds
+}}

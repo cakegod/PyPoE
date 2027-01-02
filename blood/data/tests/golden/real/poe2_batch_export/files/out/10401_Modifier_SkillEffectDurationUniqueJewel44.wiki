@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SkillEffectDurationUniqueJewel44
+|mod_groups                       = SkillEffectDuration
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SkillEffectDuration
+|stat1_id                         = skill_effect_duration_+%
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = 4% increased Skill Effect Duration
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cooldowns15
+|name                                = Multitasking
+|is_notable                          = True
+|icon                                = GreenAttackSmallPassive
+|stat1_id                            = base_cooldown_speed_+%
+|stat1_value                         = 12
+|stat2_id                            = skill_effect_duration_+%
+|stat2_value                         = 15
+|stat_text                           = 12% increased [[Cooldown Recovery Rate]]<br>15% increased Skill Effect Duration
+|tree1_id                            = Default
+|tree1_connections                   = cooldowns14
+|connections                         = cooldowns14
+}}

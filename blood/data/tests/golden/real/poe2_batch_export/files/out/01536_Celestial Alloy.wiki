@@ -1,0 +1,14 @@
+{{Item
+|name = Celestial Alloy
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyVerisiumAlloy10
+|size_x = 1
+|size_y = 1
+|tags = verisium_mythic, currency, default
+|drop_level = 65
+|description = Removes a random modifier and augments a [[Rare]] item with a new guaranteed modifier<br>[[Staff]] or [[Wand]]: +(142-188) to maximum Mana<br>+1 to Level of all [[Spell]] Skills<br>[[Martial Weapon]]: +(327-427) to [[Accuracy]] Rating<br>(5-8)% increased [[Critical Hit]] Chance
+|help_text = Right click this item then left click a Rare item to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

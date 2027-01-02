@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = chaos8
+|name                                = Physical Damage
+|icon                                = WitchBoneStorm
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Physical]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = chaos4,daze_6,chaos6,intelligence25
+|connections                         = chaos4,daze_6,chaos6,intelligence25
+}}

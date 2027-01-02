@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = mana_on_kill2
+|name                                = Mana on Kill
+|icon                                = mana
+|stat1_id                            = maximum_mana_%_gained_on_kill
+|stat1_value                         = 1
+|stat_text                           = Recover 1% of maximum Mana on Kill
+}}

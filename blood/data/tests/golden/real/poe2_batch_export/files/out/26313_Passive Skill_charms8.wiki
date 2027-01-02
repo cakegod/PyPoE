@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = charms8
+|name                                = Hunter's Talisman
+|is_notable                          = True
+|icon                                = CharmNotable1
+|stat1_id                            = num_charm_slots
+|stat1_value                         = 1
+|stat_text                           = +1 [[Charm]] Slot
+|tree1_id                            = Default
+|tree1_connections                   = mastery_charms_1,charms15,charms20
+|connections                         = mastery_charms_1,charms15,charms20
+}}

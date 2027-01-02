@@ -1,0 +1,32 @@
+{{Item
+|name                                    = Expand
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemExpand
+|gem_effect_id                           = ExpandSupport
+|skill_id                                = SupportExpandPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, AoE
+|gem_tier                                = 5
+|support_item_level                      = 55
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Seal, Increased Area of Effect
+|gem_description                         = Supports [[Spell]]s you cast yourself, [[Seals and Sealed Skills|Sealing]] them over time. The [[Seals and Sealed Skills|Seals]] are broken when cast, increasing area of effect. Cannot Support [[Channelling]] Skills or Skills with a Cooldown or which already gain Seals.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Spells gain a [[Seal]] every 200% of cast time<br>Supported Skills have a maximum of 3 [[Seals and Sealed Skills|Seals]]<br>Supported Skills get 30% increased area of effect per [[Seal]] broken
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = base_skill_is_sealed_skill
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_%_of_total_cast_time_as_base_skill_seal_gain_interval
+|static_stat2_value                      = 200
+|static_stat3_id                         = base_maximum_seals_for_skill
+|static_stat3_value                      = 3
+|static_stat4_id                         = skill_area_of_effect_+%_per_broken_seal
+|static_stat4_value                      = 30
+|level1                                  = 1
+}}

@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable4
+|name                                = Tempting Offers
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RitualReduceRerollCost (AtlasTrees)
+|stat1_id                            = map_ritual_additional_reward_rerolls
+|stat1_value                         = 1
+|stat_text                           = [[ContainsRitual|Ritual Altars]] allow rerolling Favours an additional time
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall15_,AtlasRitualSmall11,AtlasRitualSmall17,AtlasRitualSmall12,AtlasRitualSmall1
+|connections                         = AtlasRitualSmall15_,AtlasRitualSmall11,AtlasRitualSmall17,AtlasRitualSmall12,AtlasRitualSmall1
+}}

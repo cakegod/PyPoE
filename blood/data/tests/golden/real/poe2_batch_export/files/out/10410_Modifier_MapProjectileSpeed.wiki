@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapProjectileSpeed
+|mod_groups                       = MapProjectileSpeed
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapProjectileSpeed
+|tags                             = speed
+|stat1_id                         = map_projectile_speed_+%
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat_text                        = Projectiles move at 50% reduced Speed
+}}

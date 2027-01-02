@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UnarmedStrikeRangeUniqueJewel__1_
+|mod_groups                       = UnarmedRange
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UnarmedRange
+|tags                             = attack
+|stat1_id                         = melee_range_+_while_unarmed
+|stat1_min                        = 3
+|stat1_max                        = 4
+|stat_text                        = +(0.3-0.4) metres to [[Melee]] [[Strike]] Range while Unarmed
+}}

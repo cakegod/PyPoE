@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = WhiteShrinesNotable
+|name                                = Seasonal Blessing
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = map_shrine_granted_player_buff_effect_+%
+|stat1_value                         = 50
+|stat2_id                            = map_shrine_granted_player_buff_duration_+%
+|stat2_value                         = 50
+|stat3_id                            = map_shrines_x%_chance_all_packs_are_magic
+|stat3_value                         = 33
+|stat_text                           = 50% increased [[Buff|Effect]] of [[Buff]]s granted by [[Shrine]]s<br>50% increased Duration of [[Buff]]s granted by [[Shrine]]s<br>33% chance for [[Shrine]] [[ShrineMonster|Worshippers]] to be [[Magic]]
+|tree1_id                            = Atlas
+|tree1_connections                   = WhiteGenericNotable1,WhiteShrinesMultichoice_,WhiteShrinesSmall
+|connections                         = WhiteGenericNotable1,WhiteShrinesMultichoice_,WhiteShrinesSmall
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalGainPowerChargesNotLostRecently
+|mod_groups                       = GainPowerChargesNotLostRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainPowerChargesNotLostRecently
+|tags                             = mutatedunique_vaal
+|stat1_id                         = gain_power_charge_per_second_if_have_not_lost_power_charge_recently
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain a Power Charge every Second if you haven't lost Power Charges [[Recently]]
+}}

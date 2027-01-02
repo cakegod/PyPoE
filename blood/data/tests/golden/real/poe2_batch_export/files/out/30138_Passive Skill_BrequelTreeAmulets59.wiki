@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets59
+|name                                = Innate Carapace
+|is_notable                          = True
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_guarantee_defence_modifier
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have an [[Armour]], [[Evasion]] or [[EnergyShield|Energy Shield]] Modifier
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets62,BrequelTreeAmulets61_
+|connections                         = BrequelTreeAmulets62,BrequelTreeAmulets61_
+}}

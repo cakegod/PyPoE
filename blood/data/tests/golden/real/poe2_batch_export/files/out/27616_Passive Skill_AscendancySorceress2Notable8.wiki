@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancySorceress2Notable8
+|name                                = Quicksand Hourglass
+|ascendancy_class                    = Chronomancer
+|is_notable                          = True
+|icon                                = TemporalistGainMoreCastSpeed8Seconds (Temporalist)
+|stat1_id                            = chronomancer_grant_cast_speed_+%
+|stat1_value                         = 1
+|stat2_id                            = chronomancer_grant_area_of_effect_+%
+|stat2_value                         = 1
+|stat_text                           = Grants [[Chronobuff|Sands of Time]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress2Small8
+|connections                         = AscendancySorceress2Small8
+}}

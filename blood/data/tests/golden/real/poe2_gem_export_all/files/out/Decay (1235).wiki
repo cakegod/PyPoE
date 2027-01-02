@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Decay
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemDecay
+|gem_effect_id                           = DecaySupport
+|skill_id                                = SupportDecayPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = 
+|gem_description                         = Supports Skills that inflict [[Decay]], causing the Skill to apply more Decay but deal less damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills deal 25% less Damage<br>Supported Skills inflict 100% more [[Decay]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_decay_damage_+%_final
+|static_stat1_value                      = -25
+|static_stat2_id                         = support_decay_decay_inflicted_+%_final
+|static_stat2_value                      = 100
+|level1                                  = 1
+}}

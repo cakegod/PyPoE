@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ManaLeechCrafted
+|mod_groups                       = ManaLeech
+|domain                           = 10
+|generation_type                  = 3
+|required_level                   = 30
+|name                             = Yearning
+|mod_type                         = ManaLeech
+|tags                             = resource, mana, physical, attack
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = 
+}}

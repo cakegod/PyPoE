@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Disciple of Varashta
+|flavour_text = ''By your command, they will earn redemption...one duty at a time.''
+}}

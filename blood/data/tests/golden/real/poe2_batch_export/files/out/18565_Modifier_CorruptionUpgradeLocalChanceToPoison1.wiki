@@ -1,0 +1,23 @@
+{{Mod
+|id                               = CorruptionUpgradeLocalChanceToPoison1
+|mod_groups                       = LocalChanceToPoisonOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalChanceToPoisonOnHit
+|tags                             = poison, upgraded_corruption_mod, chaos, attack, ailment
+|stat1_id                         = local_poison_on_hit_%
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = (25-50)% chance to [[Poison]] on [[Hit]] with this weapon
+|spawn_weight1_tag                = sword
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = spear
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = dagger
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = warstaff
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 0
+}}

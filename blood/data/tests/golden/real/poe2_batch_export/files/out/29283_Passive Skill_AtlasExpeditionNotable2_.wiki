@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasExpeditionNotable2_
+|name                                = Double or Nothing
+|atlas_sub_tree                      = Expedition
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ExpeditionNotable1 (AtlasTrees)
+|stat1_id                            = dummy_display_expedition_remnant_modifier_selector
+|stat1_value                         = 1
+|stat_text                           = Adjust how [[ContainsExpedition2|Verisium Remnants]] within [[ContainsExpedition|Expeditions]] and [[GrandExpedition|Grand Expeditions]] add Runic [[Monster modifier|Modifiers]] to future Remnants
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasExpeditionSmall3,AtlasExpeditionSmall2
+|connections                         = AtlasExpeditionSmall3,AtlasExpeditionSmall2
+}}

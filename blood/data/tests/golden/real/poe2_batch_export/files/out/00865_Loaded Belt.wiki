@@ -1,0 +1,15 @@
+{{Item
+|name = Loaded Belt
+|class_id = Belt
+|rarity_id = normal
+|metadata_id = Metadata/Items/Belts/FourBeltUnique1
+|size_x = 2
+|size_y = 1
+|tags = belt, default
+|drop_level = 60
+|required_level = 60
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = BeltImplicitCharmSlots2
+|implicit2 = UniqueBeltImplicitIncreasedNumberOfGrenades1
+|implicit3 = UniqueBeltImplicitIncreasedNumberOfCrossbowBolts1
+}}

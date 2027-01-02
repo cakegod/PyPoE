@@ -1,0 +1,14 @@
+{{Item
+|name = Rondel of Fragility
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Lunar Amulet
+|implicit1_text = Grants Skill: Level 5 Empower Medallion
+|implicit2_text = +(20-30) to maximum Energy Shield
+|explicit1_text = 10% increased Skill Speed
+|explicit2_text = (12-15)% increased Critical Hit Chance
+|explicit3_text = -10% to all Elemental Resistances
+|explicit4_text = (20-30)% increased Damage
+|explicit5_text = Incubating a New Modifier
+|flavour_text = Fanatics are the most dangerous enemy,<br>for they care not for their own survival.
+}}

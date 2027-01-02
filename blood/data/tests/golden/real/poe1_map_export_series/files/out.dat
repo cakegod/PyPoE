@@ -1,0 +1,146 @@
+local data = {	{
+		ordinal = 1, 
+		id = "Map", 
+		name = "Original", 
+	},
+	{
+		ordinal = 2, 
+		id = "Map2", 
+		name = "The Awakening", 
+	},
+	{
+		ordinal = 3, 
+		id = "MapAtlas", 
+		name = "Atlas of Worlds", 
+	},
+	{
+		ordinal = 4, 
+		id = "MapWorlds", 
+		name = "War for the Atlas", 
+	},
+	{
+		ordinal = 5, 
+		id = "Betrayal", 
+		name = "Betrayal", 
+	},
+	{
+		ordinal = 6, 
+		id = "Synthesis", 
+		name = "Synthesis", 
+	},
+	{
+		ordinal = 7, 
+		id = "Legion", 
+		name = "Legion", 
+	},
+	{
+		ordinal = 8, 
+		id = "Blight", 
+		name = "Blight", 
+	},
+	{
+		ordinal = 9, 
+		id = "Metamorphosis", 
+		name = "Metamorph", 
+	},
+	{
+		ordinal = 10, 
+		id = "Delirium", 
+		name = "Delirium", 
+	},
+	{
+		ordinal = 11, 
+		id = "Harvest", 
+		name = "Harvest", 
+	},
+	{
+		ordinal = 12, 
+		id = "Heist", 
+		name = "Heist", 
+	},
+	{
+		ordinal = 13, 
+		id = "Ritual", 
+		name = "Ritual", 
+	},
+	{
+		ordinal = 14, 
+		id = "Expedition", 
+		name = "Expedition", 
+	},
+	{
+		ordinal = 15, 
+		id = "Hellscape", 
+		name = "Scourge", 
+	},
+	{
+		ordinal = 16, 
+		id = "Archnemesis", 
+		name = "Archnemesis", 
+	},
+	{
+		ordinal = 17, 
+		id = "Sentinel", 
+		name = "Sentinel", 
+	},
+	{
+		ordinal = 18, 
+		id = "Lake", 
+		name = "Kalandra", 
+	},
+	{
+		ordinal = 19, 
+		id = "Sanctum", 
+		name = "The Forbidden Sanctum", 
+	},
+	{
+		ordinal = 20, 
+		id = "Crucible", 
+		name = "Crucible", 
+	},
+	{
+		ordinal = 21, 
+		id = "Ancestral", 
+		name = "Ancestor", 
+	},
+	{
+		ordinal = 22, 
+		id = "Azmeri", 
+		name = "Affliction", 
+	},
+	{
+		ordinal = 23, 
+		id = "Necropolis", 
+		name = "Necropolis", 
+	},
+	{
+		ordinal = 24, 
+		id = "Settlers", 
+		name = "Settlers", 
+	},
+	{
+		ordinal = 25, 
+		id = "Mercenaries", 
+		name = "Mercenaries", 
+	},
+	{
+		ordinal = 26, 
+		id = "Keepers", 
+		name = "Keepers", 
+	},
+	{
+		ordinal = 27, 
+		id = "Faridun", 
+		name = "Mirage", 
+	},
+	{
+		ordinal = 28, 
+		id = "Deepwater", 
+		name = "Curse of the Allflame", 
+	},
+	{
+		ordinal = 29, 
+		id = "Augury", 
+		name = "Covens of Umbra", 
+	}}
+return data

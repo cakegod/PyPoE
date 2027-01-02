@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = deflect54
+|name                                = Deflection
+|icon                                = EvasionNode
+|stat1_id                            = base_deflection_rating_%_of_evasion_rating
+|stat1_value                         = 8
+|stat_text                           = Gain [[Deflect|Deflection Rating]] equal to 8% of [[Evasion Rating]]
+|tree1_id                            = Default
+|tree1_connections                   = deflect55,dexterity51
+|connections                         = deflect55,dexterity51
+}}

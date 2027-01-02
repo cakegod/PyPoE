@@ -1,0 +1,18 @@
+{{Item
+|name = Grounding Charm
+|class_id = UtilityFlask
+|rarity_id = normal
+|metadata_id = Metadata/Items/Flasks/FourCharm5
+|size_x = 1
+|size_y = 1
+|tags = utility_flask, flask, default
+|drop_level = 32
+|required_level = 32
+|help_text = Used automatically when condition is met. Can only hold charges while in belt. Refill at [[Wells]] or by killing monsters.
+|buff_stat_text = Immune to [[Shock]]
+|charges_max = 40
+|charges_per_use = 30
+|drop_rarities_ids = normal, magic, unique
+|flask_duration = 3
+|implicit1 = CharmImplicitUseOnShock1
+}}

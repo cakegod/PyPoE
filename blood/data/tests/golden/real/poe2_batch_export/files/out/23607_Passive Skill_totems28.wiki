@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = totems28
+|name                                = Ancestral Alacrity
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = summon_totem_cast_speed_+%
+|stat1_value                         = 30
+|stat2_id                            = attack_and_cast_speed_+%_on_placing_totem
+|stat2_value                         = 8
+|stat_text                           = 30% increased [[Totem]] Placement speed<br>8% increased [[Attack]] and Cast Speed if you've summoned a [[Totem]] [[Recently]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_totem235,totems42
+|connections                         = mastery_totem235,totems42
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1StyleSelection1Choice2
+|name                                = Pit Fighter
+|flavour_text                        = In the pit, all you have is your instinct.<br>There is no fight that ends without blood.
+|ascendancy_class                    = Master at Arms
+|granted_skill                       = WeaponmasterBloodLossReservationPlayer
+|is_notable                          = True
+|icon                                = MasterAtArmsUpbringingChoiceArena (MasterAtArms)
+|stat_text                           = Grants Skill: [[Blood of the Arena]]
+}}

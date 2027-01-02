@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UltimatumUniqueMapChaosCloud
+|mod_groups                       = UltimatumUniqueMapChaosCloud
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UltimatumUniqueMapChaosCloud
+|stat1_id                         = map_ultimatum_unique_map_boss_chaos_cloud
+|stat1_min                        = 1
+|stat1_max                        = 3
+|stat_text                        = 
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChanceToChillAttackersOnBlockUnique__1
+|mod_groups                       = ChanceToChillAttackersOnBlock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToChillAttackersOnBlock
+|tags                             = block, red_herring, elemental, cold, ailment
+|stat1_id                         = chill_attackers_for_4_seconds_on_block_%_chance
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% chance to Chill Attackers for 4 seconds on Block
+}}

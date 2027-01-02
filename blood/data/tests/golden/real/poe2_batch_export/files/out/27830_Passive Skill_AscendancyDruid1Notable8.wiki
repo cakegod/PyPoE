@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Notable8
+|name                                = Forced Outcome
+|ascendancy_class                    = Oracle
+|is_notable                          = True
+|icon                                = OracleRerollingCrit (Oracle)
+|stat1_id                            = oracle_hits_eventually_crit_with_critical_strike_multiplier_+%_final_per_failed_roll
+|stat1_value                         = -50
+|stat_text                           = [[InevitableCriticalHits|Inevitable Critical Hits]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Small8
+|connections                         = AscendancyDruid1Small8
+}}

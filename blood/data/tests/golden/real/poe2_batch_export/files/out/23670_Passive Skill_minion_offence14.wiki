@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = minion_offence14
+|name                                = Lord of Horrors
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = reservation_efficiency_+%_of_minion_skills
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Reservation]] [[Efficiency]] of [[Minion]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minionoffence192,minion_offence12_
+|connections                         = mastery_minionoffence192,minion_offence12_
+}}

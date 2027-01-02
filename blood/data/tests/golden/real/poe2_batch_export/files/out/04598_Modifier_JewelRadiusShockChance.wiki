@@ -1,0 +1,20 @@
+{{Mod
+|id                               = JewelRadiusShockChance
+|mod_groups                       = ShockChanceIncrease
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Shocking
+|mod_type                         = ShockChanceIncrease
+|tags                             = elemental, lightning, ailment
+|stat1_id                         = shock_chance_+%
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = (2-3)% increased chance to [[Shock]]
+|spawn_weight1_tag                = dex_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = int_radius_jewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

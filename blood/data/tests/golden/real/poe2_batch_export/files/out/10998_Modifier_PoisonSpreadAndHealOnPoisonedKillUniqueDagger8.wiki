@@ -1,0 +1,16 @@
+{{Mod
+|id                               = PoisonSpreadAndHealOnPoisonedKillUniqueDagger8
+|mod_groups                       = PoisonSpreadAndHealOnPoisonedKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = PoisonSpreadAndHealOnPoisonedKill
+|tags                             = poison, resource, life, chaos, ailment
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = dummy_stat_display_nothing
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 
+}}

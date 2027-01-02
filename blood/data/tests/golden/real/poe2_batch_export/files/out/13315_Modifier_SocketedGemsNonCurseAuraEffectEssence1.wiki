@@ -1,0 +1,15 @@
+{{Mod
+|id                               = SocketedGemsNonCurseAuraEffectEssence1
+|mod_groups                       = Supported
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 63
+|mod_type                         = SocketedGemsNonCurseAuraEffect
+|tags                             = skill, aura, gem
+|stat1_id                         = local_display_socketed_non_curse_aura_gems_effect_+%
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Socketed Non-Curse Aura Gems have 20% increased Aura Effect
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

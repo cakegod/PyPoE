@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Acolyte of Chayula
+|flavour_text = ''The truth of your faith threatens to break your very soul... but in that struggle lies power beyond belief.''
+}}

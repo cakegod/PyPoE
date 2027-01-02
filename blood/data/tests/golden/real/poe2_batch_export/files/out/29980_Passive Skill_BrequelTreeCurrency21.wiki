@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency21
+|name                                = Refined Tissue
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_2_additional_quality_currency_same_type_chance_%
+|stat1_value                         = 100
+|stat_text                           = Birth an additional item of the same type when Birthing Quality Currency
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency20
+|connections                         = BrequelTreeCurrency20
+}}

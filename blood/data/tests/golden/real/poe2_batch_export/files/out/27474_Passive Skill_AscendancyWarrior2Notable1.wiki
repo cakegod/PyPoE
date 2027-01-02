@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWarrior2Notable1
+|name                                = Anvil's Weight
+|ascendancy_class                    = Warbringer
+|is_notable                          = True
+|icon                                = WarbringerBreakEnemyArmour (Warbringer)
+|stat1_id                            = armour_break_damage_%_dealt_as_armour_break
+|stat1_value                         = 10
+|stat_text                           = [[Break Armour]] equal to 10% of [[Hit|Hit Damage]] dealt
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior2Small2,AscendancyWarrior2Small1
+|connections                         = AscendancyWarrior2Small2,AscendancyWarrior2Small1
+}}

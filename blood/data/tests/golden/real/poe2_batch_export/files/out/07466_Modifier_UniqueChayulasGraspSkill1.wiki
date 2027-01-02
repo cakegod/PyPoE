@@ -1,0 +1,14 @@
+{{Mod
+|id                               = UniqueChayulasGraspSkill1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 69
+|mod_type                         = WillOfTheLordsSkill
+|tags                             = skill
+|granted_skill                    = ChayulasGraspPlayer
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

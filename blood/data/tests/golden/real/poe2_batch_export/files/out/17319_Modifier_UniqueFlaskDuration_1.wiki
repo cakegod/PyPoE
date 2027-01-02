@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFlaskDuration__1
+|mod_groups                       = FlaskRecoverySpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskUtilityIncreasedDuration
+|tags                             = flask
+|stat1_id                         = local_flask_duration_+%
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = (25-50)% increased Duration
+}}

@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = mana_regeneration18
+|name                                = Full Recovery
+|is_notable                          = True
+|icon                                = manaregeneration
+|stat1_id                            = mana_regeneration_rate_+%
+|stat1_value                         = 15
+|stat2_id                            = life_regeneration_rate_+%
+|stat2_value                         = 15
+|stat3_id                            = cast_speed_+%_while_on_full_mana
+|stat3_value                         = 12
+|stat_text                           = 15% increased Mana Regeneration Rate<br>15% increased Life Regeneration rate<br>12% increased Cast Speed while on Full Mana
+|tree1_id                            = Default
+|tree1_connections                   = mastery_mana6192,mana_regeneration2
+|connections                         = mastery_mana6192,mana_regeneration2
+}}

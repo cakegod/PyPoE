@@ -1,0 +1,15 @@
+{{Mod
+|id                               = StormBladeExplicitLocalIncreasedCriticalStrikeChance
+|mod_groups                       = StormBladeExplicitLocalIncreasedCriticalStrikeChance
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Superior
+|mod_type                         = StormBladeExplicitLocalIncreasedCriticalStrikeChance
+|stat1_id                         = local_critical_strike_chance_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

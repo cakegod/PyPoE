@@ -1,0 +1,13 @@
+{{Mod
+|id                               = RabbitDoubleQuant
+|mod_groups                       = RabbitWisp
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Bounty of the Hunt
+|mod_type                         = RabbitDoubleQuant
+|stat1_id                         = monster_double_dropped_item_quantity
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

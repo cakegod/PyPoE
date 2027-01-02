@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasShrinesNotable11c
+|name                                = Divined Blessing: Gloom Shrine
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = map_gloom_shrine_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance for [[Shrine]]s to be [[GloomShrine|Gloom Shrines]]
+}}

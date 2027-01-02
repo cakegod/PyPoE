@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelCriticalChance
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Annihilation
+|mod_type                         = CriticalStrikeChance
+|tags                             = critical
+|stat1_id                         = critical_strike_chance_+%
+|stat1_min                        = 8
+|stat1_max                        = 12
+|stat_text                        = (8-12)% increased [[Critical Hit]] Chance
+|spawn_weight1_tag                = intjewel
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

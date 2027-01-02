@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ItemCanHaveBaseAndCatalystQuality
+|mod_groups                       = Nothing
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ItemCanHaveBaseAndCatalystQuality
+|stat1_id                         = item_can_have_catalyst_quality_in_addition_to_base_quality
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Catalysts can be applied to this item
+}}

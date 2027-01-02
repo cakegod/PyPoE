@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterFrostCallDaemon
+|mod_groups                       = Daemon
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterDaemonTest
+|stat1_id                         = display_monster_mod_nemesis_test
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

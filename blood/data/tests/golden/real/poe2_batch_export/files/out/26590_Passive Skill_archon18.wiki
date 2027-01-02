@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = archon18
+|name                                = Archon Effect
+|icon                                = ArchonGeneric
+|stat1_id                            = archon_effect_on_you_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased effect of [[Archon]] [[Buff]]s on you
+}}

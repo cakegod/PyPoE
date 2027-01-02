@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = focus9
+|name                                = Focus Energy Shield
+|icon                                = ShieldNodeOffensive
+|stat1_id                            = energy_shield_from_focus_+%
+|stat1_value                         = 40
+|stat_text                           = 40% increased [[EnergyShield|Energy Shield]] from Equipped [[Focus]]
+}}

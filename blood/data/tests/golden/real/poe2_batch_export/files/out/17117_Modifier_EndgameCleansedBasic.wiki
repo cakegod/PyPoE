@@ -1,0 +1,12 @@
+{{Mod
+|id                               = EndgameCleansedBasic
+|mod_groups                       = EndgameCleansedBonus
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EndgameCleansedBasic
+|stat1_id                         = map_monster_additional_sanctified_packs
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = Area contains (20-30) additional packs of Cleansed Monsters
+}}

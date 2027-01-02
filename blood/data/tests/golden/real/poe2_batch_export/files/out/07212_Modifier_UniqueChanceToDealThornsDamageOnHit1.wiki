@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueChanceToDealThornsDamageOnHit1
+|mod_groups                       = Thorns
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 60
+|mod_type                         = ChanceToDealThornsDamageOnHit
+|stat1_id                         = melee_attack_deal_thorns_damage_chance_%_on_hit
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = (15-25)% chance to deal your [[Thorns]] Damage to Enemies you [[Hit]] with [[Melee]] [[Attack]]s
+}}

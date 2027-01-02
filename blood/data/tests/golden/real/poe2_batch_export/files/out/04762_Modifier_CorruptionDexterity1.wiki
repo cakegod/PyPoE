@@ -1,0 +1,21 @@
+{{Mod
+|id                               = CorruptionDexterity1
+|mod_groups                       = Dexterity
+|domain                           = 1
+|generation_type                  = 5
+|required_level                   = 1
+|mod_type                         = Dexterity
+|tags                             = attribute
+|stat1_id                         = additional_dexterity
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = +(10-15) to [[Dexterity]]
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = ring
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = amulet
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

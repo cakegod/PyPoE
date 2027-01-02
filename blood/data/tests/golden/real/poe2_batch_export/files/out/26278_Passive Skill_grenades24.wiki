@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = grenades24
+|name                                = Grenade Fuse Duration
+|icon                                = GrenadeNode
+|stat1_id                            = grenade_fuse_duration_+%
+|stat1_value                         = -15
+|stat_text                           = 15% reduced [[Grenade]] [[DetonationTime|Detonation Time]]
+|tree1_id                            = Default
+|tree1_connections                   = grenades27,grenades28
+|connections                         = grenades27,grenades28
+}}

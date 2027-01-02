@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = totems25
+|name                                = Totem Elemental Resistance
+|icon                                = totemandbrandlife
+|stat1_id                            = totem_elemental_resistance_%
+|stat1_value                         = 10
+|stat_text                           = [[Totem]]s gain +10% to all Elemental [[Resistances]]
+|tree1_id                            = Default
+|tree1_connections                   = totems20,totems50,totems26
+|connections                         = totems20,totems50,totems26
+}}

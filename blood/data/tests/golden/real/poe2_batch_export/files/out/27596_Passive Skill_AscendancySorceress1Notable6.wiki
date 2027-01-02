@@ -1,0 +1,15 @@
+{{Passive skill
+|id                                  = AscendancySorceress1Notable6
+|name                                = Shaper of Storms
+|ascendancy_class                    = Stormweaver
+|is_notable                          = True
+|icon                                = AllDamageCanShock (Stormweaver)
+|stat1_id                            = all_damage_can_shock
+|stat1_value                         = 1
+|stat2_id                            = all_damage_can_chill
+|stat2_value                         = 1
+|stat_text                           = [[Damage type|All Damage]] from [[Hit]]s [[Contributes]] to [[Shock]] Chance<br>[[Damage type|All Damage]] from [[Hit]]s [[Contributes]] to [[Chill]] Magnitude
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress1Small8,AscendancySorceress1Small6
+|connections                         = AscendancySorceress1Small8,AscendancySorceress1Small6
+}}

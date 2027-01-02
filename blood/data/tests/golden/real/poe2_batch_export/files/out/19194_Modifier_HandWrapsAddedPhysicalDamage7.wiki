@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsAddedPhysicalDamage7
+|mod_groups                       = AddedPhysicalDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Razor-sharp
+|mod_type                         = AttackDamageGainedAsPhysical
+|tags                             = physical, attack
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_physical_with_attacks
+|stat1_min                        = 17
+|stat1_max                        = 18
+|stat_text                        = [[Attack]]s [[Gain]] (17-18)% of Damage as Extra [[Physical]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable5_
+|name                                = Living Metal
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_azmeri_spirit_may_possess_strongboxes
+|stat1_value                         = 1
+|stat_text                           = [[Azmeri Spirit]]s may seek out and [[SpiritPossessed|Possess]] [[Strongbox]]es
+}}

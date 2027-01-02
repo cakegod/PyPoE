@@ -1,0 +1,19 @@
+{{Mod
+|id                               = MapAtlasBossAdditionalUnique
+|mod_groups                       = MapAtlasBossAdditionalUnique
+|domain                           = 12
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = MapAtlasBossAdditionalUnique
+|stat1_id                         = sextant_uses_remaining
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat2_id                         = map_boss_dropped_unique_items_+
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 3 uses remaining<br>Map Bosses drop 1 additional Unique Item
+|spawn_weight1_tag                = no_boss
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

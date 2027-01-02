@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = poison29
+|name                                = Low Tolerance
+|is_notable                          = True
+|icon                                = Poison
+|stat1_id                            = poison_effect_+%_vs_non_poisoned_enemies
+|stat1_value                         = 60
+|stat_text                           = 60% increased [[Magnitude]] of [[Poison]] you inflict on targets that are not Poisoned
+|tree1_id                            = Default
+|tree1_connections                   = poison32,mastery_poison199,poison31
+|connections                         = poison32,mastery_poison199,poison31
+}}

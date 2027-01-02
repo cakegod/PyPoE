@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ChestItemRarityGrandmasterOrnateChest1
+|mod_groups                       = ChestItemRarity
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestItemRarity
+|stat1_id                         = chest_item_rarity_+%
+|stat1_min                        = 2500
+|stat1_max                        = 3500
+|stat_text                        = (2500-3500)% increased Rarity of Contained Items
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

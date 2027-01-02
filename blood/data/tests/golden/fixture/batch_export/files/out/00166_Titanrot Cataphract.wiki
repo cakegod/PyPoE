@@ -1,0 +1,14 @@
+{{Item
+|name = Titanrot Cataphract
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Maraketh Cuirass
+|implicit1_text = Grants Skill: Level 6 Stone Ward
+|explicit1_text = (400-500)% increased Armour
+|explicit2_text = (15-30)% increased Strength
+|explicit3_text = 10% reduced Dexterity
+|explicit4_text = 10% reduced Intelligence
+|explicit5_text = You have no Life Regeneration
+|explicit6_text = Cannot be Light Stunned
+|flavour_text = Not the sound of thunder on the wind, but the<br>rhoaback riders—death charging from the sands.
+}}

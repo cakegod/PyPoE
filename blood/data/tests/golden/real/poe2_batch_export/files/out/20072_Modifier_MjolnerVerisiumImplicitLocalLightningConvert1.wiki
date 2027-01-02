@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MjolnerVerisiumImplicitLocalLightningConvert1
+|mod_groups                       = WeaponImplicitDamageType
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = WeaponImplicitDamageIsLightning
+|stat1_id                         = local_weapon_implicit_hidden_%_base_damage_is_lightning
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% of this Weapon's base Physical Damage Converted to Lightning Damage (Hidden)
+}}

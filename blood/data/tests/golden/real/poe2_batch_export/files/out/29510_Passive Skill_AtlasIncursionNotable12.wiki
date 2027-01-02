@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable12
+|name                                = Territorial Wealth
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNode2 (AtlasTrees)
+|stat_text                           = 
+}}

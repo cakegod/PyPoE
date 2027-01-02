@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyRanger3Notable7_3
+|name                                = Fulminating Concoction
+|ascendancy_class                    = Pathfinder
+|granted_skill                       = FulminatingConcoctionPlayer
+|is_notable                          = True
+|icon                                = PathfinderBrewConcoctionLightning (PathFinder)
+|stat_text                           = Grants Skill: [[Fulminating Concoction]]
+}}

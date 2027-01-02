@@ -1,0 +1,21 @@
+{{Mod
+|id                               = HarvestInfusedMapEssenceLeagueCrafted
+|mod_groups                       = MapEssenceLeague
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = MapEssenceLeagueCrafted
+|stat1_id                         = map_has_monoliths
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_extra_monoliths
+|stat2_min                        = 6
+|stat2_max                        = 6
+|stat3_id                         = dummy_stat_display_nothing
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = map_extra_content_weighting
+|stat4_min                        = 1
+|stat4_max                        = 1
+|stat_text                        = Areas can contain Essences<br>Area contains 6 additional [[Essence (encounter)|Essences]]
+}}

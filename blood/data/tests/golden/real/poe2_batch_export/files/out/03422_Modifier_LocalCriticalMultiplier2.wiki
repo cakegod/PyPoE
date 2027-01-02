@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LocalCriticalMultiplier2
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 21
+|name                             = of Anger
+|mod_type                         = LocalCriticalStrikeMultiplier
+|tags                             = damage, attack, critical
+|stat1_id                         = local_critical_strike_multiplier_+
+|stat1_min                        = 12
+|stat1_max                        = 13
+|stat_text                        = +(12-13)% to [[Critical Damage Bonus]]
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

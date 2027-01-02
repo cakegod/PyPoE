@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SynthesisMapNodeItemRarityIncreasesDoubled
+|mod_groups                       = SynthesisMapCellMod
+|domain                           = 21
+|generation_type                  = 17
+|required_level                   = 1
+|mod_type                         = SynthesisMapNodeItemRarityIncreasesDoubled
+|stat1_id                         = synthesis_map_node_item_rarity_increases_doubled
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Doubles bonuses to Rarity of Items Found in Memories placed on this location
+}}

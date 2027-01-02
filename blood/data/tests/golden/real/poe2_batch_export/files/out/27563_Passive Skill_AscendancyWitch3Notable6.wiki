@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWitch3Notable6
+|name                                = Eternal Life
+|ascendancy_class                    = Lich
+|is_notable                          = True
+|icon                                = LichLifeCannotChangeWhileES (Lich)
+|stat1_id                            = your_life_cannot_change_while_you_have_energy_shield
+|stat1_value                         = 1
+|stat_text                           = Your Life cannot change while you have [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch3Small5
+|connections                         = AscendancyWitch3Small5
+}}

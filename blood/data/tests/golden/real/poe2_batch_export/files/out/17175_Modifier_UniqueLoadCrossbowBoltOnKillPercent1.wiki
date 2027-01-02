@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoadCrossbowBoltOnKillPercent1
+|mod_groups                       = LoadCrossbowBolt
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 65
+|mod_type                         = LoadCrossbowBoltOnKillPercent
+|stat1_id                         = chance_to_load_a_bolt_on_killing_an_enemy_%
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% chance to load a bolt into all [[Crossbow]] skills on Kill
+}}

@@ -1,0 +1,12 @@
+{{Area
+|id                               = G1_15
+|name                             = Ogham Manor
+|act                              = 1
+|area_level                       = 15
+|loading_screen                   = BaronAndBeast
+|parent_area_id                   = G1_town
+|boss_monster_ids                 = Metadata/Monsters/Gargoyle/GargoyleBoss/ManorGargoyleBoss, Metadata/Monsters/Baron/BaronBossHumanForm
+|has_waypoint                     = True
+|connection_ids                   = G1_14
+|flavour_text                     = Paranoia and tyranny go hand in hand.
+}}

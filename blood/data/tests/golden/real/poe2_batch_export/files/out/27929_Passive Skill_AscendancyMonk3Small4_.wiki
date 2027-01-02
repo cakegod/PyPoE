@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Small4_
+|name                                = Chaos Resistance
+|ascendancy_class                    = Acolyte of Chayula
+|icon                                = AcolyteOfChayulaNode (AcolyteofChayula)
+|stat1_id                            = base_chaos_damage_resistance_%
+|stat1_value                         = 7
+|stat_text                           = +7% to [[Chaos Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk3Notable4,AscendancyMonk3Start
+|connections                         = AscendancyMonk3Notable4,AscendancyMonk3Start
+}}

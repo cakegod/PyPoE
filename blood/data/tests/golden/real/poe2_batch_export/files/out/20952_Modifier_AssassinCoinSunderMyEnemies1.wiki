@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinSunderMyEnemies1
+|mod_groups                       = ElementalPenetration
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Sunder my Enemies
+|mod_type                         = CriticalStrikesAllElementalPenetration
+|domain_name                      = Assassin Coin
+|stat1_id                         = critical_strikes_ignore_positive_elemental_resistances
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Critical Hit]]s ignore non-negative Enemy Monster [[Elemental Resistance]]s
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

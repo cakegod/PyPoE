@@ -1,0 +1,12 @@
+{{Item
+|name = Origin Cradle
+|class_id = QuestItem
+|rarity_id = normal
+|metadata_id = Metadata/Items/QuestItems/Gallows/Endgame/MothersoulEggQuest
+|size_x = 2
+|size_y = 2
+|tags = quest_item, quest_item, default
+|drop_level = 1
+|help_text = Can be combined with the Origin Spark within the Origin Tower
+|flavour_text = Life itself. Not as it was, but as<br>they aspired for it to be...
+}}

@@ -1,0 +1,12 @@
+{{Item
+|name = Elevore
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Hunter Hood
+|explicit1_text = (50-80)% increased Evasion Rating
+|explicit2_text = +(30-50) to maximum Life per Charm
+|explicit3_text = +(20-30) to Dexterity
+|explicit4_text = Use a Random Charm when you Deflect a Hit
+|explicit5_text = Charms use no Charges
+|flavour_text = Ancient worshippers of the Greatwolf were overtaken<br>by a ravenous hunger for all things mystical.
+}}

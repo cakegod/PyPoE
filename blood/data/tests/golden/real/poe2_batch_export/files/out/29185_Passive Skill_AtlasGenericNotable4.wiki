@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable4
+|name                                = High-Value Thefts
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_strongboxes_chance_to_be_rare_+%
+|stat1_value                         = 60
+|stat2_id                            = map_strongboxes_chance_to_be_unique_+%
+|stat2_value                         = 30
+|stat_text                           = [[Strongbox]]es in your Maps have 60% increased chance to be [[Rare]]<br>[[Strongbox]]es have 30% increased chance to be [[Unique]]
+}}

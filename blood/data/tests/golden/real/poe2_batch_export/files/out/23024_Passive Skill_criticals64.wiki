@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = criticals64
+|name                                = Overwhelming Strike
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = attack_critical_strike_multiplier_+
+|stat1_value                         = 25
+|stat2_id                            = passive_overwhelming_strike_hit_damage_stun_multiplier_+%_final_with_crits
+|stat2_value                         = 30
+|stat_text                           = 25% increased [[CriticalDamageBonus|Critical Damage Bonus]] for [[Attack]] Damage<br>30% more [[Stun]] Buildup with [[Critical Hit]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_critical_6414,criticals63,criticals65
+|connections                         = mastery_critical_6414,criticals63,criticals65
+}}

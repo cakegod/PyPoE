@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueVivisectionPriceSpirit1
+|mod_groups                       = VivisectionPriceSpirit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueVivisectionPriceSpirit
+|stat1_id                         = vivisection_spirit_+%_final
+|stat1_min                        = -20
+|stat1_max                        = -10
+|stat_text                        = (10-20)% less [[Spirit]]
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DisplayNearbyAlliesHaveIncreasedItemRarityUniqueTwoHandAxe9
+|mod_groups                       = IncreasedItemRarity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplayIncreasedItemRarity
+|stat1_id                         = local_display_aura_allies_have_increased_item_rarity_+%
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Nearby Allies have 30% increased Item Rarity
+}}

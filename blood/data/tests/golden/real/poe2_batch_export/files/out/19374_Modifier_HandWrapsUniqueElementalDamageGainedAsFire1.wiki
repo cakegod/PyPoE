@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsUniqueElementalDamageGainedAsFire1
+|mod_groups                       = PhysicalDamageAsPortionOfDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FireDamageGainedAsPhysical
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, fire
+|stat1_id                         = non_skill_base_fire_damage_%_to_gain_as_physical
+|stat1_min                        = 6
+|stat1_max                        = 15
+|stat_text                        = [[Gain]] (6-15)% of [[Fire]] damage as Extra [[Physical]] damage
+}}

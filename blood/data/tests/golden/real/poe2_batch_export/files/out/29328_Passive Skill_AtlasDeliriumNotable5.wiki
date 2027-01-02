@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable5
+|name                                = Come on! Face me!
+|atlas_sub_tree                      = Delirium
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable3 (AtlasTrees)
+|stat1_id                            = map_affliction_encounter_boss_chance_+%
+|stat1_value                         = 25
+|stat2_id                            = map_killing_unique_monsters_pauses_delirium_mirror_timer_for_x_seconds
+|stat2_value                         = 10
+|stat_text                           = 25% increased chance to manifest additional [[Unique]] Boss [[FracturingMirrorShard|Shards]] within [[ContainsDelirium|Delirium Fog]]<br>Slaying [[Unique]] Monsters pauses the [[ContainsDelirium|Delirium]] Mirror Timer for 10 seconds
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasDeliriumSmall12,AtlasDeliriumSmall14__,AtlasDeliriumSmall8
+|connections                         = AtlasDeliriumSmall12,AtlasDeliriumSmall14__,AtlasDeliriumSmall8
+}}

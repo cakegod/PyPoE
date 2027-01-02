@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMaximumFireInfusions1
+|mod_groups                       = MaximumFireInfusions
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MaximumFireInfusions
+|tags                             = elemental, fire
+|stat1_id                         = maximum_fire_infusion_stacks
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to maximum [[Infusion|Fire Infusions]]
+}}

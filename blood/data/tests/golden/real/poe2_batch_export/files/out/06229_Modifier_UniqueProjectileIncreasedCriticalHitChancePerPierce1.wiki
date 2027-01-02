@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueProjectileIncreasedCriticalHitChancePerPierce1
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ProjectileIncreasedCriticalHitChancePerPierce
+|tags                             = critical
+|stat1_id                         = projectiles_crit_chance_+%_for_each_time_they_have_pierced
+|stat1_min                        = 42
+|stat1_max                        = 64
+|stat_text                        = [[Projectile]]s have (42-64)% increased [[Critical Hit]] chance for each time they have [[Pierce]]d
+}}

@@ -1,0 +1,19 @@
+{{Mod
+|id                               = ConquerorsAmuletOpeningStrikeLeech1
+|mod_groups                       = LifeLeech
+|domain                           = 30
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Blood
+|mod_type                         = OpeningStrikeLifeLeech
+|tags                             = conquerors_vampire_mod
+|domain_name                      = Conquerors
+|stat1_id                         = base_life_leech_from_physical_attack_damage_permyriad_on_opening_strike
+|stat1_min                        = 3000
+|stat1_max                        = 3000
+|stat_text                        = [[Opening Blows]] [[Leech]] 30% of [[Physical]] [[Attack]] Damage as Life
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

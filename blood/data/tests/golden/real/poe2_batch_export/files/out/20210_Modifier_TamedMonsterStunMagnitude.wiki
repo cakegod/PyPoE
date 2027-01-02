@@ -1,0 +1,14 @@
+{{Mod
+|id                               = TamedMonsterStunMagnitude
+|mod_groups                       = MonsterStunMagnitude
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TamedMonsterStunMagnitude
+|stat1_id                         = active_skill_hit_damage_stun_multiplier_+%_final
+|stat1_min                        = 300
+|stat1_max                        = 300
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

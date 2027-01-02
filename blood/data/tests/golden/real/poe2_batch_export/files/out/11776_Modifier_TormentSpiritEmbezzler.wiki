@@ -1,0 +1,23 @@
+{{Mod
+|id                               = TormentSpiritEmbezzler
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TormentSpiritEmbezzler
+|tags                             = defences, resource, life, mana, energy_shield
+|granted_buff_id                  = torment_embezzler
+|granted_buff_value               = 40
+|stat1_id                         = life_recovery_speed_+%_final_from_map
+|stat1_min                        = -50
+|stat1_max                        = -50
+|stat2_id                         = mana_recovery_speed_+%_final_from_map
+|stat2_min                        = -50
+|stat2_max                        = -50
+|stat3_id                         = energy_shield_recovery_speed_+%_final_from_map
+|stat3_min                        = -50
+|stat3_max                        = -50
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

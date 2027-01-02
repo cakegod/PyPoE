@@ -1,0 +1,20 @@
+{{Item
+|name = Legacy of Erian's Cobble
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/RuneOlrothsLegacyEriansCobble
+|size_x = 1
+|size_y = 1
+|tags = rune, aldurs_legacy_str, default
+|drop_level = 65
+|required_level = 65
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[AldursLegacy|Aldur's Legacy]]
+|augment_stat_text = Helmets: +30 to [[Accuracy]] Rating<br>+10 to maximum Life<br>+10 to maximum Mana<br>10% increased [[Rarity|Rarity of Items]] found<br>10% increased [[Critical Hit]] Chance<br>+5 to all [[Attributes]]<br>+5% to all [[Elemental]] [[Resistances]]<br>3 Life Regeneration per second
+|augment_stat_text_bonded = Helmets: +20 to [[Armour]]<br>+20 to [[Evasion]] Rating<br>+20 to maximum [[EnergyShield|Energy Shield]]
+|augment_type = Rune
+|augment_type_id = Rune
+|stack_size = 1
+|stack_size_currency_tab = 5000
+|flavour_text = The first to journey through all of Wraeclast,<br>Erian continually found himself getting exiled<br>or banished through unfortunate mishaps.
+}}

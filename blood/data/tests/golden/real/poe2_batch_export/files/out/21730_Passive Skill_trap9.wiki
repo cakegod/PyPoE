@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = trap9
+|name                                = Trap Cooldown Recovery Rate
+|icon                                = trapdamage
+|stat1_id                            = placing_traps_cooldown_recovery_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Cooldown Recovery Rate]] for throwing [[Trap]]s
+|tree1_id                            = Default
+|tree1_connections                   = trap17,trap12
+|connections                         = trap17,trap12
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = AtlasAbyssCrackOfThePit2
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AtlasAbyssCrackOfThePit2
+|stat1_id                         = map_abyss_monster_spawn_amount_+%
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat2_id                         = map_abyss_monster_lichborn_modifier_chance_+%
+|stat2_min                        = 35
+|stat2_max                        = 35
+|stat_text                        = [[Abyss]]es spawn 25% increased Monsters
+}}

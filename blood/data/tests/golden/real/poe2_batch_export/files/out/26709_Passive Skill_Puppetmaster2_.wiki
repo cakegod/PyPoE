@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = Puppetmaster2_
+|name                                = Puppet Master Chance
+|icon                                = PuppeteerNode
+|stat1_id                            = surpassing_chance_%_to_gain_1_puppeteer_stack_on_using_command_skill
+|stat1_value                         = 15
+|stat_text                           = 15% [[Surpassing|Surpassing Chance]] to gain a [[PuppetMaster|Puppet Master]] stack whenever you use a [[Command]] Skill
+|tree1_id                            = Default
+|tree1_connections                   = Puppetmaster6,Puppetmaster4,Puppetmaster3,Puppetmaster1,Puppetmaster5
+|connections                         = Puppetmaster6,Puppetmaster4,Puppetmaster3,Puppetmaster1,Puppetmaster5
+}}

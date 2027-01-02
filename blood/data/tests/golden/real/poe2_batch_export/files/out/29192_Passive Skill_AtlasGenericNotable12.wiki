@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable12
+|name                                = The High Road
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNode2 (AtlasTrees)
+|stat1_id                            = map_dropped_waystones_are_rare_and_corrupted_chance_%
+|stat1_value                         = 10
+|stat_text                           = 10% chance for [[Waystone]]s found in your Maps to be [[Rare]] and [[Corrupted]]
+}}

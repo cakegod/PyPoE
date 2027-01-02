@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniquePhysicalAttackDamageTaken1
+|mod_groups                       = PhysicalAttackDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalAttackDamageTaken
+|tags                             = physical, attack
+|stat1_id                         = physical_attack_damage_taken_+
+|stat1_min                        = -10
+|stat1_max                        = -10
+|stat_text                        = -10 [[Physical]] Damage taken from [[Attack]] Hits
+}}

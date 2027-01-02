@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_KaomsBlessing
+|name                                = Kaom's Blessing
+|is_notable                          = True
+|icon                                = firedamageint
+|stat1_id                            = passive_notable_kaomsblessing_fire_spells_ancestral_boosted_when_you_warcry
+|stat1_value                         = 1
+|stat_text                           = The next [[Fire]] [[Spell]] you cast yourself after using a [[Warcry]] is [[Ancestrally Boosted]]
+}}

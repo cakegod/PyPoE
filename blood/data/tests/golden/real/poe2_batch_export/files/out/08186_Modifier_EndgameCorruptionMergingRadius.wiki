@@ -1,0 +1,15 @@
+{{Mod
+|id                               = EndgameCorruptionMergingRadius
+|mod_groups                       = EndgameCorruptionBonus
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EndgameCorruptionMergingRadius
+|stat1_id                         = map_beyond_portal_search_radius_+%
+|stat1_min                        = 30
+|stat1_max                        = 70
+|stat2_id                         = map_level_+
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = [[Coalesced Corruption]] in your Maps have (30-70)% increased Merging Radius
+}}

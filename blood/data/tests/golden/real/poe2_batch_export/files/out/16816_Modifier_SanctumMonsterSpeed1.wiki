@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumMonsterSpeed1
+|mod_groups                       = SanctumMonsterSpeed
+|domain                           = 8
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Time-warping
+|mod_type                         = SanctumMonsterSpeed
+|stat1_id                         = map_monster_attack_cast_and_movement_speed_+%
+|stat1_min                        = -4
+|stat1_max                        = -4
+|stat_text                        = Monsters have 4% reduced [[Attack]], Cast and Movement Speed
+|spawn_weight1_tag                = large_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

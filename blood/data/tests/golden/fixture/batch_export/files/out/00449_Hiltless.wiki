@@ -1,0 +1,11 @@
+{{Item
+|name = Hiltless
+|class_id = Two Hand Sword
+|rarity_id = unique
+|base_item = Arced Blade
+|explicit1_text = (90-130)% increased Physical Damage
+|explicit2_text = (8-12)% increased Attack Speed
+|explicit3_text = You are Blood-Soaked
+|explicit4_text = Attacks that consume Blood-Soaked deal 3 to 6 Added Physical Damage per 10 Blood Loss on you
+|explicit5_text = Take Physical Damage equal to 8% of your maximum Life when you use an Attack Physical damage taken this way causes Blood Loss
+}}

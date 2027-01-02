@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasAzmeriSpiritNotable7
+|name                                = Viridi's Sacrifice
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_tormented_spirits_minimum_power
+|stat1_value                         = 50
+|stat_text                           = +50% to minimum empowerment of [[Azmeri Spirit]]s
+}}

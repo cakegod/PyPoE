@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist111
+|name                                = Attack Damage while Moving
+|icon                                = legstrength
+|stat1_id                            = attack_damage_+%_while_moving
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Attack]] Damage while moving
+|tree1_id                            = Default
+|tree1_connections                   = duelist39,duelist97
+|connections                         = duelist39,duelist97
+}}

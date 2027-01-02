@@ -1,0 +1,17 @@
+{{Item
+|name = Citaqualotl's Thesis
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/ThesisOfSacrifice
+|size_x = 1
+|size_y = 1
+|tags = soul_core, soul_core_vaal, default
+|drop_level = 65
+|required_level = 60
+|help_text = Place into an empty [[Augment]] Socket in an Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[Ancient|Ancient Augment]]
+|augment_stat_text = Body Armours: You [[Recoup]] 50% of Damage taken by your [[Offering]]s as Life<br>Gloves: One of your [[Persistent]] [[Minion]]s revives when an [[Offering]] expires<br>Boots: [[Sacrifice (keyword)|Sacrifice]] 10% of maximum Life to gain that much [[Guard]] when you Dodge Roll
+|augment_type = Soul Core
+|augment_type_id = SoulCore
+|flavour_text = "Altering reality, even locally, is no simple matter.<br>Let us start not with ourselves, but with willing subjects."
+}}

@@ -1,0 +1,14 @@
+{{Item
+|name = Immaculate Adherence
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Solar Amulet
+|implicit1_text = +(10-15) to Spirit
+|explicit1_text = 100% of Damage is taken from Mana before Life
+|explicit2_text = Cannot have Energy Shield
+|explicit3_text = Convert 100% of maximum Energy Shield to maximum Divinity
+|explicit4_text = (0-100)% increased maximum Divinity
+|explicit5_text = 50% reduced maximum Divinity per Corrupted Item Equipped
+|explicit6_text = Skills Cost Divinity instead of Mana or Life
+|flavour_text = To stray is to condemn this world to sin.
+}}

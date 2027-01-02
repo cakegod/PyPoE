@@ -1,0 +1,19 @@
+{{Item
+|name = Shaman Mantle
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrInt4
+|size_x = 2
+|size_y = 3
+|tags = str_int_armour, maraketh_basetype, body_armour, armour, default
+|drop_level = 28
+|required_level = 28
+|required_strength = 26
+|required_intelligence = 26
+|armour_max = 129
+|armour_min = 129
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 41
+|energy_shield_min = 41
+|movement_speed = -4
+}}

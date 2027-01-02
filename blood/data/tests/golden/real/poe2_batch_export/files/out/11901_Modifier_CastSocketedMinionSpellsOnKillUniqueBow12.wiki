@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CastSocketedMinionSpellsOnKillUniqueBow12
+|mod_groups                       = CastSocketedMinionSpellsOnKill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CastSocketedMinionSpellsOnKill
+|tags                             = attack, caster, minion
+|stat1_id                         = cast_socketed_minion_skills_on_bow_kill_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Trigger Socketed Minion Spells on Kill with this Weapon<br>Minion Spells Triggered by this Item have a 0.25 second Cooldown with 5 Uses
+}}

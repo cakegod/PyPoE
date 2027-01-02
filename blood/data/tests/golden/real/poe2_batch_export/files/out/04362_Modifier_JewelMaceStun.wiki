@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelMaceStun
+|mod_groups                       = MaceStun
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Thumping
+|mod_type                         = MaceStun
+|tags                             = attack
+|stat1_id                         = mace_hit_damage_stun_multiplier_+%
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = (16-24)% increased [[Stun|Stun Buildup]] with [[Mace]]s
+|spawn_weight1_tag                = strjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

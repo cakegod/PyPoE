@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasContentTypeSelector1b
+|name                                = The Chosen Path: Rogue Exiles
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StreamOfConsciousnessKeystone
+|stat1_id                            = map_rogue_exile_chance_+%
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance of [[Rogue Exiles]]
+}}

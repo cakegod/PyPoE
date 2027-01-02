@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PowerChargeDurationUniqueAmulet14
+|mod_groups                       = IncreasedPowerChargeDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedPowerChargeDuration
+|tags                             = power_charge
+|stat1_id                         = power_charge_duration_+%
+|stat1_min                        = -30
+|stat1_max                        = -30
+|stat_text                        = 30% reduced [[Power Charge]] Duration
+}}

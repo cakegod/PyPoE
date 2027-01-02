@@ -1,0 +1,13 @@
+{{Mod
+|id                               = EnemiesTakeIncreasedDamagePerAilmentTypeUnique__1
+|mod_groups                       = EnemiesTakeIncreasedDamagePerAilmentType
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnemiesTakeIncreasedDamagePerAilmentType
+|tags                             = damage
+|stat1_id                         = elemental_ailment_types_apply_damage_taken_+%
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Enemies take 5% increased Damage for each [[Elemental Ailment]] type among<br>your Ailments on them
+}}

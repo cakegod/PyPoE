@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Notable2
+|name                                = Watch How I Do It
+|ascendancy_class                    = Tactician
+|is_notable                          = True
+|icon                                = TacticianAlliesGainAttack (Tactician)
+|stat1_id                            = aura_grant_%_base_main_hand_attack_damage_to_nearby_allies
+|stat1_value                         = 25
+|stat_text                           = [[Allies]] in your [[Presence]] gain added [[Attack]] Damage equal<br>to 25% of your main hand Weapon's damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Small3
+|connections                         = AscendancyMercenary1Small3
+}}

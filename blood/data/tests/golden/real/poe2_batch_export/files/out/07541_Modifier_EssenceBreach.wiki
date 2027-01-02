@@ -1,0 +1,15 @@
+{{Mod
+|id                               = EssenceBreach
+|mod_groups                       = LocalMaximumQuality
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 72
+|name                             = Breachlord's
+|mod_type                         = LocalMaximumQuality
+|stat1_id                         = local_maximum_quality_+
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = +20% to Maximum [[Quality]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

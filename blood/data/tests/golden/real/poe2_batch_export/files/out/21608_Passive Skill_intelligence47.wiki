@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence47
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = chaos3,minion_reservation1,attributes78,passive_keystone_fire_spells_to_chaos,minion_defence31,intelligence46
+|connections                         = chaos3,minion_reservation1,attributes78,passive_keystone_fire_spells_to_chaos,minion_defence31,intelligence46
+}}

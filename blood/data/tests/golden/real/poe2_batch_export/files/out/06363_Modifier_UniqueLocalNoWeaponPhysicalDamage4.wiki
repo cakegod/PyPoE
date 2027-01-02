@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLocalNoWeaponPhysicalDamage4
+|mod_groups                       = LocalPhysicalDamagePercent
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalNoWeaponPhysicalDamage
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = local_weapon_no_physical_damage
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = No [[Physical]] Damage
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalRemoveBleedOnLifeFlaskUse
+|mod_groups                       = FlaskRemovesBleeding
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RemoveBleedOnLifeFlaskUse
+|tags                             = mutatedunique_vaal
+|stat1_id                         = remove_bleed_on_life_flask_use
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Remove [[Bleeding]] on you when you use a Life [[Flask]]
+}}

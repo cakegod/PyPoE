@@ -1,0 +1,1 @@
+return {["fields"]={"Achievement","MinLevel","Unknown0"},["types"]={"ref|out","int","int"},["key"]="Achievement",["count"]=0,["links"]={["Achievement"]={"AchievementItems",0,""}},["rows"]={},["ids"]={}}

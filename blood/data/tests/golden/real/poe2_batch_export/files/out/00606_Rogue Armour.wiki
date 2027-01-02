@@ -1,0 +1,19 @@
+{{Item
+|name = Rogue Armour
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyStrDex2
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, ezomyte_basetype, body_armour, armour, default
+|drop_level = 11
+|required_level = 11
+|required_strength = 13
+|required_dexterity = 13
+|armour_max = 63
+|armour_min = 63
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 53
+|evasion_min = 53
+|movement_speed = -4
+}}

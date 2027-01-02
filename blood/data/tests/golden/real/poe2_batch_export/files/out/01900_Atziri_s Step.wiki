@@ -1,0 +1,14 @@
+{{Item
+|name = Atziri's Step
+|class_id = Boots
+|rarity_id = unique
+|base_item = Cinched Boots
+|drop_text = Dropped by Fate of the Vaal
+|explicit1_text = 30% increased Movement Speed
+|explicit2_text = (80-120)% increased Evasion Rating
+|explicit3_text = Gain Deflection Rating equal to (40-60)% of Evasion Rating
+|explicit4_text = +(70-100) to maximum Life
+|explicit5_text = (-12--6)% to amount of Damage Prevented by Deflection
+|explicit6_text = Cannot be Light Stunned by Deflected Hits
+|flavour_text = "Those who dance are considered insane<br>by those who cannot hear the music."<br>- Atziri, Queen of the Vaal
+}}

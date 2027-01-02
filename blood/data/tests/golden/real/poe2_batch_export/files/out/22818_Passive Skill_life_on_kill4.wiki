@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_on_kill4
+|name                                = Mana Leech
+|icon                                = ManaLeechThemedNode
+|stat1_id                            = base_mana_leech_amount_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased amount of Mana [[Leech]]ed
+|tree1_id                            = Default
+|tree1_connections                   = life_on_kill5,intelligence25,life_on_kill3,mana_leech8
+|connections                         = life_on_kill5,intelligence25,life_on_kill3,mana_leech8
+}}

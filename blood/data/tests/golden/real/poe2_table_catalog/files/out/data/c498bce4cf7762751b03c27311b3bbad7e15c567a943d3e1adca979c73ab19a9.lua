@@ -1,0 +1,1 @@
+return {["fields"]={"QuestItem","NPCAudio1","NPCAudio2","QuestFlag"},["types"]={"ref|out","ref|out","ref|list|ref|out","ref|out"},["key"]="",["count"]=1,["links"]={["QuestItem"]={"QuestItems",0,""},["NPCAudio1"]={"NPCTextAudio",0,""},["NPCAudio2"]={"NPCTextAudio",0,""},["QuestFlag"]={"QuestFlags",0,""}},["rows"]={{62,8079,{8080},2165}},["ids"]={}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = stun_threshold_from_energy_shield20
+|name                                = Ailment Threshold from Energy Shield
+|icon                                = EnergyShieldNode
+|stat1_id                            = add_%_maximum_energy_shield_to_ailment_threshold
+|stat1_value                         = 12
+|stat_text                           = Add 12% of maximum [[EnergyShield|Energy Shield]] to your [[Ailment Threshold]]
+|tree1_id                            = Default
+|tree1_connections                   = stun_threshold_from_energy_shield21,stun_threshold_from_energy_shield13
+|connections                         = stun_threshold_from_energy_shield21,stun_threshold_from_energy_shield13
+}}

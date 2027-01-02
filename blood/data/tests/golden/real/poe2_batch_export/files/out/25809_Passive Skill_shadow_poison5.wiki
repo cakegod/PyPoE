@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_poison5
+|name                                = Poison Damage
+|icon                                = Poison
+|stat1_id                            = base_poison_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Magnitude]] of [[Poison]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = shadow_poison3,shadow_poison6,shadow_impale13
+|connections                         = shadow_poison3,shadow_poison6,shadow_impale13
+}}

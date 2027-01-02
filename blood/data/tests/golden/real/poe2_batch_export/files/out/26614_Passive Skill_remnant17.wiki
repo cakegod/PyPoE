@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = remnant17
+|name                                = Additional Remnant Chance
+|icon                                = Remnant
+|stat1_id                            = chance_%_to_create_additional_remnant
+|stat1_value                         = 5
+|stat_text                           = 5% chance to create an additional [[Remnant]]
+|tree1_id                            = Default
+|tree1_connections                   = remnant12_,attributes23
+|connections                         = remnant12_,attributes23
+}}

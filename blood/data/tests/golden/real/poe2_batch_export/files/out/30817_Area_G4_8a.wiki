@@ -1,0 +1,12 @@
+{{Area
+|id                               = G4_8a
+|name                             = Arastas
+|act                              = 4
+|area_level                       = 52
+|tags                             = area_with_water
+|loading_screen                   = Act4Trade
+|parent_area_id                   = G4_town
+|has_waypoint                     = True
+|connection_ids                   = G4_town
+|flavour_text                     = A peaceful enclave of the Twilight Order.
+}}

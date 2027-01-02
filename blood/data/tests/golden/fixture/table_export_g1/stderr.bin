@@ -1,0 +1,2 @@
+pypoe table export: For PoE 1, use --patch or --data-dir, not both.
+Try: pypoe table export --help

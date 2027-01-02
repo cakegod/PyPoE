@@ -1,0 +1,30 @@
+{{Mod
+|id                               = MapMonsterElementAilmentChance2
+|mod_groups                       = MapMonstersAilmentChance
+|domain                           = 6
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Overpowering
+|mod_type                         = MapMonsterElementAilmentChance
+|tags                             = map_item_rarity
+|stat1_id                         = map_monsters_elemental_ailment_chance_+%
+|stat1_min                        = 80
+|stat1_max                        = 99
+|stat2_id                         = dummy_stat_display_nothing
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = dummy_stat_display_nothing
+|stat3_min                        = 0
+|stat3_max                        = 0
+|stat4_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat4_min                        = 15
+|stat4_max                        = 15
+|stat5_id                         = map_item_drop_rarity_+%_final_from_map
+|stat5_min                        = 11
+|stat5_max                        = 11
+|stat_text                        = Monster have (80-99)% increased [[Elemental ailment|Elemental]] [[Ailment Application]]<br>15% more [[Waystone]]s found in Area<br>11% more [[Rarity]] of Items found in this Area
+|spawn_weight1_tag                = map_key_medium
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

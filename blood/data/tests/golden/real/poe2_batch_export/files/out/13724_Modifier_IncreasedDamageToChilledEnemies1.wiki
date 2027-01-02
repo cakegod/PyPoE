@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedDamageToChilledEnemies1
+|mod_groups                       = IncreasedDamageToChilledEnemies
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedDamageToChilledEnemies
+|tags                             = damage
+|stat1_id                         = hit_damage_+%_vs_chilled_enemies
+|stat1_min                        = 15
+|stat1_max                        = 20
+|stat_text                        = (15-20)% increased Damage with Hits against Chilled Enemies
+}}

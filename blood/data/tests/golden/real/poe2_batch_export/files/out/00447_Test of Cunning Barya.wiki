@@ -1,0 +1,13 @@
+{{Item
+|name = Test of Cunning Barya
+|class_id = ItemisedSanctum
+|rarity_id = normal
+|metadata_id = Metadata/Items/Sanctum/SanctumFloor3
+|size_x = 1
+|size_y = 1
+|tags = not_for_sale, default
+|drop_level = 65
+|help_text = Right click this item to view details of the Trials in progress. Take this item to the Relic Altar in the Trial of the Sekhemas to enter.
+|drop_rarities_ids = normal
+|flavour_text = Strength can be outmatched by move and countermove.<br>A Sekhema must be perceptive and cunning.
+}}

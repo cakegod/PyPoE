@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = WhiteAzmeriSpiritMultichoiceB_
+|name                                = Unseen Rivers: Wild
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_wild_spirit_chance_+%
+|stat1_value                         = 100
+|stat2_id                            = map_sacred_spirit_chance_+%_hidden
+|stat2_value                         = 33
+|stat3_id                            = map_monster_dropped_item_rarity_permyriad_if_possessed_by_wild
+|stat3_value                         = 1500
+|stat_text                           = 100% increased chance for [[Azmeri Spirit]]s to be Wild Spirits<br>15% increased Rarity of Items dropped by Monsters [[SpiritPossessed|Possessed]] by Wild [[Azmerian wisp|Spirits]]
+}}

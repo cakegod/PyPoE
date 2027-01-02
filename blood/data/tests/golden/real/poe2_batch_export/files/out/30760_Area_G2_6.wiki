@@ -1,0 +1,11 @@
+{{Area
+|id                               = G2_6
+|name                             = Valley of the Titans
+|act                              = 2
+|area_level                       = 21
+|loading_screen                   = CaravanLandscape
+|parent_area_id                   = G2_town
+|has_waypoint                     = True
+|connection_ids                   = G2_town, G2_7
+|flavour_text                     = Forbidden lands hold wonders and terrors beyond explanation.
+}}

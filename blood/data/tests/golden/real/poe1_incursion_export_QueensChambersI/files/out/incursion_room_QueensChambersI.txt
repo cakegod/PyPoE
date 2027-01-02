@@ -1,0 +1,13 @@
+{{Incursion room
+|id                      = QueensChambersI
+|name                    = Cradle of Creation
+|description             = All monsters within the Temple have increased difficulty and reward.<br />Temple modifiers from other rooms have more effect.
+|flavour_text            = A few beguile the rank and file.
+|tier                    = 1
+|upgrade_room_id         = QueensChambersIII
+|icon                    = QueensChambers
+|min_level               = 68
+|modifier_ids            = IncursionUberTemple
+|architect_metadata_id   = Metadata/Monsters/VaalArchitect/VaalArchitect6
+|architect_name          = Xipocado, Architect to the Queen
+}}

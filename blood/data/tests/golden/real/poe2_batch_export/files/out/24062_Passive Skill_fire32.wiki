@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = fire32
+|name                                = Affliction Enforcer
+|is_notable                          = True
+|icon                                = ElementalDamagenode
+|stat1_id                            = shock_chance_+%
+|stat1_value                         = 20
+|stat2_id                            = hit_damage_freeze_multiplier_+%
+|stat2_value                         = 20
+|stat3_id                            = ignite_chance_+%
+|stat3_value                         = 40
+|stat_text                           = 20% increased chance to [[Shock]]<br>20% increased [[Freeze]] Buildup<br>40% increased [[Flammability]] [[Magnitude]]
+|tree1_id                            = Default
+|tree1_connections                   = fire3,mastery_elemental94,sorcerer_start1
+|connections                         = fire3,mastery_elemental94,sorcerer_start1
+}}

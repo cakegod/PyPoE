@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyHuntress1Notable9
+|name                                = Mystic Harvest
+|ascendancy_class                    = Amazon
+|is_notable                          = True
+|icon                                = AmazonIncreasedLifeRecoveryRatePerMissingLife (Amazon)
+|stat1_id                            = life_leech_also_recovers_based_on_elemental_damage_types
+|stat1_value                         = 1
+|stat_text                           = [[LifeLeech|Life Leech]] recovers based on your [[Elemental]] damage as well as [[Physical]] damage
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyHuntress1Small9
+|connections                         = AscendancyHuntress1Small9
+}}

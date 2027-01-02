@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MalevolenceSkillEffectDuration
+|mod_groups                       = AuraBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MalevolenceSkillEffectDuration
+|stat1_id                         = skill_effect_duration_+%_while_affected_by_malevolence
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Skill Effect Duration while affected by Malevolence
+}}

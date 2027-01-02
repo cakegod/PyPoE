@@ -1,0 +1,22 @@
+{{Mod
+|id                               = IncreasedAccuracy9
+|mod_groups                       = IncreasedAccuracy
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 76
+|name                             = Amazon's
+|mod_type                         = IncreasedAccuracy
+|tags                             = attack
+|stat1_id                         = accuracy_rating
+|stat1_min                        = 451
+|stat1_max                        = 550
+|stat_text                        = +(451-550) to [[Accuracy]] Rating
+|spawn_weight1_tag                = gloves
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = helmet
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = quiver
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

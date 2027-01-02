@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasContentTypeSelector1
+|name                                = The Chosen Path
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = StreamOfConsciousnessKeystone
+|stat1_id                            = dummy_display_content_chances_selector
+|stat1_value                         = 100
+|stat_text                           = 100% increased chance of a certain content type
+}}

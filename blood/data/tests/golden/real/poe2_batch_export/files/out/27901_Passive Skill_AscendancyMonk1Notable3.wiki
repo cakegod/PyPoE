@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk1Notable3
+|name                                = Hollow Focus Technique
+|ascendancy_class                    = Martial Artist
+|granted_skill                       = HollowFocusPlayer
+|is_notable                          = True
+|icon                                = MartialArtistSpectralBell (MartialArtist)
+|stat_text                           = Grants Skill: [[Hollow Focus]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk1Small4,AscendancyMonk1Small5
+|connections                         = AscendancyMonk1Small4,AscendancyMonk1Small5
+}}

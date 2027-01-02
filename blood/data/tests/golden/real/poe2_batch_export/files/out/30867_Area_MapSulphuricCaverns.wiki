@@ -1,0 +1,12 @@
+{{Area
+|id                               = MapSulphuricCaverns
+|name                             = Sulphuric Caverns
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/MastodonBoss/MastodonBossMAP, Metadata/Monsters/BoneCultists/BoneCultist_Necromancer/BoneCultist_NecromancerBossMAP
+|is_map_area                      = True
+|flavour_text                     = Beasts of many kinds sought shelter one final time.
+}}

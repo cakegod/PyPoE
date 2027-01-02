@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveTattoo3_2Used_
+|name                                = Fire Tattoo of Ngamahu
+|is_free                             = True
+|stat1_id                            = base_fire_damage_resistance_%
+|stat1_value                         = 5
+|stat_text                           = +5% to [[Fire Resistance]]
+}}

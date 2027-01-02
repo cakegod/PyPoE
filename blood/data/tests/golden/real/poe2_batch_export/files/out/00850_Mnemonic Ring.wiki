@@ -1,0 +1,14 @@
+{{Item
+|name = Mnemonic Ring
+|class_id = Ring
+|rarity_id = normal
+|metadata_id = Metadata/Items/Rings/FourRingB3
+|size_x = 1
+|size_y = 1
+|tags = ring, default
+|drop_level = 40
+|required_level = 40
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = RingImplicitPercentMana
+|flavour_text = Build the mind, so that it may serve.
+}}

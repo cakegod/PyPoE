@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = two_handed12
+|name                                = Heavy Contact
+|is_notable                          = True
+|icon                                = 2handeddamage
+|stat1_id                            = heavy_stuns_have_culling_strike
+|stat1_value                         = 30
+|stat_text                           = Hits that [[HeavyStun|Heavy Stun]] Enemies have [[Culling Strike]]
+|tree1_id                            = Default
+|tree1_connections                   = two_handed10,mastery_attack17,two_handed11
+|connections                         = two_handed10,mastery_attack17,two_handed11
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mana_regeneration5
+|name                                = Mana Regeneration
+|icon                                = manaregeneration
+|stat1_id                            = mana_regeneration_rate_+%_while_stationary
+|stat1_value                         = 16
+|stat_text                           = 16% increased Mana Regeneration Rate while stationary
+|tree1_id                            = Default
+|tree1_connections                   = mana_regeneration6,mana_regeneration16
+|connections                         = mana_regeneration6,mana_regeneration16
+}}

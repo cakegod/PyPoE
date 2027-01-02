@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueDeflectDamagePrevented2
+|mod_groups                       = DeflectDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DeflectDamageTaken
+|stat1_id                         = base_damage_%_deflected
+|stat1_min                        = -10
+|stat1_max                        = -10
+|stat_text                        = -10% to amount of [[Hit Damage|Damage]] Prevented by [[Deflect]]ion
+}}

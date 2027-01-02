@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = enemies_on_low_life10
+|name                                = Stars Aligned
+|is_notable                          = True
+|icon                                = damage
+|stat1_id                            = damage_with_hits_is_lucky_vs_enemies_on_low_life
+|stat1_value                         = 1
+|stat_text                           = [[Hit|Damage with Hits]] is [[Lucky]] against Enemies that are on [[LowLife|Low Life]]
+}}

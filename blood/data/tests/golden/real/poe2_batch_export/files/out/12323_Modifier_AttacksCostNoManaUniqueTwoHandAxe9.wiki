@@ -1,0 +1,13 @@
+{{Mod
+|id                               = AttacksCostNoManaUniqueTwoHandAxe9
+|mod_groups                       = AttacksCostNoMana
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttacksCostNoMana
+|tags                             = resource, mana, attack
+|stat1_id                         = attacks_do_not_cost_mana
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Your [[Attack]]s do not cost Mana
+}}

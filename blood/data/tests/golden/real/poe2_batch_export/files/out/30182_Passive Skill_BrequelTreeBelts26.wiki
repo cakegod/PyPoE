@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts26
+|name                                = Necrosis
+|is_notable                          = True
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_guarantee_x_minion_modifiers
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have a [[Minion]] Modifier
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeBelts28,BrequelTreeBelts35,BrequelTreeBelts25
+|connections                         = BrequelTreeBelts28,BrequelTreeBelts35,BrequelTreeBelts25
+}}

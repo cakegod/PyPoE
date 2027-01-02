@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency69a
+|name                                = Selectively Bred: Chaos Orbs
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_chaos_orbs
+|stat1_value                         = 1
+|stat_text                           = Cannot Birth Chaos Orbs
+}}

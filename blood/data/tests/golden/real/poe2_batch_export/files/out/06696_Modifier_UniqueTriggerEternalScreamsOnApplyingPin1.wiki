@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueTriggerEternalScreamsOnApplyingPin1
+|mod_groups                       = TriggerSkillOnCondition
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TriggerEternalScreams
+|tags                             = skill
+|stat1_id                         = trigger_eternal_screams_on_applying_pin
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Trigger Eternal Screams when you [[Pinned|Pin]] a target
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinIntegratedEfficiency3
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Integrated Efficiency
+|mod_type                         = AssassinIntegratedEfficiencyMovementSpeed
+|domain_name                      = Assassin Coin
+|stat1_id                         = skills_gain_critical_strike_chance_+%_per_sockted_or_adjacent_blue_support_gem
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = Skills have (6-8)% increased [[Critical Hit Chance]] per [[Connected Support Gems|Connected]] Blue [[Support Gem]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

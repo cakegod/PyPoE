@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TestingDummyLife100k
+|mod_groups                       = IncreasedLife
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedLife
+|tags                             = resource, life
+|stat1_id                         = base_maximum_life
+|stat1_min                        = 99999
+|stat1_max                        = 99999
+|stat_text                        = +99999 to maximum Life (Hidden)
+}}

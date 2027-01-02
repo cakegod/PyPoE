@@ -1,0 +1,18 @@
+{{Mod
+|id                               = EndgamePlayerHideoutRitualChanceForNoCost
+|mod_groups                       = RitualChanceForNoCost
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Ritual
+|mod_type                         = RitualChanceForNoCost
+|stat1_id                         = map_ritual_offered_rewards_from_rerolls_have_permyriad_chance_to_cost_no_tribute
+|stat1_min                        = 300
+|stat1_max                        = 600
+|stat2_id                         = ritual_additional_core_league_level
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Favours Rerolled at [[Ritual|Ritual Altars]] in Area have (3-6)% chance to cost no Tribute
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

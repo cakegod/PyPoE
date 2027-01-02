@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedDamageWhileLeechingLifeUniqueJewel19
+|mod_groups                       = IncreasedDamageWhileLeechingLife
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedDamageWhileLeechingLife
+|tags                             = damage
+|stat1_id                         = damage_+%_while_leeching
+|stat1_min                        = 25
+|stat1_max                        = 30
+|stat_text                        = (25-30)% increased Damage while [[Leech]]ing
+}}

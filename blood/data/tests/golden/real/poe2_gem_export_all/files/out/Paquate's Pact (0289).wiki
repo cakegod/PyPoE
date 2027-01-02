@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Paquate's Pact
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemCorruptingCryThree
+|gem_effect_id                           = CorruptingCrySupportThree
+|skill_id                                = SupportCorruptingCryPlayerThree
+|additional_skill_ids                    = TriggeredCorruptingCryThreePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Warcry, Trigger, Duration
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Corrupting Cry
+|gem_description                         = Supports [[Warcries]], [[Trigger]]ing Twisted Pact to inflict [[Corrupted Blood]] on targets in their area of effect, at the cost of your Life.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = The water used to cool the Locus of Corruption ran red<br>as blood, bright as flame, and bubbled with strange heat.<br>"Drink," he offered. "Suffuse your flesh with power!"
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills Cost 10% of maximum Life for each time they have been used or [[Trigger]]ed [[Recently]], up to a maximum of 30%<br>Supported Skills [[Trigger]] Twisted Pact for each enemy in range<br><br><big>{{c|gem|Twisted Pact}}</big><br>Level: (1-20)<br>Will scale effect with the Level of the Gem it is socketed into<br>Inflicts more [[Corrupted Blood]] based on the targets [[Monster Power]]<br>Inflicts (25-2372) [[Corrupted Blood]]<br>Inflict (1.05-2)% more [[Corrupted Blood]] per 10 Upfront Life Cost of [[Trigger]]ed Skill<br>Inflict 50% less [[Corrupted Blood]] on [[Unique]] enemies
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_corrupting_cry_%_life_cost_per_supported_skill_trigger_or_use_recently_up_to_30%
+|static_stat1_value                      = 10
+|static_stat2_id                         = warcry_triggers_paquates_pact
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

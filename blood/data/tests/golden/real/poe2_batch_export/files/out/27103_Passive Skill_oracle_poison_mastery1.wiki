@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = oracle_poison_mastery1
+|name                                = Poison Mastery
+|is_icon_only                        = True
+|icon                                = MasteryPoison
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = oracle_poison5
+|connections                         = oracle_poison5
+}}

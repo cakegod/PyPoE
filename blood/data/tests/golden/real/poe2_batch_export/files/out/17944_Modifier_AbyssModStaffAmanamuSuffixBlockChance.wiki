@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModStaffAmanamuSuffixBlockChance
+|mod_groups                       = AdditionalBlock
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = AdditionalBlock
+|tags                             = block, unveiled_mod, amanamu_mod
+|stat1_id                         = additional_block_%
+|stat1_min                        = 20
+|stat1_max                        = 25
+|stat_text                        = +(20-25)% to [[Block]] chance
+|spawn_weight1_tag                = staff
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

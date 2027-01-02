@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasRogueExilesNotable1
+|name                                = Here for the Same Reason
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable3 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_dropped_item_rarity_+%_per_explicit_map_mod_affecting_area
+|stat1_value                         = 6
+|stat_text                           = 6% increased Rarity of Items Dropped by [[Rogue Exiles]] per Explicit Modifier on the Map
+}}

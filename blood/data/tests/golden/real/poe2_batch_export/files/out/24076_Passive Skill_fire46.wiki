@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = fire46
+|name                                = Embodiment of Flame
+|is_notable                          = True
+|icon                                = ArchonFireNotable
+|stat1_id                            = immune_to_ignite_while_archon
+|stat1_value                         = 1
+|stat_text                           = Immune to [[Ignite]] while affected by an [[Archon]] [[Buff]]
+}}

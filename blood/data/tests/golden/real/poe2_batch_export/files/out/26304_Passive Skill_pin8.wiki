@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = pin8
+|name                                = Pin their Motivation
+|is_notable                          = True
+|icon                                = IncreasedProjectileSpeedNode
+|stat1_id                            = pinned_enemies_cannot_crit
+|stat1_value                         = 1
+|stat2_id                            = pin_duration_+%
+|stat2_value                         = 20
+|stat_text                           = Enemies [[Pinned]] by you cannot deal [[Critical Hit]]s<br>20% increased [[Pinned|Pin]] Duration
+|tree1_id                            = Default
+|tree1_connections                   = pin3,pin7
+|connections                         = pin3,pin7
+}}

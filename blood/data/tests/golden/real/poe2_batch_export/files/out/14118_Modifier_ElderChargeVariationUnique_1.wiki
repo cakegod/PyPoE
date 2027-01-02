@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ElderChargeVariationUnique__1
+|mod_groups                       = ElderChargeVariation
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ElderChargeVariation
+|stat1_id                         = charge_elder_art_variation
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

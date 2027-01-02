@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UtilityFlaskTaunt_
+|mod_groups                       = UtilityFlaskTaunt
+|domain                           = 2
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UtilityFlaskTaunt
+|tags                             = flask
+|stat1_id                         = local_flask_taunt_enemies_on_use_radius
+|stat1_min                        = 30
+|stat1_max                        = 30
+|stat_text                        = Taunts nearby Enemies on use
+}}

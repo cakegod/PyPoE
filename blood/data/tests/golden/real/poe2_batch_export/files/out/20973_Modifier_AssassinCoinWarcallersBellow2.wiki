@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinWarcallersBellow2
+|mod_groups                       = WarcryCooldownSpeed
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Warcaller's Bellow
+|mod_type                         = WarcryCooldownSpeed
+|domain_name                      = Assassin Coin
+|stat1_id                         = warcry_cooldown_speed_+%
+|stat1_min                        = 60
+|stat1_max                        = 80
+|stat_text                        = (60-80)% increased [[Warcry]] Cooldown Recovery Rate
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

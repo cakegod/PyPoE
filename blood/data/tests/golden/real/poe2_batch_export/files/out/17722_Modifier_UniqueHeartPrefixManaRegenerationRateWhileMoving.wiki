@@ -1,0 +1,17 @@
+{{Mod
+|id                               = UniqueHeartPrefixManaRegenerationRateWhileMoving
+|mod_groups                       = ManaRegenerationRateWhileMoving
+|domain                           = 28
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ManaRegenerationRateWhileMoving
+|tags                             = resource, unveiled_mod, heart_unique_jewel_prefix, mana
+|stat1_id                         = mana_regeneration_rate_+%_while_moving
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Mana Regeneration Rate while moving
+|spawn_weight1_tag                = heart_unique_jewel_prefix
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

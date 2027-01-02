@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = triggers21
+|name                                = Invocation Spell Damage
+|icon                                = auraeffect
+|stat1_id                            = damage_+%_with_invocated_spells
+|stat1_value                         = 15
+|stat_text                           = [[Invocation|Invocated]] [[Spell]]s deal 15% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = triggers22,triggers15
+|connections                         = triggers22,triggers15
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_traps22__
+|name                                = Trap Damage
+|icon                                = trapdamage
+|stat1_id                            = trap_damage_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased [[Trap]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = shadow_traps18,dexterity46,shadow_traps21
+|connections                         = shadow_traps18,dexterity46,shadow_traps21
+}}

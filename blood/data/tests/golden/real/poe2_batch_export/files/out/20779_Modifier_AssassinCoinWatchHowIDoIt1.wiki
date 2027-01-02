@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinWatchHowIDoIt1
+|mod_groups                       = AuraAddedDamageFromEquippedWeapon
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Watch How I Do It
+|mod_type                         = MainHandWeaponDamageAura
+|tags                             = attack, aura
+|domain_name                      = Assassin Coin
+|stat1_id                         = aura_grant_%_base_main_hand_attack_damage_to_nearby_allies
+|stat1_min                        = 10
+|stat1_max                        = 12
+|stat_text                        = [[Allies]] in your [[Presence]] gain added [[Attack]] Damage equal<br>to (10-12)% of your main hand Weapon's damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

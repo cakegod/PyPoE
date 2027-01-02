@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedAttackAreaOfEffectUnique__3
+|mod_groups                       = IncreasedAttackAreaOfEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedAttackAreaOfEffect
+|tags                             = attack
+|stat1_id                         = attack_area_of_effect_+%
+|stat1_min                        = -40
+|stat1_max                        = 40
+|stat_text                        = (-40-40)% increased Area of Effect for [[Attack]]s
+}}

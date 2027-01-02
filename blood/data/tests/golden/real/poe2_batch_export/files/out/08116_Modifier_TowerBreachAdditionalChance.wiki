@@ -1,0 +1,18 @@
+{{Mod
+|id                               = TowerBreachAdditionalChance
+|mod_groups                       = BreachAdditionalChance
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Fissuring
+|mod_type                         = BreachAdditionalChance
+|domain_name                      = Tablet
+|stat1_id                         = map_breach_%_chance_for_1_additional_breach
+|stat1_min                        = 15
+|stat1_max                        = 30
+|stat_text                        = Map has (15-30)% chance to contain an additional [[Breach]]
+|spawn_weight1_tag                = tower_augment_breach
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

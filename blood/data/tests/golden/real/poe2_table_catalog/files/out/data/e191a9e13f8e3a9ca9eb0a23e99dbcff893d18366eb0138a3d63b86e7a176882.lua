@@ -1,0 +1,2 @@
+return {["fields"]={"Id","SoundEffectStereo","SoundEffect"},["types"]={"ref|string","ref|out","ref|out"},["key"]="Id",["count"]=2,["links"]={["SoundEffectStereo"]={"SoundEffects",0,""},["SoundEffect"]={"SoundEffects",0,""}},["rows"]={{"Default",93,94},
+{"None",nil,nil}},["ids"]={["Default"]=1,["None"]=2}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = duration13
+|name                                = Increased Duration and Stun Threshold
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = skill_effect_duration_+%
+|stat1_value                         = 8
+|stat2_id                            = stun_threshold_+%
+|stat2_value                         = 8
+|stat_text                           = 8% increased Skill Effect Duration<br>8% increased [[Stun Threshold]]
+|tree1_id                            = Default
+|tree1_connections                   = duration15,templar_druid_notable2
+|connections                         = duration15,templar_druid_notable2
+}}

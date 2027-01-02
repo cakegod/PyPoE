@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Stormweaver
+|flavour_text = ''The rumble of thunder heralds your approach. Woe to those that draw your ire.''
+}}

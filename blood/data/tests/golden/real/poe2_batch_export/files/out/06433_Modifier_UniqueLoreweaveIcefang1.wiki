@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLoreweaveIcefang1
+|mod_groups                       = NonChilledEnemiesPoisonAndChill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = NonChilledEnemiesPoisonAndChill
+|tags                             = elemental, cold, ailment
+|stat1_id                         = all_damage_to_poisoned_enemies_contributes_to_chill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Damage type|All Damage]] from [[Hit Damage|Hits]] against [[Poison]]ed targets [[Contributes]] to [[Chill]] [[Magnitude]]
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueBurningGroundWhileMovingMaximumLife1
+|mod_groups                       = BootsGroundEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BurningGroundWhileMovingMaximumLife
+|tags                             = elemental_damage, damage, elemental, fire
+|stat1_id                         = unique_boots_secondary_ground_ignite_while_moving_base_fire_damage_%_of_life
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Drop [[Ignited Ground]] while moving, which lasts 8 seconds and [[Ignite]]s as though dealing [[Fire]] Damage equal to 10% of your maximum Life
+}}

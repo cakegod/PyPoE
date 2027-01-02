@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mercenary_fire2
+|name                                = Danger Close
+|is_notable                          = True
+|icon                                = firedamagestr
+|stat1_id                            = non_skill_all_damage_%_as_fire_if_heat_is_consumed
+|stat1_value                         = 15
+|stat2_id                            = attack_area_of_effect_+%
+|stat2_value                         = 5
+|stat_text                           = Skills consuming [[Heat]] [[Gain]] 15% of Damage as Extra [[Fire]] damage<br>5% increased Area of Effect for [[Attack]]s
+|tree1_id                            = Default
+|tree1_connections                   = mastery_fire_6515,mercenary_fire7
+|connections                         = mastery_fire_6515,mercenary_fire7
+}}

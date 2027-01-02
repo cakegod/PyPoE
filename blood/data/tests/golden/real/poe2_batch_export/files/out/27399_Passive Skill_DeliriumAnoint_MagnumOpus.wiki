@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = DeliriumAnoint_MagnumOpus
+|name                                = Magnum Opus
+|is_notable                          = True
+|icon                                = CharmNode1
+|stat1_id                            = charm_effect_+%_per_empty_charm_slot
+|stat1_value                         = 100
+|stat_text                           = [[Charm]]s applied to you have 100% increased Effect per empty [[Charm]] slot
+}}

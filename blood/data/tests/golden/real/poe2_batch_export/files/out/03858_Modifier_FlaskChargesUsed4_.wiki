@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskChargesUsed4__
+|mod_groups                       = FlaskChargesUsed
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 49
+|name                             = of the Distiller
+|mod_type                         = FlaskChargesUsed
+|tags                             = flask
+|stat1_id                         = local_charges_used_+%
+|stat1_min                        = -26
+|stat1_max                        = -24
+|stat_text                        = (24-26)% reduced Charges per use
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

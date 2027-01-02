@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_18
+|name                                = Unsavored Feast
+|is_notable                          = True
+|icon                                = AbyssStrNotableConverted
+|stat1_id                            = life_leech_rate_+%_if_you_have_at_least_100_tribute
+|stat1_value                         = 35
+|stat_text                           = [[Leech]] Life 35% faster if you have at least 100 Tribute
+}}

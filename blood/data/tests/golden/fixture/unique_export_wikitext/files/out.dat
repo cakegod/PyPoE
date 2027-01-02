@@ -1,0 +1,8 @@
+{{Item
+|name = Widowhail
+|class_id = Bow
+|rarity_id = unique
+|base_item = Crude Bow
+|explicit1_text = (150-250)% increased bonuses gained from Equipped Quiver
+|flavour_text = "I loosed a volley of arrows into the heart of the man<br>who slew my beloved. There was no satisfaction, no<br>healing, no revenge. There was only... emptiness."
+}}

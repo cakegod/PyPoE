@@ -1,0 +1,12 @@
+{{Mod
+|id                               = LightRadiusUniqueAmulet17
+|mod_groups                       = LightRadius
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 50
+|mod_type                         = LightRadius
+|stat1_id                         = light_radius_+%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% increased [[Light Radius]]
+}}

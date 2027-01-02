@@ -1,0 +1,16 @@
+{{Mod
+|id                               = ReflectDamageToAttackersOnBlockUniqueShieldDex5
+|mod_groups                       = ReflectDamageToAttackersOnBlock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReflectDamageToAttackersOnBlock
+|tags                             = block, physical_damage, damage, physical
+|stat1_id                         = minimum_physical_damage_to_return_on_block
+|stat1_min                        = 1000
+|stat1_max                        = 1000
+|stat2_id                         = maximum_physical_damage_to_return_on_block
+|stat2_min                        = 10000
+|stat2_max                        = 10000
+|stat_text                        = Reflects 1000 to 10000 Physical Damage to Attackers on Block
+}}

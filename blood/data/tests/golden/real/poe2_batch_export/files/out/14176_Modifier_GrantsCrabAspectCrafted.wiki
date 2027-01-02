@@ -1,0 +1,16 @@
+{{Mod
+|id                               = GrantsCrabAspectCrafted
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 20
+|name                             = of Craiceann
+|mod_type                         = GrantsCrabAspect
+|tags                             = blue_herring, skill
+|stat1_id                         = local_display_grants_skill_crab_aspect_level
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Grants Level 20 Aspect of the Crab Skill
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable39
+|name                                = Merging Worlds
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = HarvestNotable4 (AtlasTrees)
+|stat1_id                            = map_tormented_spirits_sacred_spirit_possess_with_other_spirit
+|stat1_value                         = 1
+|stat_text                           = When a Monster is [[SpiritPossessed|Possessed]] by a Sacred [[Azmerian wisp|Spirit]] it is also [[SpiritPossessed|Possessed]] by another random [[Azmerian wisp|Spirit]]
+}}

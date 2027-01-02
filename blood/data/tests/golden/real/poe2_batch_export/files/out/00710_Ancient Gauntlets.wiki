@@ -1,0 +1,18 @@
+{{Item
+|name = Ancient Gauntlets
+|class_id = Gloves
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Gloves/FourGlovesStrDexUnique1
+|size_x = 2
+|size_y = 2
+|tags = str_dex_armour, gloves, armour, default
+|drop_level = 70
+|required_level = 70
+|required_strength = 52
+|required_dexterity = 52
+|armour_max = 89
+|armour_min = 89
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 81
+|evasion_min = 81
+}}

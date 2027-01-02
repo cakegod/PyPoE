@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSpellWitherOnHitChance1
+|mod_groups                       = WitherOnHitChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellWitherOnHitChance
+|tags                             = caster
+|stat1_id                         = spells_have_x%_chance_inflict_withered_on_hit
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = [[Spell]]s have a 25% chance to inflict [[Withered]] for 4 seconds on [[Hit]]
+}}

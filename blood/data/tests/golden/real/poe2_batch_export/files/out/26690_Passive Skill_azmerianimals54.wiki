@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = azmerianimals54
+|name                                = The Winter Owl
+|is_notable                          = True
+|icon                                = AzmeriPrimalOwlNotable
+|stat1_id                            = gain_accuracy_rating_equal_to_intelligence
+|stat1_value                         = 1
+|stat2_id                            = evasion_+%_per_10_intelligence
+|stat2_value                         = 3
+|stat3_id                            = base_intelligence
+|stat3_value                         = 10
+|stat_text                           = Gain Accuracy Rating equal to your [[Intelligence]]<br>3% increased [[Evasion]] Rating per 10 [[Intelligence]]<br>+10 to [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals50,azmerianimals51
+|connections                         = azmerianimals50,azmerianimals51
+}}

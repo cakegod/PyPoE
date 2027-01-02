@@ -1,0 +1,18 @@
+{{Mod
+|id                               = BeltIncreasedCharmChargesGained1
+|mod_groups                       = BeltCharmChargesGained
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 2
+|name                             = of Plenty
+|mod_type                         = BeltIncreasedCharmChargesGained
+|tags                             = charm
+|stat1_id                         = charm_charges_gained_+%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = (5-10)% increased [[Charm]] Charges gained
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

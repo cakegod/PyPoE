@@ -1,0 +1,15 @@
+{{Item
+|name = Spire of Ire
+|class_id = Spear
+|rarity_id = unique
+|base_item = Helix Spear
+|implicit1_text = Grants Skill: Spear Throw
+|implicit2_text = Grants Skill: Level 14 Chaotic Surge
+|implicit3_text = Physical Damage with Hits is Lucky
+|explicit1_text = (15-20)% increased Attack Speed
+|explicit2_text = Leeches (10-20)% of Physical Damage as Life
+|explicit3_text = Adds (167-201) to (267-333) Chaos damage
+|explicit4_text = When you Consume a Charge Trigger Chaotic Surge to gain 2 Chaos Surges
+|explicit5_text = Life Leech recovers based on your Chaos damage instead of Physical damage
+|flavour_text = The spear was specially forged to assassinate Voll,<br>but Maligaro never got a chance to use it...
+}}

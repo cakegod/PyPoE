@@ -1,0 +1,15 @@
+{{Item
+|name = Perfidy
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Knight Armour
+|drop_text = Dropped by Kosis, The Revelation
+|explicit1_text = (300-450)% increased Armour and Evasion
+|explicit2_text = (10-30)% chance to Avoid Physical Damage from Hits
+|explicit3_text = (10-30)% chance to Avoid Fire Damage from Hits
+|explicit4_text = (10-30)% chance to Avoid Cold Damage from Hits
+|explicit5_text = (10-30)% chance to Avoid Lightning Damage from Hits
+|explicit6_text = (10-30)% chance to Avoid Chaos Damage from Hits
+|explicit7_text = Enemies in your Presence are Intimidated
+|flavour_text = The Trickster God turned the very Day and Night against each other.<br>What hope have you?
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets39d
+|name                                = Potential Ignored: Stellar Amulet
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_no_stellar_amulets
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot be Stellar Amulets
+}}

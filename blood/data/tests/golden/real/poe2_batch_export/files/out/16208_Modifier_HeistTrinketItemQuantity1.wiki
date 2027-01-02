@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HeistTrinketItemQuantity1
+|mod_groups                       = HeistTrinketItemQuantity
+|domain                           = 25
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Lucky
+|mod_type                         = HeistTrinketItemQuantity
+|stat1_id                         = heist_item_quantity_+%
+|stat1_min                        = 4
+|stat1_max                        = 5
+|stat_text                        = (4-5)% increased Quantity of Items dropped in Heists
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

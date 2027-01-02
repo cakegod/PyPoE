@@ -1,0 +1,13 @@
+{{Mod
+|id                               = DarkExileWitchCurseDuration_
+|mod_groups                       = DarkExileWitchCurseDuration
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DarkExileWitchCurseDuration
+|tags                             = caster, curse
+|stat1_id                         = curses_never_expire
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Curse]]s you inflict have infinite Duration (Hidden)
+}}

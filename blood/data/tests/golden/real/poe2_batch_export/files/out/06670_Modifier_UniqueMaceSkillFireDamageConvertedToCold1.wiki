@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UniqueMaceSkillFireDamageConvertedToCold1
+|mod_groups                       = ConvertColdToFire
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueVerisiumMaceSkillFireDamageConvertedToCold
+|tags                             = elemental_damage, damage, elemental, fire, cold
+|stat1_id                         = unique_mace_fire_damage_with_mace_skills_%_to_convert_to_cold
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = mace_fire_skills_are_blue
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = [[Damage conversion|Convert]] 100% of [[Fire]] Damage with [[Mace]] Skills to [[Cold]] Damage
+}}

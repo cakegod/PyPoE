@@ -1,0 +1,14 @@
+{{Item
+|name = Twig Circlet
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetInt1
+|size_x = 2
+|size_y = 2
+|tags = int_armour, ezomyte_basetype, helmet, armour, default
+|drop_level = 1
+|required_level = 1
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 19
+|energy_shield_min = 19
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ExpeditionSentinelModRuneMoon
+|mod_groups                       = ExpeditionMonsterModRuneMoon
+|domain                           = 33
+|generation_type                  = 2
+|required_level                   = 1
+|mod_type                         = ExpeditionSentinelModRuneMoon
+|domain_name                      = Sentinel
+|stat1_id                         = dummy_expedition_sentinel_moon_rune
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Moon Rune]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

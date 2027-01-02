@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = Puppetmaster9
+|name                                = Hidden Hand
+|is_notable                          = True
+|icon                                = PuppeteerNoteble
+|stat1_id                            = surpassing_chance_%_to_gain_1_puppeteer_stack_on_using_command_skill
+|stat1_value                         = 35
+|stat_text                           = 35% [[Surpassing|Surpassing Chance]] to gain a [[PuppetMaster|Puppet Master]] stack whenever you use a [[Command]] Skill
+|tree1_id                            = Default
+|tree1_connections                   = Puppetmaster7__,Puppetmaster10
+|connections                         = Puppetmaster7__,Puppetmaster10
+}}

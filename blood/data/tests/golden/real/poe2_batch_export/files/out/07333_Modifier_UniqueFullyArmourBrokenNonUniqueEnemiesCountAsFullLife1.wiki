@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFullyArmourBrokenNonUniqueEnemiesCountAsFullLife1
+|mod_groups                       = ArmourBreak
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueFullyArmourBrokenEnemiesCountAsFullLife
+|tags                             = attack
+|stat1_id                         = enemies_you_fully_armour_break_count_as_on_full_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Targets you Fully [[Armour Break]] count as on Full Life
+}}

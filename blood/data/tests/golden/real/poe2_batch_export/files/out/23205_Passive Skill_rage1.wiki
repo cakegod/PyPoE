@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = rage1
+|name                                = Maximum Rage
+|icon                                = Rage
+|stat1_id                            = maximum_rage
+|stat1_value                         = 2
+|stat_text                           = +2 to Maximum [[Rage]]
+|tree1_id                            = Default
+|tree1_connections                   = rage6,rage4,rage2
+|connections                         = rage6,rage4,rage2
+}}

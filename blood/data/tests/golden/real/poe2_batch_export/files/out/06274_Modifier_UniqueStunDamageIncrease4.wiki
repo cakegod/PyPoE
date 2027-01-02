@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueStunDamageIncrease4
+|mod_groups                       = StunDamageIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StunDamageIncrease
+|stat1_id                         = hit_damage_stun_multiplier_+%
+|stat1_min                        = 70
+|stat1_max                        = 100
+|stat_text                        = (70-100)% increased [[Stun]] Buildup
+}}

@@ -1,0 +1,12 @@
+{{Item
+|name = Yoke of Suffering
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Bloodstone Amulet
+|implicit1_text = +(30-40) to maximum Life
+|explicit1_text = +(10-15)% to all Elemental Resistances
+|explicit2_text = (15-30)% increased Elemental Damage
+|explicit3_text = Enemies take (15-20)% increased Damage for each Elemental Ailment type among your Ailments on them
+|explicit4_text = (30-40)% reduced Duration of Ignite, Shock and Chill on Enemies
+|flavour_text = Let the unrepentant be dragged ever downwards by the weight of their sins.
+}}

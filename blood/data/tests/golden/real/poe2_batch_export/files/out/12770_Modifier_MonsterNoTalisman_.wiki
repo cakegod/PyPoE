@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterNoTalisman_
+|mod_groups                       = NoTalismans
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = NoTalismans
+|stat1_id                         = monster_no_talismans
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

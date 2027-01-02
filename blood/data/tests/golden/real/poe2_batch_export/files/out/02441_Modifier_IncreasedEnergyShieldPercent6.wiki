@@ -1,0 +1,18 @@
+{{Mod
+|id                               = IncreasedEnergyShieldPercent6
+|mod_groups                       = EnergyShieldPercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 65
+|name                             = Indomitable
+|mod_type                         = GlobalEnergyShieldPercent
+|tags                             = defences, energy_shield
+|stat1_id                         = maximum_energy_shield_+%
+|stat1_min                        = 39
+|stat1_max                        = 44
+|stat_text                        = (39-44)% increased maximum [[Energy Shield]]
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

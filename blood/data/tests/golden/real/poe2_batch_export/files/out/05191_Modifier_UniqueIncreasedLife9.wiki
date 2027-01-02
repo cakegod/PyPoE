@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueIncreasedLife9
+|mod_groups                       = IncreasedLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedLife
+|tags                             = resource, life
+|stat1_id                         = base_maximum_life
+|stat1_min                        = 40
+|stat1_max                        = 60
+|stat_text                        = +(40-60) to maximum Life
+}}

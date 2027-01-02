@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = warcries12
+|name                                = Vocal Empowerment
+|is_notable                          = True
+|icon                                = WarCryEffect
+|stat1_id                            = warcry_empowers_next_x_melee_attacks
+|stat1_value                         = 1
+|stat_text                           = [[Warcries]] [[Empower]] an additional [[Attack]]
+|tree1_id                            = Default
+|tree1_connections                   = warcries8,mastery_warcry_6792
+|connections                         = warcries8,mastery_warcry_6792
+}}

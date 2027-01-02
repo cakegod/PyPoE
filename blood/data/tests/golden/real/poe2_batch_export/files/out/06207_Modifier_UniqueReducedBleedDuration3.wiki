@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueReducedBleedDuration3
+|mod_groups                       = ReducedAilmentDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ReducedBleedDuration
+|tags                             = bleed, physical, ailment
+|stat1_id                         = self_bleed_duration_+%
+|stat1_min                        = -50
+|stat1_max                        = -30
+|stat_text                        = (30-50)% reduced Duration of [[Bleeding]] on You
+}}

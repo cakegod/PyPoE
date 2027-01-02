@@ -1,0 +1,18 @@
+{{Item
+|name = Rabbit Idol
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/TalismanRabbit
+|size_x = 1
+|size_y = 1
+|tags = idol, sacred_idol, default
+|drop_level = 65
+|help_text = Place into an empty [[Augment]] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1
+|augment_stat_text = Body Armours: 12% increased [[Rarity|Rarity of Items]] found<br>Sceptres: 15% increased [[Spirit]]
+|augment_stat_text_bonded = Body Armours: 10% increased Quantity of Gold Dropped by Slain Enemies<br>Sceptres: [[Minion]]s have 30% increased [[Cooldown Recovery Rate]] for [[Command]] Skills
+|augment_type = Idol
+|augment_type_id = Idol
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

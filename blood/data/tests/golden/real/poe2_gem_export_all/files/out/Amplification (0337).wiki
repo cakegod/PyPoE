@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Amplification
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemAmplification
+|gem_effect_id                           = AmplificationSupport
+|skill_id                                = SupportOverchargeTwoPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lightning
+|gem_tier                                = 2
+|support_item_level                      = 16
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Amplification
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], making its [[Shock]]s more effective.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = 30% increased [[Magnitude]] of [[Shock]]s inflicted with Supported Skills
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = shock_effect_+%
+|static_stat1_value                      = 30
+|level1                                  = 1
+}}

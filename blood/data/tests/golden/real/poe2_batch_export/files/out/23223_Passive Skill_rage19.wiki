@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = rage19
+|name                                = Sudden Infuriation
+|is_notable                          = True
+|icon                                = Rage
+|stat1_id                            = gain_max_rage_on_rage_gain_from_hit_%_chance
+|stat1_value                         = 4
+|stat_text                           = 4% chance that if you would gain [[Rage]] on [[Hit]], you instead gain up to your maximum Rage
+|tree1_id                            = Default
+|tree1_connections                   = rage41,rage20
+|connections                         = rage41,rage20
+}}

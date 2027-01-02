@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Multishot I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemScattershot
+|gem_effect_id                           = MultishotSupport
+|skill_id                                = SupportMultishotPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Projectile
+|gem_tier                                = 1
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Additional Projectiles
+|gem_description                         = Supports [[Projectile]] Skills, making them fire extra [[Projectile]]s. Also lowers [[Attack]] and Cast speed of Supported Skills, as well as lessening their damage.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills deal 35% less Damage<br>Supported Skills fire 2 additional [[Projectile]]s<br>Supported Skills have 20% less [[Skill Speed]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = terrain_arrow_attachment_chance_reduction_+%
+|static_stat1_value                      = 200
+|static_stat2_id                         = support_multiple_damage_+%_final
+|static_stat2_value                      = -35
+|static_stat3_id                         = number_of_additional_projectiles
+|static_stat3_value                      = 2
+|static_stat4_id                         = support_scattershot_skill_speed_+%_final
+|static_stat4_value                      = -20
+|level1                                  = 1
+}}

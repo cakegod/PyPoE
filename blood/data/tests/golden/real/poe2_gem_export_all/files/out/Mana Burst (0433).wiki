@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Mana Burst
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemManaFlareTwo
+|gem_effect_id                           = ManaFlareTwoSupport
+|skill_id                                = SupportManaFlareTwoPlayer
+|additional_skill_ids                    = TriggeredManaFlareTwoPlayer, TriggeredManaFlareTwoAttackPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Spell, Attack, Trigger, AoE, Fire
+|gem_tier                                = 0
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Mana Flare
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing it to trigger a Mana Flare when cast at full mana. The Mana Flare consumes your Mana to deal [[Fire]] damage. Cannot Support Skills used by [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = <big>{{c|gem|Support}}</big><br>Supported Skills [[Trigger]] the [[Matching]] Mana Flare skill when used if they have a Mana Cost and you are at Full Mana<br><br><big>{{c|gem|Mana Flare (Spell)}}</big><br>Cooldown Time: 1s<br>Cast Time: 1s<br>[[Critical Hit]] Chance: 7%<br>Flare radius is 2 metres<br>Consumes 25% of current Mana to deal that much [[Fire]] damage<br><br><big>{{c|gem|Mana Flare (Attack)}}</big><br>Cooldown Time: 1s<br>[[Critical Hit]] Chance: 7%<br>Flare radius is 2 metres<br>Consumes 25% of current Mana to deal that much [[Fire]] damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_trigger_mana_flare_on_cast_if_on_full_mana_and_mana_cost
+|static_stat1_value                      = 1
+|level1                                  = 1
+}}

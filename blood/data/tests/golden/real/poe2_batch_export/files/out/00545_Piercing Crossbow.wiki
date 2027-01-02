@@ -1,0 +1,21 @@
+{{Item
+|name = Piercing Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow10
+|size_x = 2
+|size_y = 4
+|tags = karui_basetype, crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 50
+|required_level = 50
+|required_strength = 49
+|required_dexterity = 49
+|attack_speed = 1.55
+|critical_strike_chance = 8.5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = CrossbowImplicitAdditionalPierce1
+|physical_damage_max = 78
+|physical_damage_min = 17
+|reload_time = 0.85
+|weapon_range = 12
+}}

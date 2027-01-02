@@ -1,0 +1,12 @@
+{{Item
+|name = Keeper of the Arc
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Spiritbone Crown
+|drop_text = Dropped by Olroth, Origin of the Fall
+|explicit1_text = (240-340)% increased Armour and Energy Shield
+|explicit2_text = (15-25) Life Regeneration per second
+|explicit3_text = (15-25)% increased Mana Regeneration Rate
+|explicit4_text = Runic Influx
+|flavour_text = The priests of the Kalguur keep faith through numbers<br>and calculation, not unprovable promises.
+}}

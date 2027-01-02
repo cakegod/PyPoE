@@ -1,0 +1,18 @@
+{{Mod
+|id                               = Strength9
+|mod_groups                       = Strength
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 81
+|name                             = of the Gods
+|mod_type                         = Strength
+|tags                             = attribute
+|stat1_id                         = additional_strength
+|stat1_min                        = 34
+|stat1_max                        = 36
+|stat_text                        = +(34-36) to [[Strength]]
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

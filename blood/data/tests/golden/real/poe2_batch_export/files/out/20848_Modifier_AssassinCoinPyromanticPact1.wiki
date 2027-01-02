@@ -1,0 +1,18 @@
+{{Mod
+|id                               = AssassinCoinPyromanticPact1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Pyromantic Pact
+|mod_type                         = AssassinCoinPyromanticPact
+|domain_name                      = Assassin Coin
+|stat1_id                         = non_skill_base_all_damage_%_to_gain_as_fire_with_non_channelling_spells_per_100_current_mana
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = base_mana_cost_+_with_non_channelling_spells_%_maximum_mana
+|stat2_min                        = 2
+|stat2_max                        = 2
+|stat_text                        = Non-Channelling [[Spell]]s [[Gain]] 1% of Damage as extra [[Fire]] damage for each 100 current Mana you have<br>Non-Channelling [[Spell]]s cost an additional 2% of your maximum Mana
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

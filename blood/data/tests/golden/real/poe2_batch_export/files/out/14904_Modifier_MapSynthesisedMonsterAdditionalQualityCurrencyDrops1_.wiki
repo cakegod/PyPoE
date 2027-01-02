@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MapSynthesisedMonsterAdditionalQualityCurrencyDrops1_
+|mod_groups                       = MapSynthesisedMonsterAdditionalQualityCurrencyDrops
+|domain                           = 20
+|generation_type                  = 16
+|required_level                   = 1
+|mod_type                         = MapSynthesisedMonsterAdditionalQualityCurrencyDrops
+|stat1_id                         = map_synthesised_monster_additional_quality_currency_item_drop_chance_%
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = Synthesised Monsters have 5% chance to drop a Quality Currency Item
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = StunAvoidanceEssence7
+|mod_groups                       = AvoidStun
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 82
+|name                             = of the Essence
+|mod_type                         = AvoidStun
+|stat1_id                         = base_avoid_stun_%
+|stat1_min                        = 31
+|stat1_max                        = 44
+|stat_text                        = (31-44)% chance to Avoid being Stunned
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

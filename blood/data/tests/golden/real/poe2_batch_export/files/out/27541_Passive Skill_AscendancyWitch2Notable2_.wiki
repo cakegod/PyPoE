@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWitch2Notable2_
+|name                                = Sunder the Flesh
+|ascendancy_class                    = Blood Mage
+|is_notable                          = True
+|icon                                = BloodMageHigherSpellBaseCritStrike (Bloodmage)
+|stat1_id                            = base_spell_critical_strike_chance_override_permyriad
+|stat1_value                         = 1500
+|stat_text                           = Base [[Critical Hit Chance]] for [[Spell]]s is 15%
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch2Small1
+|connections                         = AscendancyWitch2Small1
+}}

@@ -1,0 +1,17 @@
+{{Item
+|name = Jiquani's Thesis
+|class_id = SoulCore
+|rarity_id = normal
+|metadata_id = Metadata/Items/SoulCores/ThesisOfSouls
+|size_x = 1
+|size_y = 1
+|tags = soul_core, soul_core_vaal, default
+|drop_level = 65
+|required_level = 60
+|help_text = Place into an empty [[Augment]] Socket in an Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [[Augment]] items.
+|augment_limit = 1 [[Ancient|Ancient Augment]]
+|augment_stat_text = Helmets: +1 to maximum Mana per 3 [[ItemArmour|Item Armour]] on [[Equipped]] Helmet<br>Gloves: [[Energy Shield Recharge]] starts after spending a total of<br> 2000 Mana, no more than once every 2 seconds<br>Boots: Increases and Reductions to Movement Speed also<br> apply to [[Energy Shield Recharge Rate]]
+|augment_type = Soul Core
+|augment_type_id = SoulCore
+|flavour_text = "The soul carries the truth of what we are.<br>That is where we should focus our efforts."
+}}

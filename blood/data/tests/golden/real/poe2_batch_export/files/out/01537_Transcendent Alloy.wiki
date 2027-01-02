@@ -1,0 +1,14 @@
+{{Item
+|name = Transcendent Alloy
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyVerisiumAlloy11
+|size_x = 1
+|size_y = 1
+|tags = verisium_mythic, currency, default
+|drop_level = 65
+|description = Removes a random modifier and augments a [[Rare]] item with a new guaranteed modifier<br>[[Staff]]: (39-47)% increased Cast Speed<br>[[Gain]] (11-16)% of [[Elemental Damage]] as Extra [[Cold]] Damage<br>[[Focus]] or [[Wand]]: (26-31)% increased Cast Speed<br>[[Gain]] (7-11)% of [[Elemental Damage]] as Extra [[Cold]] Damage<br>[[Martial Weapon]]: +(7-10) to all [[Attributes]]<br>(15-20)% increased [[Physical]] Damage
+|help_text = Right click this item then left click a Rare item to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

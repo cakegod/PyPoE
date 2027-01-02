@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueRitualUnlimitedRerolls
+|mod_groups                       = TowerAddUniqueBonus
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = RitualUnlimitedRerolls
+|domain_name                      = Tablet
+|stat1_id                         = map_ritual_unlimited_reward_rerolls
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Can Reroll Favours at [[Ritual|Ritual Altars]] in your Maps twice as many times
+}}

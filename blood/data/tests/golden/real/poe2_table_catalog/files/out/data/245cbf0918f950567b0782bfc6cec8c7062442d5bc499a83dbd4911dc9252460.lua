@@ -1,0 +1,1 @@
+return {["fields"]={"Id","BackgroundArt","BlockedArt","Description","Unknown0","Unknown1","Unknown2","Unknown3","Unknown4","SkillTree","Unknown5"},["types"]={"ref|string","ref|string","ref|string","ref|string","int","int","float","float","float","ref|out","float"},["key"]="Id",["count"]=0,["links"]={["SkillTree"]={"PassiveSkillTrees",0,""}},["rows"]={},["ids"]={}}

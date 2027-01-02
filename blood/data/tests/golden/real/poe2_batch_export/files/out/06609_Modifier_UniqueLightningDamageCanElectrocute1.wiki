@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLightningDamageCanElectrocute1
+|mod_groups                       = LightningDamageElectrocute
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LightningDamageElectrocute
+|stat1_id                         = base_lightning_damage_can_electrocute
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Lightning]] damage from [[Hit Damage|Hits]] [[Contributes]] to [[Electrocution]] Buildup
+}}

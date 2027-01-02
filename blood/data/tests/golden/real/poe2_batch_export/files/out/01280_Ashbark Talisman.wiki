@@ -1,0 +1,20 @@
+{{Item
+|name = Ashbark Talisman
+|class_id = Talisman
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Talismans/Talisman3Endgame
+|size_x = 2
+|size_y = 2
+|tags = ezomyte_basetype, talisman, two_hand_weapon, twohand, weapon, default
+|drop_level = 72
+|required_level = 72
+|required_strength = 94
+|required_intelligence = 67
+|attack_speed = 1.2
+|critical_strike_chance = 8
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = TalismanImplicitFireDamageAndFlammability1
+|physical_damage_max = 153
+|physical_damage_min = 74
+|weapon_range = 1.2
+}}

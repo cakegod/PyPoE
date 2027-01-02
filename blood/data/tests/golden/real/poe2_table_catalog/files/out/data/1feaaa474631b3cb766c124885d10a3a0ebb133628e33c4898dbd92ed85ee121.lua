@@ -1,0 +1,13 @@
+return {["fields"]={"BaseItemType","Tier","Achievements","UseType","NameShort","EnchantedMod"},["types"]={"ref|out","int","ref|list|ref|out","int","ref|string","ref|out"},["key"]="BaseItemType",["count"]=13,["links"]={["BaseItemType"]={"BaseItemTypes",0,""},["Achievements"]={"AchievementItems",0,""},["EnchantedMod"]={"Mods",0,""}},["rows"]={{1125,1,{},0,"Ire",5978},
+{1126,2,{},0,"Guilt",5979},
+{1127,3,{},0,"Greed",5980},
+{1128,4,{},0,"Paranoia",5981},
+{1129,5,{},0,"Envy",5982},
+{1130,6,{},0,"Disgust",5983},
+{1131,7,{},0,"Despair",5984},
+{1132,8,{},0,"Fear",5985},
+{1133,9,{},0,"Suffering",5986},
+{1134,10,{},0,"Isolation",5987},
+{1145,11,{},0,"Melancholy",5987},
+{1146,12,{},0,"Ferocity",5987},
+{1147,13,{},0,"Contempt",5987}},["ids"]={["1125"]=1,["1126"]=2,["1127"]=3,["1128"]=4,["1129"]=5,["1130"]=6,["1131"]=7,["1132"]=8,["1133"]=9,["1134"]=10,["1145"]=11,["1146"]=12,["1147"]=13}}

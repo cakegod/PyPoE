@@ -1,0 +1,13 @@
+{{Area
+|id                               = Conquerors_Castle_Vampire_Arena
+|name                             = The Sanguar Sanctuary
+|act                              = 10
+|area_level                       = 80
+|tags                             = pinnacle_boss
+|loading_screen                   = CastleLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapPinnacleNoExperienceGainOrLoss, MapPinnacleDifficulty, MapIsQuestArea, MapInfiniteRevives
+|boss_monster_ids                 = Metadata/Monsters/LeagueConquerors/Vampire/VampireQueen/VampireQueenConquerorsBoss
+|is_map_area                      = True
+|flavour_text                     = Surrounded by the rising crimson lakes, his revival nears with every passing battle.
+}}

@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_slow_crits1
+|name                                = Critical Damage
+|icon                                = criticalstrikechance
+|stat1_id                            = base_critical_strike_multiplier_+
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_slow_crits2,attributes16
+|connections                         = oracle_slow_crits2,attributes16
+}}

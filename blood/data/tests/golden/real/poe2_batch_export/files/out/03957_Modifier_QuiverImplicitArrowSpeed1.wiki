@@ -1,0 +1,13 @@
+{{Mod
+|id                               = QuiverImplicitArrowSpeed1
+|mod_groups                       = ArrowSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 75
+|mod_type                         = ArrowSpeed
+|tags                             = attack, speed
+|stat1_id                         = base_arrow_speed_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased Arrow Speed
+}}

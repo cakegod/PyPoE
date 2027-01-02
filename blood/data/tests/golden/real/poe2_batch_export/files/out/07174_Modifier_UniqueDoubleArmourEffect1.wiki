@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDoubleArmourEffect1
+|mod_groups                       = IncreasedPhysicalDamageReductionRating
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DoubleArmourEffect
+|tags                             = defences
+|stat1_id                         = double_armour_effect
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Defend with 200% of [[Armour]]
+}}

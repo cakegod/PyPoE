@@ -1,0 +1,2 @@
+pypoe item export: use --patch or --data-dir
+Try: pypoe item export --help

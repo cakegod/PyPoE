@@ -1,0 +1,18 @@
+{{Mod
+|id                               = BeltIncreasedFlaskChargesGained6
+|mod_groups                       = BeltFlaskChargesGained
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 81
+|name                             = of Overflowing
+|mod_type                         = BeltIncreasedFlaskChargesGained
+|tags                             = flask
+|stat1_id                         = flask_charges_gained_+%
+|stat1_min                        = 35
+|stat1_max                        = 40
+|stat_text                        = (35-40)% increased [[Flask]] Charges gained
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

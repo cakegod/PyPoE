@@ -1,0 +1,11 @@
+{{Area
+|id                               = Conquerors_Village_Offense_Endgame_Story
+|name                             = Besieged Village
+|act                              = 10
+|area_level                       = 65
+|tags                             = map
+|loading_screen                   = CastleLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|is_map_area                      = True
+|flavour_text                     = Villagers' screams can barely be heard over the sound of innumerable beating wings...
+}}

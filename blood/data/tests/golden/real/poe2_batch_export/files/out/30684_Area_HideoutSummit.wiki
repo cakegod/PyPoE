@@ -1,0 +1,9 @@
+{{Area
+|id                               = HideoutSummit
+|name                             = Plateau of the Gods Hideout
+|act                              = 1
+|area_level                       = 65
+|loading_screen                   = AtlasLoadingScreen
+|modifier_ids                     = MapFlyingEnabled
+|is_hideout_area                  = True
+}}

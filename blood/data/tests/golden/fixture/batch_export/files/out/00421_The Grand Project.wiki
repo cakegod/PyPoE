@@ -1,0 +1,9 @@
+{{Item
+|name = The Grand Project
+|class_id = TowerAugmentation
+|rarity_id = unique
+|base_item = Irradiated Tablet
+|implicit1_text = Adds Irradiated to a Map 1 uses remaining
+|explicit1_text = Can only be applied to Precursor Tower Maps Completing the Tower makes all nearby Maps accessible
+|flavour_text = "I see a pattern in these towers. Whoever the Precursors were, they sought to master<br>this world, to shape it as they saw fit. My people had the same ambition..."
+}}

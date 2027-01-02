@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes99
+|name                                = Crystalline Resistance
+|is_notable                          = True
+|icon                                = GemlingNode (Gemling)
+|stat1_id                            = additional_maximum_all_elemental_resistances_%_if_at_least_5_red_green_blue_supports_socketed
+|stat1_value                         = 1
+|stat_text                           = +1% to all [[Maximum Resistance|Maximum Elemental Resistances]] if you have at<br>least 5 Red, Green and Blue [[Support Gem]]s Socketed
+|tree1_id                            = Default
+|tree1_connections                   = all_attributes11
+|connections                         = all_attributes11
+}}

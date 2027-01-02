@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = YellowPowerfulBossesLeagueMultichoice2C
+|name                                = Overlord's Domain: Rogue Exile
+|is_atlas_passive                    = True
+|icon                                = BossNotableSpawnAdditionalEssence (AtlasTrees)
+|stat1_id                            = maps_with_powerful_bosses_additional_rogue_exile_+
+|stat1_value                         = 1
+|stat_text                           = Areas with [[PowerfulMapBoss|Powerful Map Bosses]] contain an additional [[RogueExile|Rogue Exile]]
+}}

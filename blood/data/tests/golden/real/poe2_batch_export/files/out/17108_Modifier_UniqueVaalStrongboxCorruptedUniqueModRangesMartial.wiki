@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueVaalStrongboxCorruptedUniqueModRangesMartial
+|mod_groups                       = Nothing
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueVaalStrongboxCorruptedUniqueModRangesMartial
+|stat1_id                         = chest_drops_corrupted_uniques_with_mod_ranges_outside_normal_range_martial
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contains an additional Unique Item, Corrupted with unpredictable mod ranges
+}}

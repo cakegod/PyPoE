@@ -1,0 +1,21 @@
+{{Mod
+|id                               = TowerDeliriumMonsterSplinterIncrease
+|mod_groups                       = DeliriumMonsterSplinterIncrease
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Simulacrum
+|mod_type                         = DeliriumMonsterSplinterIncrease
+|domain_name                      = Tablet
+|stat1_id                         = map_delirium_splinter_stack_size_+%
+|stat1_min                        = 15
+|stat1_max                        = 30
+|stat2_id                         = delirium_additional_core_league_level
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = (15-30)% increased Stack size of Simulacrum Splinters found in Map
+|spawn_weight1_tag                = tower_augment_delirium
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

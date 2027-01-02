@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanGeonorEndgame4
+|mod_groups                       = IncreasedAttackSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = LocalIncreasedAttackSpeed
+|tags                             = soul_entrapment_soul, attack, speed
+|stat1_id                         = local_attack_speed_+%
+|stat1_min                        = 10
+|stat1_max                        = 14
+|stat_text                        = (10-14)% increased [[Attack]] Speed
+}}

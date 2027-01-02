@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasEssenceNotable7
+|name                                = Crystalline Overgrowth
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = EssenceNode1 (AtlasTrees)
+|stat1_id                            = map_essence_monsters_have_an_additional_essence_%_chance
+|stat1_value                         = 15
+|stat_text                           = [[Essence (encounter)|Essence]] Monsters have 15% chance to have an additional Essence
+}}

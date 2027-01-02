@@ -1,0 +1,20 @@
+{{Mod
+|id                               = ChestFreeze
+|mod_groups                       = ChestInstantSkill
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 8
+|name                             = Arctic
+|mod_type                         = ChestFreeze
+|stat1_id                         = chest_display_freeze
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = chest_item_rarity_+%_final_from_mod
+|stat2_min                        = 10
+|stat2_max                        = 20
+|stat_text                        = Freezes you when activated<br>(10-20)% more Rarity of Contained Items
+|spawn_weight1_tag                = strongbox_robot_rare_guard
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

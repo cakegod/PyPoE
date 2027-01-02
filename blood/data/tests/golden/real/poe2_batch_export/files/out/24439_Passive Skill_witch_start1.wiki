@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = witch_start1
+|name                                = Physical Damage
+|icon                                = WitchBoneStorm
+|stat1_id                            = physical_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Physical]] Damage
+}}

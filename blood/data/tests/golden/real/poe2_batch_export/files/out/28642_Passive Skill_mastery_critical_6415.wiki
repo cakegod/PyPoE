@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_critical_6415
+|name                                = Critical Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupCrit
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = criticals73,criticals74
+|connections                         = criticals73,criticals74
+}}

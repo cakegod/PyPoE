@@ -1,0 +1,31 @@
+{{Mod
+|id                               = MapMonsterStatusAilmentAvoidanceMapWorlds
+|mod_groups                       = MapMonsterStatusAilmentImmunity
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Insulation
+|mod_type                         = MapMonsterStatusAilmentImmunityMapWorlds
+|tags                             = elemental, fire, cold, lightning, ailment
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = map_item_drop_rarity_+%
+|stat2_min                        = 6
+|stat2_max                        = 6
+|stat3_id                         = map_pack_size_+%
+|stat3_min                        = 4
+|stat3_max                        = 4
+|stat4_id                         = map_monsters_avoid_elemental_ailments_%
+|stat4_min                        = 30
+|stat4_max                        = 30
+|stat_text                        = 10% increased Quantity of Items found in this Area<br>6% increased [[Rarity]] of Items found in this Area<br>4% increased Pack size<br>Monsters have 30% chance to Avoid Elemental Ailments
+|spawn_weight1_tag                = low_tier_map
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = expedition_logbook
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = primordial_map
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

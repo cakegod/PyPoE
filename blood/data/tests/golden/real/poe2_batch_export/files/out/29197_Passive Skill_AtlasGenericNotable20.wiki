@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable20
+|name                                = Wanted Poster
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AnarchyNotable1 (AtlasTrees)
+|stat1_id                            = map_rogue_exile_chance_+%
+|stat1_value                         = 40
+|stat_text                           = 40% increased chance of [[Rogue Exiles]]
+}}

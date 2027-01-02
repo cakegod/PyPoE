@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Stormfire
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemStormfire
+|gem_effect_id                           = StormfireSupport
+|skill_id                                = SupportStormfirePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lightning, Fire
+|gem_tier                                = 3
+|support_item_level                      = 33
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Stormfire
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]]. Targets [[Shock]]ed by Supported Skills take additional [[Lightning]] damage when taking [[Fire]] damage from [[Ignite]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Ignite]] on Targets [[Shock]]ed by Supported Skills deals 25% of [[Fire]] damage as additional [[Lightning]] damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_stormfire_targets_shocked_by_this_take_%_of_damage_from_ignite_as_lightning_damage
+|static_stat1_value                      = 25
+|level1                                  = 1
+}}

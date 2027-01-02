@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterLightning1_
+|mod_groups                       = LightningDamageAsPortionOfDamage
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Voltage
+|mod_type                         = MonsterLightningDamageAsPortionOfDamage
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, lightning
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_lightning
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = [[Gain]] 25% of [[Physical]] Damage as Extra [[Lightning]] Damage (Hidden)
+|spawn_weight1_tag                = caster
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

@@ -1,0 +1,11 @@
+{{Area
+|id                               = Conquerors_Castle_Maraketh
+|name                             = Lazarin Castle
+|act                              = 10
+|area_level                       = 80
+|loading_screen                   = CastleLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|boss_monster_ids                 = Metadata/Monsters/Conquerors/Maraketh/AsalaDreamBossConquerors
+|is_map_area                      = True
+|flavour_text                     = A great fortress stretches across the desert...
+}}

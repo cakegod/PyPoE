@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PassageUniqueAmanamuIncreasedDebuffSlowMagnitude
+|mod_groups                       = SlowEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SlowEffect
+|stat1_id                         = base_debuff_slow_magnitude_+%
+|stat1_min                        = 12
+|stat1_max                        = 20
+|stat_text                        = [[Debuff]]s you inflict have (12-20)% increased [[Slow Magnitude Modifier|Slow Magnitude]]
+}}

@@ -1,0 +1,14 @@
+{{Item
+|name = Plate Belt
+|class_id = Belt
+|rarity_id = normal
+|metadata_id = Metadata/Items/Belts/FourBelt5
+|size_x = 2
+|size_y = 1
+|tags = belt, default
+|drop_level = 25
+|required_level = 25
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = BeltImplicitCharmSlots2
+|implicit2 = BeltImplicitPhysicalDamageReductionRating1
+}}

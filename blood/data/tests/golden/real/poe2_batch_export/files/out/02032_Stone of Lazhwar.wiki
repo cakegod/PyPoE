@@ -1,0 +1,13 @@
+{{Item
+|name = Stone of Lazhwar
+|class_id = Amulet
+|rarity_id = unique
+|base_item = Lapis Amulet
+|implicit1_text = +(10-15) to Intelligence
+|explicit1_text = +(50-100) to maximum Mana
+|explicit2_text = (15-25)% increased Cast Speed
+|explicit3_text = (20-30)% increased Mana Cost Efficiency
+|explicit4_text = +5% to Block chance per 10% of maximum Mana you have
+|explicit5_text = Lose 10% of your maximum Mana when you Block
+|flavour_text = You are slow, foolish and ignorant.<br>I am not.
+}}

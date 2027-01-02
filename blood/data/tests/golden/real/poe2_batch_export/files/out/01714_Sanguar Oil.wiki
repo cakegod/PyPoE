@@ -1,0 +1,15 @@
+{{Item
+|name = Sanguar Oil
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/ConquerorsReforgeJewelleryModTier
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 9
+|description = Apply an [[Upgrading Forgemarks|Upgrading Forgemark]] to a modifier of your choice on an Amulet or Ring, allowing you to upgrade the tier of the modifier at the Reforging Bench
+|help_text = Right click this item then left click an amulet or ring to apply it.
+|crafting_item_level_max = 35
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

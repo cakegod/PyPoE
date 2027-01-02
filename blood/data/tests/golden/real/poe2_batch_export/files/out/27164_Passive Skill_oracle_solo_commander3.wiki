@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = oracle_solo_commander3
+|name                                = Mentorship
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_commanded_skill_damage_+%
+|stat1_value                         = 100
+|stat2_id                            = minion_attack_speed_+%
+|stat2_value                         = -15
+|stat3_id                            = minion_cast_speed_+%
+|stat3_value                         = -15
+|stat_text                           = [[Minion]]s deal 100% increased Damage with [[Command]] Skills<br>Minions have 15% reduced [[Attack]] Speed<br>Minions have 15% reduced Cast Speed
+|tree1_id                            = Default
+|tree1_connections                   = oracle_solo_commander_mastery_,oracle_solo_commander2
+|connections                         = oracle_solo_commander_mastery_,oracle_solo_commander2
+}}

@@ -1,0 +1,19 @@
+{{Item
+|name = Disintegrating Maul
+|class_id = Two Hand Mace
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace8Cruel
+|size_x = 2
+|size_y = 4
+|tags = mace, two_hand_weapon, twohand, weapon, default
+|drop_level = 62
+|required_level = 62
+|required_strength = 109
+|attack_speed = 1.1
+|critical_strike_chance = 8
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = MaceImplicitEnemiesExplodeOnCrit1
+|physical_damage_max = 102
+|physical_damage_min = 84
+|weapon_range = 1.5
+}}

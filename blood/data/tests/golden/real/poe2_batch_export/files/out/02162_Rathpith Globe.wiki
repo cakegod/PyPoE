@@ -1,0 +1,13 @@
+{{Item
+|name = Rathpith Globe
+|class_id = Focus
+|rarity_id = unique
+|base_item = Sacred Focus
+|explicit1_text = (60-100)% increased Energy Shield
+|explicit2_text = +(60-100) to maximum Life
+|explicit3_text = Non-Channelling Spells cost an additional 6% of your maximum Life
+|explicit4_text = Non-Channelling Skills have 3% increased Spell Critical Hit Chance per 100 maximum Life
+|explicit5_text = Non-Channelling Skills deal 6% increased Spell Damage per 100 maximum Life
+|explicit6_text = rathpith surge [3]
+|flavour_text = The Vaal emptied their slaves of beating hearts,<br>and left a mountain of twitching dead.
+}}

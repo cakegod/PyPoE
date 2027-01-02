@@ -1,0 +1,16 @@
+{{Mod
+|id                               = HandWrapsAbyssModGlovesAmanamuSuffixCurseAreaOfEffect
+|mod_groups                       = CurseCastSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Amanamu
+|mod_type                         = MarkCastSpeed
+|tags                             = speed
+|stat1_id                         = mark_use_speed_+%
+|stat1_min                        = 15
+|stat1_max                        = 25
+|stat_text                        = [[Mark]] Skills have (15-25)% increased Use Speed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

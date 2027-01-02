@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsDemigodIncreasedSkillSpeed1
+|mod_groups                       = AttackSpeedIfCriticalStrikeDealtRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackSpeedIfCriticalStrikeDealtRecently
+|tags                             = attack, speed
+|stat1_id                         = attack_speed_+%_if_have_crit_recently
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% increased [[Attack]] Speed if you've dealt a [[Critical Hit]] [[Recently]]
+}}

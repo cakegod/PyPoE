@@ -1,0 +1,23 @@
+{{Mod
+|id                               = MonsterAuraAccuracyAndCrits1
+|mod_groups                       = MonsterAura
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 4
+|name                             = Accuracy and Crits Aura
+|mod_type                         = MonsterAuraAccuracyAndCrit
+|tags                             = attack, critical
+|granted_buff_id                  = monster_aura_accuracy_and_crits
+|granted_buff_value               = 50
+|stat1_id                         = accuracy_rating_+%
+|stat1_min                        = 45
+|stat1_max                        = 45
+|stat2_id                         = critical_strike_chance_+%
+|stat2_min                        = 75
+|stat2_max                        = 75
+|stat_text                        = 
+|spawn_weight1_tag                = magic
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 1
+}}

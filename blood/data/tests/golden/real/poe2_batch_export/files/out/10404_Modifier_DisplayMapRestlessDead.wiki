@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DisplayMapRestlessDead
+|mod_groups                       = DisplayMapRestlessDead
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplayMapRestlessDead
+|stat1_id                         = display_map_restless_dead
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Restless Dead
+}}

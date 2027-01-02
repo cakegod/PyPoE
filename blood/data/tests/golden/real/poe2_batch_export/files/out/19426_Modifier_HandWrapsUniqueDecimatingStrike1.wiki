@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueDecimatingStrike1
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DoubleDamageToFullLifeEnemies
+|tags                             = damage
+|stat1_id                         = deal_double_damage_to_enemies_on_full_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Deal Double Damage to Enemies that are on Full Life
+}}

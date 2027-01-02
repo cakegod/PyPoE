@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TriggerBowSkillsOnBowAttackUnique__1
+|mod_groups                       = SupportedByTrigger
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TriggerBowSkillsOnBowAttack
+|tags                             = skill, attack, gem
+|stat1_id                         = chance_to_trigger_socketed_bow_skill_on_bow_attack_%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Trigger a Socketed Bow Skill when you [[Attack]] with a Bow, with a 1 second Cooldown
+}}

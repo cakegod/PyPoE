@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ChestSpawnRogueExile
+|mod_groups                       = ChestSpawnRogueExile
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 12
+|name                             = Contested
+|mod_type                         = ChestSpawnRogueExile
+|stat1_id                         = chest_spawn_rogue_exiles
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Guarded by a Rogue Exile
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

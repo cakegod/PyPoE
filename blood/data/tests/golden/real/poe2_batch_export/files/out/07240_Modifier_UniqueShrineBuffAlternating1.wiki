@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueShrineBuffAlternating1
+|mod_groups                       = AllowShrines
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ShrineBuffAlternating
+|stat1_id                         = local_gain_shrine_buff_every_10_seconds
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Every 10 seconds, gain a random non-damaging [[Shrine]] buff for 20 seconds
+}}

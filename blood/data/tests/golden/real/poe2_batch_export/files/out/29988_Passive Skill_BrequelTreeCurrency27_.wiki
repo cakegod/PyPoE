@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = BrequelTreeCurrency27_
+|name                                = Known Value
+|is_notable                          = True
+|icon                                = KeepersCurrencyNode
+|stat1_id                            = brequel_reward_no_orbs_of_augmentation
+|stat1_value                         = 1
+|stat2_id                            = brequel_reward_no_divine_orbs
+|stat2_value                         = 1
+|stat_text                           = Cannot Birth [[OrbOfAugmentation|Orbs of Augmentation]]<br>Cannot Birth [[DivineOrb|Divine Orbs]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeCurrency25
+|connections                         = BrequelTreeCurrency25
+}}

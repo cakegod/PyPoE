@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueRaisedZombiesAlwaysEmpowered1
+|mod_groups                       = MinionEmpowerment
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 33
+|mod_type                         = RaisedZombiesAlwaysEmpowered
+|tags                             = minion
+|stat1_id                         = raised_zombies_are_always_empowered
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Raised Zombies are always empowered
+}}

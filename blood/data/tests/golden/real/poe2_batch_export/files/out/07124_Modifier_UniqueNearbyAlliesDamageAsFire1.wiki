@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueNearbyAlliesDamageAsFire1
+|mod_groups                       = FireDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 69
+|mod_type                         = NearbyAlliesDamageAsFire
+|tags                             = elemental, fire, aura
+|stat1_id                         = allies_in_presence_damage_%_to_gain_as_fire
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = [[Allies]] in your [[Presence]] [[Gain]] (20-30)% of Damage as Extra Fire Damage
+}}

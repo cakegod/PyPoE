@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Heightened Curse
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemHeightenedCurse
+|gem_effect_id                           = CurseEffectSupport
+|skill_id                                = SupportCurseEffectPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Curse
+|gem_tier                                = 5
+|support_item_level                      = 55
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Heightened Curse
+|gem_description                         = Supports [[Curse]] Skills, magnifying their power.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|reservation_multiplier                  = 140
+|stat_text                               = Supported [[Curse]]s have 25% increased [[Magnitude]]s
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 140
+|static_damage_multiplier                = 100
+|static_stat1_id                         = curse_effect_+%
+|static_stat1_value                      = 25
+|level1                                  = 1
+}}

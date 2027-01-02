@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapExpLevelCap
+|mod_groups                       = Nothing
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapExpLevelCap
+|stat1_id                         = map_prevent_exp_at_player_level
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat_text                        = 
+}}

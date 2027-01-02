@@ -1,0 +1,18 @@
+{{Mod
+|id                               = DecayInfluenceWitherMagnitude1
+|mod_groups                       = WitheredEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Decay
+|mod_type                         = WitheredEffect
+|tags                             = chaos
+|stat1_id                         = withered_magnitude_+%
+|stat1_min                        = 15
+|stat1_max                        = 24
+|stat_text                        = (15-24)% increased [[Withered]] [[Magnitude]]
+|spawn_weight1_tag                = decay
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

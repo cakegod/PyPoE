@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = grenades18
+|name                                = Volatile Grenades
+|is_notable                          = True
+|icon                                = GrenadeNotable
+|stat1_id                            = grenade_fuse_duration_+%
+|stat1_value                         = -25
+|stat_text                           = 25% reduced [[Grenade]] [[DetonationTime|Detonation Time]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_grenade_6806,grenades17
+|connections                         = mastery_grenade_6806,grenades17
+}}

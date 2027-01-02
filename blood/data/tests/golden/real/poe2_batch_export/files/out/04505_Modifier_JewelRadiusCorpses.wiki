@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusCorpses
+|mod_groups                       = AllDamage
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Necromantic
+|mod_type                         = DamageIfConsumedCorpse
+|tags                             = damage
+|stat1_id                         = damage_+%_if_you_have_consumed_a_corpse_recently
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = (2-3)% increased Damage if you have Consumed a [[Corpse]] [[Recently]]
+|spawn_weight1_tag                = int_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

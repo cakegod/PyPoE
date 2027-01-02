@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyDruid2Start
+|name                                = Shaman
+|ascendancy_class                    = Shaman
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid2Small7,AscendancyDruid2Small8,AscendancyDruid2Small4_,AscendancyDruid2Small3,AscendancyDruid2Small1,templar598
+|connections                         = AscendancyDruid2Small7,AscendancyDruid2Small8,AscendancyDruid2Small4_,AscendancyDruid2Small3,AscendancyDruid2Small1,templar598
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = fire_penetration27
+|name                                = Overheating Blow
+|is_notable                          = True
+|icon                                = FireDamagenode
+|stat1_id                            = physical_damage_%_to_gain_as_fire_vs_heavy_stunned
+|stat1_value                         = 25
+|stat_text                           = [[Gain]] 25% of [[Physical]] Damage as Extra [[Fire]] Damage against [[HeavyStun|Heavy Stunned]] Enemies
+|tree1_id                            = Default
+|tree1_connections                   = fire20,mastery_fire_6518,fire_penetration20
+|connections                         = fire20,mastery_fire_6518,fire_penetration20
+}}

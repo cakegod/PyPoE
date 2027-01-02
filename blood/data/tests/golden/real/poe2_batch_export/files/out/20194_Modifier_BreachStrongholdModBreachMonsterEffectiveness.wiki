@@ -1,0 +1,14 @@
+{{Mod
+|id                               = BreachStrongholdModBreachMonsterEffectiveness
+|mod_groups                       = BreachMonsterEffectiveness
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BreachMonsterEffectiveness
+|stat1_id                         = map_breach_monster_potency_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = [[Breach]] Monsters have 50% increased [[Monster Effectiveness|Effectiveness]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

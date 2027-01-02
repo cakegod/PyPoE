@@ -1,0 +1,20 @@
+{{Mod
+|id                               = MonsterShroudWalker1
+|mod_groups                       = MonsterModShroudWalker
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 16
+|name                             = Shrouded
+|mod_type                         = MonsterModShroudWalker
+|stat_text                        = 
+|spawn_weight1_tag                = sanctum_monster
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = immobile
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = no_shroud_walker
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = boss
+|spawn_weight4_value              = 0
+|spawn_weight5_tag                = default
+|spawn_weight5_value              = 1
+}}

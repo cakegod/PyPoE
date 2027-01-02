@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Galvanising Blades I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemGalvanisingBlades
+|gem_effect_id                           = GalvanisingBladesSupport
+|skill_id                                = SupportGalvanisingBladesPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 1
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Galvanising Blades
+|gem_description                         = Supports [[Buried Blade]] skills, causing you and [[Allies]] to gain damage from nearby supported  Buried Blades.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = You and [[Allies]] deal 3% more [[Melee]] damage with [[Melee]] [[Martial Weapons|Weapons]] per Supported [[Buried Blade]] within 2 metres, up to a maximum of 5 Blades
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 130
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_buried_blade_fountain_melee_weapon_damage_+%_final
+|static_stat1_value                      = 3
+|static_stat2_id                         = buried_blade_damage_font_radius
+|static_stat2_value                      = 20
+|level1                                  = 1
+}}

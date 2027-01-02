@@ -1,0 +1,21 @@
+{{Mod
+|id                               = MapTalismanLeagueCrafted
+|mod_groups                       = MapTalismanLeague
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 0
+|mod_type                         = MapTalismanLeagueCrafted
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_spawn_extra_talismans
+|stat2_min                        = 3
+|stat2_max                        = 3
+|stat3_id                         = map_force_stone_circle
+|stat3_min                        = 1
+|stat3_max                        = 1
+|stat4_id                         = map_extra_content_weighting
+|stat4_min                        = 1
+|stat4_max                        = 1
+|stat_text                        = Area contains 3 additional Monsters possessed by Ancient Talismans<br>Area contains a Stone Circle
+}}

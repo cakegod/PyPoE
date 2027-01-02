@@ -1,0 +1,16 @@
+{{Mod
+|id                               = MapBranchyDungeon
+|mod_groups                       = MapBranchyDungeon
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Labyrinthine
+|mod_type                         = MapBranchyDungeon
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_is_branchy
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Area is a Maze
+}}

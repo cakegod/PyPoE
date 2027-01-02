@@ -1,0 +1,33 @@
+{{Mod
+|id                               = MapSpreadShockedGround1
+|mod_groups                       = MapSpreadGroundEffect
+|domain                           = 6
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Shocking
+|mod_type                         = MapSpreadShockedGround
+|tags                             = map_pack_size
+|stat1_id                         = map_ground_lightning
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_ground_effect_patches_per_100_tiles
+|stat2_min                        = 5
+|stat2_max                        = 5
+|stat3_id                         = map_ground_effect_radius
+|stat3_min                        = 17
+|stat3_max                        = 17
+|stat4_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat4_min                        = 15
+|stat4_max                        = 15
+|stat5_id                         = map_pack_size_+%_final_from_map
+|stat5_min                        = 7
+|stat5_max                        = 7
+|stat6_id                         = ground_lightning_art_variation
+|stat6_min                        = 1011
+|stat6_max                        = 1011
+|stat_text                        = Area has patches of [[Shocked Ground]]<br>15% more [[Waystone]]s found in Area<br>7% more Pack size
+|spawn_weight1_tag                = map_key_low
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

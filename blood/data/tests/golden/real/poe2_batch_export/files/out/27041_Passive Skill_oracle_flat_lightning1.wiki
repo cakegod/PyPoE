@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = oracle_flat_lightning1
+|name                                = Attack Added Lighting Damage
+|icon                                = LightningDamagenode
+|stat1_id                            = attack_minimum_added_lightning_damage
+|stat1_value                         = 1
+|stat2_id                            = attack_maximum_added_lightning_damage
+|stat2_value                         = 7
+|stat_text                           = Adds 1 to 7 [[Lightning]] damage to [[Attack]]s
+|tree1_id                            = Default
+|tree1_connections                   = oracle_flat_lightning2,lightning30
+|connections                         = oracle_flat_lightning2,lightning30
+}}

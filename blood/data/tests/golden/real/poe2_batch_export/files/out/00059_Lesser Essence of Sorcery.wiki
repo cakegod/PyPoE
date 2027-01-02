@@ -1,0 +1,15 @@
+{{Item
+|name = Lesser Essence of Sorcery
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyLesserEssenceCaster
+|size_x = 1
+|size_y = 1
+|tags = essence, currency, default
+|drop_level = 20
+|description = Upgrades a [[Magic]] item to a [[Rare]] item, adding a guaranteed modifier<br>[[Wand]]: (24-26)% more [[Spell]] Damage<br>[[Focus]]: (13-15)% more [[Spell]] Damage<br>[[Staff]]: (38-43)% more [[Spell]] Damage
+|help_text = Right click this item then left click a Magic item to apply it.
+|essence_monster_modifier_ids = MonsterLesserEssenceModCaster1
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

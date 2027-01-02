@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = monkchakra6
+|name                                = Chakra of Thought
+|is_notable                          = True
+|icon                                = MonkManaChakra
+|stat1_id                            = attack_speed_+%_while_not_on_low_mana
+|stat1_value                         = 15
+|stat2_id                            = base_damage_removed_from_mana_before_life_%
+|stat2_value                         = 8
+|stat_text                           = 15% increased [[Attack]] Speed while not on Low Mana<br>8% of Damage is taken from Mana before Life
+|tree1_id                            = Default
+|tree1_connections                   = monkchakra3,monkchakra5
+|connections                         = monkchakra3,monkchakra5
+}}

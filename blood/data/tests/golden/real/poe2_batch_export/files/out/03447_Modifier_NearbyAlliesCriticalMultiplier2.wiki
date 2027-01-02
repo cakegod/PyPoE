@@ -1,0 +1,18 @@
+{{Mod
+|id                               = NearbyAlliesCriticalMultiplier2
+|mod_groups                       = CriticalStrikeMultiplier
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 21
+|name                             = of Anger
+|mod_type                         = AlliesInPresenceCriticalStrikeMultiplier
+|tags                             = damage, critical
+|stat1_id                         = allies_in_presence_critical_strike_multiplier_+
+|stat1_min                        = 15
+|stat1_max                        = 19
+|stat_text                        = [[Allies]] in your [[Presence]] have (15-19)% increased [[Critical Damage Bonus]]
+|spawn_weight1_tag                = sceptre
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Area
+|id                               = ExpeditionSubArea_BlackKnightBoss
+|name                             = Tomb of the Fallen Knight
+|act                              = 10
+|area_level                       = 80
+|loading_screen                   = AtlasLoadingScreen
+|parent_area_id                   = G_Endgame_Town
+|modifier_ids                     = MapPinnacleNoExperienceGainOrLoss
+|boss_monster_ids                 = Metadata/Monsters/LeagueExpeditionNew/Expedition2/StarfallKnightBoss
+|is_map_area                      = True
+}}

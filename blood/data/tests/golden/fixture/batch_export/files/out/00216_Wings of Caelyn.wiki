@@ -1,0 +1,12 @@
+{{Item
+|name = Wings of Caelyn
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Rusted Greathelm
+|explicit1_text = +20 to Armour
+|explicit2_text = (5-15)% increased Rarity of Items found
+|explicit3_text = +(20-30) to Dexterity
+|explicit4_text = Gain 1 Rage on Melee Hit
+|explicit5_text = Every Rage also grants 1% increased Stun Threshold
+|flavour_text = The older brother retained calm in the midst of fury.
+}}

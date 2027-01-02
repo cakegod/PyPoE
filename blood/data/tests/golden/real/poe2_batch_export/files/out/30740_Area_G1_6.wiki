@@ -1,0 +1,12 @@
+{{Area
+|id                               = G1_6
+|name                             = The Grim Tangle
+|act                              = 1
+|area_level                       = 6
+|loading_screen                   = OldForest
+|parent_area_id                   = G1_town
+|boss_monster_ids                 = Metadata/Monsters/BeehiveBehemoth/FungusBehemoth
+|has_waypoint                     = True
+|connection_ids                   = G1_4, G1_7
+|flavour_text                     = A simple ditch becomes a labyrinth when the mind twists upon itself.
+}}

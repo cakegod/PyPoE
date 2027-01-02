@@ -1,0 +1,18 @@
+{{Mod
+|id                               = AdditionalArrow1
+|mod_groups                       = AdditionalArrows
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 55
+|name                             = of Splintering
+|mod_type                         = AdditionalArrows
+|tags                             = attack
+|stat1_id                         = number_of_additional_arrows
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Bow [[Attack]]s fire an additional Arrow
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

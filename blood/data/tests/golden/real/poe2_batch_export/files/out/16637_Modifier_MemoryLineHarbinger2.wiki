@@ -1,0 +1,21 @@
+{{Mod
+|id                               = MemoryLineHarbinger2
+|mod_groups                       = MemoryLineType
+|domain                           = 34
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Phaaryl
+|mod_type                         = MemoryLineHarbinger2
+|domain_name                      = Memory Line
+|stat1_id                         = memory_line_type_hash
+|stat1_min                        = 29521
+|stat1_max                        = 29521
+|stat2_id                         = display_memory_line_harbinger_portals_everywhere
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Areas contain additional Harbinger Portals<br>Harbinger Portals drop additional Currency Shards when destroyed
+|spawn_weight1_tag                = memory_line_kirac
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

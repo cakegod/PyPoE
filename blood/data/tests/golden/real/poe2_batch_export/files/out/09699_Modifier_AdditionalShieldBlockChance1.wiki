@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AdditionalShieldBlockChance1
+|mod_groups                       = IncreasedShieldBlockPercentage
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 42
+|name                             = of the Essence
+|mod_type                         = IncreasedShieldBlockPercentage
+|tags                             = block
+|stat1_id                         = local_additional_block_chance_%
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = +(1-2)% Chance to Block
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

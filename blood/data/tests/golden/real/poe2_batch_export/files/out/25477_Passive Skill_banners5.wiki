@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = banners5
+|name                                = Banner Duration
+|icon                                = BannerResourceAreaNode
+|stat1_id                            = banner_duration_+%
+|stat1_value                         = 20
+|stat_text                           = [[Banner]] Skills have 20% increased Duration
+|tree1_id                            = Default
+|tree1_connections                   = banners7,banners4_,attributes45
+|connections                         = banners7,banners4_,attributes45
+}}

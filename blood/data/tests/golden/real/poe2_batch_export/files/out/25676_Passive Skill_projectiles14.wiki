@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = projectiles14
+|name                                = Projectile Damage
+|icon                                = projectilespeed
+|stat1_id                            = projectile_damage_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased [[Projectile]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = ranger_huntress_notable2,projectiles8
+|connections                         = ranger_huntress_notable2,projectiles8
+}}

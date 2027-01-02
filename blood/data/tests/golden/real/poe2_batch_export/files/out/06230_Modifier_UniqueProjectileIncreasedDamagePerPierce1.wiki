@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueProjectileIncreasedDamagePerPierce1
+|mod_groups                       = ProjectileDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ProjectileIncreasedDamagePerPierce
+|tags                             = damage
+|stat1_id                         = projectile_damage_+%_per_pierced_enemy
+|stat1_min                        = 42
+|stat1_max                        = 64
+|stat_text                        = [[Projectile]]s deal (42-64)% increased Damage with [[Hit Damage|Hits]] for each time they have [[Pierce]]d
+}}

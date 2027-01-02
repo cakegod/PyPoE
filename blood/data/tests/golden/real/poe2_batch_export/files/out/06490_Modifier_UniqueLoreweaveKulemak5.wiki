@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLoreweaveKulemak5
+|mod_groups                       = SpiritReservationEfficiency
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpiritReservationEfficiency
+|stat1_id                         = base_spirit_reservation_efficiency_+%
+|stat1_min                        = 6
+|stat1_max                        = 10
+|stat_text                        = (6-10)% increased [[Spirit]] [[Reservation]] [[Efficiency]] of Skills
+}}

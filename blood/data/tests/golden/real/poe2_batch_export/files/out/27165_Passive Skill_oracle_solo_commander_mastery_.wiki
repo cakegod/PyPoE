@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = oracle_solo_commander_mastery_
+|name                                = Minion Mastery
+|is_icon_only                        = True
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = oracle_solo_commander3
+|connections                         = oracle_solo_commander3
+}}

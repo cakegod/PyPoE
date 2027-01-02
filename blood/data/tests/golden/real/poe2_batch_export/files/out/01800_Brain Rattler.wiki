@@ -1,0 +1,10 @@
+{{Item
+|name = Brain Rattler
+|class_id = Two Hand Mace
+|rarity_id = unique
+|base_item = Studded Greatclub
+|explicit1_text = Adds 1 to (110-115) Lightning Damage
+|explicit2_text = (10-15)% increased Attack Speed
+|explicit3_text = All damage with this Weapon causes Electrocution buildup
+|flavour_text = The mind may have no limits, but the skull sure does.
+}}

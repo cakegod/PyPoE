@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence49
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes14,life_costs4,minion_offence41,elemental12,attributes53,attributes33,intelligence2
+|connections                         = attributes14,life_costs4,minion_offence41,elemental12,attributes53,attributes33,intelligence2
+}}

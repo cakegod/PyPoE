@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueStatLifeReservation1
+|mod_groups                       = ReservesLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StatLifeReservation
+|tags                             = resource, life
+|stat1_id                         = life_reserved_by_stat_only_for_midnight_bargain_and_infernalist_%
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = [[Reservation|Reserves]] 15% of Life
+}}

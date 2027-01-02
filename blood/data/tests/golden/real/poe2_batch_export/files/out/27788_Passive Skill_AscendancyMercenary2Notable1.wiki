@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyMercenary2Notable1
+|name                                = Pitiless Killer
+|ascendancy_class                    = Witchhunter
+|is_notable                          = True
+|icon                                = WitchunterCullingStrike (Witchhunter)
+|stat1_id                            = kill_enemy_on_hit_if_under_10%_life
+|stat1_value                         = 1
+|stat_text                           = [[Culling Strike]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary2Small2,AscendancyMercenary2Small1
+|connections                         = AscendancyMercenary2Small2,AscendancyMercenary2Small1
+}}

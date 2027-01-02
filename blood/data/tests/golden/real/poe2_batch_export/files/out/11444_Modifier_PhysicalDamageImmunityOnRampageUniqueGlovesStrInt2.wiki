@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PhysicalDamageImmunityOnRampageUniqueGlovesStrInt2
+|mod_groups                       = PhysicalDamageImmunityOnRampage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageImmunityOnRampage
+|stat1_id                         = gain_physical_damage_immunity_on_rampage_threshold_ms
+|stat1_min                        = 1500
+|stat1_max                        = 1500
+|stat_text                        = Gain Immunity to Physical Damage for 1.5 seconds on Rampage
+}}

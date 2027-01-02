@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyShadow2Small6
+|name                                = Blind Effect
+|ascendancy_class                    = Infiltrator
+|icon                                = InflitratorNode (Infiltrator)
+|stat1_id                            = blind_effect_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Blind]] Effect
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyShadow2Notable5,AscendancyShadow2Start
+|connections                         = AscendancyShadow2Notable5,AscendancyShadow2Start
+}}

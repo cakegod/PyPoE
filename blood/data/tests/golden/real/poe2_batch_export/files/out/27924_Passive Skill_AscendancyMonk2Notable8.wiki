@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Notable8
+|name                                = Faith is a Choice
+|ascendancy_class                    = Invoker
+|granted_skill                       = MeditatePlayer
+|is_notable                          = True
+|icon                                = InvokerGrantsMeditate (Invoker)
+|stat_text                           = Grants Skill: [[Meditate]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Small9
+|connections                         = AscendancyMonk2Small9
+}}

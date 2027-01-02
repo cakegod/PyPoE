@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedMinionAttackSpeedUnique__1_
+|mod_groups                       = MinionAttackSpeed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MinionAttackSpeed
+|tags                             = minion_speed, attack, speed, minion
+|stat1_id                         = minion_attack_speed_+%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = Minions have (10-15)% increased [[Attack]] Speed
+}}

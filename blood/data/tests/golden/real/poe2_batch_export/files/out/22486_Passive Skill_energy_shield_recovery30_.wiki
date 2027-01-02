@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = energy_shield_recovery30__
+|name                                = Energy Shield Delay
+|icon                                = EnergyShieldNode
+|stat1_id                            = energy_shield_delay_-%
+|stat1_value                         = 6
+|stat_text                           = 6% [[Energy Shield|faster start of Energy Shield Recharge]]
+|tree1_id                            = Default
+|tree1_connections                   = energy_shield_recovery16,energy_shield_recovery31
+|connections                         = energy_shield_recovery16,energy_shield_recovery31
+}}

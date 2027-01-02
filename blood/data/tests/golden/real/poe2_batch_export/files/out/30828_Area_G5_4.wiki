@@ -1,0 +1,13 @@
+{{Area
+|id                               = G5_4
+|name                             = Den of Pleasure
+|act                              = 5
+|area_level                       = 59
+|tags                             = area_with_water
+|loading_screen                   = Plaza
+|parent_area_id                   = G5_town
+|boss_monster_ids                 = Metadata/Monsters/DwarvenPipeCaster/DwarvenPipeBoss
+|has_waypoint                     = True
+|connection_ids                   = G5_10, G5_12
+|flavour_text                     = Moulded by the darkest fantasies gold could buy.
+}}

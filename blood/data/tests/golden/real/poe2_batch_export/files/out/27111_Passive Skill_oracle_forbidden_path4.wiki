@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = oracle_forbidden_path4
+|name                                = Minion Damage
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_damage_+%
+|stat1_value                         = 15
+|stat_text                           = [[Minion]]s deal 15% increased Damage
+|tree1_id                            = Default
+|tree1_connections                   = oracle_forbidden_path5,oracle_forbidden_path3
+|connections                         = oracle_forbidden_path5,oracle_forbidden_path3
+}}

@@ -1,0 +1,14 @@
+{{Item
+|name = Cat O' Nine Tails
+|class_id = Belt
+|rarity_id = unique
+|base_item = Utility Belt
+|implicit1_text = Has (1-3) Charm Slots
+|implicit2_text = 20% of Flask Recovery applied Instantly
+|explicit1_text = +(120-200) to maximum Life
+|explicit2_text = Regenerate 5% of maximum Life per second if you have been Hit Recently
+|explicit3_text = (25-50)% increased Life Recovery rate
+|explicit4_text = Life Recovery other than Flasks cannot Recover Life to above Low Life
+|explicit5_text = Gain Physical Thorns damage equal to 8% - 12% of maximum Life
+|flavour_text = A Templar thinks he's righteous for flogging<br>himself once for every ten lashings he gives.
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancySorceress1Notable10
+|name                                = Refracted Infusion
+|ascendancy_class                    = Stormweaver
+|is_notable                          = True
+|icon                                = StormweaverRemnant1 (Stormweaver)
+|stat1_id                            = chance_%_for_extra_infusion_on_infused_remnant_pickup
+|stat1_value                         = 100
+|stat_text                           = When collecting an [[Elemental Infusion]], gain another different [[Elemental Infusion]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress1Small10
+|connections                         = AscendancySorceress1Small10
+}}

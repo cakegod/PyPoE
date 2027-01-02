@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeDesert1
+|name                                = Desert Biome: Essence Chance
+|is_atlas_passive                    = True
+|icon                                = DesertBiomeNode (AtlasTrees)
+|stat1_id                            = map_desert_monolith_chance_+%
+|stat1_value                         = 60
+|stat_text                           = 60% increased chance of [[Essence (encounter)|Essences]] in [[Biome|Desert]] Areas
+}}

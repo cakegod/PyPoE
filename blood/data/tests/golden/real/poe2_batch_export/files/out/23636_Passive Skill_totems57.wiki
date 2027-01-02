@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = totems57
+|name                                = Hinekora's Protection
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = totems_cannot_die_if_summoned_recently
+|stat1_value                         = 1
+|stat2_id                            = chaos_damage_resistance_%_while_totem_active
+|stat2_value                         = 10
+|stat_text                           = Your [[Totem]]s cannot die if they have been Summoned [[Recently]]<br>+10% to [[Chaos Resistance]] while you have a [[Totem]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_totem233,jewel_slot1991,totems63,totems10
+|connections                         = mastery_totem233,jewel_slot1991,totems63,totems10
+}}

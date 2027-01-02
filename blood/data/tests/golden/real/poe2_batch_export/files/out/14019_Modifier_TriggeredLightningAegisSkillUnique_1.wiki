@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TriggeredLightningAegisSkillUnique__1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TriggeredLightningAegisSkill
+|tags                             = skill
+|stat1_id                         = local_display_cast_lightning_aegis_on_gain_skill
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Triggers Level 20 Lightning Aegis when Equipped
+}}

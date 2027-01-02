@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinSanguimancy1
+|mod_groups                       = LifeCost
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Sanguimancy
+|mod_type                         = LifeCost
+|tags                             = resource, life
+|domain_name                      = Assassin Coin
+|stat1_id                         = base_skill_cost_life_instead_of_mana_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% of Skill Mana Costs [[Stat conversion|Converted]] to Life Costs
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

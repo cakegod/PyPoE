@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = stun_threshold31
+|name                                = Unbending
+|is_notable                          = True
+|icon                                = life1
+|stat1_id                            = stun_threshold_+%_for_each_time_hit_recently_up_to_100%
+|stat1_value                         = 10
+|stat2_id                            = maximum_life_+%
+|stat2_value                         = 3
+|stat_text                           = 10% increased [[Stun Threshold]] for each time you've been [[Hit]] by an Enemy [[Recently]], up to 100%<br>3% increased maximum Life
+|tree1_id                            = Default
+|tree1_connections                   = mastery_warcry252_,stun_threshold27
+|connections                         = mastery_warcry252_,stun_threshold27
+}}

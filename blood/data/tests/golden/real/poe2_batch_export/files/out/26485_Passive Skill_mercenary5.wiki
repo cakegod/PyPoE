@@ -1,0 +1,20 @@
+{{Passive skill
+|id                                  = mercenary5
+|name                                = Hunter
+|is_notable                          = True
+|icon                                = WitchunterNode (Witchhunter)
+|stat1_id                            = can_see_monster_categories
+|stat1_value                         = 1
+|stat2_id                            = damage_+%_vs_demons
+|stat2_value                         = 50
+|stat3_id                            = hit_damage_immobilisation_multiplier_+%_vs_constructs
+|stat3_value                         = 50
+|stat4_id                            = ailment_duration_+%_vs_beasts
+|stat4_value                         = 50
+|stat5_id                            = damage_against_undead_+%
+|stat5_value                         = 50
+|stat_text                           = 50% increased damage against Demons<br>50% increased [[Immobilised|Immobilisation]] buildup against Constructs<br>50% increased duration of [[Ailments]] on Beasts<br>50% increased damage against [[Undead]] enemies
+|tree1_id                            = Default
+|tree1_connections                   = mercenary4,mercenary3,mercenary2,mercenary1,mastery_trap_6758
+|connections                         = mercenary4,mercenary3,mercenary2,mercenary1,mastery_trap_6758
+}}

@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = duration_spells7
+|name                                = Slow Effect on You and Attack Speed
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = base_slow_potency_+%
+|stat1_value                         = -4
+|stat2_id                            = attack_speed_+%
+|stat2_value                         = 2
+|stat_text                           = 4% reduced [[Slow]]ing Potency of [[Debuff]]s on You<br>2% increased [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = duration_spells10,attributes82,duration_spells8
+|connections                         = duration_spells10,attributes82,duration_spells8
+}}

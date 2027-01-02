@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = aftershock5
+|name                                = Aftershock Chance
+|icon                                = AreaDmgNode
+|stat1_id                            = your_slam_aftershock_chance_%
+|stat1_value                         = 5
+|stat_text                           = 5% [[Surpassing]] chance for [[Slam]] Skills you use yourself to cause an [[Aftershock]]
+|tree1_id                            = Default
+|tree1_connections                   = aftershock3,aftershock7
+|connections                         = aftershock3,aftershock7
+}}

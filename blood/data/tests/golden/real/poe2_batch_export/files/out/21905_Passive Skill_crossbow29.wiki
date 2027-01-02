@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = crossbow29
+|name                                = Specialised Shots
+|is_notable                          = True
+|icon                                = CrossbowNotable
+|stat1_id                            = projectile_speed_+%_with_crossbow_skills
+|stat1_value                         = 15
+|stat2_id                            = crossbow_damage_+%
+|stat2_value                         = 20
+|stat_text                           = 15% increased Bolt Speed<br>20% increased Damage with [[Crossbow]]s
+|tree1_id                            = Default
+|tree1_connections                   = crossbow27,crossbow28,mastery_crossbow_6421_
+|connections                         = crossbow27,crossbow28,mastery_crossbow_6421_
+}}

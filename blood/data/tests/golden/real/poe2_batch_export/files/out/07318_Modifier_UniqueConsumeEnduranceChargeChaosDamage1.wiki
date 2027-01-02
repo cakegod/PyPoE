@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueConsumeEnduranceChargeChaosDamage1
+|mod_groups                       = ChaosDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ConsumeEnduranceChargeChaosDamage
+|stat1_id                         = attack_consume_endurance_charge_to_gain_%_of_damage_as_chaos
+|stat1_min                        = 150
+|stat1_max                        = 150
+|stat_text                        = Damaging [[Attack]]s which do not already consume [[Endurance Charge]]s consume an [[Endurance Charge]]s if able to [[Gain]] 150% of damage as [[Chaos]] damage
+}}

@@ -1,0 +1,7 @@
+{{Area
+|id                               = IncursionTemplePresent
+|name                             = Lost Temple
+|act                              = 1
+|area_level                       = 65
+|loading_screen                   = AtziriLoadingScreen
+}}

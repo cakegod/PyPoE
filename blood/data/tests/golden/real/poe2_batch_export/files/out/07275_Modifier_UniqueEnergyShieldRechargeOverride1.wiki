@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueEnergyShieldRechargeOverride1
+|mod_groups                       = EnergyShieldDelay
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnergyShieldRechargeOverride
+|stat1_id                         = energy_shield_recharge_delay_override_ms
+|stat1_min                        = 10000
+|stat1_max                        = 10000
+|stat_text                        = Your base [[Energy Shield]] [[Energy Shield|Recharge Delay]] is 10 seconds
+}}

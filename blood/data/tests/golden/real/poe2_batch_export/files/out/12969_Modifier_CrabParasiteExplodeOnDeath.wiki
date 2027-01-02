@@ -1,0 +1,16 @@
+{{Mod
+|id                               = CrabParasiteExplodeOnDeath
+|mod_groups                       = LabyrinthIzaroLife
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CrabParasiteChaosExplode
+|tags                             = chaos_damage, damage, chaos
+|stat1_id                         = base_monster_will_be_deleted_on_death
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = explode_on_death_%_main_hand_damage_to_deal_as_chaos
+|stat2_min                        = 20
+|stat2_max                        = 20
+|stat_text                        = 
+}}

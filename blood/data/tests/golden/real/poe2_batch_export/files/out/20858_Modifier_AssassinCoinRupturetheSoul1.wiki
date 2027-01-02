@@ -1,0 +1,18 @@
+{{Mod
+|id                               = AssassinCoinRupturetheSoul1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Rupture the Soul
+|mod_type                         = AssassinCoinRupturetheSoul
+|domain_name                      = Assassin Coin
+|stat1_id                         = explode_cursed_enemies_for_25%_life_as_chaos_on_kill_chance_%
+|stat1_min                        = 12
+|stat1_max                        = 12
+|stat2_id                         = allies_in_presence_have_explode_cursed_enemies_for_25%_life_as_chaos_on_kill_chance_%
+|stat2_min                        = 12
+|stat2_max                        = 12
+|stat_text                        = [[Curse]]d Enemies killed by you, or by [[Allies]] in your [[Presence]], have a 12% chance to explode, dealing a quarter of their maximum Life as [[Chaos]] damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

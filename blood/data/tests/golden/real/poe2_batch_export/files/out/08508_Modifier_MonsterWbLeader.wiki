@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MonsterWbLeader
+|mod_groups                       = MonsterWbDrops
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterWbDrops
+|stat1_id                         = monster_dropped_item_quantity_+%
+|stat1_min                        = 1500
+|stat1_max                        = 1500
+|stat2_id                         = monster_dropped_item_rarity_+%
+|stat2_min                        = 2000
+|stat2_max                        = 2000
+|stat_text                        = 
+}}

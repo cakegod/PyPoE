@@ -1,0 +1,34 @@
+{{Mod
+|id                               = HeistContractMonsterChaosDamage1
+|mod_groups                       = MapMonsterChaosDamage
+|domain                           = 23
+|generation_type                  = 1
+|required_level                   = 73
+|max_level                        = 77
+|name                             = Profane
+|mod_type                         = HeistContractMonsterChaosDamage
+|stat1_id                         = map_monsters_%_physical_damage_to_gain_as_chaos
+|stat1_min                        = 21
+|stat1_max                        = 25
+|stat2_id                         = map_monsters_withered_on_hit_for_2_seconds_%_chance
+|stat2_min                        = 100
+|stat2_max                        = 100
+|stat3_id                         = map_item_drop_quantity_+%
+|stat3_min                        = 16
+|stat3_max                        = 16
+|stat4_id                         = map_item_drop_rarity_+%
+|stat4_min                        = 9
+|stat4_max                        = 9
+|stat5_id                         = heist_monster_spawner_alive_limit_+%
+|stat5_min                        = 6
+|stat5_max                        = 6
+|stat6_id                         = heist_contract_alert_level_+%_final
+|stat6_min                        = -6
+|stat6_max                        = -6
+|stat7_id                         = heist_contract_lockdown_timer_+%
+|stat7_min                        = 6
+|stat7_max                        = 6
+|stat_text                        = Monsters deal (21-25)% of Physical Damage as Extra Chaos<br>Monsters Inflict Withered for 2 seconds on Hit<br>16% increased Quantity of Items found in this Area<br>9% increased [[Rarity]] of Items found in this Area<br>6% less raising of Alert Level<br>6% increased time before Lockdown
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

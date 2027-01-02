@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWarrior3Notable5
+|name                                = Forged in Flame
+|ascendancy_class                    = Smith of Kitava
+|is_notable                          = True
+|icon                                = SmithOfKitavaImprovedFireResistAppliesToColdLightning (SmithofKitava)
+|stat1_id                            = modifiers_to_maximum_fire_resistance_apply_to_maximum_cold_and_lightning_resistance
+|stat1_value                         = 1
+|stat_text                           = Modifiers to [[Maximum Fire Resistance]] also grant [[Maximum Resistance|Maximum Cold and Lightning Resistance]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior3Small5
+|connections                         = AscendancyWarrior3Small5
+}}

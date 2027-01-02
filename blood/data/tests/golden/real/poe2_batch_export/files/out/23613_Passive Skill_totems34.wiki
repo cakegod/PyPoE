@@ -1,0 +1,20 @@
+{{Passive skill
+|id                                  = totems34
+|name                                = Tawhoa's Cultivation
+|is_notable                          = True
+|icon                                = totemandbrandlife
+|stat1_id                            = life_regenerate_rate_per_second_%_while_totem_active
+|stat1_value                         = 1
+|stat2_id                            = fire_damage_resistance_%_while_totem_active
+|stat2_value                         = 10
+|stat3_id                            = cold_damage_resistance_%_while_totem_active
+|stat3_value                         = 10
+|stat4_id                            = lightning_damage_resistance_%_while_totem_active
+|stat4_value                         = 10
+|stat5_id                            = additional_maximum_all_elemental_resistances_%_while_totem_active
+|stat5_value                         = 1
+|stat_text                           = Regenerate 1% of maximum Life per second while you have a [[Totem]]<br>+10% to [[Fire Resistance]] while you have a [[Totem]]<br>+10% to [[Cold Resistance]] while you have a [[Totem]]<br>+10% to [[Lightning Resistance]] while you have a [[Totem]]<br>+1% to [[Maximum Resistance|Maximum Elemental Resistances]] while you have a [[Totem]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_totem_6148,totems12_,totems45
+|connections                         = mastery_totem_6148,totems12_,totems45
+}}

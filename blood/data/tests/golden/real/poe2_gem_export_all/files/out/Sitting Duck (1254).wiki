@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Sitting Duck
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemSittingDuck
+|gem_effect_id                           = SittingDuckSupport
+|skill_id                                = SupportSittingDuckPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Physical
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Sitting Duck
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing targets [[Pinned]] by Supported Skills to also take increased [[Physical]] damage while [[Pinned]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Enemies [[Pinned]] by Supported Skills take 20% increased [[Physical]] damage while [[Pinned]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = pinned_enemies_have_physical_damage_taken_+%
+|static_stat1_value                      = 20
+|level1                                  = 1
+}}

@@ -1,0 +1,17 @@
+{{Item
+|name = Corsair Coat
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyDex10Endgame
+|size_x = 2
+|size_y = 3
+|tags = dex_armour, karui_basetype, body_armour, armour, default
+|drop_level = 80
+|required_level = 80
+|required_dexterity = 121
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 451
+|evasion_min = 451
+|implicit1 = BodyArmourImplicitMovementVelocity1
+|movement_speed = -3
+}}

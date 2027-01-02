@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LocalIncreasedEnergyShieldPercent5
+|mod_groups                       = DefencesPercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 54
+|name                             = Dauntless
+|mod_type                         = LocalEnergyShieldPercent
+|tags                             = defences, energy_shield
+|stat1_id                         = local_energy_shield_+%
+|stat1_min                        = 68
+|stat1_max                        = 79
+|stat_text                        = (68-79)% increased [[Energy Shield]]
+|spawn_weight1_tag                = int_armour
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

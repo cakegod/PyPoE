@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = attack40
+|name                                = Attack Damage while no remaining Life Flasks
+|icon                                = damage
+|stat1_id                            = attack_damage_+%_when_no_remaining_life_flask_uses
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Attack]] Damage while you have no Life [[Flask]] uses left
+|tree1_id                            = Default
+|tree1_connections                   = attack39,attack21,attack38_
+|connections                         = attack39,attack21,attack38_
+}}

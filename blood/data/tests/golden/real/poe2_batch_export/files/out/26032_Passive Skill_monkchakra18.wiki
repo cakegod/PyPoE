@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = monkchakra18
+|name                                = Chakra of Life
+|is_notable                          = True
+|icon                                = MonkHealthChakra
+|stat1_id                            = maximum_life_+%
+|stat1_value                         = 3
+|stat2_id                            = life_recovery_rate_+%
+|stat2_value                         = 10
+|stat_text                           = 3% increased maximum Life<br>10% increased Life Recovery rate
+|tree1_id                            = Default
+|tree1_connections                   = monkchakra14,monkchakra17_
+|connections                         = monkchakra14,monkchakra17_
+}}

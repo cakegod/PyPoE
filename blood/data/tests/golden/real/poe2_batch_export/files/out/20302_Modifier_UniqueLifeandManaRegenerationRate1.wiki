@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueLifeandManaRegenerationRate1
+|mod_groups                       = LifeAndManaRegenerationRate
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LifeAndManaRegenerationRate
+|tags                             = resource, life, mana
+|stat1_id                         = life_and_mana_regeneration_rate_+%
+|stat1_min                        = 10
+|stat1_max                        = 50
+|stat_text                        = (10-50)% increased Life and Mana Regeneration Rate
+}}

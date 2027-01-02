@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueElementalDamageContributesToBleeding1
+|mod_groups                       = ElementalDamageContributesToBleed
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 38
+|mod_type                         = ElementalDamageContributesToBleeding
+|tags                             = bleed, physical, elemental, ailment
+|stat1_id                         = elemental_damage_can_inflict_bleeding
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Elemental Damage]] also [[Contributes]] to [[Bleeding]] [[Magnitude]]
+}}

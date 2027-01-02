@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterInherentStealthDetectionRangeMinus100
+|mod_groups                       = StealthDetectionRange
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterInherentStealthDetectionRange
+|stat1_id                         = monster_inherent_stealth_detection_radius_+%_final
+|stat1_min                        = -100
+|stat1_max                        = -100
+|stat_text                        = 
+}}

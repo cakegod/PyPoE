@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueFireDamageConvertToCold1
+|mod_groups                       = BaseElementalConversion
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FireDamageConvertToCold
+|stat1_id                         = non_skill_base_fire_damage_%_to_convert_to_cold
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% of [[Fire]] Damage [[Damage conversion|Converted]] to [[Cold]] Damage
+}}

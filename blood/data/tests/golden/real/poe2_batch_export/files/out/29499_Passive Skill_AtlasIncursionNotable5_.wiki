@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasIncursionNotable5_
+|name                                = Transcendent Progress
+|atlas_sub_tree                      = Incursion
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = AlvaNotable3 (AtlasTrees)
+|stat1_id                            = map_incursion_room_tier_4_unlocked
+|stat1_value                         = 1
+|stat_text                           = Temple Rooms may now be upgraded to Tier 4
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasIncursionSmall17_
+|connections                         = AtlasIncursionSmall17_
+}}

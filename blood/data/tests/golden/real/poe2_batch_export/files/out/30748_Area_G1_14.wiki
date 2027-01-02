@@ -1,0 +1,11 @@
+{{Area
+|id                               = G1_14
+|name                             = The Manor Ramparts
+|act                              = 1
+|area_level                       = 14
+|loading_screen                   = BaronAndBeast
+|parent_area_id                   = G1_town
+|has_waypoint                     = True
+|connection_ids                   = G1_13_2, G1_15
+|flavour_text                     = Ancient walls only served to fester Corruption like a swelling boil.
+}}

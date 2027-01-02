@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyWarrior2Small4
+|name                                = Warcry Speed
+|ascendancy_class                    = Warbringer
+|icon                                = WarbringerNode (Warbringer)
+|stat1_id                            = warcry_speed_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Warcry]] Speed
+}}

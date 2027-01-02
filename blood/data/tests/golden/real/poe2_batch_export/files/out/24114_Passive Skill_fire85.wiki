@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = fire85
+|name                                = Pyromancer
+|is_notable                          = True
+|icon                                = firedamageint
+|stat1_id                            = fire_damage_+%
+|stat1_value                         = 20
+|stat2_id                            = cast_speed_+%_while_ignited
+|stat2_value                         = 10
+|stat3_id                            = movement_speed_penalty_+%_while_performing_fire_skills
+|stat3_value                         = -5
+|stat_text                           = 20% increased [[Fire]] Damage<br>10% increased Cast Speed while Ignited<br>5% reduced Movement Speed Penalty from using Fire Skills while moving
+|tree1_id                            = Default
+|tree1_connections                   = fire74,mastery_fire_6514
+|connections                         = fire74,mastery_fire_6514
+}}

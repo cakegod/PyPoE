@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapSimulacrumAreaOfEffect3
+|mod_groups                       = MapSimulacrumMonsterOther
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapSimulacrumAreaOfEffect
+|stat1_id                         = map_monsters_area_of_effect_+%
+|stat1_min                        = 80
+|stat1_max                        = 80
+|stat_text                        = Monsters have 80% increased Area of Effect
+}}

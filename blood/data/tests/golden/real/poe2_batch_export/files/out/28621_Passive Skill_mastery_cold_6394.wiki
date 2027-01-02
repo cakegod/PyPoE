@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_cold_6394
+|name                                = Cold Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupCast
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = cold17,cold22
+|connections                         = cold17,cold22
+}}

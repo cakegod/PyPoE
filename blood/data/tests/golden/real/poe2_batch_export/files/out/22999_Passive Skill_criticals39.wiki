@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = criticals39
+|name                                = Preemptive Strike
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = opening_strike_critical_damage_bonus_+
+|stat1_value                         = 45
+|stat_text                           = [[OpeningBlow|Opening Blows]] have 45% increased [[CriticalDamageBonus|Critical Damage Bonus]]
+|tree1_id                            = Default
+|tree1_connections                   = criticals37,mastery_critical_267
+|connections                         = criticals37,mastery_critical_267
+}}

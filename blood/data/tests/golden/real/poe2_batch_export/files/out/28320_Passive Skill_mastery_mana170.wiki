@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = mastery_mana170
+|name                                = Mana Mastery
+|is_icon_only                        = True
+|icon                                = MasteryGroupMana
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = mana_flasks34
+|connections                         = mana_flasks34
+}}

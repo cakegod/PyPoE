@@ -1,0 +1,11 @@
+return {["fields"]={"Id","Stats","StatValues","PeriodicVariation","Unknown0","Unknown1","Unknown2","Unknown3","Unknown4","Unknown5","Flag0","Flag1"},["types"]={"ref|string","ref|list|ref|out","ref|list|int","ref|out","int","int","int","int","int","int","bool","bool"},["key"]="Id",["count"]=11,["links"]={["Stats"]={"Stats",0,""},["PeriodicVariation"]={"MicrotransactionPeriodicCharacterEffectVariations",0,""}},["rows"]={{"CultistSpiritWeapon",{15484},{1},179,40,80,0,0,1,1,true,false},
+{"MercenarySpiritWeapon",{15485},{1},180,40,80,0,0,1,1,true,false},
+{"PyromaniacSpiritWeapon",{15486},{1},181,40,80,0,0,1,1,true,false},
+{"TemplarZealotSpiritWeapon",{15487},{1},182,40,80,0,0,1,1,true,false},
+{"PredatoryFarrulsFurApparition",{15550},{1},183,0,0,0,0,3,1,true,false},
+{"OshabisHeaddressStrApparition",{15558},{1},184,3,3,0,0,3,1,true,false},
+{"OshabisHeaddressDexApparition",{15559},{1},185,3,3,0,0,3,1,true,false},
+{"OshabisHeaddressIntApparition",{15560},{1},186,3,3,0,0,3,1,true,false},
+{"HateforgeAtziriApparition",{16064},{1},194,4,4,0,0,2,1,false,false},
+{"VentorsGambleBoxCars",{16120},{1},195,3,3,0,0,2,1,true,true},
+{"VentorsGambleSnakeEyes",{16120},{1},196,3,3,0,0,2,1,true,true}},["ids"]={["CultistSpiritWeapon"]=1,["MercenarySpiritWeapon"]=2,["PyromaniacSpiritWeapon"]=3,["TemplarZealotSpiritWeapon"]=4,["PredatoryFarrulsFurApparition"]=5,["OshabisHeaddressStrApparition"]=6,["OshabisHeaddressDexApparition"]=7,["OshabisHeaddressIntApparition"]=8,["HateforgeAtziriApparition"]=9,["VentorsGambleBoxCars"]=10,["VentorsGambleSnakeEyes"]=11}}

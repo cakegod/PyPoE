@@ -1,0 +1,18 @@
+{{Mod
+|id                               = LifeLeechLocal1
+|mod_groups                       = LifeLeech
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Parasite
+|mod_type                         = LifeLeechLocalPermyriad
+|tags                             = resource, life, physical, attack
+|stat1_id                         = local_life_leech_from_physical_damage_permyriad
+|stat1_min                        = 500
+|stat1_max                        = 590
+|stat_text                        = [[Leech]]es (5-5.9)% of [[Physical]] Damage as Life
+|spawn_weight1_tag                = weapon
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

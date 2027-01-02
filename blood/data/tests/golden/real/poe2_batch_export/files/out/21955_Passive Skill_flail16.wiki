@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = flail16
+|name                                = Flail Area
+|icon                                = macedmg
+|stat_text                           = 
+}}

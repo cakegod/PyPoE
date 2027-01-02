@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusFreezeAmount
+|mod_groups                       = FreezeDamageIncrease
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Freezing
+|mod_type                         = FreezeDamageIncrease
+|tags                             = elemental, cold, ailment
+|stat1_id                         = hit_damage_freeze_multiplier_+%
+|stat1_min                        = 6
+|stat1_max                        = 9
+|stat_text                        = (6-9)% increased [[Freeze]] Buildup
+|spawn_weight1_tag                = int_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

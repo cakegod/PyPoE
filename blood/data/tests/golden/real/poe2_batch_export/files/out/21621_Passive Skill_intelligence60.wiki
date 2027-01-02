@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = intelligence60
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes1,duration12,duration7,intelligence59,intelligence103,mana_regeneration32,spells10
+|connections                         = attributes1,duration12,duration7,intelligence59,intelligence103,mana_regeneration32,spells10
+}}

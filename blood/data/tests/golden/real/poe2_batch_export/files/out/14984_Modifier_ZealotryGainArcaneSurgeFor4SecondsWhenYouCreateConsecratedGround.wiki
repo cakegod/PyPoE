@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ZealotryGainArcaneSurgeFor4SecondsWhenYouCreateConsecratedGround
+|mod_groups                       = AuraBonus
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ZealotryGainArcaneSurgeFor4SecondsWhenYouCreateConsecratedGround
+|stat1_id                         = gain_arcane_surge_for_4_seconds_when_you_create_consecrated_ground_while_affected_by_zealotry
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain [[Arcane Surge]] for 4 seconds when you create Consecrated Ground while affected by Zealotry
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueDrainManaHealLife1
+|mod_groups                       = DrainManaHealLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DrainManaHealLife
+|stat1_id                         = unique_body_armour_black_doubt_drain_%_mana_to_recover_life_until_full_and_dot_bypasses_es
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Damage over Time bypasses your [[Energy Shield]]<br>While not on Full Life, [[Sacrifice]] 10% of maximum Mana per Second to Recover that much Life
+}}

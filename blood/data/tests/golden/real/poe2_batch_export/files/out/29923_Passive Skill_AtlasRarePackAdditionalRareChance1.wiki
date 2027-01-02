@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasRarePackAdditionalRareChance1
+|name                                = Additional Rare Monster Chance
+|is_atlas_passive                    = True
+|icon                                = RareMonstersnode (AtlasTrees)
+|stat1_id                            = map_additional_rare_in_rare_pack_chance_+%
+|stat1_value                         = 20
+|stat_text                           = [[Rare]] Monster [[Pack]]s in your Maps have a 20% increased chance to have an [[AdditionalRareMonster|Additional Rare Monster]]
+}}

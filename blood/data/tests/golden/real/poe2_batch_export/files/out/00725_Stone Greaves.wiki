@@ -1,0 +1,15 @@
+{{Item
+|name = Stone Greaves
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsStr5
+|size_x = 2
+|size_y = 2
+|tags = str_armour, vaal_basetype, boots, armour, default
+|drop_level = 33
+|required_level = 33
+|required_strength = 45
+|armour_max = 133
+|armour_min = 133
+|drop_rarities_ids = normal, magic, rare, unique
+}}

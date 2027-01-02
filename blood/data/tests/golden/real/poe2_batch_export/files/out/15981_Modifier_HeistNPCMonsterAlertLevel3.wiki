@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCMonsterAlertLevel3
+|mod_groups                       = HeistContractMonsterAlertLevel
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of Muting
+|mod_type                         = HeistNPCMonsterAlertLevel
+|stat1_id                         = heist_contract_alert_level_from_monsters_+%
+|stat1_min                        = -10
+|stat1_max                        = -9
+|stat_text                        = (9-10)% reduced raising of Alert Level from Killing Monsters
+|spawn_weight1_tag                = heist_equipment_utility
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

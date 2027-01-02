@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = warcries28
+|name                                = Warcry Power Counted
+|icon                                = WarCryEffect
+|stat1_id                            = warcry_monster_power_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased total Power counted by Warcries
+|tree1_id                            = Default
+|tree1_connections                   = warcries24,warcries22
+|connections                         = warcries24,warcries22
+}}

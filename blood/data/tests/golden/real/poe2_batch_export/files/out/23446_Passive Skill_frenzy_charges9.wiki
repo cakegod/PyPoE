@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = frenzy_charges9
+|name                                = Fervour
+|is_notable                          = True
+|icon                                = chargedex
+|stat1_id                            = max_frenzy_charges
+|stat1_value                         = 1
+|stat_text                           = +1 to Maximum [[Frenzy Charge]]s
+|tree1_id                            = Default
+|tree1_connections                   = frenzy_charges6
+|connections                         = frenzy_charges6
+}}

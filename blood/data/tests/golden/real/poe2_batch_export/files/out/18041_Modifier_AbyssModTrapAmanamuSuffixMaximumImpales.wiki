@@ -1,0 +1,20 @@
+{{Mod
+|id                               = AbyssModTrapAmanamuSuffixMaximumImpales
+|mod_groups                       = AdditionalMaximumImpale
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Amanamu
+|mod_type                         = AdditionalMaximumImpale
+|tags                             = physical_damage, unveiled_mod, amanamu_mod, damage, physical
+|stat1_id                         = number_of_additional_maximum_impale_stacks
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = You can apply +(3-5) Maximum [[Impale]]s on targets
+|spawn_weight1_tag                = trap
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = amanamu_mod
+|spawn_weight3_value              = 1
+}}

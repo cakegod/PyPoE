@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = flasks15
+|name                                = Flask Charges Gained
+|icon                                = flaskdex
+|stat1_id                            = flask_charges_gained_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Flask]] Charges gained
+|tree1_id                            = Default
+|tree1_connections                   = flasks13,attributes73,flasks17
+|connections                         = flasks13,attributes73,flasks17
+}}

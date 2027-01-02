@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelStunThresholdDuringParry
+|mod_groups                       = StunThresholdDuringParry
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Biding
+|mod_type                         = StunThresholdDuringParry
+|tags                             = block
+|stat1_id                         = parry_stun_threshold_+%_during_parry
+|stat1_min                        = 16
+|stat1_max                        = 24
+|stat_text                        = (16-24)% increased [[Stun Threshold]] while [[Parry]]ing
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

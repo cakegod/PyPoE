@@ -1,0 +1,12 @@
+{{Item
+|name = The Wanderer
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Leather Vest
+|explicit1_text = 20% increased Experience gain
+|explicit2_text = 1% reduced Experience gained per 5 Player levels
+|explicit3_text = Ignore all Movement Penalties from Armour
+|explicit4_text = You cannot increase the Rarity of Items found
+|explicit5_text = +(100-150) to Ailment Threshold
+|explicit6_text = Wayfarer
+}}

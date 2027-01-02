@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = QuestFlagRewardPassiveKinarhaShrineActivated
+|name                                = Sisters of Garukhan
+|is_free                             = True
+|stat1_id                            = base_lightning_damage_resistance_%
+|stat1_value                         = 10
+|stat_text                           = +10% to [[Lightning Resistance]]
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = dexterity76
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = dexterity75,attributes8_,criticals75_,duelist_minions1,attack_speed9,passive_keystone_emergency_aid,projectiles46
+|connections                         = dexterity75,attributes8_,criticals75_,duelist_minions1,attack_speed9,passive_keystone_emergency_aid,projectiles46
+}}

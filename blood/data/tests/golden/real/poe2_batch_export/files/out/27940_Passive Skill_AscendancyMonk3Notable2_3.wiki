@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Notable2_3
+|name                                = Weaving Lightning
+|ascendancy_class                    = Acolyte of Chayula
+|is_notable                          = True
+|icon                                = AcolyteOfChayulaUnravellingLightning (AcolyteofChayula)
+|stat1_id                            = chaos_damage_can_shock
+|stat1_value                         = 1
+|stat_text                           = [[Chaos]] Damage from [[Hit]]s also [[Contributes]] to [[Shock]] Chance
+}}

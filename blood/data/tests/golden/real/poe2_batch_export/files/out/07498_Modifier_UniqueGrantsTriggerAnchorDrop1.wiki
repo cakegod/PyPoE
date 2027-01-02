@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueGrantsTriggerAnchorDrop1
+|mod_groups                       = UniqueTriggerAnchorDrop
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueTriggerAnchorDrop
+|granted_skill                    = AnchorDropPlayer
+|stat1_id                         = trigger_anchor_drop_on_heavy_stunning_rare_or_unique_enemy
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Trigger]] Anchor Drop Skill when you [[Heavy Stun]] [[Rarity|Rare and Unique]] Enemies
+}}

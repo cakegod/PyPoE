@@ -1,0 +1,12 @@
+{{Mod
+|id                               = FishingLureTypeUnique__1__
+|mod_groups                       = FishingLureType
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FishingLureType
+|stat1_id                         = fishing_lure_type
+|stat1_min                        = 4
+|stat1_max                        = 4
+|stat_text                        = Thaumaturgical Lure
+}}

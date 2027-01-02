@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueDazeHinderedEnemies1
+|mod_groups                       = DazeDebuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HinderInflictsDaze
+|stat1_id                         = enemies_you_hinder_are_dazed
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Enemies you [[Hinder]] are [[Daze]]d
+}}

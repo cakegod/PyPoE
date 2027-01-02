@@ -1,0 +1,21 @@
+{{Mod
+|id                               = StrongboxChestDropUnique1
+|mod_groups                       = ChestDropUnique
+|domain                           = 5
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Singularity
+|mod_type                         = ChestDropUnique
+|stat1_id                         = chest_drop_additional_unqiue_items
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contains an additional Unique Item
+|spawn_weight1_tag                = strongbox_robot_rare_guard
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = currency_strongbox
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = waystone_strongbox
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 1
+}}

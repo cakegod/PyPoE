@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapEclipseWeaponsDropAnimated
+|mod_groups                       = MapEclipse
+|domain                           = 6
+|generation_type                  = 8
+|required_level                   = 1
+|name                             = of Animation
+|mod_type                         = MapEclipseWeaponsDropAnimated
+|stat1_id                         = map_weapons_drop_animated
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Living Weapons
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AtlasGenericNotable35
+|name                                = Shining Trail
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = VividPrimalWildWisps (AtlasTrees)
+|stat1_id                            = map_tormented_spirit_release_chance
+|stat1_value                         = 10
+|stat2_id                            = map_monster_dropped_item_rarity_permyriad_if_possessed
+|stat2_value                         = 2500
+|stat_text                           = [[SpiritPossessed|Possessed]] Monsters have 0.1% chance per empowerment to [[ReleaseAzmeriSpirits|Release Spirits]] on death<br>25% increased Rarity of Items dropped by [[SpiritPossessed|Possessed]] Monsters
+}}

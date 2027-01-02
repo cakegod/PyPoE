@@ -1,0 +1,22 @@
+{{Item
+|name = Hardwood Targe
+|class_id = Targe
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Shields/FourShieldStrDex1
+|size_x = 2
+|size_y = 3
+|tags = str_dex_armour, str_dex_shield, ezomyte_basetype, targe, shield, armour, default
+|drop_level = 1
+|required_level = 1
+|armour_max = 10
+|armour_min = 10
+|block = 25
+|drop_rarities_ids = normal, magic, rare, unique
+|evasion_max = 7
+|evasion_min = 7
+|implicit1 = BucklerImplicitDisplayParry1
+|inherent_skill1_id = ParryPlayer
+|inherent_skill1_max_level = 0
+|inherent_skill1_min_level = 0
+|movement_speed = -1.5
+}}

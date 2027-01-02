@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = stun14
+|name                                = Titanic
+|is_notable                          = True
+|icon                                = stunstr
+|stat1_id                            = hit_damage_stun_multiplier_+%
+|stat1_value                         = 30
+|stat2_id                            = stun_threshold_+%
+|stat2_value                         = 30
+|stat3_id                            = strength_+%
+|stat3_value                         = 5
+|stat_text                           = 30% increased [[Stun]] Buildup<br>30% increased [[Stun Threshold]]<br>5% increased [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = stun11,stun10
+|connections                         = stun11,stun10
+}}

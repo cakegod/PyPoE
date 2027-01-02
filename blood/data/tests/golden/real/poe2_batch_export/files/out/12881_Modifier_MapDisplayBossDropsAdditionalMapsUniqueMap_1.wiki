@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapDisplayBossDropsAdditionalMapsUniqueMap__1
+|mod_groups                       = MapDisplayBossDropsAdditionalMaps
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapDisplayBossDropsAdditionalMaps
+|stat1_id                         = map_display_unique_boss_drops_X_maps
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Unique Boss drops 3 additional Maps
+}}

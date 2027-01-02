@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapUseChaosPacksWithVariety_
+|mod_groups                       = MapMonsterPacks
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapUseChaosPacksWithVariety
+|stat1_id                         = map_uses_chaos_packs
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_additional_number_of_packs_to_choose
+|stat2_min                        = 30
+|stat2_max                        = 30
+|stat_text                        = Area has increased monster variety
+}}

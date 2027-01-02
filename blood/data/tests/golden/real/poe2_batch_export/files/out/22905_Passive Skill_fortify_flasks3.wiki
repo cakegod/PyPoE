@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = fortify_flasks3
+|name                                = Guard Flask Effect
+|icon                                = flaskstr
+|stat1_id                            = guard_flask_effect_+%
+|stat1_value                         = 10
+|stat_text                           = Guard [[Flask]]s applied to you have 10% increased Effect
+}}

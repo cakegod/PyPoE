@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LocalIncreaseSocketedNonVaalGemLevelUnique__1
+|mod_groups                       = IncreaseSpecificSocketedGemLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalIncreaseSocketedNonVaalGemLevel
+|tags                             = gem
+|stat1_id                         = local_socketed_non_vaal_gem_level_+
+|stat1_min                        = -5
+|stat1_max                        = -5
+|stat_text                        = -5 to Level of Socketed Non-Vaal Gems
+}}

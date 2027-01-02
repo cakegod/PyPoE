@@ -1,0 +1,14 @@
+{{Mod
+|id                               = MonsterNemesisLightningCloneLarge
+|mod_groups                       = MonsterNemesis
+|domain                           = 3
+|generation_type                  = 4
+|required_level                   = 40
+|name                             = Lightning Mirage
+|mod_type                         = MonsterNemesisLightningClone
+|granted_buff_id                  = lightning_clone_retaliation_large
+|granted_buff_value               = 0
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

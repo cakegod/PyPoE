@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = area_attacks43
+|name                                = Detonator Area
+|icon                                = AreaDmgNode
+|stat1_id                            = detonator_skill_area_of_effect_+%
+|stat1_value                         = 8
+|stat_text                           = [[Detonator]] skills have 8% increased Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = area_attacks41,area_attacks10
+|connections                         = area_attacks41,area_attacks10
+}}

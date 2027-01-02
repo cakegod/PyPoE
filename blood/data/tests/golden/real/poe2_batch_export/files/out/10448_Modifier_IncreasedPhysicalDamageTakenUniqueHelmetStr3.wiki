@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedPhysicalDamageTakenUniqueHelmetStr3
+|mod_groups                       = PhysicalDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalDamageTaken
+|tags                             = physical
+|stat1_id                         = physical_damage_taken_+%
+|stat1_min                        = 40
+|stat1_max                        = 50
+|stat_text                        = (40-50)% increased Physical Damage taken
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SentinelDroneTagMapQuantityAppliesToRewards
+|mod_groups                       = SentinelDroneTagMapQuantityAppliesToRewards
+|domain                           = 33
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SentinelDroneTagMapQuantityAppliesToRewards
+|domain_name                      = Sentinel
+|stat1_id                         = sentinel_map_quantity_applies_to_rewards
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Map Item Quantity affects number of rewards from Empowered Enemy
+}}

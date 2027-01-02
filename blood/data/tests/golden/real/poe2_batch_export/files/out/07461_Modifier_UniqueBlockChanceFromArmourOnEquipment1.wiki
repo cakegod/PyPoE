@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueBlockChanceFromArmourOnEquipment1
+|mod_groups                       = BlockChanceFromArmourOnEquipment
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueBlockChancePerBaseArmour
+|tags                             = block
+|stat1_id                         = block_chance_+X%_per_100_base_armour_on_armours
+|stat1_min                        = 3
+|stat1_max                        = 5
+|stat_text                        = (3-5)% increased [[Block]] chance per 100 total [[Item Armour]] on [[Armour (equipment)|Equipped Armour Items]]
+}}

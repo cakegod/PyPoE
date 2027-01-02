@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts34a
+|name                                = Strength of the Crypt: Instructor's
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_minion_damage_per_different_command_skill_used_last_15_seconds_crafted_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have 5% chance to be crafted with [[GenesisTreeBeltMinionDamagePerDifferentCommandSkillUsedLast15SecondsCrafted|''Instructor's'']]
+}}

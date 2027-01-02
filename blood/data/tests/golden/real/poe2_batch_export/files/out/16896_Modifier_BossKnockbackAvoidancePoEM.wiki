@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BossKnockbackAvoidancePoEM
+|mod_groups                       = AvoidKnockback
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AvoidKnockback
+|stat1_id                         = avoid_knockback_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% chance to Avoid being Knocked Back (Hidden)
+}}

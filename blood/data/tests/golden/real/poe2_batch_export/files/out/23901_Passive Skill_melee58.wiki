@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = melee58
+|name                                = Ancestral Boosted Attack Damage and Stun
+|icon                                = MeleeAoENode
+|stat1_id                            = ancestral_boosted_attack_damage_+%
+|stat1_value                         = 16
+|stat2_id                            = hit_damage_stun_multiplier_+%
+|stat2_value                         = 10
+|stat_text                           = [[Ancestrally Boosted]] [[Attack]]s deal 16% increased Damage<br>10% increased [[Stun]] Buildup
+|tree1_id                            = Default
+|tree1_connections                   = melee57,melee59_
+|connections                         = melee57,melee59_
+}}

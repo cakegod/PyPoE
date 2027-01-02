@@ -1,0 +1,13 @@
+{{Mod
+|id                               = LocalIncreaseSocketedStrengthGemLevelUniqueTwoHandAxe3
+|mod_groups                       = IncreaseSpecificSocketedGemLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalIncreaseSocketedStrengthGemLevel
+|tags                             = attribute, gem
+|stat1_id                         = local_socketed_strength_gem_level_+
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = +1 to Level of Socketed [[Strength]] Gems
+}}

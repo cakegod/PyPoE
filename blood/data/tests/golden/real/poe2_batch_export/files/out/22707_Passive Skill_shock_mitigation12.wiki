@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shock_mitigation12
+|name                                = Electrocuting Exposure
+|is_notable                          = True
+|icon                                = lightningint
+|stat1_id                            = physical_damage_%_to_gain_as_lightning_vs_electrocuted
+|stat1_value                         = 25
+|stat_text                           = [[Gain]] 25% of [[Physical]] Damage as Extra [[Lightning]] Damage against [[Electrocute]]d Enemies
+|tree1_id                            = Default
+|tree1_connections                   = shock_mitigation7
+|connections                         = shock_mitigation7
+}}

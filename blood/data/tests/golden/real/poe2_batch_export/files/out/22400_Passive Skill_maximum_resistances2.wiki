@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = maximum_resistances2
+|name                                = Armour Applies to Fire Damage Hits
+|icon                                = fireresist
+|stat1_id                            = base_armour_%_applies_to_fire_damage
+|stat1_value                         = 15
+|stat_text                           = +15% of [[Armour]] also applies to [[Fire|Fire Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = attributes70,maximum_resistances3_
+|connections                         = attributes70,maximum_resistances3_
+}}

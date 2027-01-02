@@ -1,0 +1,21 @@
+{{Mod
+|id                               = MemoryLineTorment1
+|mod_groups                       = MemoryLineType
+|domain                           = 34
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Self-Possession
+|mod_type                         = MemoryLineTorment1
+|domain_name                      = Memory Line
+|stat1_id                         = memory_line_type_hash
+|stat1_min                        = 19174
+|stat1_max                        = 19174
+|stat2_id                         = display_memory_line_torment_player_is_possessed
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Players in Areas are Possessed<br>Players in Areas Touch monsters on Hit
+|spawn_weight1_tag                = memory_line_kirac
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

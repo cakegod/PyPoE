@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueOverencumbranceOnDodge1
+|mod_groups                       = OvercumbranceOnDodge
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueOvercumbranceOnDodge
+|stat1_id                         = overencumbrance_on_dodge_roll
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain [[Overencumbered|Overencumbrance]] for 4 seconds when you Dodge Roll
+}}

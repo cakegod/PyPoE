@@ -1,0 +1,13 @@
+{{Mod
+|id                               = IncreasedLightningDamageTakenUnique__1
+|mod_groups                       = IncreasedLightningDamageTaken
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedLightningDamageTaken
+|tags                             = elemental, lightning
+|stat1_id                         = lightning_damage_taken_+%
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 40% increased Lightning Damage taken
+}}

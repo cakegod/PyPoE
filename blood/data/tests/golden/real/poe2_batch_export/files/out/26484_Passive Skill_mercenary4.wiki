@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mercenary4
+|name                                = Damage
+|icon                                = WitchunterNode (Witchhunter)
+|stat1_id                            = damage_against_undead_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased damage against [[Undead]] enemies
+|tree1_id                            = Default
+|tree1_connections                   = mercenary11,mercenary5
+|connections                         = mercenary11,mercenary5
+}}

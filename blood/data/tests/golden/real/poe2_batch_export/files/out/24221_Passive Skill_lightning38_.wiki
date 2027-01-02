@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = lightning38__
+|name                                = Endless Circuit
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = reapply_enemy_shock_on_consuming_enemy_shock_chance_%
+|stat1_value                         = 25
+|stat_text                           = 25% chance on [[Consume|Consuming]] a [[Shock]] on an Enemy to reapply it
+|tree1_id                            = Default
+|tree1_connections                   = lightning2
+|connections                         = lightning2
+}}

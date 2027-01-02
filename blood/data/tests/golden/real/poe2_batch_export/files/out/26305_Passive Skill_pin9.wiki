@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = pin9
+|name                                = Sitting Duck
+|is_notable                          = True
+|icon                                = IncreasedProjectileSpeedNode
+|stat1_id                            = enemies_are_maimed_for_x_seconds_after_becoming_unpinned
+|stat1_value                         = 4
+|stat2_id                            = attack_damage_+%_vs_maimed_enemies
+|stat2_value                         = 40
+|stat_text                           = Enemies are [[Maim]]ed for 4 seconds after becoming [[Pinned|Unpinned]]<br>40% increased [[Attack]] Damage against Maimed Enemies
+|tree1_id                            = Default
+|tree1_connections                   = pin3,pin6
+|connections                         = pin3,pin6
+}}

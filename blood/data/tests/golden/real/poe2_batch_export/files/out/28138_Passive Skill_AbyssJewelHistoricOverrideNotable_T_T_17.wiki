@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_17
+|name                                = Stratified Wards
+|is_notable                          = True
+|icon                                = AbyssDexNotableConverted
+|stat1_id                            = num_charm_slots_+_if_you_have_at_least_100_tribute
+|stat1_value                         = 1
+|stat2_id                            = generate_x_charges_for_charms_per_minute_if_you_have_at_least_200_tribute
+|stat2_value                         = 60
+|stat_text                           = +1 [[Charm]] Slot if you have at least 100 Tribute<br>[[Charm]]s gain 1 charges per Second if you have at least 200 Tribute
+}}

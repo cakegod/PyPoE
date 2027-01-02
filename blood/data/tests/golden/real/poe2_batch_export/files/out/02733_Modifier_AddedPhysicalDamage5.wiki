@@ -1,0 +1,25 @@
+{{Mod
+|id                               = AddedPhysicalDamage5
+|mod_groups                       = PhysicalDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 46
+|name                             = Gleaming
+|mod_type                         = PhysicalDamage
+|tags                             = physical_damage, damage, physical, attack
+|stat1_id                         = attack_minimum_added_physical_damage
+|stat1_min                        = 5
+|stat1_max                        = 7
+|stat2_id                         = attack_maximum_added_physical_damage
+|stat2_min                        = 9
+|stat2_max                        = 13
+|stat_text                        = Adds (5-7) to (9-13) [[Physical]] Damage to [[Attack]]s
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = gloves
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = quiver
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

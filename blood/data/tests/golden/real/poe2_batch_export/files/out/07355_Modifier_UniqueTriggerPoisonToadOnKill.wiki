@@ -1,0 +1,14 @@
+{{Mod
+|id                               = UniqueTriggerPoisonToadOnKill
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TriggerPoisonToadOnKill
+|tags                             = poison, chaos, ailment
+|granted_skill                    = ExplodingPoisonToadPlayer
+|stat1_id                         = local_display_triggers_level_x_toad_on_kill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = 
+}}

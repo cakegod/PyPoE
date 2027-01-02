@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shapeshifting19
+|name                                = Boon of the Beast
+|is_notable                          = True
+|icon                                = DruidGenericShapeshiftNotable
+|stat1_id                            = gain_spell_damage_+%_for_each_second_shapeshifted_capped_when_reverting_for_duration
+|stat1_value                         = 10
+|stat_text                           = When you [[Shapeshift]] to Human form, gain 10% increased [[Spell]] Damage per second you were [[Shapeshift]]ed, up to a maximum of 80%, for 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_shapeshifting_6683,shapeshifting15
+|connections                         = mastery_shapeshifting_6683,shapeshifting15
+}}

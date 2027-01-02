@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FreezeDurationUniqueGlovesStrInt3
+|mod_groups                       = ChillAndFreezeDuration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChillAndFreezeDuration
+|tags                             = elemental, cold, ailment
+|stat1_id                         = freeze_duration_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat2_id                         = chill_duration_+%
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = 100% increased [[Freeze]] Duration on Enemies
+}}

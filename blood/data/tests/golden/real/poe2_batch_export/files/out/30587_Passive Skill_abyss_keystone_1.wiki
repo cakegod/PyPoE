@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = abyss_keystone_1
+|name                                = Sacrifice of Flesh
+|flavour_text                        = I pledge my soul to you, Liege of the Lightless, and vow to conquer nations in your name!
+|alternate_tree                      = Abyss
+|random_stats_min                    = 0
+|random_stats_max                    = 0
+|is_keystone                         = True
+|icon                                = AmanamusDefiance
+|stat1_id                            = keystone_amanamus_defiance
+|stat1_min                           = 1
+|stat1_max                           = 1
+|stat_text                           = When taking damage from [[Hit]]s, 20% of Life Loss is prevented, then 150% of Life Loss prevented this way is Lost over 4 seconds
+}}

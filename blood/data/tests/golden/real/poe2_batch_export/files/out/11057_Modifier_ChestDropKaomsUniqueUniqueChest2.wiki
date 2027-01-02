@@ -1,0 +1,14 @@
+{{Mod
+|id                               = ChestDropKaomsUniqueUniqueChest2
+|mod_groups                       = ChestDropKaomsUnique
+|domain                           = 4
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChestDropKaomsUnique
+|stat1_id                         = chest_number_of_additional_kaom_uniques_to_drop
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Contains an additional Kaom Item
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

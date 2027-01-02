@@ -1,0 +1,19 @@
+{{Mod
+|id                               = TormentTouchedMonsterMartyr
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Martyr's Touch
+|mod_type                         = TormentTouchedMonsterMartyr
+|tags                             = elemental_damage, frenzy_charge, damage, elemental, fire
+|stat1_id                         = base_monster_will_be_deleted_on_death
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = monster_grants_frenzy_charges_to_allies_within_distance_on_death
+|stat2_min                        = 55
+|stat2_max                        = 55
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

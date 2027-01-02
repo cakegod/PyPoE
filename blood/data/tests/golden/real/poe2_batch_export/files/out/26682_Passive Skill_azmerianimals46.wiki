@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = azmerianimals46
+|name                                = Spirit Reservation Efficiency
+|icon                                = AzmeriVividWolf
+|stat1_id                            = base_spirit_reservation_efficiency_+%
+|stat1_value                         = 2
+|stat_text                           = 2% increased [[Spirit]] [[Reservation]] [[Efficiency]] of Skills
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals48,azmerianimals45
+|connections                         = azmerianimals48,azmerianimals45
+}}

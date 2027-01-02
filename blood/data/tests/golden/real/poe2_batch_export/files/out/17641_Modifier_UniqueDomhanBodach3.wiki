@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanBodach3
+|mod_groups                       = PhysicalDamageContributesToChillAndFreeze
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = PhysicalDamageFromHitsContributesToChillAndFreeze
+|tags                             = soul_entrapment_soul, physical, elemental, cold
+|stat1_id                         = physical_damage_from_hits_also_contributes_to_chill_and_freeze
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Physical]] damage from [[Hit Damage|Hits]] [[Contributes]] to [[Chill]] [[Magnitude]] and [[Freeze|Freeze Buildup]]
+}}

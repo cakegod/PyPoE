@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MonsterBloodlinesPhylacteralLink1
+|mod_groups                       = Bloodlines
+|domain                           = 3
+|generation_type                  = 6
+|required_level                   = 1
+|name                             = Phylacteral Link
+|mod_type                         = MonsterBloodlinesPhylacteralLink
+|granted_buff_id                  = bloodlines_invulnerable
+|granted_buff_value               = 0
+|stat_text                        = 
+}}

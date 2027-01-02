@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Frost Nexus
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemFrostNexus
+|gem_effect_id                           = ChillingIceSupport
+|skill_id                                = SupportChillingIcePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, AoE, Cold
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Frost Nexus
+|gem_description                         = Supports any Skill that [[Hit Damage|Hits]], causing it to create patches of [[Chilled Ground]] around [[Frozen]] targets.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills create [[Chilled Ground]] for 8 seconds when they [[Freeze]] an Enemy
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = chilling_ice_freezing_area_base_radius
+|static_stat1_value                      = 30
+|static_stat2_id                         = chilling_ice_create_chilled_ground_on_freeze_base_duration_ms
+|static_stat2_value                      = 8000
+|level1                                  = 1
+}}

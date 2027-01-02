@@ -1,0 +1,22 @@
+{{Mod
+|id                               = MapMonsterLethalRemoveCold
+|mod_groups                       = MapMonsterLethal
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapMonsterLethal
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, fire, cold, lightning
+|stat1_id                         = map_monsters_damage_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_monsters_%_physical_damage_to_gain_as_fire
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat3_id                         = map_monsters_%_physical_damage_to_gain_as_cold
+|stat3_min                        = -50
+|stat3_max                        = -50
+|stat4_id                         = map_monsters_%_physical_damage_to_gain_as_lightning
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat_text                        = Monsters deal -50% of Physical Damage as Extra Cold
+}}

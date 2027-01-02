@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = lightning_penetration28
+|name                                = Lightning Rod
+|is_notable                          = True
+|icon                                = LightningDamagenode
+|stat1_id                            = chance_for_extra_damage_roll_with_lightning_damage_%
+|stat1_value                         = 30
+|stat_text                           = 30% chance for [[Lightning]] Damage with [[Hit]]s to be [[Lucky]]
+|tree1_id                            = Default
+|tree1_connections                   = lightning_penetration16
+|connections                         = lightning_penetration16
+}}

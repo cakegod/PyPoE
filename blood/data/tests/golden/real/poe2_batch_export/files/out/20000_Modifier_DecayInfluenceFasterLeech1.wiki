@@ -1,0 +1,21 @@
+{{Mod
+|id                               = DecayInfluenceFasterLeech1
+|mod_groups                       = LifeLeech
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 45
+|name                             = of Decay
+|mod_type                         = LeechAndLeechSpeed
+|tags                             = resource, life
+|stat1_id                         = base_life_leech_from_physical_attack_damage_permyriad
+|stat1_min                        = 800
+|stat1_max                        = 1200
+|stat2_id                         = base_life_leech_rate_+%
+|stat2_min                        = 15
+|stat2_max                        = 25
+|stat_text                        = [[Leech]] (8-12)% of [[Physical]] [[Attack]] Damage as Life<br>[[Leech]] Life (15-25)% faster
+|spawn_weight1_tag                = decay
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

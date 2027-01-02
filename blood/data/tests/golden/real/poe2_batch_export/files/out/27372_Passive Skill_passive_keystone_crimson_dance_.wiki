@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = passive_keystone_crimson_dance_
+|name                                = Crimson Assault
+|flavour_text                        = Each nick and cut brings death one step closer.
+|is_keystone                         = True
+|icon                                = CrimsonAssaultKeystone
+|stat1_id                            = keystone_crimson_assault
+|stat1_value                         = 1
+|stat_text                           = [[Bleeding]] you inflict is [[Aggravate]]d<br>Base [[Bleeding]] Duration is 1 second<br>50% more [[Magnitude]] of [[Bleeding]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = dexterity64
+|connections                         = dexterity64
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainAgilityOnLanding1
+|mod_groups                       = GainAgilityOnLanding
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainAgilityOnLanding
+|stat1_id                         = grant_agility_for_X_units_travelled_on_landing
+|stat1_min                        = 60
+|stat1_max                        = 60
+|stat_text                        = Skills which leap into the air grant [[Agility]] when you land
+}}

@@ -1,0 +1,14 @@
+{{Item
+|name = Rusted Greathelm
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetStr1
+|size_x = 2
+|size_y = 2
+|tags = str_armour, ezomyte_basetype, helmet, armour, default
+|drop_level = 1
+|required_level = 1
+|armour_max = 29
+|armour_min = 29
+|drop_rarities_ids = normal, magic, rare, unique
+}}

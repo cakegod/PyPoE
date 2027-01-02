@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable13
+|name                                = An Appropriate Vault
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_strongboxes_have_+%_quantity_per_mod
+|stat1_value                         = 2
+|stat_text                           = [[Strongbox]]es have 2% increased Item Quantity per Modifier
+}}

@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyWitch3Notable3
+|name                                = Necromantic Conduit
+|ascendancy_class                    = Lich
+|is_notable                          = True
+|icon                                = LichUnholyMight (Lich)
+|stat1_id                            = allies_in_presence_have_unholy_might_while_you_not_on_low_mana
+|stat1_value                         = 1
+|stat2_id                            = grant_unholy_might_to_self_while_not_on_low_mana
+|stat2_value                         = 1
+|stat3_id                            = mana_degeneration_%_per_minute_not_in_grace
+|stat3_value                         = 300
+|stat_text                           = While you are not on [[LowMana|Low Mana]], you and [[Allies]] in your [[Presence]] have [[UnholyMight|Unholy Might]]<br>Lose 5% of maximum Mana per Second
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch3Small3,AscendancyWitch3Small4
+|connections                         = AscendancyWitch3Small3,AscendancyWitch3Small4
+}}

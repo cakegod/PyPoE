@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = chill_and_freeze12
+|name                                = Chill Effect
+|icon                                = avoidchilling
+|stat_text                           = 
+}}

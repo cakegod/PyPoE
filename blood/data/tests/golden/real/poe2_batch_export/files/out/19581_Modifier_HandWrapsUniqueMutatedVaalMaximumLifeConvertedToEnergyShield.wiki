@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsUniqueMutatedVaalMaximumLifeConvertedToEnergyShield
+|mod_groups                       = AttackDamage
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = AttackDamageOnLowLife
+|tags                             = mutatedunique_vaal, damage, attack
+|stat1_id                         = attack_damage_+%_when_on_low_life
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat_text                        = (20-30)% increased [[Attack]] Damage while on [[Low Life]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

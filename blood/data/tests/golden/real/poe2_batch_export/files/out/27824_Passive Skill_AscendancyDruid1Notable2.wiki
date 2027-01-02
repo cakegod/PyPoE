@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Notable2
+|name                                = The Unseen Path
+|ascendancy_class                    = Oracle
+|is_notable                          = True
+|icon                                = OracleDiffChoices (Oracle)
+|stat1_id                            = ascendancy_oracle_can_allocate_additional_oracle_only_passives_display
+|stat1_value                         = 1
+|stat_text                           = Walk the [[OraclePaths|Paths Not Taken]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Small2,AscendancyDruid1Small1
+|connections                         = AscendancyDruid1Small2,AscendancyDruid1Small1
+}}

@@ -1,0 +1,16 @@
+{{Mod
+|id                               = TowerPackSizeIncrease1
+|mod_groups                       = MapPackSizeIncrease
+|domain                           = 36
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Breeding
+|mod_type                         = MapPackSizeIncrease
+|domain_name                      = Tablet
+|stat1_id                         = map_pack_size_+%
+|stat1_min                        = 5
+|stat1_max                        = 7
+|stat_text                        = (5-7)% increased Pack Size in Map
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

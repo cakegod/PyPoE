@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGainDisorderlyConductEveryXGrenadeSkills
+|mod_groups                       = GainDisorderlyConduct
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueGainDisorderlyConductBuff
+|stat1_id                         = gain_stack_of_disorderly_conduct_every_x_grenade_skills_used
+|stat1_min                        = 1
+|stat1_max                        = 2
+|stat_text                        = Gain 1 [[Explosive Rhythm]] every (1-2) times you use a [[Grenade]] Skill<br> Remove all [[Explosive Rhythm]] on reaching 10 to gain [[Explosive Fervour]] for 10 Seconds
+}}

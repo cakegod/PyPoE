@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ProjectilesForkUnique____1
+|mod_groups                       = ProjectilesFork
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 70
+|mod_type                         = ArrowsFork
+|tags                             = attack
+|stat1_id                         = arrows_fork
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Arrows [[Fork]]
+}}

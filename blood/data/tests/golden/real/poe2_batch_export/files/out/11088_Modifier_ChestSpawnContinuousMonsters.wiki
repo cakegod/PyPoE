@@ -1,0 +1,15 @@
+{{Mod
+|id                               = ChestSpawnContinuousMonsters
+|mod_groups                       = ChestSpawnContinuousMonsters
+|domain                           = 5
+|generation_type                  = 1
+|required_level                   = 35
+|name                             = Rallying
+|mod_type                         = ChestSpawnContinuousMonsters
+|stat1_id                         = chest_display_spawns_monsters_continuously
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Guarded by a stream of Monsters
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

@@ -1,0 +1,18 @@
+{{Item
+|name = Threaded Shoes
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsDexInt2
+|size_x = 2
+|size_y = 2
+|tags = dex_int_armour, maraketh_basetype, boots, armour, default
+|drop_level = 16
+|required_level = 16
+|required_dexterity = 14
+|required_intelligence = 14
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 15
+|energy_shield_min = 15
+|evasion_max = 35
+|evasion_min = 35
+}}

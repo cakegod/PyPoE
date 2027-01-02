@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = hazards2
+|name                                = Shredding Contraptions
+|is_notable                          = True
+|icon                                = Trap
+|stat1_id                            = enemies_affected_by_your_hazards_recently_have_+%_armour
+|stat1_value                         = -25
+|stat2_id                            = enemies_affected_by_your_hazards_recently_have_+%_evasion_rating
+|stat2_value                         = -25
+|stat_text                           = Enemies affected by your [[Hazard]]s [[Recently]] have 25% reduced [[Armour]]<br>Enemies affected by your [[Hazard]]s [[Recently]] have 25% reduced [[Evasion Rating]]
+}}

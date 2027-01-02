@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowBiomeMultichoice6B
+|name                                = Forest Mastery: Lineage Gems
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ForestBiome (AtlasTrees)
+|stat1_id                            = map_forest_lineage_support_drop_chance_+%
+|stat1_value                         = 60
+|stat_text                           = 60% increased chance to find [[LineageSupports|Lineage Supports]] in [[Biome|Forest]] Areas
+}}

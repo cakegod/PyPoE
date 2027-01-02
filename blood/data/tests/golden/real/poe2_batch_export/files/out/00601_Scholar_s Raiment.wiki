@@ -1,0 +1,16 @@
+{{Item
+|name = Scholar's Raiment
+|class_id = Body Armour
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/BodyArmours/FourBodyInt12
+|size_x = 2
+|size_y = 3
+|tags = int_armour, oriath_basetype, body_armour, armour, default
+|drop_level = 58
+|required_level = 58
+|required_intelligence = 92
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 126
+|energy_shield_min = 126
+|movement_speed = -3
+}}

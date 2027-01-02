@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = wyvern17
+|name                                = Surging Beast
+|is_notable                          = True
+|icon                                = DruidShapeshiftWyvernNotable
+|stat1_id                            = gain_arcane_surge_on_reverting_if_you_were_shapeshifted_x_seconds
+|stat1_value                         = 8
+|stat_text                           = Gain [[ArcaneSurge|Arcane Surge]] when you [[Shapeshift]] to Human form after<br>being [[Shapeshift]]ed for at least 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = mastery_leech159,wyvern16
+|connections                         = mastery_leech159,wyvern16
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyRanger1Small4
+|name                                = Mark Effect
+|ascendancy_class                    = Deadeye
+|icon                                = DeadeyeNode (DeadEye)
+|stat1_id                            = mark_effect_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased Effect of your [[Mark]] Skills
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyRanger1Notable8,AscendancyRanger1Notable7
+|connections                         = AscendancyRanger1Notable8,AscendancyRanger1Notable7
+}}

@@ -1,0 +1,15 @@
+{{Mod
+|id                               = MapElderContainsBoss3
+|mod_groups                       = MapElderContainsBoss
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapElderContainsBoss
+|stat1_id                         = map_elder_boss_variation
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat2_id                         = map_atlas_influence_type
+|stat2_min                        = 2
+|stat2_max                        = 2
+|stat_text                        = Map is occupied by The Constrictor<br>Area is influenced by The Elder
+}}

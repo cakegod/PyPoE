@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DexterityRequirementsUnique__1
+|mod_groups                       = DexterityRequirements
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DexterityRequirements
+|stat1_id                         = local_dexterity_requirement_+
+|stat1_min                        = 160
+|stat1_max                        = 160
+|stat_text                        = +160 [[Dexterity]] Requirement
+}}

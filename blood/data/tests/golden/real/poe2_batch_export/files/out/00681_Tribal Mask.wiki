@@ -1,0 +1,18 @@
+{{Item
+|name = Tribal Mask
+|class_id = Helmet
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Helmets/FourHelmetDexInt5
+|size_x = 2
+|size_y = 2
+|tags = dex_int_armour, vaal_basetype, helmet, armour, default
+|drop_level = 33
+|required_level = 33
+|required_dexterity = 27
+|required_intelligence = 27
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 30
+|energy_shield_min = 30
+|evasion_max = 87
+|evasion_min = 87
+}}

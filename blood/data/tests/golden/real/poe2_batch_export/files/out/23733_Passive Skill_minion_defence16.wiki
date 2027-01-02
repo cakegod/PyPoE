@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = minion_defence16
+|name                                = Left Hand of Darkness
+|is_notable                          = True
+|icon                                = minionlife
+|stat1_id                            = minion_additional_physical_damage_reduction_%
+|stat1_value                         = 20
+|stat2_id                            = minion_chaos_resistance_%
+|stat2_value                         = 23
+|stat3_id                            = non_skill_base_all_damage_%_to_gain_as_chaos_with_attacks
+|stat3_value                         = 5
+|stat_text                           = [[Minion]]s have 20% additional [[Physical]] Damage Reduction<br>[[Minion]]s have +23% to [[Chaos]] [[Resistance]]<br>[[Attack]]s [[Gain]] 5% of Damage as extra [[Chaos]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = mastery_minionoffence192,minion_defence17
+|connections                         = mastery_minionoffence192,minion_defence17
+}}

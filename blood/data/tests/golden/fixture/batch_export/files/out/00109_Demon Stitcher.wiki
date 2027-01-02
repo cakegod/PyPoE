@@ -1,0 +1,11 @@
+{{Item
+|name = Demon Stitcher
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Intricate Gloves
+|explicit1_text = +(40-60) to maximum Energy Shield
+|explicit2_text = +(80-120) to maximum Life
+|explicit3_text = (6-12)% increased Cast Speed
+|explicit4_text = Sacrifice (5-15)% of maximum Life to gain that much Energy Shield when you Cast a Spell
+|flavour_text = Xibaqua's treachery was met with divine fury.<br>One by one, the gods reclaimed their flesh,<br>until all that remained was a droplet of pure light:<br>The first Vaal.
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = SirusFragmentImplicit
+|mod_groups                       = MapItemDropQuantity
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapItemDropQuantity
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% increased Quantity of Items found in this Area
+}}

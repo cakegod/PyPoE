@@ -1,0 +1,11 @@
+return {["fields"]={"Id","StatsKeys","Flag0"},["types"]={"ref|string","ref|list|ref|out","bool"},["key"]="Id",["count"]=11,["links"]={["StatsKeys"]={"Stats",0,""}},["rows"]={{"RelicMinionSkillTrigger",{7582},true},
+{"HeraldOfLightChampion",{7568},true},
+{"AzuriteDebuffOnHit",{7710},true},
+{"TaserDebuffOnHit",{7928},true},
+{"PreventVaalSoulsOnHit",{7155},true},
+{"GainSoulGenerationOnHit",{7165},true},
+{"GrantVaalAttackSoulOnHit",{7161},true},
+{"EnduranceChargeOnHitVsBleedChance",{6496},true},
+{"RandomChargeOnHitChance",{6939},true},
+{"NemesisVinesOnHit",{6872},false},
+{"RavenousDebuffOnHit",{28392},true}},["ids"]={["RelicMinionSkillTrigger"]=1,["HeraldOfLightChampion"]=2,["AzuriteDebuffOnHit"]=3,["TaserDebuffOnHit"]=4,["PreventVaalSoulsOnHit"]=5,["GainSoulGenerationOnHit"]=6,["GrantVaalAttackSoulOnHit"]=7,["EnduranceChargeOnHitVsBleedChance"]=8,["RandomChargeOnHitChance"]=9,["NemesisVinesOnHit"]=10,["RavenousDebuffOnHit"]=11}}

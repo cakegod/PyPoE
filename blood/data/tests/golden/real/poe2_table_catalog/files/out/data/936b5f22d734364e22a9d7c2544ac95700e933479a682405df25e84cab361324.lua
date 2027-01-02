@@ -1,0 +1,10 @@
+return {["fields"]={"Area","Button","ButtonHover","AtlasSubTree","Description1","Data0","Unknown0","Description2","Sound","Flag0"},["types"]={"ref|out","ref|string","ref|string","ref|out","ref|out","ref|list|int","int","ref|out","ref|out","bool"},["key"]="",["count"]=10,["links"]={["Area"]={"EndgameMaps",0,""},["AtlasSubTree"]={"AtlasPassiveSkillSubTrees",0,""},["Description1"]={"ClientStrings",0,""},["Description2"]={"ClientStrings",0,""},["Sound"]={"SoundEffects",0,""}},["rows"]={{0,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonZiggurat","Art/2DArt/UIImages/InGame/WorldMap/MapButtonZigguratHover",nil,8159,{},5031,nil,nil,false},
+{106,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonArbiterOfAsh","Art/2DArt/UIImages/InGame/WorldMap/MapButtonArbiterOfAshHover",nil,9469,{},4073,9488,1344,false},
+{103,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonArbiterOfDivinity","Art/2DArt/UIImages/InGame/WorldMap/MapButtonArbiterOfDivinityHover",nil,9470,{},4280,9489,1345,false},
+{130,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonExpedition","Art/2DArt/UIImages/InGame/WorldMap/MapButtonExpeditionHover",nil,9468,{4482,4483,4484,4485,166},4490,9485,1341,false},
+{134,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonDelirium","Art/2DArt/UIImages/InGame/WorldMap/MapButtonDeliriumHover",2,8159,{},4343,9484,1340,false},
+{133,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonRitual","Art/2DArt/UIImages/InGame/WorldMap/MapButtonRitualHover",3,8160,{},4379,9486,1342,false},
+{131,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonBreach","Art/2DArt/UIImages/InGame/WorldMap/MapButtonBreachHover",0,8158,{},4491,9487,1343,false},
+{136,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonIncursion","Art/2DArt/UIImages/InGame/WorldMap/MapButtonIncursionHover",5,8161,{},4493,9490,1347,false},
+{135,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonAbyssHub","Art/2DArt/UIImages/InGame/WorldMap/MapButtonAbyssHubHover",4,8162,{},4492,9491,1346,false},
+{200,"Art/2DArt/UIImages/InGame/WorldMap/MapButtonCastle","Art/2DArt/UIImages/InGame/WorldMap/MapButtonCastleHover",nil,nil,{},4849,nil,nil,true}},["ids"]={}}

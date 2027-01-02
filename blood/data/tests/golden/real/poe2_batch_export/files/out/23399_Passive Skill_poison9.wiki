@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = poison9
+|name                                = Escalating Toxins
+|is_notable                          = True
+|icon                                = Poison
+|stat1_id                            = poison_duration_+%_per_poison_applied_recently
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Poison]] Duration for each [[Poison]] you have inflicted Recently, up to a maximum of 100%
+|tree1_id                            = Default
+|tree1_connections                   = poison4
+|connections                         = poison4
+}}

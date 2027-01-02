@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = corpses2
+|name                                = Offering Duration
+|icon                                = CorpseDamage
+|stat1_id                            = offering_duration_+%
+|stat1_value                         = -30
+|stat_text                           = [[Offering]] Skills have 30% reduced Duration
+|tree1_id                            = Default
+|tree1_connections                   = corpses1
+|connections                         = corpses1
+}}

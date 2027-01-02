@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = archon13
+|name                                = Archon Duration
+|icon                                = ArchonGeneric
+|stat1_id                            = archon_duration_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Archon]] Buff duration
+|tree1_id                            = Default
+|tree1_connections                   = archon14,archon12
+|connections                         = archon14,archon12
+}}

@@ -1,0 +1,21 @@
+{{Mod
+|id                               = TowerAbyssMonsterIncrease
+|mod_groups                       = AbyssMonsterIncrease
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Horde
+|mod_type                         = AbyssMonsterIncrease
+|domain_name                      = Tablet
+|stat1_id                         = map_abyss_monster_spawn_amount_+%
+|stat1_min                        = 20
+|stat1_max                        = 30
+|stat2_id                         = abyss_additional_core_league_level
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = [[Abyss]]es in Map spawn (20-30)% increased Monsters
+|spawn_weight1_tag                = tower_augment_abyss
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

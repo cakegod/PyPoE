@@ -1,0 +1,13 @@
+{{Mod
+|id                               = PowerChargeOnKillChanceUniqueUniqueShieldInt3
+|mod_groups                       = PowerChargeOnKillChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PowerChargeOnKillChance
+|tags                             = power_charge
+|stat1_id                         = add_power_charge_on_kill_%_chance
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% chance to gain a [[Power Charge]] on kill
+}}

@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasBiomeGrassNotable2_
+|name                                = Whispers of the Waving Grains
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = GrassBiome (AtlasTrees)
+|stat1_id                            = map_grass_sacred_spirit_chance_+%
+|stat1_value                         = 50
+|stat_text                           = 50% increased chance for [[Azmeri Spirit]]s in [[Biome|Grass]] Areas to be Sacred Spirits
+}}

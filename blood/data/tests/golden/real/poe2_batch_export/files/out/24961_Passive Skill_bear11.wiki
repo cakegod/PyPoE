@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = bear11
+|name                                = Hide of the Bear
+|is_notable                          = True
+|icon                                = DruidShapeshiftBearNotable
+|stat1_id                            = armour_+%_while_shapeshifted
+|stat1_value                         = 40
+|stat2_id                            = stun_threshold_+%_while_shapeshifted
+|stat2_value                         = 25
+|stat3_id                            = maximum_fire_damage_resistance_+%_while_shapeshifted
+|stat3_value                         = 1
+|stat_text                           = 40% increased [[Armour]] while [[Shapeshift]]ed<br>25% increased [[Stun Threshold]] while [[Shapeshift]]ed<br>+1% to [[Maximum Fire Resistance]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = mastery_shapeshifting_6686,bear4
+|connections                         = mastery_shapeshifting_6686,bear4
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueHalvedSpiritReservation1
+|mod_groups                       = BaseSpirit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HalvedSpiritReservation
+|stat1_id                         = unique_spirit_reservations_are_halved
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Skills reserve 50% less [[Spirit]]
+}}

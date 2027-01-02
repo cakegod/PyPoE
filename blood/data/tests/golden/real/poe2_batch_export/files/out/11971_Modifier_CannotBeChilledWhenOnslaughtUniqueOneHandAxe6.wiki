@@ -1,0 +1,13 @@
+{{Mod
+|id                               = CannotBeChilledWhenOnslaughtUniqueOneHandAxe6
+|mod_groups                       = CannotBeChilledWhenOnslaught
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CannotBeChilledDuringOnslaught
+|tags                             = elemental, cold, ailment
+|stat1_id                         = base_avoid_chill_%_while_have_onslaught
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% chance to Avoid being [[Chill]]ed during [[Onslaught]]
+}}

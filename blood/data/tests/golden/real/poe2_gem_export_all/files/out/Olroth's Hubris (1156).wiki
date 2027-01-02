@@ -1,0 +1,33 @@
+{{Item
+|name                                    = Olroth's Hubris
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemOlrothsHubris
+|gem_effect_id                           = OlrothsHubrisSupport
+|skill_id                                = SupportOlrothsHubrisPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = runeforged, support_gem, gem, default
+|gem_tags                                = Support, Lineage
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Runic Infusion
+|gem_description                         = Supports [[Attack]]s you use or [[Trigger]] yourself that [[Hit]], causing them to cost [[Runic Ward]] to use but deal additional [[Physical]] and [[Cold]] damage based on their [[Runic Ward]] cost, in addition to causing [[Physical]] damage to [[Damage Contributing to Ailments|Contribute]] to [[Freeze]] buildup. Cannot Support [[Channelling]] Skills, [[Sustained]] Skills, or Skills without a cost.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = The gem warmed his palm. "Our fear of this<br>power cost many lives. No longer!" With his own<br>hands, Olroth sealed that expedition's demise.
+|stat_text                               = [[Physical]] Damage from [[Hit Damage|Hits]] also [[Contributes]] to [[Freeze]] Buildup<br>Supported Skills cost an additional 20% of<br>maximum [[Runic Ward]]<br>Supported Skills deal added [[Cold]] damage equal<br>to 15% of [[Runic Ward]] cost<br>Supported Skills deal added [[Physical]] damage equal<br>to 15% of [[Runic Ward]] cost
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = physical_damage_can_freeze
+|static_stat1_value                      = 1
+|static_stat2_id                         = base_ward_cost_+_%_of_maximum_ward
+|static_stat2_value                      = 20
+|static_stat3_id                         = added_cold_damage_%_ward_cost
+|static_stat3_value                      = 15
+|static_stat4_id                         = added_physical_damage_%_ward_cost
+|static_stat4_value                      = 15
+|level1                                  = 1
+}}

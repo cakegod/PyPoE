@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_8
+|name                                = Calloused Marrow
+|is_notable                          = True
+|icon                                = AbyssIntNotableConverted
+|stat1_id                            = maximum_life_+%_if_you_have_at_least_100_tribute
+|stat1_value                         = 5
+|stat_text                           = 5% increased maximum Life if you have at least 100 Tribute
+}}

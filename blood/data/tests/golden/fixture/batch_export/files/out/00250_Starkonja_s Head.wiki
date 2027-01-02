@@ -1,0 +1,12 @@
+{{Item
+|name = Starkonja's Head
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Leatherbound Hood
+|explicit1_text = (100-200)% increased Evasion Rating
+|explicit2_text = (15-25)% increased Critical Hit Chance
+|explicit3_text = +(30-40) to Dexterity
+|explicit4_text = 150% increased Global Evasion Rating when on Low Life
+|explicit5_text = 15% of Damage from Hits is taken from your Damageable Companion's Life before you
+|flavour_text = There was no hero made out of Starkonja's death,<br>but merely a long sleep made eternal.
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueGainStealthOnTravelSkill1UNUSED
+|mod_groups                       = GainStealthOnTravelSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainStealthOnTravelSkill
+|tags                             = skill
+|stat1_id                         = gain_stealth_when_you_use_a_travel_skill_no_more_than_once_every_8_seconds
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [DNT-UNUSED] Travel Skills you use grant [Stealth], no more than once every 8 seconds
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalIncreasedLife
+|mod_groups                       = IncreasedLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedLife
+|tags                             = resource, mutatedunique_vaal, life
+|stat1_id                         = base_maximum_life
+|stat1_min                        = 70
+|stat1_max                        = 100
+|stat_text                        = +(70-100) to maximum Life
+}}

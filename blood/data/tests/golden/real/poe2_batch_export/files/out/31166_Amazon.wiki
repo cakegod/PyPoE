@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Amazon
+|flavour_text = ''You became a weapon of war so that others could live in peace.''
+}}

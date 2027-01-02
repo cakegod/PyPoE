@@ -1,0 +1,10 @@
+{{Item
+|name = Kaom's Heart
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Conqueror Plate
+|implicit1_text = Intimidate enemies when they Hit you
+|explicit1_text = +1500 to maximum Life
+|explicit2_text = You have no Spirit
+|flavour_text = The warrior who fears will fall.
+}}

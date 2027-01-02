@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = spells20
+|name                                = Intelligence
+|icon                                = plusintelligence
+|stat1_id                            = base_intelligence
+|stat1_value                         = 8
+|stat_text                           = +8 to [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = spells22,spells24
+|connections                         = spells22,spells24
+}}

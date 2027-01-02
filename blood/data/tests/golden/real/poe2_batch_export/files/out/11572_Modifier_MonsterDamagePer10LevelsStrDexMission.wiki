@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterDamagePer10LevelsStrDexMission
+|mod_groups                       = MonsterDamage
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MonsterDamagePer10Levels
+|tags                             = damage
+|stat1_id                         = damage_+%_per_10_levels
+|stat1_min                        = 24
+|stat1_max                        = 24
+|stat_text                        = 24% increased Damage per 10 Levels (Hidden)
+}}

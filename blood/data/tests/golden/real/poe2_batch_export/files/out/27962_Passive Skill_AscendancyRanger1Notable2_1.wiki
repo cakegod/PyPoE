@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AscendancyRanger1Notable2_1
+|name                                = Far Shot
+|ascendancy_class                    = Deadeye
+|is_notable                          = True
+|icon                                = DeadeyeDealMoreProjectileDamageFarAway (DeadEye)
+|stat1_id                            = deadeye_projectile_damage_+%_final_max_as_distance_travelled_increases
+|stat1_value                         = 20
+|stat_text                           = [[Projectile]]s deal 0% more [[Hit]] damage to targets in the first 3.5 metres of their movement, scaling up with distance travelled to reach 20% after 7 metres
+}}

@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = life_leech24
+|name                                = Life Leech
+|icon                                = lifeleech
+|stat1_id                            = base_life_leech_amount_+%
+|stat1_value                         = 8
+|stat_text                           = 8% increased amount of Life [[Leech]]ed
+}}

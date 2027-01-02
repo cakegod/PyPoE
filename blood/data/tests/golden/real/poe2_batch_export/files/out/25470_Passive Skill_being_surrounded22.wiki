@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = being_surrounded22
+|name                                = Paranoia
+|is_notable                          = True
+|icon                                = PhysicalDamageOverTimeNode
+|stat1_id                            = surrounded_area_of_effect_+%
+|stat1_value                         = 50
+|stat_text                           = 50% increased [[Surrounded]] Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = being_surrounded5,being_surrounded2,mastery_fortify7
+|connections                         = being_surrounded5,being_surrounded2,mastery_fortify7
+}}

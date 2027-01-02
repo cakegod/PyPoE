@@ -1,0 +1,14 @@
+{{Mod
+|id                               = UniqueTriggerSuspendInTimeOnSpellCast1
+|mod_groups                       = GrantedSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GrantsSuspendInTime
+|tags                             = skill
+|granted_skill                    = SuspendInTimePlayer
+|stat1_id                         = trigger_suspend_in_time_on_spell_cast
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Trigger]] Suspend in Time on casting a [[Spell]]
+}}

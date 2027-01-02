@@ -1,0 +1,12 @@
+{{Mod
+|id                               = HandWrapsUniqueIncreasedAttackSpeed3
+|mod_groups                       = OnslaughtOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = OnslaughtOnHitChance
+|stat1_id                         = base_onlsaught_on_hit_%_chance
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% chance to gain [[Onslaught]] for 4 seconds on Hit
+}}

@@ -1,0 +1,13 @@
+{{Area
+|id                               = G4_2_2
+|name                             = Journey's End
+|act                              = 4
+|area_level                       = 47
+|tags                             = area_with_water
+|loading_screen                   = Act4Trade
+|parent_area_id                   = G4_town
+|boss_monster_ids                 = Metadata/Monsters/Pirates/CaptainRothBoss
+|has_waypoint                     = True
+|connection_ids                   = G4_2_1
+|flavour_text                     = They sailed far, but here, found rest.
+}}

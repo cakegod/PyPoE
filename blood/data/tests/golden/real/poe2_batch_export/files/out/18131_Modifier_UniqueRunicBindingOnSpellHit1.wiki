@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueRunicBindingOnSpellHit1
+|mod_groups                       = GainBuffOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GainRunicBindingOnSpellHit
+|stat1_id                         = gain_runic_binding_stack_on_damaging_spell_hit_once_per_second
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain 1 [[Runic Bindings|Runic Binding]] on Hit with Spells, no more than once every 0.5 seconds<br>Lose all [[Runic Bindings]] when you [[Shapeshift]] to gain that much [[Unbound Potential]]
+}}

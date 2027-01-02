@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalTotemDamagePerCurseOnSelf
+|mod_groups                       = TotemDamagePerCurseOnSelf
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TotemDamagePerCurseOnSelf
+|tags                             = mutatedunique_vaal
+|stat1_id                         = totem_damage_+%_per_active_curse_on_self
+|stat1_min                        = 10
+|stat1_max                        = 20
+|stat_text                        = (10-20)% increased [[Totem]] Damage per [[Curse]] on you
+}}

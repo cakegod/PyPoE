@@ -1,0 +1,9 @@
+{{Area
+|id                               = HideoutDarkwood
+|name                             = Darkwood Hideout
+|act                              = 1
+|area_level                       = 65
+|tags                             = area_with_water
+|loading_screen                   = AtlasLoadingScreen
+|is_hideout_area                  = True
+}}

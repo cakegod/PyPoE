@@ -1,0 +1,12 @@
+{{Mod
+|id                               = BodyArmourImplicitGloryWhenHit1
+|mod_groups                       = GloryGeneration
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GloryWhenHit
+|stat1_id                         = gain_X_glory_when_hit_by_an_enemy
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Generate 1 [[Glory]] when [[Hit]] by an Enemy
+}}

@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLeviathanPlateStacks1
+|mod_groups                       = UniqueLeviathanPlateStacks
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueLeviathanPlateStacks
+|stat1_id                         = gain_X_leviathan_plate_stacks_per_endurance_charge_consumed
+|stat1_min                        = 3
+|stat1_max                        = 3
+|stat_text                        = Gain 3 [[Leviathan Scales]] for each [[Endurance Charge]] you consume
+}}

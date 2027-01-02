@@ -1,0 +1,12 @@
+{{Item
+|name = Taryn's Shiver
+|class_id = Staff
+|rarity_id = unique
+|base_item = Gelid Staff
+|implicit1_text = Grants Skill: Freezing Shards
+|explicit1_text = (53-59)% more Spell Damage
+|explicit2_text = (10-20)% increased Cast Speed
+|explicit3_text = 30% increased Freeze Buildup
+|explicit4_text = Enemies Frozen by you take 100% increased Damage
+|flavour_text = Shed by the winged beast of night,<br>A scaly frost-encrusted thorn.<br>All who feel its wintry light<br>Shiver in pain at the frozen dawn.
+}}

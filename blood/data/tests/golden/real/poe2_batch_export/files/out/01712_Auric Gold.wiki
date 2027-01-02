@@ -1,0 +1,15 @@
+{{Item
+|name = Auric Gold
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/ConquerorsReforgeJewellery
+|size_x = 1
+|size_y = 1
+|tags = currency, default
+|drop_level = 65
+|description = Applies a [[Forgemarks|Greater Forgemark]] in place of a modifier of your choice<br>on an Amulet or Ring
+|help_text = Right click this item then left click an amulet or ring to apply it.
+|crafting_mod_level_min = 35
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}

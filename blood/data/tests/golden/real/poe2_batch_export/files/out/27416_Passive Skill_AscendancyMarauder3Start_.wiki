@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = AscendancyMarauder3Start_
+|name                                = Chieftain
+|ascendancy_class                    = [DNT-UNUSED] Rodman
+|is_ascendancy_starting_node         = True
+|icon                                = damage
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMarauder3Small1,AscendancyMarauder3Small4,AscendancyMarauder3Small5,AscendancyMarauder3Small6,AscendancyMarauder3Small7,marauder594
+|connections                         = AscendancyMarauder3Small1,AscendancyMarauder3Small4,AscendancyMarauder3Small5,AscendancyMarauder3Small6,AscendancyMarauder3Small7,marauder594
+}}

@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = crossbow17
+|name                                = Crossbow Close Range Damage
+|icon                                = BowDamage
+|stat_text                           = 
+}}

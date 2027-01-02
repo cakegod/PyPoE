@@ -1,0 +1,10 @@
+{{Mod
+|id                               = ShieldImplicitDisplayRaiseShield1
+|mod_groups                       = DisplayOnlyCharacterSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = DisplayOnlyCharacterSkill
+|granted_skill                    = ShieldBlockPlayer
+|stat_text                        = 
+}}

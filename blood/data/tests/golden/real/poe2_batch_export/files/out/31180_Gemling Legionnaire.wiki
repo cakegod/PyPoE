@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Gemling Legionnaire
+|flavour_text = ''The more you embrace virtue gems, the more power they offer...''
+}}

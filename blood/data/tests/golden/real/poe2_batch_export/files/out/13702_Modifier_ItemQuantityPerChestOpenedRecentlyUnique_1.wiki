@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ItemQuantityPerChestOpenedRecentlyUnique__1
+|mod_groups                       = ItemQuantityPerChestOpenedRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ItemQuantityPerChestOpenedRecently
+|stat1_id                         = item_found_quantity_+%_per_chest_opened_recently
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = 2% increased Quantity of Items found per Chest opened [[Recently]]
+}}

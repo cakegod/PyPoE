@@ -1,0 +1,18 @@
+{{Mod
+|id                               = BeltReducedFlaskChargesUsed1
+|mod_groups                       = BeltFlaskChargesUsed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 3
+|name                             = of Sipping
+|mod_type                         = BeltReducedFlaskChargesUsed
+|tags                             = flask
+|stat1_id                         = flask_charges_used_+%
+|stat1_min                        = -10
+|stat1_max                        = -8
+|stat_text                        = (8-10)% reduced [[Flask]] Charges used
+|spawn_weight1_tag                = belt
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

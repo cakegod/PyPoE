@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueStrengthInherentBonusChange1
+|mod_groups                       = AllAttributes
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = StrengthInherentBonusChange
+|stat1_id                         = strength_inherently_grants_accuracy_instead_of_life
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Inherent bonus of [[Strength]] grants +5 to [[Accuracy|Accuracy Rating]] per [[Strength]] instead
+}}

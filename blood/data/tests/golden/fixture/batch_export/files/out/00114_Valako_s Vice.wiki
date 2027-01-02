@@ -1,0 +1,13 @@
+{{Item
+|name = Valako's Vice
+|class_id = Gloves
+|rarity_id = unique
+|base_item = Plate Gauntlets
+|explicit1_text = (50-100)% increased Armour and Evasion
+|explicit2_text = (5-10)% increased Attack Speed
+|explicit3_text = +(20-30) to Strength
+|explicit4_text = +(20-30) to Dexterity
+|explicit5_text = +(30-50)% to Lightning Resistance
+|explicit6_text = 100% of Fire damage Converted to Lightning damage
+|flavour_text = Unlike the other gods, when he was born from the volcano,<br>Valako rode the clouds of ash into the thundering sky.
+}}

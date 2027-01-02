@@ -1,0 +1,29 @@
+{{Mod
+|id                               = CorruptionUpgradeLocalRageOnHit1
+|mod_groups                       = RageOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LocalRageOnHit
+|tags                             = upgraded_corruption_mod
+|stat1_id                         = local_gain_X_rage_on_hit
+|stat1_min                        = 4
+|stat1_max                        = 6
+|stat_text                        = Grants (4-6) [[Rage]] on [[Hit]]
+|spawn_weight1_tag                = mace
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = sword
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = axe
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = flail
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = warstaff
+|spawn_weight5_value              = 1
+|spawn_weight6_tag                = dagger
+|spawn_weight6_value              = 1
+|spawn_weight7_tag                = spear
+|spawn_weight7_value              = 1
+|spawn_weight8_tag                = default
+|spawn_weight8_value              = 0
+}}

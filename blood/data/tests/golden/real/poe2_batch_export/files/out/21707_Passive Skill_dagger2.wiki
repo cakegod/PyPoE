@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = dagger2
+|name                                = First Strike
+|is_notable                          = True
+|icon                                = criticaldaggerint
+|stat1_id                            = damage_+%_with_daggers_against_full_life_enemies
+|stat1_value                         = 50
+|stat_text                           = 50% increased Damage with Daggers against Enemies that are on Full Life
+}}

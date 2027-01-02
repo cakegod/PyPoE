@@ -1,0 +1,20 @@
+{{Mod
+|id                               = JewelRadiusMediumSize
+|mod_groups                       = JewelRadiusLargerRadius
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Greater
+|mod_type                         = JewelRadiusLargerRadius
+|stat1_id                         = local_jewel_effect_base_radius
+|stat1_min                        = 150
+|stat1_max                        = 150
+|stat2_id                         = local_jewel_display_radius_change
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Upgrades Radius to Medium
+|spawn_weight1_tag                = radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

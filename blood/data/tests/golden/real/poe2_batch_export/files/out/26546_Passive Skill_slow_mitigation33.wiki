@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = slow_mitigation33
+|name                                = Master of Time
+|is_notable                          = True
+|icon                                = ReducedSkillEffectDurationNode
+|stat1_id                            = fishing_line_strength_+%
+|stat1_value                         = 1
+|stat2_id                            = fishing_line_strength_+%
+|stat2_value                         = 1
+|stat_text                           = 1% increased Fishing Line [[Strength]]
+}}

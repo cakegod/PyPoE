@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueAftershockChance1
+|mod_groups                       = AftershockChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = HrimnorsHymnAftershockPlusOne
+|stat1_id                         = unique_hrimnors_hymn_slams_you_use_+1_aftershock
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Slam]] Skills you use yourself cause an additional [[Aftershock]]
+}}

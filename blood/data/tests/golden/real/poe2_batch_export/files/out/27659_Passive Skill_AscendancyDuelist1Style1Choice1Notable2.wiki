@@ -1,0 +1,19 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style1Choice1Notable2
+|name                                = Weapon Mastery: Ruin
+|flavour_text                        = Many weapons require honing your finesse.<br>This one requires brute strength.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|is_free                             = True
+|icon                                = MasterAtArmsMace (MasterAtArms)
+|stat1_id                            = melee_splash
+|stat1_value                         = 1
+|stat2_id                            = warcry_empowers_next_x_melee_attacks
+|stat2_value                         = 1
+|stat3_id                            = gain_X_glory_when_an_enemy_is_killed
+|stat3_value                         = 1
+|stat_text                           = [[Strike]]s deal [[MeleeSplash|Splash Damage]]<br>[[Warcries]] [[Empower]] an additional [[Attack]]<br>Generate 1 [[Glory]] when you kill an enemy
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDuelist1ThreeWeaponSetsNode_
+|connections                         = AscendancyDuelist1ThreeWeaponSetsNode_
+}}

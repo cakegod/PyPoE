@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = maximum_resistances7_
+|name                                = Armour Applies to Cold Damage Hits
+|icon                                = coldresist
+|stat1_id                            = base_armour_%_applies_to_cold_damage
+|stat1_value                         = 15
+|stat_text                           = +15% of [[Armour]] also applies to [[Cold|Cold Damage]]
+|tree1_id                            = Default
+|tree1_connections                   = maximum_resistances6,attributes16
+|connections                         = maximum_resistances6,attributes16
+}}

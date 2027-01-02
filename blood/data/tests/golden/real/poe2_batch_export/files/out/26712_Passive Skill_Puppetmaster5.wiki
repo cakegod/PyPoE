@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = Puppetmaster5
+|name                                = Puppet Master Effect
+|icon                                = PuppeteerNode
+|stat1_id                            = puppet_master_effect_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased Effect of [[PuppetMaster|Puppet Master]]
+|tree1_id                            = Default
+|tree1_connections                   = Puppetmaster2_
+|connections                         = Puppetmaster2_
+}}

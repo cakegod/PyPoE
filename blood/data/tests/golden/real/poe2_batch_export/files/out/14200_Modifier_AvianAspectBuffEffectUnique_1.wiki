@@ -1,0 +1,12 @@
+{{Mod
+|id                               = AvianAspectBuffEffectUnique__1
+|mod_groups                       = AvianModifiers
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AvianAspectBuffEffect
+|stat1_id                         = aspect_of_the_avian_buff_effect_+%
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% increased Aspect of the Avian Buff Effect
+}}

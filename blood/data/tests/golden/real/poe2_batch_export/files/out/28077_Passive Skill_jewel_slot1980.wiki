@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = jewel_slot1980
+|name                                = Jewel Socket
+|is_jewel_socket                     = True
+|icon                                = MasteryBlank
+|stat_text                           = 
+|tree1_id                            = Default
+|tree1_connections                   = bleed32,bleed26
+|connections                         = bleed32,bleed26
+}}

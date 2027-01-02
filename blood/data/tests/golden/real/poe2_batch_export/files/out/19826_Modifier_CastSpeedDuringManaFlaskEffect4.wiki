@@ -1,0 +1,20 @@
+{{Mod
+|id                               = CastSpeedDuringManaFlaskEffect4
+|mod_groups                       = CastSpeedDuringManaFlaskEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 76
+|name                             = of Accelerating
+|mod_type                         = CastSpeedDuringManaFlaskEffect
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = cast_speed_+%_during_mana_flask_effect
+|stat1_min                        = 17
+|stat1_max                        = 19
+|stat_text                        = (17-19)% increased Cast Speed during any Mana [[Flask]] Effect
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_caster
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

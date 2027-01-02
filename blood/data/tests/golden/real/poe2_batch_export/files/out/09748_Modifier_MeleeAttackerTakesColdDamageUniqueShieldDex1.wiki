@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MeleeAttackerTakesColdDamageUniqueShieldDex1
+|mod_groups                       = AttackerTakesColdDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AttackerTakesColdDamageNoRange
+|tags                             = elemental_damage, damage, elemental, cold
+|stat1_id                         = cold_damage_to_return_to_melee_attacker
+|stat1_min                        = 25
+|stat1_max                        = 50
+|stat_text                        = Reflects (25-50) Cold Damage to [[Melee]] Attackers
+}}

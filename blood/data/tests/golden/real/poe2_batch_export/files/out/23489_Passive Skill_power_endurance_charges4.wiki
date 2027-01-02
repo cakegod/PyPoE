@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = power_endurance_charges4
+|name                                = Endurance Charge Duration and Armour
+|icon                                = chargestr
+|stat1_id                            = endurance_charge_duration_+%
+|stat1_value                         = 10
+|stat2_id                            = armour_+%_if_consumed_endurance_charge_in_past_8_seconds
+|stat2_value                         = 10
+|stat_text                           = 10% increased [[Endurance Charge]] Duration<br>10% increased [[Armour]] if you've consumed an [[Endurance Charge]] in the past 8 seconds
+|tree1_id                            = Default
+|tree1_connections                   = intelligence74,power_endurance_charges5
+|connections                         = intelligence74,power_endurance_charges5
+}}

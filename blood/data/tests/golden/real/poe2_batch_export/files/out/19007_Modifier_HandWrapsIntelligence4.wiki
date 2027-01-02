@@ -1,0 +1,15 @@
+{{Mod
+|id                               = HandWrapsIntelligence4
+|mod_groups                       = CooldownRecovery
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Augur
+|mod_type                         = GlobalCooldownRecovery
+|stat1_id                         = base_cooldown_speed_+%
+|stat1_min                        = 17
+|stat1_max                        = 20
+|stat_text                        = (17-20)% increased [[Cooldown Recovery Rate]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

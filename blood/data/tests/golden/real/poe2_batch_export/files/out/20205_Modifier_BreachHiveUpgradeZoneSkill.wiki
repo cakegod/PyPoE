@@ -1,0 +1,14 @@
+{{Mod
+|id                               = BreachHiveUpgradeZoneSkill
+|mod_groups                       = BreachHiveUpgradeZoneSkill
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BreachHiveUpgradeZoneSkill
+|stat1_id                         = map_breach_additional_upgrade_zone_skill
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Ailith can create the [[Dreamer's Sight]] skill
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

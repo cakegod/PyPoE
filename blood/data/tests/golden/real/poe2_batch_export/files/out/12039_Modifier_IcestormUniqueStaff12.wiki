@@ -1,0 +1,16 @@
+{{Mod
+|id                               = IcestormUniqueStaff12
+|mod_groups                       = IcestormActiveSkill
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IcestormActiveSkill
+|tags                             = skill
+|stat1_id                         = local_display_grants_skill_icestorm_level
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = sound_on_rare_kill_ice_whisper
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Grants Level 1 Icestorm Skill
+}}

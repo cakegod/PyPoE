@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = rage23
+|name                                = Maximum Rage while Shapeshifted
+|icon                                = Rage
+|stat1_id                            = maximum_rage_+_while_shapeshifted
+|stat1_value                         = 3
+|stat_text                           = +3 to maximum [[Rage]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = rage29,rage22
+|connections                         = rage29,rage22
+}}

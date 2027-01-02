@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = life_regeneration7
+|name                                = Life Regeneration on Low Life
+|icon                                = lifepercentage
+|stat1_id                            = life_recovery_+%_from_flasks_while_on_low_life
+|stat1_value                         = 20
+|stat_text                           = 20% increased Life Recovery from [[Flask]]s used when on [[LowLife|Low Life]]
+|tree1_id                            = Default
+|tree1_connections                   = life_regeneration5,life_regeneration8_
+|connections                         = life_regeneration5,life_regeneration8_
+}}

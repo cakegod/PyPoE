@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancySorceress3Notable3
+|name                                = Varashta's Intuition
+|ascendancy_class                    = Disciple of Varashta
+|is_notable                          = True
+|icon                                = ElementalDamageTakenFromMana (DiscipleoftheDjinn)
+|stat1_id                            = elemental_damage_removed_from_mana_before_life_%
+|stat1_value                         = 100
+|stat_text                           = 100% of [[Elemental Damage]] is taken from Mana before Life
+|tree1_id                            = Default
+|tree1_connections                   = AscendancySorceress3Small5
+|connections                         = AscendancySorceress3Small5
+}}

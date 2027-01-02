@@ -1,0 +1,18 @@
+{{Item
+|name = Charmed Shoes
+|class_id = Boots
+|rarity_id = normal
+|metadata_id = Metadata/Items/Armours/Boots/FourBootsDexInt2Endgame
+|size_x = 2
+|size_y = 2
+|tags = dex_int_armour, boots, armour, default
+|drop_level = 70
+|required_level = 70
+|required_dexterity = 51
+|required_intelligence = 51
+|drop_rarities_ids = normal, magic, rare, unique
+|energy_shield_max = 39
+|energy_shield_min = 39
+|evasion_max = 128
+|evasion_min = 128
+}}

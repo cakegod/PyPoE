@@ -1,0 +1,20 @@
+{{Mod
+|id                               = SpellDamageDuringManaFlaskEffect2
+|mod_groups                       = SpellDamageDuringManaFlaskEffect
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 26
+|name                             = Stimulating
+|mod_type                         = SpellDamageDuringManaFlaskEffect
+|tags                             = caster_damage, damage, caster
+|stat1_id                         = spell_damage_+%_during_mana_flask_effect
+|stat1_min                        = 26
+|stat1_max                        = 31
+|stat_text                        = (26-31)% increased [[Spell]] Damage during any [[Flask]] Effect
+|spawn_weight1_tag                = ring
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = genesis_tree_caster
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueSpellFireGemLevel1
+|mod_groups                       = IncreaseSocketedGemLevel
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = GlobalIncreaseFireSpellSkillGemLevel
+|tags                             = elemental, fire, caster, gem
+|stat1_id                         = fire_spell_skill_gem_level_+
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = +2 to Level of all [[Fire]] [[Spell]] Skills
+}}

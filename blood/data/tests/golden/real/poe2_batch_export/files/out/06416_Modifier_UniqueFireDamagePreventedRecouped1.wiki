@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFireDamagePreventedRecouped1
+|mod_groups                       = FireDamagePreventedRecoupedAsLife
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FireDamagePreventedRecoupedAsLife
+|tags                             = resource, life, elemental, fire
+|stat1_id                         = fire_damage_prevented_recouped_as_life_%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = 10% of [[Fire]] Damage prevented [[Recoup]]ed as Life
+}}

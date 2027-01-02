@@ -1,0 +1,21 @@
+{{Mod
+|id                               = TowerBreachMonsterQuantity
+|mod_groups                       = BreachMonsterQuantity
+|domain                           = 36
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Horde
+|mod_type                         = BreachMonsterQuantity
+|domain_name                      = Tablet
+|stat1_id                         = map_breach_monster_quantity_+%
+|stat1_min                        = 5
+|stat1_max                        = 15
+|stat2_id                         = breach_additional_core_league_level
+|stat2_min                        = 0
+|stat2_max                        = 0
+|stat_text                        = [[Breach]]es in Map have (5-15)% increased Pack Size
+|spawn_weight1_tag                = tower_augment_breach
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

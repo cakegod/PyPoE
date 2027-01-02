@@ -1,0 +1,25 @@
+{{Passive skill
+|id                                  = AscendancyMonk1Notable6
+|name                                = Way of the Mountain
+|ascendancy_class                    = Martial Artist
+|is_notable                          = True
+|icon                                = MartialArtistCoveredinStone (MartialArtist)
+|stat1_id                            = chance_%_to_gain_one_stone_skin_stack_on_immobilising
+|stat1_value                         = 100
+|stat2_id                            = stone_skin_grants_stun_threshold_+%_final
+|stat2_value                         = 50
+|stat3_id                            = stone_skin_grants_attack_damage_+%_final_you_use_yourself
+|stat3_value                         = 15
+|stat4_id                            = stone_skin_grants_damage_taken_+%_final
+|stat4_value                         = -40
+|stat5_id                            = stone_skin_grants_damage_reduction_life_threshold_%
+|stat5_value                         = 30
+|stat6_id                            = stone_skin_duration_ms
+|stat6_value                         = 20000
+|stat7_id                            = stone_skin_maximum_stacks
+|stat7_value                         = 30
+|stat_text                           = 100% [[Surpassing]] chance per enemy [[Power]] to gain [[MountainsTeachings|Mountain's Teachings]] on [[Immobilised|Immobilising]] an enemy, up to a maximum of 30<br>Lose a [[MountainsTeachings|Mountain's Teaching]] when you are [[Hit]], or when you use or [[Sustained|Sustain]] an [[Attack]] that benefits from [[MountainsTeachings|Mountain's Teachings]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk1Small8
+|connections                         = AscendancyMonk1Small8
+}}

@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChanceToPoisonCursedEnemiesOnHitUnique__1
+|mod_groups                       = PoisonCursedEnemiesOnHit
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToPoisonCursedEnemiesOnHit
+|tags                             = poison, chaos, ailment
+|stat1_id                         = chance_to_poison_%_vs_cursed_enemies
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Always Poison on Hit against [[Curse]]d Enemies
+}}

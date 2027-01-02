@@ -1,0 +1,22 @@
+{{Mod
+|id                               = MapTotems
+|mod_groups                       = MapTotems
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Ceremonial
+|mod_type                         = MapTotems
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 12
+|stat1_max                        = 12
+|stat2_id                         = map_packs_are_totems
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 12% increased Quantity of Items found in this Area<br>Area contains many Totems
+|spawn_weight1_tag                = secret_area
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = old_map
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

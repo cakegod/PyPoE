@@ -1,0 +1,16 @@
+{{Mod
+|id                               = AssassinCoinPrefixChaosDamage2
+|mod_groups                       = ChaosDamage
+|domain                           = 40
+|generation_type                  = 1
+|required_level                   = 1
+|mod_type                         = ChaosDamageForJewel
+|tags                             = chaos_damage, damage, chaos
+|domain_name                      = Assassin Coin
+|stat1_id                         = chaos_damage_+%
+|stat1_min                        = 19
+|stat1_max                        = 31
+|stat_text                        = (19-31)% increased [[Chaos]] Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

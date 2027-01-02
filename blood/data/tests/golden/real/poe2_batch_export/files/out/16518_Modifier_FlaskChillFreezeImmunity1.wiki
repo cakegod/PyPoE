@@ -1,0 +1,16 @@
+{{Mod
+|id                               = FlaskChillFreezeImmunity1
+|mod_groups                       = FlaskDispellChill
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 4
+|name                             = of Convection
+|mod_type                         = FlaskChillFreezeImmunity
+|tags                             = flask
+|stat1_id                         = local_flask_chill_or_freeze_immunity_if_chilled_or_frozen_s
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = Grants Immunity to Chill for (6-8) seconds if used while Chilled<br>Grants Immunity to Freeze for (6-8) seconds if used while Frozen
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

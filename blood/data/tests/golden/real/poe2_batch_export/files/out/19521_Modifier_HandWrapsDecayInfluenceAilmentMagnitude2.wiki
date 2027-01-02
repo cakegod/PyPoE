@@ -1,0 +1,19 @@
+{{Mod
+|id                               = HandWrapsDecayInfluenceAilmentMagnitude2
+|mod_groups                       = AilmentThresholdAndIncreasedAilmentThreshold
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Katla's
+|mod_type                         = AilmentThresholdAndIncreasedAilmentThreshold
+|tags                             = ailment
+|stat1_id                         = ailment_threshold_+
+|stat1_min                        = 260
+|stat1_max                        = 350
+|stat2_id                         = ailment_threshold_+%
+|stat2_min                        = 26
+|stat2_max                        = 35
+|stat_text                        = +(260-350) to [[Ailment Threshold]]<br>(26-35)% increased [[Ailment|Elemental Ailment Threshold]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

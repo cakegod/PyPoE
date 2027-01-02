@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChanceToFreezeUnique__1
+|mod_groups                       = ChanceToFreeze
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToFreeze
+|tags                             = elemental, cold, ailment
+|stat1_id                         = base_chance_to_freeze_%
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = 5% chance to Freeze
+}}

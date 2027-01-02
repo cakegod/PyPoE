@@ -1,0 +1,12 @@
+{{Item
+|name = Amor Mandragora
+|class_id = Talisman
+|rarity_id = unique
+|base_item = Changeling Talisman
+|explicit1_text = Adds (16-20) to (23-27) Physical Damage
+|explicit2_text = +(8-15) to Intelligence
+|explicit3_text = (10-15)% increased Skill Effect Duration
+|explicit4_text = Enemies in your Presence are Hindered
+|explicit5_text = Gain 1 Druidic Prowess for every 20 total Rage spent
+|flavour_text = A sensitive few among the first settlers of Ezomyr<br>followed the wisps by canoe. On a misty forested<br>island, Cirel of Tarth stood waiting to greet them.
+}}

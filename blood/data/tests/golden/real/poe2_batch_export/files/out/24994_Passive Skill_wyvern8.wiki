@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = wyvern8
+|name                                = Shapeshifted Accuracy Rating
+|icon                                = DruidShapeshiftWyvernNode
+|stat1_id                            = accuracy_rating_+%_while_shapeshifted
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Accuracy]] Rating while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = wyvern5
+|connections                         = wyvern5
+}}

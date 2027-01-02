@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AbyssJewelHistoricOverrideNotable_T_T_3
+|name                                = Unburdened Shadow
+|is_notable                          = True
+|icon                                = AbyssStrNotableConverted
+|stat1_id                            = ignore_armour_movement_penalties_if_you_have_at_least_100_tribute
+|stat1_value                         = 1
+|stat_text                           = Ignore all [[ArmourPenalties|Movement Penalties]] from [[Armour (equipment)|Armour]] if you have at least 100 Tribute
+}}

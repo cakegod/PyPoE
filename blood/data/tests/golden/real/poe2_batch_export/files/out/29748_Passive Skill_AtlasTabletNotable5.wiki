@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasTabletNotable5
+|name                                = Specialised Seeker
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = Watchstonenotable1 (AtlasTrees)
+|stat1_id                            = map_monster_dropped_item_rarity_+%_per_tablet_type_affecting_area
+|stat1_value                         = 10
+|stat_text                           = [[Precursor tablet|Tablets]] also provide 10% increased Rarity of Items Dropped by<br>Monsters from their mechanic
+}}

@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeAmulets57_
+|name                                = Empty Feeling
+|is_notable                          = True
+|icon                                = KeepersEquipmentNode
+|stat1_id                            = brequel_reward_guarantee_open_suffix
+|stat1_value                         = 1
+|stat_text                           = Birthed Items always have an empty Suffix Modifier
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeAmulets24
+|connections                         = BrequelTreeAmulets24
+}}

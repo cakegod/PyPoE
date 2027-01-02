@@ -1,0 +1,12 @@
+{{Mod
+|id                               = ShaperFragmentImplicit
+|mod_groups                       = MapItemDropQuantity
+|domain                           = 15
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapItemDropQuantity
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = 5% increased Quantity of Items found in this Area
+}}

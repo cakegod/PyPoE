@@ -1,0 +1,12 @@
+{{Area
+|id                               = G3_2_2
+|name                             = The Matlan Waterways
+|act                              = 3
+|area_level                       = 39
+|tags                             = area_with_water
+|loading_screen                   = Act3ForestExpedition
+|parent_area_id                   = G3_town
+|has_waypoint                     = True
+|connection_ids                   = G3_3, G3_7
+|flavour_text                     = When the end came, the nobles flooded the city to spite would-be looters.
+}}

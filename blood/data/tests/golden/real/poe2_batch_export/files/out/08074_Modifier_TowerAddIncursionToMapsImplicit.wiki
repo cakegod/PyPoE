@@ -1,0 +1,13 @@
+{{Mod
+|id                               = TowerAddIncursionToMapsImplicit
+|mod_groups                       = TowerAddContent
+|domain                           = 36
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = TowerAddIncursionToMaps
+|domain_name                      = Tablet
+|stat1_id                         = tower_add_incursion_to_X_maps
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Adds [[Vaal Beacon]]s to a Map <br>10 uses remaining
+}}

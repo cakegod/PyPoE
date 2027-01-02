@@ -1,0 +1,13 @@
+{{Item
+|name = Decree of Acuity
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Ancient Visor
+|drop_text = Dropped by The Arbiter of Divinity
+|explicit1_text = (150-250)% increased Armour and Evasion
+|explicit2_text = +(25-35) to Dexterity
+|explicit3_text = Gain (15-30)% of Evasion Rating as extra Armour
+|explicit4_text = You are Blind
+|explicit5_text = The Effect of Blind on you is reversed
+|flavour_text = "Focus. Hone your mind. Your lessers rely on the tangible.<br>Shed your senses, and raze them from this physical realm."
+}}

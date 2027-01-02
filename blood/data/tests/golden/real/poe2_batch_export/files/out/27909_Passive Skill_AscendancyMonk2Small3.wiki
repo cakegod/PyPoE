@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk2Small3
+|name                                = Shock Effect
+|ascendancy_class                    = Invoker
+|icon                                = InvokerNode (Invoker)
+|stat1_id                            = shock_effect_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Magnitude]] of [[Shock]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk2Notable3,AscendancyMonk2Start
+|connections                         = AscendancyMonk2Notable3,AscendancyMonk2Start
+}}

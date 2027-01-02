@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = mace7
+|name                                = Bone Breaker
+|is_notable                          = True
+|icon                                = macedmg
+|stat1_id                            = mace_damage_+%
+|stat1_value                         = 20
+|stat2_id                            = hit_damage_stun_multiplier_+%
+|stat2_value                         = 15
+|stat_text                           = 20% increased Damage with [[Mace]]s<br>15% increased [[Stun]] Buildup
+}}

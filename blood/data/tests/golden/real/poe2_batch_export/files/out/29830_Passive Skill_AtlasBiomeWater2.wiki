@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeWater2
+|name                                = Water Biome: Item Rarity
+|is_atlas_passive                    = True
+|icon                                = WaterBiomeNode (AtlasTrees)
+|stat1_id                            = map_water_item_drop_rarity_+%
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Rarity]] of Items found in [[Biome|Water]] Areas
+}}

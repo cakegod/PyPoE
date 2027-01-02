@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueMovementVelocityWithAilment1
+|mod_groups                       = MovementVelocity
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MovementVelocityWithAilment
+|stat1_id                         = movement_speed_+%_while_affected_by_ailment
+|stat1_min                        = 25
+|stat1_max                        = 25
+|stat_text                        = 25% increased Movement Speed while affected by an [[Ailment]]
+}}

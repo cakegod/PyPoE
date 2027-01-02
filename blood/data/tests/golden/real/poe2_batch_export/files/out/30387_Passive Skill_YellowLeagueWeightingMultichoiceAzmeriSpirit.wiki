@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowLeagueWeightingMultichoiceAzmeriSpirit
+|name                                = The Chosen Path: Azmeri Spirits
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = AzmeriSpiritsNode (AtlasTrees)
+|stat1_id                            = map_tormented_spirit_chance_+%
+|stat1_value                         = 300
+|stat_text                           = 300% increased chance of [[Azmeri Spirit]]s
+}}

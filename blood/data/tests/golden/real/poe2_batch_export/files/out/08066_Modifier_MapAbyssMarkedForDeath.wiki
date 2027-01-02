@@ -1,0 +1,30 @@
+{{Mod
+|id                               = MapAbyssMarkedForDeath
+|mod_groups                       = MapUberModMarkedForDeath
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Retribution
+|mod_type                         = MapUberModMarkedForDeath
+|tags                             = unveiled_mod
+|stat1_id                         = map_player_death_mark_on_rare_unique_kill_ms
+|stat1_min                        = 10000
+|stat1_max                        = 10000
+|stat2_id                         = map_pack_size_+%_final_from_map
+|stat2_min                        = 10
+|stat2_max                        = 10
+|stat3_id                         = map_item_drop_rarity_+%_final_from_map
+|stat3_min                        = 40
+|stat3_max                        = 40
+|stat4_id                         = map_item_drop_quantity_+%
+|stat4_min                        = 0
+|stat4_max                        = 0
+|stat5_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat5_min                        = 25
+|stat5_max                        = 25
+|stat_text                        = Players are [[Marked for Death]] for 10 seconds<br>after killing a [[Rarity|Rare or Unique]] monster<br>10% more Pack size<br>40% more [[Rarity]] of Items found in this Area<br>25% more [[Waystone]]s found in Area
+|spawn_weight1_tag                = map
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

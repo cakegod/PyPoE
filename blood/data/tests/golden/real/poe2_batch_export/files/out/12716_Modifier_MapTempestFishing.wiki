@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MapTempestFishing
+|mod_groups                       = MapEclipse
+|domain                           = 6
+|generation_type                  = 8
+|required_level                   = 1
+|name                             = of Angling
+|mod_type                         = MapTempestFishing
+|stat1_id                         = map_tempest_fish_school_size_+%
+|stat1_min                        = 20
+|stat1_max                        = 50
+|stat_text                        = 
+}}

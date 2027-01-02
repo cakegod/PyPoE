@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = duelist18
+|name                                = Bleeding Damage
+|icon                                = ReadyStanceNode
+|stat1_id                            = base_bleeding_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Magnitude]] of [[Bleeding]] you inflict
+|tree1_id                            = Default
+|tree1_connections                   = duelist35,duelist15
+|connections                         = duelist35,duelist15
+}}

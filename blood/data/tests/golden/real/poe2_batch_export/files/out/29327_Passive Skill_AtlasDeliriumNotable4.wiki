@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AtlasDeliriumNotable4
+|name                                = I'm not afraid of you!
+|atlas_sub_tree                      = Delirium
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = DeliriumNotable4 (AtlasTrees)
+|stat1_id                            = map_delirium_boss_splinter_amount_+%
+|stat1_value                         = 100
+|stat2_id                            = map_delirium_boss_life_+%
+|stat2_value                         = 50
+|stat_text                           = [[ContainsDelirium|Delirium]] Bosses in your Maps drop 100% increased Simulacrum Splinters<br>[[ContainsDelirium|Delirium]] Bosses in your Maps have 50% increased maximum Life
+}}

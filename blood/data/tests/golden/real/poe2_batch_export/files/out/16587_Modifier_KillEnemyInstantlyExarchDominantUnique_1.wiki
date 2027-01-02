@@ -1,0 +1,12 @@
+{{Mod
+|id                               = KillEnemyInstantlyExarchDominantUnique__1
+|mod_groups                       = KillEnemyInstantlyExarchDominant
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 77
+|mod_type                         = KillEnemyInstantlyExarchDominant
+|stat1_id                         = local_kill_enemy_on_hit_if_under_15%_life_if_searing_exarch_dominant
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Kill Enemies that have 15% or lower Life on Hit if The Searing Exarch is dominant
+}}

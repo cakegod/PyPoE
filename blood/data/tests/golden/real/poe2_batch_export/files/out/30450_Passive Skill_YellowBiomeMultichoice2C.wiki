@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = YellowBiomeMultichoice2C
+|name                                = Water Mastery: Gold
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = WaterBiome (AtlasTrees)
+|stat1_id                            = map_water_gold_+%
+|stat1_value                         = 60
+|stat_text                           = 60% increased Gold found in [[Biome|Water]] Areas
+}}

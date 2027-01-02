@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueFlaskLifeRecoveryEnergyShield1
+|mod_groups                       = FlaskLifeRecovery
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FlaskLifeRecoveryEnergyShield
+|stat1_id                         = life_recovery_from_flasks_also_recovers_energy_shield
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Life Recovery from [[Flask]]s also applies to [[Energy Shield]]
+}}

@@ -1,0 +1,24 @@
+{{Mod
+|id                               = MapAbyssContainsHarvester
+|mod_groups                       = MapAbyssContainsHarvester
+|domain                           = 28
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Abyssal
+|mod_type                         = MapAbyssContainsHarvester
+|tags                             = unveiled_mod
+|stat1_id                         = map_monster_additional_abyssal_monolithic_slug_packs
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = map_map_item_drop_chance_+%_final_from_map
+|stat2_min                        = 25
+|stat2_max                        = 25
+|stat3_id                         = map_pack_size_+%_final_from_map
+|stat3_min                        = 12
+|stat3_max                        = 12
+|stat_text                        = Area contains an additional Incubator Queen<br>25% more [[Waystone]]s found in Area<br>12% more Pack size
+|spawn_weight1_tag                = map
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

@@ -1,0 +1,11 @@
+{{Item
+|name = Horns of Brynden
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Rusted Greathelm
+|explicit1_text = +20 to Armour
+|explicit2_text = (5-15)% increased Rarity of Items found
+|explicit3_text = +(20-30) to Strength
+|explicit4_text = Every Rage also grants 1% increased Armour
+|explicit5_text = Gain 1 Rage on Melee Hit
+}}

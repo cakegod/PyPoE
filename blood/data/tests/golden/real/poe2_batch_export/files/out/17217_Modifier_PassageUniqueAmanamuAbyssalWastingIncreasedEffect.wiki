@@ -1,0 +1,12 @@
+{{Mod
+|id                               = PassageUniqueAmanamuAbyssalWastingIncreasedEffect
+|mod_groups                       = AbyssalWasting
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AbyssalWastingIncreasedEffect
+|stat1_id                         = abyssal_wasting_effect_+%
+|stat1_min                        = 60
+|stat1_max                        = 100
+|stat_text                        = (60-100)% increased [[Magnitude]] of [[Abyssal Wasting]] you inflict
+}}

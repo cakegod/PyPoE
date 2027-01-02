@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = WhiteStoneCircleMultichoice
+|name                                = Blood on the Stones
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = StoneCircles (AtlasTrees)
+|stat1_id                            = dummy_display_stone_circle_difficulty_selector
+|stat1_value                         = 1
+|stat_text                           = [[StoneSummoningCircle|Summoning Circles]] summon packs or a more powerful Boss
+|tree1_id                            = Atlas
+|tree1_connections                   = WhiteStoneCircleNotable
+|connections                         = WhiteStoneCircleNotable
+}}

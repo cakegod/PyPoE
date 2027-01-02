@@ -1,0 +1,17 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Notable3
+|name                                = Harmony Within
+|ascendancy_class                    = Oracle
+|is_notable                          = True
+|icon                                = OracleLifeManaHits (Oracle)
+|stat1_id                            = hit_damage_remove_from_mana_before_life_while_mana_higher_than_life
+|stat1_value                         = 1
+|stat2_id                            = oracle_maximum_life_+%_final
+|stat2_value                         = -15
+|stat3_id                            = oracle_maximum_mana_+%_final
+|stat3_value                         = -15
+|stat_text                           = [[Hit]] damage is taken from Mana before Life if your current Mana is higher than your current Life<br>15% less maximum Life<br>15% less maximum Mana
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Small3
+|connections                         = AscendancyDruid1Small3
+}}

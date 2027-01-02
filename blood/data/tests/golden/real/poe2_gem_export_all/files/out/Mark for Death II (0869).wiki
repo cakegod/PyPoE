@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Mark for Death II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemSingleOutTwo
+|gem_effect_id                           = MarkForDeathSupportTwo
+|skill_id                                = SupportMarkForDeathPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Mark, Physical
+|gem_tier                                = 4
+|support_item_level                      = 45
+|strength_percent                        = 100
+|is_support                              = True
+|support_gem_category                    = Mark for Death
+|gem_description                         = Supports [[Mark]] Skills. [[Armour Break]] applied to targets affected by Supported [[Mark]]s is more effective.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Targets [[Mark]]ed by Supported Skills take 40% increased [[Armour Break]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = marked_enemy_armour_break_taken_+%
+|static_stat1_value                      = 40
+|level1                                  = 1
+}}

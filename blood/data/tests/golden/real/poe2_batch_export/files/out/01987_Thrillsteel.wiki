@@ -1,0 +1,8 @@
+{{Item
+|name = Thrillsteel
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Spired Greathelm
+|explicit1_text = Onslaught
+|flavour_text = We may fight, and we may die, but in these<br>moments of blood and battle, we truly live.
+}}

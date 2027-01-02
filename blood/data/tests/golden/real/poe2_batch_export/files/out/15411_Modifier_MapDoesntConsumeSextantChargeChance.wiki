@@ -1,0 +1,12 @@
+{{Mod
+|id                               = MapDoesntConsumeSextantChargeChance
+|mod_groups                       = MapDoesntConsumeSextantChargeChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = MapDoesntConsumeSextantChargeChance
+|stat1_id                         = map_chance_to_not_consume_sextant_use_%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% chance to not consume Sextant Uses
+}}

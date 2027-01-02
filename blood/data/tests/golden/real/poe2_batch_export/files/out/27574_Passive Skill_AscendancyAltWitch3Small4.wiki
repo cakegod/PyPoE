@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = AscendancyAltWitch3Small4
+|name                                = Minion Reservation Efficiency
+|icon                                = AbyssalLichNode (Lich)
+|stat1_id                            = reservation_efficiency_+%_of_minion_skills
+|stat1_value                         = 6
+|stat_text                           = 6% increased [[Reservation]] [[Efficiency]] of [[Minion]] Skills
+}}

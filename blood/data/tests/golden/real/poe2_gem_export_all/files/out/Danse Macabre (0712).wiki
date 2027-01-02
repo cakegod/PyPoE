@@ -1,0 +1,30 @@
+{{Item
+|name                                    = Danse Macabre
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemDanseMacabre
+|gem_effect_id                           = DanseMacabreSupport
+|skill_id                                = SupportDanseMacabrePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 2
+|support_item_level                      = 16
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Danse Macabre
+|gem_description                         = Supports [[Offering]] Skills. Supported Skills have increased [[Buff]] effect and deal more damage, but will target an additional skeletal [[Minion]] when cast. If there is not an additional skeletal [[Minion]] to target, no damage or [[Buff]] effect will be granted.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported [[Offering]] Skills have 30% increased [[Buff]] effect<br>Supported [[Offering]] Skills target an additional skeletal [[Minion]]<br>Support Effects are only applied if an additional skeletal [[Minion]] is targeted<br>Supported [[Offering]] Skills deal 30% more Damage
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = offering_spells_effect_+%_if_consumed_additional_skeleton
+|static_stat1_value                      = 30
+|static_stat2_id                         = skill_offering_targets_an_additional_skeleton
+|static_stat2_value                      = 1
+|static_stat3_id                         = support_danse_macabre_offering_skill_damage_+%_final_if_consumed_additional_skeleton
+|static_stat3_value                      = 30
+|level1                                  = 1
+}}

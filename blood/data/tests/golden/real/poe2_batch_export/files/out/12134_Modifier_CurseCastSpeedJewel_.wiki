@@ -1,0 +1,16 @@
+{{Mod
+|id                               = CurseCastSpeedJewel_
+|mod_groups                       = CurseCastSpeed
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = of Blasphemy
+|mod_type                         = CurseCastSpeedForJewel
+|tags                             = caster_speed, caster, speed, curse
+|stat1_id                         = curse_cast_speed_+%
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = [[Curse]] Skills have (5-10)% increased Cast Speed
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

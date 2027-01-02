@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Shaman
+|flavour_text = ''Wraeclast has suffered for too long.<br>You are vengeance incarnate.''
+}}

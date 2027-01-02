@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AscendancyDuelist1Style1Choice3Notable1
+|name                                = Don't Get Caught
+|flavour_text                        = It is difficult to be punished if they cannot catch you.
+|ascendancy_class                    = Master at Arms
+|is_notable                          = True
+|icon                                = plusintelligence
+|stat_text                           = 
+}}

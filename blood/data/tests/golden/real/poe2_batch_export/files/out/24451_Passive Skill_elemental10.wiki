@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = elemental10
+|name                                = Elemental
+|icon                                = elementaldamage
+|stat1_id                            = attack_and_cast_speed_+%_with_elemental_skills
+|stat1_value                         = 3
+|stat_text                           = 3% increased [[Attack]] and Cast Speed with Elemental Skills
+|tree1_id                            = Default
+|tree1_connections                   = elemental7,intelligence71,elemental6
+|connections                         = elemental7,intelligence71,elemental6
+}}

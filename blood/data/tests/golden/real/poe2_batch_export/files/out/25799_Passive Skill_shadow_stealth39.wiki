@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = shadow_stealth39
+|name                                = Shade Damage
+|icon                                = DexterityStealthNode
+|stat1_id                            = damage_with_shades_+%
+|stat1_value                         = 12
+|stat_text                           = 12% increased damage with [[Shade]]s
+|tree1_id                            = Default
+|tree1_connections                   = shadow_stealth40,shadow_impale23_,attributes56
+|connections                         = shadow_stealth40,shadow_impale23_,attributes56
+}}

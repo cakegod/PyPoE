@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueGenerateRageOnLifeFlaskEndedIfEnoughStrength1
+|mod_groups                       = UniqueGenerateRageOnLifeFlaskEndedIfEnoughStrength
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 50
+|mod_type                         = UniqueGenerateRageOnLifeFlaskEndedIfEnoughStrength
+|stat1_id                         = gain_x_rage_on_life_flask_effect_ended_if_at_least_200_strength
+|stat1_min                        = 5
+|stat1_max                        = 30
+|stat_text                        = Gain (5-30) [[Rage]] when any Life [[Flask]] effect ends if you have at least 200 [[Strength]]
+}}

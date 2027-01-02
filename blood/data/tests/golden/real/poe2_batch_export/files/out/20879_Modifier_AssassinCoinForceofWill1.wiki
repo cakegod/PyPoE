@@ -1,0 +1,15 @@
+{{Mod
+|id                               = AssassinCoinForceofWill1
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Force of Will
+|mod_type                         = AssassinCoinForceofWill
+|domain_name                      = Assassin Coin
+|stat1_id                         = arcane_surge_effect_on_self_+%_per_10%_missing_mana
+|stat1_min                        = 12
+|stat1_max                        = 15
+|stat_text                        = (12-15)% increased [[Buff|Effect]] of [[Arcane Surge]] on you per ten percent missing Mana
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

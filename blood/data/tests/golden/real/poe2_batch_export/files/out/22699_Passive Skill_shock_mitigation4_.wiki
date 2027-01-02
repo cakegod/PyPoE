@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = shock_mitigation4_
+|name                                = Electrocution
+|is_notable                          = True
+|icon                                = lightningint
+|stat1_id                            = electrocuted_enemy_damage_taken_+%
+|stat1_value                         = 20
+|stat_text                           = Enemies you [[Electrocute]] have 20% increased Damage taken
+|tree1_id                            = Default
+|tree1_connections                   = shock_mitigation3
+|connections                         = shock_mitigation3
+}}

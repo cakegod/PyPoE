@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = criticals92
+|name                                = Critical Damage and reduced Armour, Evasion and Energy Shield
+|icon                                = criticalstrikechance
+|stat1_id                            = base_critical_strike_multiplier_+
+|stat1_value                         = 20
+|stat2_id                            = global_armour_evasion_energy_shield_+%
+|stat2_value                         = -10
+|stat_text                           = 20% increased [[CriticalDamageBonus|Critical Damage Bonus]]<br>10% reduced [[Armour]], [[Evasion]] and [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = criticals47,criticals46
+|connections                         = criticals47,criticals46
+}}

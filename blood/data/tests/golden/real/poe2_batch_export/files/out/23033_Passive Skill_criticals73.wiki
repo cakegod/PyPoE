@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = criticals73
+|name                                = Vulgar Methods
+|is_notable                          = True
+|icon                                = criticalstrikechance
+|stat1_id                            = non_damaging_ailment_effect_+%_with_critical_strikes
+|stat1_value                         = 35
+|stat2_id                            = maximum_mana_+%
+|stat2_value                         = -10
+|stat3_id                            = base_strength
+|stat3_value                         = 15
+|stat_text                           = 35% increased [[Magnitude]] of [[Non-Damaging Ailment]]s you inflict with [[Critical Hit]]s<br>10% reduced maximum Mana<br>+15 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_critical_6415,criticals70
+|connections                         = mastery_critical_6415,criticals70
+}}

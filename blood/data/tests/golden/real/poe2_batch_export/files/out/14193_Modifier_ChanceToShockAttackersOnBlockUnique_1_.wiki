@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChanceToShockAttackersOnBlockUnique__1_
+|mod_groups                       = ChanceToShockAttackersOnBlock
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChanceToShockAttackersOnBlock
+|tags                             = block, elemental, lightning, ailment
+|stat1_id                         = shock_attackers_for_4_seconds_on_block_%_chance
+|stat1_min                        = 30
+|stat1_max                        = 40
+|stat_text                        = (30-40)% chance to Shock Attackers for 4 seconds on Block
+}}

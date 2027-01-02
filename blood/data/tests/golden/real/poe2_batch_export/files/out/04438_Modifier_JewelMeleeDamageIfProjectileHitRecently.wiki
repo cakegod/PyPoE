@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelMeleeDamageIfProjectileHitRecently
+|mod_groups                       = MeleeDamageIfProjectileHitRecently
+|domain                           = 11
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Engaging
+|mod_type                         = MeleeDamageIfProjectileHitRecently
+|tags                             = damage, attack
+|stat1_id                         = melee_damage_+%_if_youve_dealt_projectile_attack_hit_recently
+|stat1_min                        = 12
+|stat1_max                        = 18
+|stat_text                        = (12-18)% increased [[Melee]] Damage if you've dealt a [[Projectile]] [[Attack]] [[Hit]] in the past eight seconds
+|spawn_weight1_tag                = dexjewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

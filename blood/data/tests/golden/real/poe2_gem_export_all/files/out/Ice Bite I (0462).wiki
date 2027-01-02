@@ -1,0 +1,29 @@
+{{Item
+|name                                    = Ice Bite I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemIceBite
+|gem_effect_id                           = IceBiteSupport
+|skill_id                                = SupportIceBitePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Warcry, Buff, Cold, Duration
+|gem_tier                                = 1
+|intelligence_percent                    = 100
+|is_support                              = True
+|support_gem_category                    = Ice Bite
+|gem_description                         = Supports damaging Skills and [[Warcries]] you use or [[Trigger]] yourself. [[Freezing]] a target with Supported Skills grants a [[Buff]] that infuses your damage with [[Cold]] for a short time.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills grant Ice Bite [[Buff]] when [[Freezing]] a target<br>Ice Bite grants 25% of Damage [[Damage Gained as extra X|Gained]] as Extra [[Cold]] Damage<br>50% more Ice Bite duration when [[Freezing]] a [[Unique]] target<br>Ice Bite duration is 6 seconds
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_ice_bite_buff_grant_%_added_cold_attack_damage
+|static_stat1_value                      = 25
+|static_stat2_id                         = support_ice_bite_vs_unique_buff_duration_+%_final
+|static_stat2_value                      = 50
+|static_stat3_id                         = support_ice_bite_base_buff_duration
+|static_stat3_value                      = 6000
+|level1                                  = 1
+}}

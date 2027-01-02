@@ -1,0 +1,18 @@
+{{Mod
+|id                               = CastSpeedJewellery6
+|mod_groups                       = IncreasedCastSpeed
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 66
+|name                             = of Prestidigitation
+|mod_type                         = IncreasedCastSpeed
+|tags                             = caster_speed, caster, speed
+|stat1_id                         = base_cast_speed_+%
+|stat1_min                        = 21
+|stat1_max                        = 24
+|stat_text                        = (21-24)% increased Cast Speed
+|spawn_weight1_tag                = amulet
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

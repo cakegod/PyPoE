@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasGenericSmall88
+|name                                = Shrine Chance
+|is_atlas_passive                    = True
+|icon                                = ShrinesNode (AtlasTrees)
+|stat1_id                            = map_shrine_chance_+%
+|stat1_value                         = 40
+|stat_text                           = 40% increased chance of [[Shrine]]s
+}}

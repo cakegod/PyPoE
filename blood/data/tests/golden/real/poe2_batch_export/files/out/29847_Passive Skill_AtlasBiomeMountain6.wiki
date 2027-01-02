@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeMountain6
+|name                                = Mountain Biome: Drop Rarity
+|is_atlas_passive                    = True
+|icon                                = MountainBiomeNode (AtlasTrees)
+|stat1_id                            = map_mountain_item_drop_rarity_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased [[Rarity]] of Items found in [[Biome|Mountain]] Areas
+}}

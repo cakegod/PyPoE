@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = glory17_
+|name                                = Attack Damage
+|icon                                = IncreasedPhysicalDamage
+|stat1_id                            = attack_damage_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Attack]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = glory20,glory18,attributes71
+|connections                         = glory20,glory18,attributes71
+}}

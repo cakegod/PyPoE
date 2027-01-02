@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = warrior_class_start5
+|name                                = Sturdy Metal
+|is_notable                          = True
+|icon                                = dmgreduction
+|stat1_id                            = body_armour_+%
+|stat1_value                         = 80
+|stat_text                           = 80% increased [[Armour]] from Equipped Body Armour
+}}

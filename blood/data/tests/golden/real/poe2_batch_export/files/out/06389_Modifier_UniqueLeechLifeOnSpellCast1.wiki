@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueLeechLifeOnSpellCast1
+|mod_groups                       = LifeLeech
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = LeechLifeOnSpellCast
+|stat1_id                         = life_leech_%_maximum_life_on_spell_cast
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = [[Leech]]es 1% of maximum Life when you Cast a [[Spell]]
+}}

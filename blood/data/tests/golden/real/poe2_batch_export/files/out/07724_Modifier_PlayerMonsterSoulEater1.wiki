@@ -1,0 +1,27 @@
+{{Mod
+|id                               = PlayerMonsterSoulEater1
+|mod_groups                       = MonsterModSoulEater
+|domain                           = 3
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Hungering
+|mod_type                         = MonsterModSoulEater
+|tags                             = abyssal
+|granted_buff_id                  = soul_eater_aura
+|granted_buff_value               = 70
+|stat1_id                         = grant_actor_scale_+%_to_aura_owner_on_death
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = grant_attack_speed_+%_to_aura_owner_on_death
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat3_id                         = grant_damage_reduction_%_to_aura_owner_on_death
+|stat3_min                        = -1
+|stat3_max                        = -1
+|stat4_id                         = soul_is_consumed_on_death
+|stat4_min                        = 1
+|stat4_max                        = 1
+|stat_text                        = 
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+}}

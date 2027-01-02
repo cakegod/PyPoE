@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = ballista7
+|name                                = Ballista Attack Speed
+|icon                                = RangedTotemDamage
+|stat1_id                            = ballista_attack_speed_+%
+|stat1_value                         = 4
+|stat_text                           = [[Attack]]s used by [[Ballista]]s have 4% increased [[Attack]] Speed
+|tree1_id                            = Default
+|tree1_connections                   = ballista17,ballista16,ballista5
+|connections                         = ballista17,ballista16,ballista5
+}}

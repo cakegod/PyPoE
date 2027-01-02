@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable18
+|name                                = Mysterious Rites
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = WheelofDisablingRitual (AtlasTrees)
+|stat1_id                            = map_ritual_enable_queen_ritual_type
+|stat1_value                         = 1
+|stat_text                           = [[ContainsRitual|Rituals]] have a 8% chance to be the Queen's Ritual<br>The Queen's Ritual has more Favours to choose from<br>The Queen's Ritual has 10 additional [[Omen]]s in the first set of Favours<br>The Queen's Ritual has an additional Idol from the Queen
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall18
+|connections                         = AtlasRitualSmall18
+}}

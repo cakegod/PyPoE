@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMonk3Small6
+|name                                = Skill Speed
+|ascendancy_class                    = Acolyte of Chayula
+|icon                                = AcolyteOfChayulaNode (AcolyteofChayula)
+|stat1_id                            = skill_speed_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased [[SkillSpeed|Skill Speed]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMonk3Notable6_Choice,AscendancyMonk3Notable5
+|connections                         = AscendancyMonk3Notable6_Choice,AscendancyMonk3Notable5
+}}

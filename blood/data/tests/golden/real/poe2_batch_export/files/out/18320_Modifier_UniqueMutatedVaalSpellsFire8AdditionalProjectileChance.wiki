@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueMutatedVaalSpellsFire8AdditionalProjectileChance
+|mod_groups                       = SpellsFire8AdditionalProjectileChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = SpellsFire8AdditionalProjectileChance
+|tags                             = mutatedunique_vaal
+|stat1_id                         = spell_skill_%_chance_to_fire_8_additional_projectiles_in_nova
+|stat1_min                        = 5
+|stat1_max                        = 10
+|stat_text                        = (5-10)% chance for [[Spell]] Skills to fire 8 additional [[Projectile]]s in a circle
+}}

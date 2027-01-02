@@ -1,0 +1,13 @@
+{{Mod
+|id                               = SoulEntrapmentDemoSoulCrit
+|mod_groups                       = CriticalStrikeChanceIncrease
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CriticalStrikeChance
+|tags                             = soul_entrapment_soul, critical
+|stat1_id                         = critical_strike_chance_+%
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat_text                        = 15% increased [[Critical Hit]] Chance
+}}

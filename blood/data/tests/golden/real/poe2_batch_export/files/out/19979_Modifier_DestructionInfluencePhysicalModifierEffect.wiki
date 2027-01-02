@@ -1,0 +1,18 @@
+{{Mod
+|id                               = DestructionInfluencePhysicalModifierEffect
+|mod_groups                       = PhysicalModifierEffect
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 65
+|name                             = of Destruction
+|mod_type                         = DestructionInfluencePhysicalModifierEffect
+|tags                             = physical
+|stat1_id                         = heist_enchantment_physical_mod_effect_+%
+|stat1_min                        = 10
+|stat1_max                        = 15
+|stat_text                        = (10-15)% increased Explicit Physical Modifier magnitudes
+|spawn_weight1_tag                = destruction
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

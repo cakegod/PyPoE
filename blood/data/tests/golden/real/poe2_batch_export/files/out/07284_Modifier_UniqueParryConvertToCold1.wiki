@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueParryConvertToCold1
+|mod_groups                       = ParriedDebuff
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = UniqueParryConvertToCold1
+|tags                             = block, elemental, cold
+|stat1_id                         = parry_physical_damage_%_to_convert_to_cold
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = 100% of Parry [[Physical]] Damage Converted to [[Cold]] Damage
+}}

@@ -1,0 +1,19 @@
+{{Mod
+|id                               = StunDuration6
+|mod_groups                       = StunDurationIncreasePercent
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 71
+|name                             = of the Concussion
+|mod_type                         = LocalStunDuration
+|stat1_id                         = local_base_stun_duration_+%
+|stat1_min                        = 27
+|stat1_max                        = 30
+|stat_text                        = (27-30)% increased [[Stun]] Duration
+|spawn_weight1_tag                = ranged
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = weapon
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

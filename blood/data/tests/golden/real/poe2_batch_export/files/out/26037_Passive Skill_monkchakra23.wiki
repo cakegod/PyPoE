@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = monkchakra23
+|name                                = Non-Damaging Ailment Magnitude
+|icon                                = MonkElementalChakra
+|stat1_id                            = non_damaging_ailment_effect_+%
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[Magnitude]] of [[Non-Damaging Ailment]]s you inflict
+|tree1_id                            = Default
+|tree1_connections                   = monkchakra24,monkchakra22
+|connections                         = monkchakra24,monkchakra22
+}}

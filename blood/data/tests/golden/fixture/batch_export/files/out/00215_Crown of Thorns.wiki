@@ -1,0 +1,11 @@
+{{Item
+|name = Crown of Thorns
+|class_id = Helmet
+|rarity_id = unique
+|base_item = Twig Circlet
+|explicit1_text = +(100-150) to maximum Energy Shield
+|explicit2_text = Lose 5 Life when you use a Skill
+|explicit3_text = (3-5) to (6-10) Physical Thorns damage
+|explicit4_text = Pain Attunement
+|flavour_text = Lift it lightly, don it slow.<br>The spikes point out and in, you know.
+}}

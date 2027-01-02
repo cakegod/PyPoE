@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = AscendancyWitch3Notable4
+|name                                = Blackened Heart
+|ascendancy_class                    = Lich
+|is_notable                          = True
+|icon                                = LichImprovedUnholyMight (Lich)
+|stat1_id                            = unholy_might_granted_magnitude_+%_per_100_maximum_mana
+|stat1_value                         = 4
+|stat_text                           = 4% increased [[Magnitude]] of [[UnholyMight|Unholy Might]] [[Buff]]s you grant per 100 maximum Mana
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWitch3Small3
+|connections                         = AscendancyWitch3Small3
+}}

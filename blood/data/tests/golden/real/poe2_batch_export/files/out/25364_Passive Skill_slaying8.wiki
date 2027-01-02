@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = slaying8
+|name                                = Immobilisation Buildup
+|icon                                = executioner
+|stat1_id                            = hit_damage_immobilisation_multiplier_+%
+|stat1_value                         = 15
+|stat_text                           = 15% increased [[Immobilised|Immobilisation]] Buildup
+}}

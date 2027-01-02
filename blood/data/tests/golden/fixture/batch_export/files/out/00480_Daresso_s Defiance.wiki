@@ -1,0 +1,12 @@
+{{Item
+|name = Daresso's Defiance
+|class_id = Body Armour
+|rarity_id = unique
+|base_item = Gladiator Armour
+|implicit1_text = Generate 1 Glory when Hit by an Enemy
+|explicit1_text = (120-160)% increased Armour and Evasion
+|explicit2_text = +(10-20) to Strength and Dexterity
+|explicit3_text = Gain 1 Daresso's Dance whenever you Consume a Frenzy Charge
+|explicit4_text = Lose 1 Daresso's Dance when you take damage from a Hit
+|explicit5_text = +5% of Armour also applies to Elemental Damage per 5% Chance to Deflect that Hit
+}}

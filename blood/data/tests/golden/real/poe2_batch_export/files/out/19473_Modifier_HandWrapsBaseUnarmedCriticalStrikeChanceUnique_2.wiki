@@ -1,0 +1,13 @@
+{{Mod
+|id                               = HandWrapsBaseUnarmedCriticalStrikeChanceUnique__2
+|mod_groups                       = BaseUnarmedCriticalStrikeChance
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = BaseUnarmedCriticalStrikeChance
+|tags                             = critical
+|stat1_id                         = base_melee_critical_strike_chance_while_unarmed_%
+|stat1_min                        = 80
+|stat1_max                        = 150
+|stat_text                        = +(0.8-1.5)% to Unarmed [[Melee]] [[Attack]] [[Critical Hit]] Chance
+}}

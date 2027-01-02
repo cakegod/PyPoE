@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = reduced_attack_cost2
+|name                                = Reduced Attack Cost
+|icon                                = manastr
+|stat1_id                            = attack_mana_cost_+%
+|stat1_value                         = -5
+|stat_text                           = 5% reduced Mana Cost of [[Attack]]s
+}}

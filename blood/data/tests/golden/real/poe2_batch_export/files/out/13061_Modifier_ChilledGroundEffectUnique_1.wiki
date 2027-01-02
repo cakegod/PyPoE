@@ -1,0 +1,13 @@
+{{Mod
+|id                               = ChilledGroundEffectUnique__1
+|mod_groups                       = ChilledGroundEffect
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ChilledGroundEffect
+|tags                             = elemental, cold, ailment
+|stat1_id                         = dummy_stat_display_nothing
+|stat1_min                        = 40
+|stat1_max                        = 40
+|stat_text                        = 
+}}

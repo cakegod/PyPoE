@@ -1,0 +1,18 @@
+{{Mod
+|id                               = MonsterAddedPhysicalDamageAndBleed
+|mod_groups                       = MonsterDamage
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = AddedPhysicalDamageAndBleed
+|tags                             = bleed, physical_damage, damage, physical, attack, ailment
+|granted_buff_id                  = physical_damage_and_bleed
+|granted_buff_value               = 0
+|stat1_id                         = physical_damage_+%
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat2_id                         = attacks_inflict_bleeding_on_hit
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 
+}}

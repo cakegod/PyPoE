@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinWayOfTheStonefist1
+|mod_groups                       = UnarmedDamage
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Way of the Stonefist
+|mod_type                         = UnarmedDamage
+|tags                             = damage, attack
+|domain_name                      = Assassin Coin
+|stat1_id                         = unarmed_damage_+%
+|stat1_min                        = 60
+|stat1_max                        = 70
+|stat_text                        = (60-70)% increased Damage with [[Unarmed Attacks]]
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

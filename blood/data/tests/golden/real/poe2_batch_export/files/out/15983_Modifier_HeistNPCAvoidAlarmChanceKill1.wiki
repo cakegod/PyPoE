@@ -1,0 +1,17 @@
+{{Mod
+|id                               = HeistNPCAvoidAlarmChanceKill1
+|mod_groups                       = HeistNPCAvoidAlarmChanceKill
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Appeasing
+|mod_type                         = HeistNPCAvoidAlarmChanceKill
+|stat1_id                         = heist_contract_avoid_alarm_chance_%_on_kill
+|stat1_min                        = 6
+|stat1_max                        = 7
+|stat_text                        = (6-7)% chance on killing an Enemy to not generate Alert Level
+|spawn_weight1_tag                = heist_equipment_utility
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

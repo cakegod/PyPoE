@@ -1,0 +1,16 @@
+{{Mod
+|id                               = IncreasedDamagePerStackableJewelUnique__1
+|mod_groups                       = StackableJewelBonuses
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncreasedDamagePerStackableJewel
+|tags                             = elemental_damage, damage, elemental
+|stat1_id                         = elemental_damage_+%_per_stackable_unique_jewel
+|stat1_min                        = 15
+|stat1_max                        = 15
+|stat2_id                         = number_of_stackable_unique_jewels
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = 15% increased Elemental Damage per Grand Spectrum
+}}

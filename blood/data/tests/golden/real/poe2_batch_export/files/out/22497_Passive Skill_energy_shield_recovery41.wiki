@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = energy_shield_recovery41
+|name                                = Energy Shield Delay
+|icon                                = EnergyShieldNode
+|stat1_id                            = energy_shield_recharge_rate_+%
+|stat1_value                         = 6
+|stat_text                           = 6% increased [[Energy Shield Recharge Rate]]
+}}

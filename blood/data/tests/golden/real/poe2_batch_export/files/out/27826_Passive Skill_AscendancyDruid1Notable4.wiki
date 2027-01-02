@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyDruid1Notable4
+|name                                = Converging Paths
+|ascendancy_class                    = Oracle
+|granted_skill                       = MomentOfVulnerabilityPlayer
+|is_notable                          = True
+|icon                                = OracleRipFromTime (Oracle)
+|stat_text                           = Grants Skill: [[Moment of Vulnerability]]
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyDruid1Small4
+|connections                         = AscendancyDruid1Small4
+}}

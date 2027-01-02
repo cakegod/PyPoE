@@ -1,0 +1,13 @@
+{{Area
+|id                               = G3_6_1
+|name                             = Jiquani's Machinarium
+|act                              = 3
+|area_level                       = 37
+|tags                             = dungeon
+|loading_screen                   = Act3ForestExpedition
+|parent_area_id                   = G3_town
+|boss_monster_ids                 = Metadata/Monsters/BlackJawSuperunique/BlackJaw
+|has_waypoint                     = True
+|connection_ids                   = G3_5, G3_6_2
+|flavour_text                     = Stone men move in the dark.
+}}

@@ -1,0 +1,17 @@
+{{Mod
+|id                               = AssassinCoinHeraldOfTheDreamer1
+|mod_groups                       = HeraldDamage
+|domain                           = 40
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = - Herald of the Dreamer
+|mod_type                         = HeraldDamage
+|tags                             = damage
+|domain_name                      = Assassin Coin
+|stat1_id                         = damage_+%_with_herald_skills
+|stat1_min                        = 60
+|stat1_max                        = 70
+|stat_text                        = [[Herald]] Skills deal (60-70)% increased Damage
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

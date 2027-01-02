@@ -1,0 +1,18 @@
+{{Mod
+|id                               = HeistNPCGraceAura2
+|mod_groups                       = HeistNPCGrantedAura
+|domain                           = 24
+|generation_type                  = 2
+|required_level                   = 68
+|name                             = of Coordination
+|mod_type                         = HeistNPCGraceAura
+|tags                             = aura
+|stat1_id                         = heist_npc_uses_level_x_grace_aura
+|stat1_min                        = 10
+|stat1_max                        = 10
+|stat_text                        = Grants Level 10 Grace Skill
+|spawn_weight1_tag                = heist_equipment_ranged
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

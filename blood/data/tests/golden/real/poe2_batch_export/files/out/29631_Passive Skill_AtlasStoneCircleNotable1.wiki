@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStoneCircleNotable1
+|name                                = Energised Precipitate
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StoneCircles (AtlasTrees)
+|stat1_id                            = map_stone_circle_essence_encrusted_chance_%
+|stat1_value                         = 10
+|stat_text                           = [[StoneSummoningCircle|Summoning Circles]] have a 10% chance to be encrusted with [[Essence (encounter)|Essences]], adding multiple Essences to the boss
+}}

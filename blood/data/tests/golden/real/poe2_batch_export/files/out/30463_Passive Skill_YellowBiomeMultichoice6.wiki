@@ -1,0 +1,13 @@
+{{Passive skill
+|id                                  = YellowBiomeMultichoice6
+|name                                = Forest Mastery
+|is_keystone                         = True
+|is_atlas_passive                    = True
+|icon                                = ForestBiome (AtlasTrees)
+|stat1_id                            = dummy_display_forest_mastery_choice
+|stat1_value                         = 1
+|stat_text                           = Select a bonus within [[Biome|Forest]] Areas
+|tree1_id                            = Atlas
+|tree1_connections                   = RedCityNotable2,RedCorruptedNotable
+|connections                         = RedCityNotable2,RedCorruptedNotable
+}}

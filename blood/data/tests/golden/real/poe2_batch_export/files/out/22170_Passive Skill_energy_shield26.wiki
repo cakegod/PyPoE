@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = energy_shield26
+|name                                = Intelligence
+|icon                                = EnergyShieldNode
+|stat1_id                            = base_intelligence
+|stat1_value                         = 8
+|stat_text                           = +8 to [[Intelligence]]
+|tree1_id                            = Default
+|tree1_connections                   = energy_shield_recovery21,energy_shield28_
+|connections                         = energy_shield_recovery21,energy_shield28_
+}}

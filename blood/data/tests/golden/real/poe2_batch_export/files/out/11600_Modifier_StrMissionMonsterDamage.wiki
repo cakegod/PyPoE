@@ -1,0 +1,16 @@
+{{Mod
+|id                               = StrMissionMonsterDamage
+|mod_groups                       = MapMonsterDamage
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 10
+|mod_type                         = MapMonsterDamage
+|tags                             = damage
+|stat1_id                         = map_item_drop_quantity_+%
+|stat1_min                        = 0
+|stat1_max                        = 0
+|stat2_id                         = map_monsters_damage_+%
+|stat2_min                        = 20
+|stat2_max                        = 30
+|stat_text                        = (20-30)% increased Monster Damage
+}}

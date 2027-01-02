@@ -1,0 +1,17 @@
+{{Mod
+|id                               = SanctumHonourResistance1
+|mod_groups                       = SanctumHonourResistance
+|domain                           = 8
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Worth
+|mod_type                         = SanctumHonourResistance
+|stat1_id                         = sanctum_honour_resistance_%
+|stat1_min                        = 8
+|stat1_max                        = 10
+|stat_text                        = +(8-10)% to [[Honour Resistance]]
+|spawn_weight1_tag                = small_sanctum_relic
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

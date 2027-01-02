@@ -1,0 +1,12 @@
+{{Mod
+|id                               = DaggerImplicitCorruptedBloodFromStealth1
+|mod_groups                       = CorruptedBloodFromAmbush
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CorruptedBloodFromAmbushLocal
+|stat1_id                         = local_ambushing_strikes_inflict_corrupted_blood_%_damage_dealt
+|stat1_min                        = 21
+|stat1_max                        = 37
+|stat_text                        = [[Ambushing]] [[Hit Damage|Hits]] with this Weapon inflict [[Corrupted Blood]] on<br>[[Hit]] equal to (21-37)% of Damage dealt
+}}

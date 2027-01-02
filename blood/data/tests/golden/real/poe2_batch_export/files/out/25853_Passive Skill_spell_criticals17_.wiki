@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = spell_criticals17_
+|name                                = Spell Critical Damage
+|icon                                = spellcritical
+|stat1_id                            = base_spell_critical_strike_multiplier_+
+|stat1_value                         = 10
+|stat_text                           = 10% increased [[CriticalDamageBonus|Critical Spell Damage Bonus]]
+}}

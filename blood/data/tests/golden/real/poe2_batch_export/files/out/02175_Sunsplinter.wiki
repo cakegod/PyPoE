@@ -1,0 +1,15 @@
+{{Item
+|name = Sunsplinter
+|class_id = Buckler
+|rarity_id = unique
+|base_item = Array Buckler
+|implicit1_text = Grants Skill: Parry
+|explicit1_text = (100-300)% increased Evasion Rating
+|explicit2_text = +1 to Level of all Fire Skills
+|explicit3_text = +1 to Level of all Cold Skills
+|explicit4_text = +2 to Level of all Lightning Skills
+|explicit5_text = +1% to Maximum Fire Resistance
+|explicit6_text = +2% to Maximum Cold Resistance
+|explicit7_text = +3% to Maximum Lightning Resistance
+|flavour_text = "Lundara held back the hordes, while Solerai rose to split the sky.<br>With a single stroke, she ended the Winter of the World."<br>- Wranga, tale-woman of the Wahida akhara
+}}

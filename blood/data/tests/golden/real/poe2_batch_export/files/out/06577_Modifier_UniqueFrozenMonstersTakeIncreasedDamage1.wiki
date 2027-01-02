@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueFrozenMonstersTakeIncreasedDamage1
+|mod_groups                       = FrozenMonstersTakeIncreasedDamage
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FrozenMonstersTakeIncreasedDamage
+|tags                             = damage
+|stat1_id                         = frozen_monsters_take_increased_damage
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = Enemies [[Frozen]] by you take 100% increased Damage
+}}

@@ -1,0 +1,14 @@
+{{Mod
+|id                               = AgnarVerisiumImplicitColdBleed1
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = FangsOfAgnarAttacksInflictBleedingOnHit
+|stat1_id                         = fangs_of_agnar_attacks_inflict_bleeding_on_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat2_id                         = cold_damage_can_inflict_bleeding
+|stat2_min                        = 1
+|stat2_max                        = 1
+|stat_text                        = Fangs of Agnar inflicts [[Bleeding]]<br>[[Cold Damage]] also [[Contributes]] to [[Bleeding]] [[Magnitude]]
+}}

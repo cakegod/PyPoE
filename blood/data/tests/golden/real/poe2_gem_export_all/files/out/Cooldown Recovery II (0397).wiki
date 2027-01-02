@@ -1,0 +1,26 @@
+{{Item
+|name                                    = Cooldown Recovery II
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemIngenuityTwo
+|gem_effect_id                           = CooldownRecoverySupportTwo
+|skill_id                                = SupportCooldownRecoveryPlayerTwo
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support
+|gem_tier                                = 4
+|support_item_level                      = 45
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Cooldown Recovery
+|gem_description                         = Supports Skills with Cooldowns, increasing the rate at which those [[Cooldowns Recover]]. Cannot Support the Skills of [[Minion]]s.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills have 40% increased cooldown recovery rate
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 130
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_cooldown_reduction_cooldown_recovery_+%
+|static_stat1_value                      = 40
+|level1                                  = 1
+}}

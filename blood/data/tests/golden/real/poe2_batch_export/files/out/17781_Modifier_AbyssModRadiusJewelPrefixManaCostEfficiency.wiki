@@ -1,0 +1,22 @@
+{{Mod
+|id                               = AbyssModRadiusJewelPrefixManaCostEfficiency
+|mod_groups                       = AbyssRadiusJewelMod
+|domain                           = 28
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of the Lightless
+|mod_type                         = HybridAbyssModRadiusJewelManaCostEfficiency
+|tags                             = resource, unveiled_mod, mana
+|stat1_id                         = base_mana_cost_efficiency_+%
+|stat1_min                        = 2
+|stat1_max                        = 3
+|stat_text                        = (2-3)% increased Mana Cost [[Efficiency]]
+|spawn_weight1_tag                = int_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = str_radius_jewel
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = dex_radius_jewel
+|spawn_weight3_value              = 1
+|spawn_weight4_tag                = default
+|spawn_weight4_value              = 0
+}}

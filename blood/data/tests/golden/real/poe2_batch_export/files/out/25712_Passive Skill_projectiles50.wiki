@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = projectiles50
+|name                                = Straight Shot
+|is_notable                          = True
+|icon                                = ProjectileDmgNotable
+|stat1_id                            = projectile_damage_+%_per_pierced_enemy
+|stat1_value                         = 15
+|stat_text                           = [[Projectile]]s deal 15% increased Damage with [[Hit]]s for each time they have [[Pierce]]d
+|tree1_id                            = Default
+|tree1_connections                   = mastery_attack5,projectiles49
+|connections                         = mastery_attack5,projectiles49
+}}

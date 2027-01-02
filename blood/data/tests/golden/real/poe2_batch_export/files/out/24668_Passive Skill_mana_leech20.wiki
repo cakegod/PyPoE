@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = mana_leech20
+|name                                = Immortal Thirst
+|is_notable                          = True
+|icon                                = ManaLeechThemedNode
+|stat1_id                            = base_mana_leech_amount_+%
+|stat1_value                         = 25
+|stat2_id                            = maximum_energy_shield_+%
+|stat2_value                         = 15
+|stat_text                           = 25% increased amount of Mana [[Leech]]ed<br>15% increased maximum [[EnergyShield|Energy Shield]]
+|tree1_id                            = Default
+|tree1_connections                   = mana_leech8,mastery_life133
+|connections                         = mana_leech8,mastery_life133
+}}

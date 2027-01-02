@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts6
+|name                                = Twisted Pursuit
+|is_notable                          = True
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_stalking_belt_chance_%
+|stat1_value                         = 5
+|stat_text                           = Birthed Items have 5% chance to be [[StalkingBelt|Stalking Belts]]
+|tree1_id                            = BrequelTree
+|tree1_connections                   = BrequelTreeBelts4
+|connections                         = BrequelTreeBelts4
+}}

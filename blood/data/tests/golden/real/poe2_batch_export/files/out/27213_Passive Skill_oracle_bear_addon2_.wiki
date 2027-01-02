@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_bear_addon2__
+|name                                = Echoes of Ferocity
+|is_notable                          = True
+|icon                                = DruidShapeshiftBearNotable
+|stat1_id                            = shapeshift_slam_skill_aftershock_chance_%
+|stat1_value                         = 15
+|stat_text                           = 15% [[Surpassing]] chance for [[Shapeshift]] [[Slam]] Skills you use yourself to cause an [[Aftershock]]
+|tree1_id                            = Default
+|tree1_connections                   = mastery_shapeshifting_6686,oracle_bear_addon1
+|connections                         = mastery_shapeshifting_6686,oracle_bear_addon1
+}}

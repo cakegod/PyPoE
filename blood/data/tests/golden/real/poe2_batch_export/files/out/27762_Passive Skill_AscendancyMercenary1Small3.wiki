@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyMercenary1Small3
+|name                                = Presence Area
+|ascendancy_class                    = Tactician
+|icon                                = TacticianNode (Tactician)
+|stat1_id                            = presence_area_+%
+|stat1_value                         = 20
+|stat_text                           = 20% increased [[Presence]] Area of Effect
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyMercenary1Notable2,AscendancyMercenary1Notable1
+|connections                         = AscendancyMercenary1Notable2,AscendancyMercenary1Notable1
+}}

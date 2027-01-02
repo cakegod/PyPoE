@@ -1,0 +1,12 @@
+{{Mod
+|id                               = UniqueConsumeFrenzyChargeAdditionalProjectile1
+|mod_groups                       = AdditionalProjectiles
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ConsumeFrenzyChargeAdditionalProjectile
+|stat1_id                         = spear_throws_consume_frenzy_charge_to_fire_additional_projectiles
+|stat1_min                        = 2
+|stat1_max                        = 2
+|stat_text                        = [[Spear]] [[Projectile]] [[Attack]]s Consume a [[Frenzy Charge]] to fire 2 additional [[Projectile]]s
+}}

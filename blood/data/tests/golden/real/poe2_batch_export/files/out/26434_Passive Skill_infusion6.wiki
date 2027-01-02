@@ -1,0 +1,11 @@
+{{Passive skill
+|id                                  = infusion6
+|name                                = Infusion Chance
+|icon                                = InstillationsNode1
+|stat1_id                            = additional_infusion_gain_chance_%
+|stat1_value                         = 5
+|stat_text                           = 5% chance when collecting an [[Elemental Infusion]] to gain an<br>additional [[Elemental Infusion]] of the same type
+|tree1_id                            = Default
+|tree1_connections                   = infusion2,infusion7
+|connections                         = infusion2,infusion7
+}}

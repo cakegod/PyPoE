@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = oracle_big_family9
+|name                                = Friend to Many
+|is_notable                          = True
+|icon                                = miniondamageBlue
+|stat1_id                            = minion_commanded_skill_damage_+%_per_different_persistent_minion_in_presence
+|stat1_value                         = 10
+|stat_text                           = [[Minion]]s deal 10% increased Damage with [[Command]] Skills for each different type of [[Persistent]] [[Minion]] in your [[Presence]]
+|tree1_id                            = Default
+|tree1_connections                   = oracle_big_family7,oracle_big_family_mastery1__,oracle_big_family6
+|connections                         = oracle_big_family7,oracle_big_family_mastery1__,oracle_big_family6
+}}

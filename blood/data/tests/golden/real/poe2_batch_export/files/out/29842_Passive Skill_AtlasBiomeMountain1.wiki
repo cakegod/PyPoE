@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeMountain1
+|name                                = Mountain Biome: Rare Chest Chance
+|is_atlas_passive                    = True
+|icon                                = MountainBiomeNode (AtlasTrees)
+|stat1_id                            = map_mountain_rare_chest_amount_+%
+|stat1_value                         = 25
+|stat_text                           = 25% increased amount of [[Rare]] Chests in [[Biome|Mountain]] Areas
+}}

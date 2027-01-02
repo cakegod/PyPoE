@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueDomhanMonk4
+|mod_groups                       = OpeningBlowThreshold
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 82
+|mod_type                         = OpeningBlowThreshold
+|tags                             = soul_entrapment_soul
+|stat1_id                         = base_opening_strike_threshold_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat_text                        = 50% increased [[Opening Blows|Opening Blow]] Threshold
+}}

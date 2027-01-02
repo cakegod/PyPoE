@@ -1,0 +1,28 @@
+{{Item
+|name                                    = Toxic Residue
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemToxicResidue
+|gem_effect_id                           = ToxicResidueSupport
+|skill_id                                = SupportToxicResiduePlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Projectile, Chaos
+|gem_tier                                = 3
+|support_item_level                      = 33
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Toxic Residue
+|gem_description                         = Supports Skills that create [[Poison]]ous gas clouds, causing them to apply a [[Poison]] coating to [[Projectile]]s fired by you or your [[Allies]] that pass through the cloud. Coated [[Projectile]]s [[Poison]] on [[Hit]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = [[Projectile]]s that have passed through gas clouds created by Supported Skills [[Poison]] on [[Hit]], with 15% more [[Magnitude]]
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 120
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_poison_gas_clouds_applies_residue_to_projectile
+|static_stat1_value                      = 1
+|static_stat2_id                         = support_toxic_residue_poison_effect_+%_final
+|static_stat2_value                      = 15
+|level1                                  = 1
+}}

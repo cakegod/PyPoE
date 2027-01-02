@@ -1,0 +1,31 @@
+{{Item
+|name                                    = Breachlord's Amalgam
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gem/SupportGemBreachlordsAmalgam
+|gem_effect_id                           = BreachlordsAmalgamSupport
+|skill_id                                = SupportBreachlordsAmalgam
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Lineage, Projectile, Lightning, Cold
+|gem_tier                                = 0
+|drop_level                              = 65
+|required_level                          = 65
+|is_support                              = True
+|support_gem_category                    = Grants Cooldown
+|gem_description                         = Supports [[Lightning]] or [[Cold]] Skills you use yourself which fire [[Projectile]]s and do not already have Cooldowns, adding a Cooldown and making the [[Projectile]]s return, piercing through targets as they do so.
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|flavour_text                            = The flesh rejoiced. The melding began.<br>Then, fear. Something foreign within.<br>It was cast out too late. The unity was broken.
+|stat_text                               = [[Projectile]]s from Supported Skills [[Return]] to you<br>[[Returning]] [[Projectile]]s from Supported Skills [[Pierce]] all targets
+|static_attack_speed_multiplier          = 100
+|static_cooldown                         = 6
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stored_uses                      = 3
+|static_stat1_id                         = projectiles_return
+|static_stat1_value                      = 1
+|static_stat2_id                         = returning_projectiles_always_pierce
+|static_stat2_value                      = 1
+|level1                                  = 1
+}}

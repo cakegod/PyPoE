@@ -1,0 +1,6 @@
+{{Passive skill
+|id                                  = dodge_roll_distance5
+|name                                = Dodge Roll Distance
+|icon                                = EvasionNode
+|stat_text                           = 
+}}

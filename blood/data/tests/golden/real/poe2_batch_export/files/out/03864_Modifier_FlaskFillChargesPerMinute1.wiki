@@ -1,0 +1,15 @@
+{{Mod
+|id                               = FlaskFillChargesPerMinute1
+|mod_groups                       = FlaskGainCharge
+|domain                           = 2
+|generation_type                  = 2
+|required_level                   = 8
+|name                             = of the Foliage
+|mod_type                         = FlaskGainChargePerMinute
+|stat1_id                         = local_flask_gain_X_charges_every_minute
+|stat1_min                        = 9
+|stat1_max                        = 9
+|stat_text                        = Gains 0.15 Charges per Second
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

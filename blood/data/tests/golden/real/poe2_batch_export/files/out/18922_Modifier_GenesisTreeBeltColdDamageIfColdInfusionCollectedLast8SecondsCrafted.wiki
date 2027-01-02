@@ -1,0 +1,18 @@
+{{Mod
+|id                               = GenesisTreeBeltColdDamageIfColdInfusionCollectedLast8SecondsCrafted
+|mod_groups                       = ColdDamageIfColdInfusionCollectedLast8Seconds
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Glacial
+|mod_type                         = ColdDamageIfColdInfusionCollectedLast8Seconds
+|tags                             = elemental, cold
+|stat1_id                         = cold_damage_+%_cold_infusion_collected_last_8_seconds
+|stat1_min                        = 41
+|stat1_max                        = 59
+|stat_text                        = (41-59)% increased [[Cold]] Damage if you've collected a [[Infusion|Cold Infusion]] in the past 8 seconds
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = belt
+|spawn_weight2_value              = 0
+}}

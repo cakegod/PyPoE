@@ -1,0 +1,10 @@
+{{Passive skill
+|id                                  = AtlasStrongboxNotable15
+|name                                = Royal Craftsmanship
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = StrongboxNotable1 (AtlasTrees)
+|stat1_id                            = map_strongbox_unlock_higher_tier_modifiers
+|stat1_value                         = 1
+|stat_text                           = [[Strongbox]]es may roll Greater versions of existing Suffix Modifiers
+}}

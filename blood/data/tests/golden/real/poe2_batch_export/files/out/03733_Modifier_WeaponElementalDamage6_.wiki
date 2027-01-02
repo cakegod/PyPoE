@@ -1,0 +1,20 @@
+{{Mod
+|id                               = WeaponElementalDamage6_
+|mod_groups                       = IncreasedWeaponElementalDamagePercent
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 81
+|name                             = Devastating
+|mod_type                         = IncreasedWeaponElementalDamagePercent
+|tags                             = elemental_damage, has_attack_mod, damage, elemental, fire, cold, lightning
+|stat1_id                         = elemental_damage_with_attack_skills_+%
+|stat1_min                        = 87
+|stat1_max                        = 100
+|stat_text                        = (87-100)% increased [[Elemental]] Damage with [[Attack]]s
+|spawn_weight1_tag                = bow
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = one_hand_weapon
+|spawn_weight2_value              = 1
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

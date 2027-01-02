@@ -1,0 +1,14 @@
+{{Passive skill
+|id                                  = cold_penetration26
+|name                                = Glaciation
+|is_notable                          = True
+|icon                                = ColdDamagenode
+|stat1_id                            = base_reduce_enemy_cold_resistance_%
+|stat1_value                         = 18
+|stat2_id                            = non_skill_base_elemental_damage_%_to_gain_as_cold
+|stat2_value                         = 6
+|stat_text                           = Damage [[Penetration|Penetrates]] 18% [[Cold Resistance]]<br>[[Gain]] 6% of [[Elemental Damage]] as Extra [[Cold]] Damage
+|tree1_id                            = Default
+|tree1_connections                   = cold_penetration12__,cold12,mastery_cold58
+|connections                         = cold_penetration12__,cold12,mastery_cold58
+}}

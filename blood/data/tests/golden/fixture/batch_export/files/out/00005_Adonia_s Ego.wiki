@@ -1,0 +1,15 @@
+{{Item
+|name = Adonia's Ego
+|class_id = Wand
+|rarity_id = unique
+|base_item = Siphoning Wand
+|implicit1_text = Grants Skill: Power Siphon
+|implicit2_text = Grants Skill: Level 15 Pinnacle of Power
+|explicit1_text = +(100-150) to maximum Mana
+|explicit2_text = +3 to Level of all Spell Skills
+|explicit3_text = (15-30)% increased Cast Speed
+|explicit4_text = -10% to all Elemental Resistances per Power Charge
+|explicit5_text = power siphon unique elemental art variation [1]
+|explicit6_text = visual use power charges elemental epk [1]
+|flavour_text = Adonia rose with eyes afire, emanating a ghastly aura, and<br>broke off a carving from the wall of the Throne Room.<br>"You think me powerless without my wand? Insult me again!"
+}}

@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Abyssal Lich
+|flavour_text = ''The Well of Souls is yours to command.''
+}}

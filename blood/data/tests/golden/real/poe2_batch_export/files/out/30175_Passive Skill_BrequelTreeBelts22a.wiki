@@ -1,0 +1,8 @@
+{{Passive skill
+|id                                  = BrequelTreeBelts22a
+|name                                = Husk: Life
+|icon                                = KeepersUniqueNode
+|stat1_id                            = brequel_reward_no_life_modifiers
+|stat1_value                         = 1
+|stat_text                           = Birthed Items cannot have Life Modifiers
+}}

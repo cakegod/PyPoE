@@ -1,0 +1,28 @@
+{{Mod
+|id                               = StaffAttackSpeedJewel
+|mod_groups                       = SpecificWeaponSpeed
+|domain                           = 11
+|generation_type                  = 3
+|required_level                   = 1
+|name                             = Blunt
+|mod_type                         = StaffAttackSpeedForJewel
+|tags                             = attack, speed
+|stat1_id                         = quarterstaff_attack_speed_+%
+|stat1_min                        = 6
+|stat1_max                        = 8
+|stat_text                        = (6-8)% increased [[Attack]] Speed with [[Quarterstaves]]
+|spawn_weight1_tag                = one_handed_mod
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = dual_wielding_mod
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = shield_mod
+|spawn_weight3_value              = 0
+|spawn_weight4_tag                = staff
+|spawn_weight4_value              = 1
+|spawn_weight5_tag                = specific_weapon
+|spawn_weight5_value              = 0
+|spawn_weight6_tag                = not_str
+|spawn_weight6_value              = 0
+|spawn_weight7_tag                = default
+|spawn_weight7_value              = 1
+}}

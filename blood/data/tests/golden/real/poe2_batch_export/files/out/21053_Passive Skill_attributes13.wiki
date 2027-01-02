@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = attributes13
+|name                                = Attribute
+|is_attribute                        = True
+|icon                                = plusattribute
+|stat1_id                            = display_passive_attribute_text
+|stat1_value                         = 1
+|stat_text                           = +5 to any [[Attribute]]
+|tree1_id                            = Default
+|tree1_connections                   = mana_regeneration31_,attributes83,life_recoup10,attributes14,Puppetmaster1
+|connections                         = mana_regeneration31_,attributes83,life_recoup10,attributes14,Puppetmaster1
+}}

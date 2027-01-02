@@ -1,0 +1,17 @@
+{{Mod
+|id                               = MaximumDarkness2
+|mod_groups                       = MaximumDarkness
+|domain                           = 1
+|generation_type                  = 2
+|required_level                   = 75
+|name                             = of the Eclipse
+|mod_type                         = MaximumDarkness
+|stat1_id                         = maximum_darkness
+|stat1_min                        = 7
+|stat1_max                        = 10
+|stat_text                        = +(7-10) to Maximum [[Darkness]]
+|spawn_weight1_tag                = dagger
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

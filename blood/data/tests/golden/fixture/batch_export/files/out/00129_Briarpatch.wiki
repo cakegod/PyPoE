@@ -1,0 +1,12 @@
+{{Item
+|name = Briarpatch
+|class_id = Boots
+|rarity_id = unique
+|base_item = Laced Boots
+|explicit1_text = (10-20)% increased Movement Speed
+|explicit2_text = +(40-60) to maximum Life
+|explicit3_text = +(60-80) to Stun Threshold
+|explicit4_text = +25% to Thorns Critical Hit Chance
+|explicit5_text = (10-15) to (20-25) Physical Thorns damage
+|flavour_text = The druids walk the Grelwood without fear.
+}}

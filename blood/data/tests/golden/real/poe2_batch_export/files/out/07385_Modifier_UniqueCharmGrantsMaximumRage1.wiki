@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueCharmGrantsMaximumRage1
+|mod_groups                       = CharmUniqueBonuses
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = CharmGrantsMaximumRage
+|tags                             = charm, attack
+|stat1_id                         = charm_grants_up_to_your_maximum_rage_when_used
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Grants up to your maximum [[Rage]] on use
+}}

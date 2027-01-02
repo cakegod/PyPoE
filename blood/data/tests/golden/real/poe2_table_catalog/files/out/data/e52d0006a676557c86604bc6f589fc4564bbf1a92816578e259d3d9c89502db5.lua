@@ -1,0 +1,2 @@
+return {["fields"]={"Id","MiscAnimated1","MiscAnimated2","MiscAnimated3","Unknown0","MinimapIcon"},["types"]={"ref|string","ref|out","ref|out","ref|out","int","ref|out"},["key"]="Id",["count"]=2,["links"]={["MiscAnimated1"]={"MiscAnimated",0,""},["MiscAnimated2"]={"MiscAnimated",0,""},["MiscAnimated3"]={"MiscAnimated",0,""},["MinimapIcon"]={"MinimapIcons",0,""}},["rows"]={{"NonQuestMandatory",11866,11867,11868,2,1196},
+{"QuestMandatory",0,1,2,255,5}},["ids"]={["NonQuestMandatory"]=1,["QuestMandatory"]=2}}

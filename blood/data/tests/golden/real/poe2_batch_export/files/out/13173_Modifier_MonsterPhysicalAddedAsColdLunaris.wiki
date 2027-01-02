@@ -1,0 +1,13 @@
+{{Mod
+|id                               = MonsterPhysicalAddedAsColdLunaris
+|mod_groups                       = PhysicalAddedAsCold
+|domain                           = 3
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = PhysicalAddedAsCold
+|tags                             = elemental_damage, physical_damage, damage, physical, elemental, cold
+|stat1_id                         = non_skill_base_physical_damage_%_to_gain_as_cold
+|stat1_min                        = 100
+|stat1_max                        = 100
+|stat_text                        = [[Gain]] 100% of [[Physical]] Damage as Extra [[Cold]] Damage (Hidden)
+}}

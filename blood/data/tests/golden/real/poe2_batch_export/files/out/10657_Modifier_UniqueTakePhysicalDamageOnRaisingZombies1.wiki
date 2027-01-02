@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueTakePhysicalDamageOnRaisingZombies1
+|mod_groups                       = SelfPhysicalDamageOnRaiseZombie
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 33
+|mod_type                         = TakePhysicalDamageOnRaisingZombies
+|tags                             = physical_damage, damage, physical
+|stat1_id                         = raise_zombie_self_physical_damage_%_of_maximum_life_and_energy_shield
+|stat1_min                        = 20
+|stat1_max                        = 20
+|stat_text                        = Take [[Physical]] Damage equal to 20% of your maximum Life plus maximum Energy Shield when you Raise a Zombie
+}}

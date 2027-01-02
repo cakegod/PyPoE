@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueProjectileDamageIfMeleeHitRecently1
+|mod_groups                       = ProjectileDamageIfMeleeHitRecently
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = ProjectileDamageIfMeleeHitRecently
+|tags                             = damage, attack
+|stat1_id                         = projectile_damage_+%_if_youve_dealt_melee_hit_recently
+|stat1_min                        = 30
+|stat1_max                        = 60
+|stat_text                        = (30-60)% increased [[Projectile]] Damage if you've dealt a [[Melee]] [[Hit]] in the past eight seconds
+}}

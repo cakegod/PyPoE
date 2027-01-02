@@ -1,0 +1,4 @@
+{{Ascendancy class
+|name = Blood Mage
+|flavour_text = ''Your search for power took you on a journey inwards.''
+}}

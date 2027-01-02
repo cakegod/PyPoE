@@ -1,0 +1,20 @@
+{{Mod
+|id                               = LightningDamagePrefixOnTwoHandWeapon5
+|mod_groups                       = WeaponDamageTypePrefix
+|domain                           = 1
+|generation_type                  = 1
+|required_level                   = 46
+|name                             = Striking
+|mod_type                         = LightningDamageWeaponPrefix
+|tags                             = elemental_damage, damage, elemental, lightning
+|stat1_id                         = lightning_damage_+%
+|stat1_min                        = 129
+|stat1_max                        = 148
+|stat_text                        = (129-148)% increased [[Lightning]] Damage
+|spawn_weight1_tag                = no_lightning_spell_mods
+|spawn_weight1_value              = 0
+|spawn_weight2_tag                = staff
+|spawn_weight2_value              = 0
+|spawn_weight3_tag                = default
+|spawn_weight3_value              = 0
+}}

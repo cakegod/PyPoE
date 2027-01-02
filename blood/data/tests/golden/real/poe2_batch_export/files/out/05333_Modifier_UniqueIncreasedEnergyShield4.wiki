@@ -1,0 +1,13 @@
+{{Mod
+|id                               = UniqueIncreasedEnergyShield4
+|mod_groups                       = IncreasedEnergyShield
+|domain                           = 1
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = EnergyShield
+|tags                             = defences, energy_shield
+|stat1_id                         = base_maximum_energy_shield
+|stat1_min                        = 80
+|stat1_max                        = 100
+|stat_text                        = +(80-100) to maximum [[Energy Shield]]
+}}

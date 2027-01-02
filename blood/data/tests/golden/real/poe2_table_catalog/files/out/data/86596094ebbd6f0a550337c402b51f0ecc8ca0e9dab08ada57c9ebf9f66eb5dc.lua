@@ -1,0 +1,1 @@
+return {["fields"]={"Id","Art","RewardTypeName","Keys0","MinLevel","MaxLevel","Weight","RewardRoomName2","HeistJobsKey","Unknown0","Unknown1"},["types"]={"ref|string","ref|string","ref|string","ref|list|ref|out","int","int","int","ref|string","ref|list|ref|out","int","int"},["key"]="Id",["count"]=0,["links"]={["HeistJobsKey"]={"HeistJobs",0,""}},["rows"]={},["ids"]={}}

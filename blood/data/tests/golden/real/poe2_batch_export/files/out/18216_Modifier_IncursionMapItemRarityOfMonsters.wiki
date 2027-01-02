@@ -1,0 +1,12 @@
+{{Mod
+|id                               = IncursionMapItemRarityOfMonsters
+|mod_groups                       = Incursion
+|domain                           = 6
+|generation_type                  = 3
+|required_level                   = 1
+|mod_type                         = IncursionMapItemRarityOfMonsters
+|stat1_id                         = map_monster_item_rarity_+%_final
+|stat1_min                        = 5
+|stat1_max                        = 5
+|stat_text                        = 5% increased [[Rarity]] of Items Dropped by Monsters
+}}

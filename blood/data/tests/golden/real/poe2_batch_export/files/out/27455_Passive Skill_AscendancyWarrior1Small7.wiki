@@ -1,0 +1,12 @@
+{{Passive skill
+|id                                  = AscendancyWarrior1Small7
+|name                                = Life Regeneration
+|ascendancy_class                    = Titan
+|icon                                = TitanNode (Titan)
+|stat1_id                            = life_regeneration_rate_per_minute_%
+|stat1_value                         = 30
+|stat_text                           = Regenerate 0.5% of maximum Life per second
+|tree1_id                            = Default
+|tree1_connections                   = AscendancyWarrior1Notable7,AscendancyWarrior1Start
+|connections                         = AscendancyWarrior1Notable7,AscendancyWarrior1Start
+}}

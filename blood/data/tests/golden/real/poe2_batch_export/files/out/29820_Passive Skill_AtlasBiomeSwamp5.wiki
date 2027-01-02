@@ -1,0 +1,9 @@
+{{Passive skill
+|id                                  = AtlasBiomeSwamp5
+|name                                = Swamp Biome: Experience
+|is_atlas_passive                    = True
+|icon                                = SwampBiomeNode (AtlasTrees)
+|stat1_id                            = map_swamp_experience_gain_+%
+|stat1_value                         = 4
+|stat_text                           = 4% increased Experience gained in [[Biome|Swamp]] Areas
+}}

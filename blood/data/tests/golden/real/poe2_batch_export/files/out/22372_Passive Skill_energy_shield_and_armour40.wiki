@@ -1,0 +1,18 @@
+{{Passive skill
+|id                                  = energy_shield_and_armour40
+|name                                = Conall the Hunted
+|is_notable                          = True
+|icon                                = ArmourElementalDamageEnergyShieldRecharge
+|stat1_id                            = energy_shield_delay_-%
+|stat1_value                         = 5
+|stat2_id                            = armour_%_applies_to_fire_cold_lightning_damage
+|stat2_value                         = 15
+|stat3_id                            = immune_to_bleeding_while_shapeshifted
+|stat3_value                         = 1
+|stat4_id                            = immune_to_maim_while_shapeshifted
+|stat4_value                         = 1
+|stat_text                           = 5% [[Energy Shield|faster start of Energy Shield Recharge]]<br>+15% of [[Armour]] also applies to [[Elemental Damage]]<br>Immune to [[Bleeding]] while [[Shapeshift]]ed<br>Immune to [[Maim]] while [[Shapeshift]]ed
+|tree1_id                            = Default
+|tree1_connections                   = jewel_slot2012,mastery_armour_and_energy_shield_6276,energy_shield_and_armour39
+|connections                         = jewel_slot2012,mastery_armour_and_energy_shield_6276,energy_shield_and_armour39
+}}

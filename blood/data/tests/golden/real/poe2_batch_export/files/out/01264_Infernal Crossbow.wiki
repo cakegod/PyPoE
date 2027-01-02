@@ -1,0 +1,21 @@
+{{Item
+|name = Infernal Crossbow
+|class_id = Crossbow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/TwoHandWeapons/Crossbows/FourCrossbow9Endgame
+|size_x = 2
+|size_y = 4
+|tags = karui_basetype, crossbow, ranged, two_hand_weapon, twohand, weapon, default
+|drop_level = 77
+|required_level = 77
+|required_strength = 89
+|required_dexterity = 89
+|attack_speed = 1.5
+|critical_strike_chance = 5
+|drop_rarities_ids = normal, magic, rare, unique
+|implicit1 = CrossbowImplicitFireDamageAndIgniteDuration1
+|physical_damage_max = 164
+|physical_damage_min = 29
+|reload_time = 0.85
+|weapon_range = 12
+}}

@@ -1,0 +1,14 @@
+{{Item
+|name = Expansive Alloy
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/CurrencyVerisiumAlloy4
+|size_x = 1
+|size_y = 1
+|tags = verisium_uncommon, currency, default
+|drop_level = 23
+|description = Removes a random modifier and augments a [[Rare]] item with a new guaranteed modifier<br>Gloves: [[Remnant]]s can be collected from (35-50)% further away<br>Body Armour: (35-50)% increased [[Presence]] Area of Effect<br>Helmet: (18-29)% increased Mana Cost [[Efficiency]]<br>Boots: [[TemporaryMinion|Temporary Minion]] Skills have +(1-2) to [[Limit]] of [[Minion]]s summoned
+|help_text = Right click this item then left click a Rare item to apply it.
+|stack_size = 10
+|stack_size_currency_tab = 5000
+}}

@@ -1,0 +1,22 @@
+{{Mod
+|id                               = TormentHauntedMonsterSmuggler
+|mod_groups                       = Torment
+|domain                           = 3
+|generation_type                  = 7
+|required_level                   = 1
+|name                             = Smuggler's Grip
+|mod_type                         = TormentHauntedMonsterSmuggler
+|tags                             = defences, energy_shield
+|stat1_id                         = energy_shield_recharge_rate_+%
+|stat1_min                        = 50
+|stat1_max                        = 50
+|stat2_id                         = energy_shield_delay_-%
+|stat2_min                        = 90
+|stat2_max                        = 90
+|stat3_id                         = monster_drop_additional_unique_items
+|stat3_min                        = 1
+|stat3_max                        = 1
+|stat_text                        = 50% increased [[Energy Shield Recharge Rate]] (Hidden)<br>90% [[Energy Shield|faster start of Energy Shield Recharge]] (Hidden)
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

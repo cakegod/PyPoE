@@ -1,0 +1,27 @@
+{{Item
+|name                                    = Combo Finisher I
+|class_id                                = Support Skill Gem
+|rarity_id                               = normal
+|metadata_id                             = Metadata/Items/Gems/SupportGemComboFinisher
+|gem_effect_id                           = ComboFinisherSupport
+|skill_id                                = SupportComboFinisherPlayer
+|size_x                                  = 1
+|size_y                                  = 1
+|tags                                    = support_gem, gem, default
+|gem_tags                                = Support, Attack, Melee, Strike, Conditional
+|gem_tier                                = 1
+|dexterity_percent                       = 100
+|is_support                              = True
+|support_gem_category                    = Combo Finisher
+|gem_description                         = Supports [[Melee]] [[Attack]]s you use yourself. Supported Skills cannot be used until enough [[Combo]] has been built up, but deal more damage. Cannot Support Skills which already [[Combo]].
+|help_text                               = Place into a Skill's Support Gem socket in the Skills Panel to apply its effects to that Skill. You cannot have multiple Support Gems of the same Category socketed within one Skill.
+|stat_text                               = Supported Skills deal 40% more Damage<br>Supported Skills require 6 [[Combo]] to use
+|static_attack_speed_multiplier          = 100
+|static_cost_multiplier                  = 100
+|static_damage_multiplier                = 100
+|static_stat1_id                         = support_combo_finisher_damage_+%_final
+|static_stat1_value                      = 40
+|static_stat2_id                         = support_combo_finisher_required_number_of_combo_stacks
+|static_stat2_value                      = 6
+|level1                                  = 1
+}}

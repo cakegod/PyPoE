@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = azmerianimals36
+|name                                = The Raging Ox
+|is_notable                          = True
+|icon                                = AzmeriWildOxNotable
+|stat1_id                            = base_all_ailment_duration_on_self_+%
+|stat1_value                         = -25
+|stat2_id                            = base_self_critical_strike_multiplier_-%
+|stat2_value                         = 30
+|stat3_id                            = base_strength
+|stat3_value                         = 10
+|stat_text                           = 25% reduced duration of [[Ailments]] on you<br>[[Hit]]s against you have 30% reduced [[CriticalDamageBonus|Critical Damage Bonus]]<br>+10 to [[Strength]]
+|tree1_id                            = Default
+|tree1_connections                   = azmerianimals31
+|connections                         = azmerianimals31
+}}

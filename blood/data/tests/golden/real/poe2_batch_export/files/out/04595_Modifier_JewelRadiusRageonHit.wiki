@@ -1,0 +1,18 @@
+{{Mod
+|id                               = JewelRadiusRageonHit
+|mod_groups                       = RageOnHit
+|domain                           = 11
+|generation_type                  = 2
+|required_level                   = 1
+|name                             = of Raging
+|mod_type                         = RageOnHit
+|tags                             = attack
+|stat1_id                         = gain_x_rage_on_melee_hit
+|stat1_min                        = 1
+|stat1_max                        = 1
+|stat_text                        = Gain 1 [[Rage]] on [[Melee]] [[Hit]]
+|spawn_weight1_tag                = str_radius_jewel
+|spawn_weight1_value              = 1
+|spawn_weight2_tag                = default
+|spawn_weight2_value              = 0
+}}

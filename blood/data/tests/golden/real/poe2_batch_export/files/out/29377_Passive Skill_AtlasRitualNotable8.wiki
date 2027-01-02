@@ -1,0 +1,16 @@
+{{Passive skill
+|id                                  = AtlasRitualNotable8
+|name                                = Patient Devotion
+|atlas_sub_tree                      = Ritual
+|is_notable                          = True
+|is_atlas_passive                    = True
+|icon                                = RitualNotable2 (AtlasTrees)
+|stat1_id                            = map_ritual_deferred_rewards_are_offered_again_+%_sooner
+|stat1_value                         = 50
+|stat2_id                            = map_ritual_defer_reward_tribute_cost_+%
+|stat2_value                         = -50
+|stat_text                           = Favours Deferred at [[ContainsRitual|Ritual Altars]] reappear 50% sooner<br>Deferring Favours at [[ContainsRitual|Ritual Altars]] costs 50% reduced Tribute
+|tree1_id                            = Atlas
+|tree1_connections                   = AtlasRitualSmall12
+|connections                         = AtlasRitualSmall12
+}}

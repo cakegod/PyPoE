@@ -1,0 +1,16 @@
+{{Mod
+|id                               = UltimatumWagerCurrencyGemQuality
+|mod_groups                       = UltimatumWagerType
+|domain                           = 37
+|generation_type                  = 1
+|required_level                   = 1
+|name                             = Gemcutter's
+|mod_type                         = UltimatumWagerType
+|domain_name                      = Ultimatum Key
+|stat1_id                         = ultimatum_wager_type_hash
+|stat1_min                        = -11582
+|stat1_max                        = -11582
+|stat_text                        = Sacrifice up to 10 Gemcutter's Prisms to receive double on Trial completion
+|spawn_weight1_tag                = default
+|spawn_weight1_value              = 1
+}}

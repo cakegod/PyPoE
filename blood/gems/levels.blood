@@ -43,7 +43,6 @@ pub struct GemData {
     pub fields: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
     pub tables: Map<str, pypoe_blood.game.Table> = Map.new<str, pypoe_blood.game.Table>()
     pub strings: Map<str, str> = Map.new<str, str>()
-    pub schemas: pypoe_blood.game.SchemaCache = pypoe_blood.game.SchemaCache {}
     pub empty: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
 }
 
@@ -163,9 +162,12 @@ pub fn gem_table_ref(t: pypoe_blood.game.Table, row: i64, name: str) -> i64 {
     xs.integer(0i64)
 }
 
-pub fn gem_table_list(t: pypoe_blood.game.Table, row: i64, name: str) -> (pypoe_blood.game.Cells, bool) {
+pub fn gem_table_list(t: pypoe_blood.game.Table, row: i64, name: str) -> (pypoe_blood.game.Cells, bool) from { t } {
     if row < 0i64 || row >= t.count { return (pypoe_blood.game.Cells { data: [], kind: .Invalid, count: 0, size: 0, word: 0 }, false) }
-    t.list(row, t.column(name))
+    let value = t.list(row, t.column(name))
+    let cells = value.0
+    // 0.0.30 BIR BorrowedReturn rejects returning the view field here.
+    (pypoe_blood.game.Cells { data: [], owned: cells.data.to_vec(), kind: cells.kind, count: cells.count, size: cells.size, word: cells.word }, value.1)
 }
 
 pub fn gem_axis_collect(mut axis: GemAxis, t: pypoe_blood.game.Table, owner: i64, owner_col: str, value_col: str, err: str) -> bool {
@@ -297,7 +299,7 @@ pub fn gem_mechanics(s: SkillData, pick: GemChoice, levels: GemLevels, mut p: Ge
             let cells = if field.source == "CostAmounts" {
                 gem_table_list(s.timing, row, "CostAmounts").0
             } else if field.stats { s.rows.cells(row, col) } else { s.timing.cells(row, col) }
-            if i > 0i64 && (row < 0i64 || values[0u64].data != cells.data) { common = false }
+            if i > 0i64 && (row < 0i64 || !pypoe_blood.game.cells_equal(values[0u64], cells)) { common = false }
             values.push(cells)
         }
         let upto: i64 = if common { 1i64 } else { levels.visible }

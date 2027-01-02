@@ -25,11 +25,28 @@ pub struct Table {
 }
 
 pub struct Cells {
-    pub data: Vec<u8>
+    /// Borrowed from the owning table bytes; wrappers that cannot return the
+    /// view in 0.0.30 keep a copy in `owned`.
+    pub data: [u8]
+    pub owned: Vec<u8> = []
     pub kind: Kind
     pub count: i64
     pub size: i64
     pub word: i64
+}
+
+pub fn cells_bytes(xs: Cells) -> [u8] {
+    if xs.owned.len() > 0u64 { xs.owned.view_of() } else { xs.data }
+}
+
+pub fn cells_equal(a: Cells, b: Cells) -> bool {
+    let x = cells_bytes(a)
+    let y = cells_bytes(b)
+    if x.len() != y.len() { return false }
+    for i in 0u64..x.len() {
+        if x[i] != y[i] { return false }
+    }
+    true
 }
 
 pub fn read_data(name: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
@@ -281,7 +298,7 @@ fn empty_cells(t: Table) -> Cells {
     Cells { data: [], kind: Kind.Invalid, count: 0i64, size: 0i64, word: t.word }
 }
 
-pub fn cells(t: Table, row: i64, c: Column) -> Cells {
+pub fn cells(t: Table, row: i64, c: Column) -> Cells from { t } {
     let bad = empty_cells(t)
     if row < 0 || row >= t.count || c.size <= 0 || c.offset < 0 || c.offset > t.width - c.size { return bad }
     let at: i64 = 4i64 + row * t.width + c.offset
@@ -290,15 +307,15 @@ pub fn cells(t: Table, row: i64, c: Column) -> Cells {
         let tail_len = t.data.len().to_i64() - t.base
         if off < 8 || off > tail_len - 4 { return bad }
         let start = (t.base + off).to_u64()
-        return Cells { data: t.data[start..start + 4u64].to_vec(), kind: Kind.Signed, count: 1i64, size: 4i64, word: t.word }
+        return Cells { data: t.data[start..start + 4u64], kind: Kind.Signed, count: 1i64, size: 4i64, word: t.word }
     }
     if at < 0 || at + c.size > t.data.len().to_i64() { return bad }
     let start = at.to_u64()
     let end = (at + c.size).to_u64()
-    Cells { data: t.data[start..end].to_vec(), kind: c.kind, count: 1i64, size: c.size, word: t.word }
+    Cells { data: t.data[start..end], kind: c.kind, count: 1i64, size: c.size, word: t.word }
 }
 
-pub fn list(t: Table, row: i64, c: Column) -> (Cells, bool) {
+pub fn list(t: Table, row: i64, c: Column) -> (Cells, bool) from { t } {
     let cell = cells(t, row, c)
     let bad = empty_cells(t)
     if cell.count == 0 || !c.many { return (bad, false) }
@@ -312,7 +329,7 @@ pub fn list(t: Table, row: i64, c: Column) -> (Cells, bool) {
     if off < 8 || off > tail_len || n > (tail_len - off) / size { return (bad, false) }
     let start = (t.base + off).to_u64()
     let end = (t.base + off + n * size).to_u64()
-    (Cells { data: t.data[start..end].to_vec(), kind: kind, count: n, size: size, word: t.word }, true)
+    (Cells { data: t.data[start..end], kind: kind, count: n, size: size, word: t.word }, true)
 }
 
 /// Read one scalar cell directly from the table bytes without allocating.
@@ -347,7 +364,7 @@ pub fn cell_int(t: Table, row: i64, c: Column) -> i64 {
 pub fn integer(xs: Cells, i: i64) -> i64 {
     if i < 0 || i >= xs.count { return -1 }
     let pos = i * xs.size
-    let d = xs.data
+    let d = cells_bytes(xs)
     if xs.size == 1 && xs.kind == Kind.Signed {
         let v = if enough(d, pos, 1) { d[pos.to_u64()].to_i64() } else { 0i64 }
         if v >= 128 { return v - 256i64 }
@@ -383,8 +400,9 @@ priv fn missing(xs: Cells, i: i64) -> bool {
 
 pub fn number(xs: Cells, i: i64) -> (f64, bool) {
     if xs.kind != Kind.Float || i < 0 || i >= xs.count { return (0.0, false) }
-    if xs.size == 8 { return read_f64le(xs.data, i * xs.size) }
-    read_f32le(xs.data, i * xs.size)
+    let data = cells_bytes(xs)
+    if xs.size == 8 { return read_f64le(data, i * xs.size) }
+    read_f32le(data, i * xs.size)
 }
 
 fn push_utf8(mut out: Vec<u8>, code: i64) {
@@ -533,8 +551,8 @@ priv fn requirement(game_id: i64, level: i64, percent: i64, support: bool) -> i6
 }
 
 pub fn Table.column(t: Table, name: str) -> Column { column(t, name) }
-pub fn Table.cells(t: Table, row: i64, c: Column) -> Cells { cells(t, row, c) }
-pub fn Table.list(t: Table, row: i64, c: Column) -> (Cells, bool) { list(t, row, c) }
+pub fn Table.cells(t: Table, row: i64, c: Column) -> Cells from { t } { cells(t, row, c) }
+pub fn Table.list(t: Table, row: i64, c: Column) -> (Cells, bool) from { t } { list(t, row, c) }
 pub fn Table.string_at(t: Table, off: i64) -> (str, bool) { string_at(t, off) }
 pub fn Table.text(t: Table, row: i64, c: Column) -> (str, bool) { text(t, row, c) }
 pub fn Table.valid(t: Table, row: i64, c: Column) -> bool { valid(t, row, c) }

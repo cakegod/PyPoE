@@ -303,11 +303,13 @@ pub fn table_integer_at(t: pypoe_blood.game.Table, row: i64, key: str) -> i64 fa
 }
 
 
-pub fn table_list_at(t: pypoe_blood.game.Table, row: i64, key: str) -> pypoe_blood.game.Cells fails { CliError } {
+pub fn table_list_at(t: pypoe_blood.game.Table, row: i64, key: str) -> pypoe_blood.game.Cells from { t } fails { CliError } {
     let col = t.column(key)
     let list = t.list(row, col)
     if !list.1 { fail CliError.Failure { message: "Invalid list: $key" } }
-    list.0
+    let cells = list.0
+    // 0.0.30 BIR BorrowedReturn rejects returning the view field here.
+    pypoe_blood.game.Cells { data: [], owned: cells.data.to_vec(), kind: cells.kind, count: cells.count, size: cells.size, word: cells.word }
 }
 
 

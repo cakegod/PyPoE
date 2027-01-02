@@ -116,15 +116,20 @@ pub fn cs_text_values(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> s
     ""
 }
 
-pub fn cs_list_values(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> (pypoe_blood.game.Cells, bool) {
+pub fn cs_list_values(t: pypoe_blood.game.Table, row: i64, names: Vec<str>) -> (pypoe_blood.game.Cells, bool) from { t } {
     for name in names {
         let col = cs_column(t, name)
         if col.kind == pypoe_blood.game.Kind.Invalid { continue }
         let pair = t.list(row, col)
-        if pair.1 { return pair }
+        if pair.1 {
+            // 0.0.30 BIR BorrowedReturn rejects returning a view field from
+            // this loop; keep the copy at this helper boundary.
+            let cells = pair.0
+            return (pypoe_blood.game.Cells { data: [], owned: cells.data.to_vec(), kind: cells.kind, count: cells.count, size: cells.size, word: cells.word }, true)
+        }
     }
     (pypoe_blood.game.Cells {
-        data: Vec.new<u8>(), kind: pypoe_blood.game.Kind.Invalid,
+        data: [], kind: pypoe_blood.game.Kind.Invalid,
         count: 0i64, size: 0i64, word: t.word,
     }, false)
 }
@@ -154,7 +159,7 @@ pub fn cs_ref_at(t: pypoe_blood.game.Table, row: i64, name: str) -> i64 {
     if pair.1 { pair.0 } else { -1i64 }
 }
 
-pub fn cs_cache_load_optional(mut cache: TableCache, name: str) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn cs_cache_load_optional(mut cache: TableCache, name: str) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let loaded = cs_cache_load(mut cache, name)
     if loaded.1 { loaded.0 } else { cs_empty_table() }
 }
@@ -190,13 +195,18 @@ pub fn cs_table_ref(t: pypoe_blood.game.Table, row: i64, field: str) -> i64 {
     if pair.1 { pair.0 } else { -1i64 }
 }
 
-pub fn cs_table_list(t: pypoe_blood.game.Table, row: i64, field: str) -> pypoe_blood.game.Cells {
+pub fn cs_table_list(t: pypoe_blood.game.Table, row: i64, field: str) -> pypoe_blood.game.Cells from { t } {
     let empty = pypoe_blood.game.Cells { data: [], kind: pypoe_blood.game.Kind.Invalid, count: 0i64, size: 0i64, word: t.word }
     if row < 0i64 || row >= t.count { return empty }
     let col = t.column(field)
     if col.size == 0i64 { return empty }
     let value = t.list(row, col)
-    if value.1 { value.0 } else { empty }
+    if value.1 {
+        // 0.0.30 BIR BorrowedReturn rejects returning the view field here.
+        let cells = value.0
+        return pypoe_blood.game.Cells { data: [], owned: cells.data.to_vec(), kind: cells.kind, count: cells.count, size: cells.size, word: cells.word }
+    }
+    empty
 }
 
 pub fn cs_filter_ok(pattern: str, id: str) -> bool {

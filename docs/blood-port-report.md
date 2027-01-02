@@ -12,21 +12,25 @@ golden CLI outputs under `blood/data/tests/golden/` are the parity oracle.
 
 ## Verification block
 
-Run after the round 14 restructure (`d2e65494a`):
+Run after the round 15 schema engine work:
 
 | Command | Result |
 |---|---|
 | `tools/blood/blood check --all-errors` | `ok: check` |
 | `cd blood && ../tools/blood/blood check --all-errors` | `ok: check` |
 | `cd blood && ../tools/blood/blood lint --format=compact` | `ok: 0 lint findings` |
-| `cd blood && ../tools/blood/blood test` | `591/591` pass, `0` failed |
+| `cd blood && ../tools/blood/blood test` | `596/596` pass, `0` failed |
 | `cd blood && ../tools/blood/blood build --release` | `ok: built pypoe_blood.main -> pypoe_blood` |
 | `tools/blood/blood run blood_tools.golden.main -- --verify --blood blood/pypoe_blood` | `golden: verified 94/94 cases, 0 failures` |
 | `tools/blood/ci.sh all` | check, test, lint, release build and golden verify |
 
-`blood/blood-lint.json` is unchanged, the version string is still `2.0.0`,
-there are no tracked `.py` files, and no Goose references remain outside game
-text in the golden data.
+`blood/blood-lint.json` is unchanged, the toolchain version string is still
+`0.0.30`, there are no tracked `.py` files, and no Goose references remain
+outside game text in the golden data. `tools/blood/schema-check` reports
+`2511 layouts (999 PoE 1 + 1312 PoE 2 base + 200 overrides), 1699 unique header
+records, 3392553 arena bytes`; mutating a copied header byte makes it fail loud.
+`tools/blood/schema-gen` reproduces `headers.bin` and `table-index.tsv`
+byte-for-byte.
 
 ## Golden oracle
 
@@ -39,6 +43,34 @@ text in the golden data.
   codes and watched output files. Reports compare with timing keys ignored.
 - 94 cases total: 54 fixture and 40 real-data. The golden tree is data (about
   348 MB) and is excluded from code counts.
+
+## Changed in round 15
+
+- Real tokenizer: `tools/blood/count-tokens` runs the Blood lexer in
+  `tools/blood/toolkit/count_tokens.blood` over tracked `blood/**/*.blood` files.
+- Schema source: `tables.tsv` and `schema-keys.tsv` merged into the delta-shaped
+  `table-index.tsv` (2,512 rows: game/version/table/key/file_path/ext/row_width/
+  column_offset); sparse `field-rules.tsv` (9,965 rows) replaces
+  `schema-rules.tsv`; `LEGEND.md` explains every column. Data rows fall from
+  21,630 to 14,988 (schema unchanged at 2,511).
+- Headers: single-variant `headers.bin` (`HPH1`) with one shared string arena
+  (1,699 unique header + virtual-header records, 3,392,553 arena bytes; 3.4 MB
+  replacing 1.2 MB of duplicated variants). The native store in
+  `blood/ffi/pypoe_codec.cpp` loads the arena once per process; `table_json`
+  renders all four header styles from the canonical compact strings.
+- Engine: catalog/schema-key readers use `table-index.tsv`; `Reader.peek_int`
+  and `Reader.decode` read scalar cells directly with `game.cell_int` (no
+  per-cell `Vec` copy); typed `Item`, `Mod`, `Gem`, `Passive` and
+  `StatDescription` row views added in `blood/game/views.blood`.
+- Tools: `tools/blood/schema-gen`, `tools/blood/schema-check` and
+  `tools/blood/count-tokens` committed; `tools/blood/README.md` documents them.
+- Not completed (readability/contract stop): list cells still return a copied
+  `Cells` slice and tables still own loaded bytes instead of a mapped borrow;
+  schema layouts are cached per `SchemaCache` per command rather than in a
+  process global (Blood has no mutable globals); one shared projection/publish
+  skeleton for both the atomic `TableIo` exporter and gem review export was not
+  forced because their overwrite/error contracts differ. These stay for a
+  later round without changing golden error text.
 
 ## Removed in round 14
 
@@ -56,19 +88,21 @@ text in the golden data.
 
 ## Size and token counts
 
-Method: line counts from tracked `blood/**/*.blood` files, split into production
-(non-test) and test files (`*_tests.blood`). Token figures use the same
-`lines x 10` estimate as the previous report (~640k for 63,901 lines). Data,
-golden outputs, fixtures, generated build output and `tools/blood` are excluded.
+Method (round 15 onward): `tools/blood/count-tokens` counts lexer tokens over
+tracked `blood/**/*.blood` files, split into production (non-test) and test files
+(`*_tests.blood`). Data, golden outputs, fixtures, generated build output and
+`tools/blood` are excluded. The round 14 row keeps its historical `lines x 10`
+estimate; the round 15 row is the real lexer measurement required from now on.
 
-| Scope | Production lines | Test lines | Total lines | Estimated tokens |
+| Scope | Production lines | Test lines | Total lines | Tokens |
 |---|---:|---:|---:|---:|
-| Before (`5b04e0dc`) | 47,533 (248 files) | 16,368 (189 files) | 63,901 | 639,010 |
-| After (`d2e65494a`) | 40,116 (206 files) | 14,151 (154 files) | 54,267 | 542,670 |
-| Change | -6,867 (-14.4%) | -2,217 (-13.5%) | -9,634 (-15.1%) | -96,340 (-15.1%) |
+| Baseline round 14 (`627c04a3f`) | 40,116 (206 files) | 14,151 (154 files) | 54,267 | 507,350 |
+| Round 15 (`refactor/blood`) | 40,292 (206 files) | 14,151 (154 files) | 54,443 | 508,740 |
+| Change | +176 (+0.4%) | 0 (0%) | +176 (+0.3%) | +1,390 (+0.3%) |
 
-The `100k` token goal is not met yet: ~543k estimated tokens remain. Future
-rounds need larger semantic cuts.
+The small code-token rise is the typed views, schema-index parser and header
+bridge added this round; data rows dropped by 6,642 and three old TSV files
+were deleted. The `100k` token goal is not met yet.
 
 ## Tree before and after
 
@@ -102,32 +136,36 @@ moved the top-level table CLI to `blood/cli/table.blood` with `run_table`.
 
 ## Paired timings
 
-Old binary: `/tmp/pypoe_blood_r14_before` (captured at `5b04e0dc`).
-New binary: `blood/pypoe_blood` built at `d2e65494a`. Run from the repository
-root with the golden `LD_LIBRARY_PATH`. Pairs alternate old/new order on the
-same machine; shared-VM wall jitter is about 5-10%.
+Old binary: `/tmp/pypoe_blood_r14_before` (captured at `627c04a3f`), run from an
+old-schema copy at `/tmp/r14/pypoe` with the old `tables.tsv`/`headers.bin` so
+it can read the same game data. New binary: `blood/pypoe_blood` built at this
+round. Run from the repository root with the golden `LD_LIBRARY_PATH`. Pairs
+alternate old/new order on the same machine; shared-VM wall jitter is about 5-10%.
+Medians are three runs per side unless noted.
 
-| Real-data route | Old (ms) | New (ms) | Change |
-|---|---:|---:|---:|
-| `table find --game 1` | 4 | 4 | 0% |
-| `table export --game 1 ... ItemClasses` | 78 | 65 | -17% |
-| `mod export --game 1 ... --id Strength1` | 366 | 360 | -2% |
-| `item export --game 1 ... --filter-id Fireball` | 441 | 428 | -3% |
-| `passive export --game 2 ... --id attributes1` | 629 | 623 | -1% |
-| `gem find --game 2 ... Fire` | 103 | 91 | -12% |
-| `gem inspect --game 2 ... Fireball` | 511 | 513 | +0.4% |
-| `module export tags ...` | 90 | 80 | -11% |
-| `table catalog --game 2 ...` | 4,794 | 4,587 | -4% |
-| `batch export --game 2 ...` | 22,441 | 21,041 | -6% |
+| Real-data route | Old wall (ms) | New wall (ms) | Change | Old CPU (ms) | New CPU (ms) |
+|---|---:|---:|---:|---:|---:|
+| `table find --game 1` | 4 | 4 | 0% | 2 | 2 |
+| `table export --game 1 ... ItemClasses` | 6 | 7 | +17% | 2 | 3 |
+| `mod export --game 1 ... --id Strength1` | 377 | 350 | -7% | 233 | 252 |
+| `item export --game 1 ... --filter-id Fireball` | 456 | 411 | -10% | 391 | 345 |
+| `passive export --game 2 ... --id attributes1` | 608 | 588 | -3% | 507 | 480 |
+| `gem find --game 2 ... Fire` | 97 | 89 | -8% | 81 | 73 |
+| `gem inspect --game 2 ... Fireball` (6 runs) | 442 | 444 | 0% | 263.5 | 266 |
+| `module export tags ...` (6 runs) | 64 | 64 | 0% | 57 | 57 |
+| `table catalog --game 2 ...` | 3,564 | 3,416 | -4% | 2,701 | 2,630 |
+| `batch export --game 2 ...` | 14,475 | 14,900 | +3% | 12,191 | 12,466 |
 
-User CPU medians for the CPU-timed pairs confirm parity: `mod export` 0.266s
-vs 0.261s, `item export` 0.365s vs 0.366s, `passive export` 0.525s vs 0.527s,
-`gem inspect` 0.330s vs 0.321s, `table catalog` 3.589s vs 3.455s, `batch
-export` 18.97s vs 17.93s. No hot route regressed beyond measurement noise.
+Short routes are at the 1 ms timer resolution; user CPU for `mod export` and the
+`batch export` wall/CPU pair sit within shared-VM jitter (the batch loop was
+rebuilt once and re-measured). No hot route shows a material regression.
 
 ## Needs from Fábio
 
 - Give the push token `workflow` scope so `.github/workflows/pr.yml` can call
   `tools/blood/ci.sh golden` instead of its current `parity` alias.
-- Confirm that semantic compression should continue next round alongside the
-  schema engine work, given ~543k estimated tokens remaining.
+- Confirm the next round should finish the three stopped items above
+  (list-cell/mapped-file borrow, process-wide parsed schema cache, shared
+  projection/publish skeleton) before touching projector areas.
+- The 100k path is at 508,740 tokens after this engine round; semantic
+  compression still needs larger cuts in later rounds.

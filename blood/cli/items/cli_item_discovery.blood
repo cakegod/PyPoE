@@ -73,7 +73,7 @@ pub fn ci_pattern_matches(pattern: str, text: str) -> bool {
 }
 
 
-pub fn ci_selectable(root: str, game: i64, patch: str, lang: str, count: i64, gem: bool) -> CiSelectResult needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn ci_selectable(root: str, game: i64, patch: str, lang: str, count: i64, gem: bool) -> CiSelectResult needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let aliases: Vec<CiEffectFound> = Vec.new<CiEffectFound>()
     let alias_names: Vec<str> = Vec.new<str>()
     let available: Vec<bool> = Vec.new<bool>()
@@ -141,7 +141,7 @@ pub fn ci_offer(mut keys: Vec<str>, mut items: Vec<CiFound>,
 
 
 pub fn ci_catalogue(root: str, game: i64, patch: str, lang: str, base: pypoe_blood.game.Table,
-    classes: pypoe_blood.game.Table, gem: bool) -> CiCatalog needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    classes: pypoe_blood.game.Table, gem: bool) -> CiCatalog needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let keys: Vec<str> = Vec.new<str>()
     let items: Vec<CiFound> = Vec.new<CiFound>()
     let counts: Map<str, i64> = Map.new<str, i64>()
@@ -226,7 +226,7 @@ fn ci_print_matches(choices: Vec<Choice>, query: str) -> i64 needs { std.sys.Std
     0i64
 }
 
-pub fn ci_gem_find(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
+pub fn ci_gem_find(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let root_opt = ci_opt(inv, "--data-dir")
     let root = if root_opt.len() > 0u64 { ci_local_path(inv, root_opt) } else { "" }
     if root.len() == 0u64 {
@@ -258,7 +258,7 @@ pub fn ci_gem_find(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdi
 }
 
 
-pub fn ci_run_discover(inv: RouteInvocation, resource: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
+pub fn ci_run_discover(inv: RouteInvocation, resource: str) -> i64 needs { pypoe_blood.game.SchemaStore, std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
     let root_opt = ci_opt(inv, "--data-dir")
     let root = if root_opt.len() > 0u64 { ci_local_path(inv, root_opt) } else { "" }
     if root.len() == 0u64 {

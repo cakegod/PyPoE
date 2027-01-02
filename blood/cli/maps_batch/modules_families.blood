@@ -513,7 +513,7 @@ fn module_plain_text(text: str) -> str {
     out
 }
 
-pub fn object_stats_pages(root: str, build: str, lang: str, game_id: i64) -> Vec<ModulePage> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CliError } {
+pub fn object_stats_pages(root: str, build: str, lang: str, game_id: i64) -> Vec<ModulePage> needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CliError } {
     let pages: Vec<ModulePage> = Vec.new<ModulePage>()
     let first = game_id == 1i64
     let paths: Vec<str> = Vec.new<str>()

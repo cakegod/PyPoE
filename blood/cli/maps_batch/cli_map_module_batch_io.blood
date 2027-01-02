@@ -15,7 +15,7 @@ priv fn cmb_publish_pages(pages: Vec<ModulePage>, target: str, folder: bool, qui
 }
 
 
-pub fn cmb_map_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+pub fn cmb_map_export(inv: RouteInvocation) -> i64 needs { pypoe_blood.game.SchemaStore, std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let route = "map export"
     let root = cs_opt(inv, "--data-dir")
     if root.len() == 0u64 { return rl_failure("Provide --data-dir DIR to read local game files.") }
@@ -87,7 +87,7 @@ pub fn cmb_map_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.S
 }
 
 
-pub fn cmb_module_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+pub fn cmb_module_export(inv: RouteInvocation) -> i64 needs { pypoe_blood.game.SchemaStore, std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let route = "module export"
     let root = cs_opt(inv, "--data-dir")
     if root.len() == 0u64 { return rl_failure("Provide --data-dir DIR to read local game files.") }
@@ -212,7 +212,7 @@ pub struct BatchWorker {
 }
 
 
-pub fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
+pub fn cmb_batch_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let root = cs_opt(inv, "--data-dir")
     let lang = cs_opt(inv, "--language")
     let language = if lang.len() == 0u64 { "English" } else { lang }
@@ -498,7 +498,7 @@ pub fn cmb_worker_commit(
 
 
 
-pub fn cmb_catalog_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+pub fn cmb_catalog_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let route = "table catalog"
     let target = cs_opt(inv, "--output-dir")
     if target.len() == 0u64 { return rl_usage(route, "Choose --output-dir DIR for the catalog.") }

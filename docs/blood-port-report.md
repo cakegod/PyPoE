@@ -12,7 +12,7 @@ golden CLI outputs under `blood/data/tests/golden/` are the parity oracle.
 
 ## Verification block
 
-Run after the round 15 schema engine work:
+Run after the round 16 stop-items and stat-render work:
 
 | Command | Result |
 |---|---|
@@ -72,6 +72,41 @@ byte-for-byte.
   forced because their overwrite/error contracts differ. These stay for a
   later round without changing golden error text.
 
+## Changed in round 16
+
+- List cells: `game.Cells` now holds a borrowed `[u8]` view (`data`) plus an
+  optional owned fallback (`owned`); `cells()`, `list()`, `integer()`, `number()`
+  and equality read through `cells_bytes` so ordinary list reads no longer copy.
+  Tables still own their loaded bytes: a borrowed `Table` failed 0.0.30 view
+  field/clone/Reader/BIR rules across about 18 caller errors, so the owned copy
+  stayed. Four wrapper returns cannot return the view under 0.0.30
+  `BIR BorrowedReturn` and copy into `owned` with comments:
+  `cli.cs_list_values`, `cli.cs_table_list`, `maps_batch.table_list_at`,
+  `gems.gem_table_list`.
+- Schema cache: process service `game.SchemaStore` (`SchemaStore.Live` layer)
+  parses `schema.tsv` once into typed rows and owns it behind a lock; registered
+  in `blood/main.blood`. `schema()` / `schema_columns()` / `catalog()` and
+  `detect_build()` (new `versions()` method) use it. Deleted `SchemaCache`,
+  `schema_cached`, `each_layout`, `GemData.schemas` and the duplicate
+  `schema.tsv` scan in `detect_build`; tests provide `SchemaStore.Live`.
+- Publish skeleton: new `publish/publish.blood` has the shared collect, render,
+  write-atomically and report flow with typed `PublishContract.TableExport` /
+  `.GemReview` policies. The table exporter uses it for JSON/stdout and the
+  `TableIo` Parquet stage; the gem review export uses it for pages plus
+  `gems.json`. Overwrite and error text stay contract-specific, with no flag
+  soup.
+- Stat render area: CSD file order moved to `data/stat-descriptions.tsv` and
+  default lookup tables to `data/stat-lookup-tables.tsv` (columns documented in
+  `data/LEGEND.md`); duplicate `stat_lookups.tsv` parsing and choice-family keys
+  became `stat_lookup_rows()` / `choice_family_keys()`. `quantifiers.blood` uses
+  shared `cs_table_text` / `cs_table_int` / `cs_text_at` / `cs_table_list` /
+  `cs_parse_i64` instead of private `q_table_*` / `q_list_values` helpers.
+  `render_csd_stats` and `quality_stats_fields` reuse `sl_load_book`, and a dead
+  statement in `csd_add` was removed. Conditions and behavior stay typed Blood.
+  The 94 existing golden cases cover the touched render paths through item, mod,
+  passive, skill and gem exports; no standalone stat-render CLI route exists, so
+  no duplicate cases were added.
+
 ## Removed in round 14
 
 - Modules: `blood/browser`, `blood/patch_report`, `blood/maintainer` and their
@@ -98,11 +133,13 @@ estimate; the round 15 row is the real lexer measurement required from now on.
 |---|---:|---:|---:|---:|
 | Baseline round 14 (`627c04a3f`) | 40,116 (206 files) | 14,151 (154 files) | 54,267 | 507,350 |
 | Round 15 (`refactor/blood`) | 40,292 (206 files) | 14,151 (154 files) | 54,443 | 508,740 |
-| Change | +176 (+0.4%) | 0 (0%) | +176 (+0.3%) | +1,390 (+0.3%) |
+| Round 16 (`refactor/blood`) | 40,697 (208 files) | 14,309 (155 files) | 55,006 | 515,131 |
+| Change (round 16 vs 15) | +405 (+1.0%) | +158 (+1.1%) | +563 (+1.0%) | +6,391 (+1.3%) |
 
-The small code-token rise is the typed views, schema-index parser and header
-bridge added this round; data rows dropped by 6,642 and three old TSV files
-were deleted. The `100k` token goal is not met yet.
+The round 15 row documents the typed views, schema-index parser and header
+bridge; data rows dropped by 6,642 and three old TSV files were deleted. The
+round 16 row adds the SchemaStore service, publish skeleton and stat data files;
+the `100k` token goal is not met yet.
 
 ## Tree before and after
 
@@ -136,36 +173,34 @@ moved the top-level table CLI to `blood/cli/table.blood` with `run_table`.
 
 ## Paired timings
 
-Old binary: `/tmp/pypoe_blood_r14_before` (captured at `627c04a3f`), run from an
-old-schema copy at `/tmp/r14/pypoe` with the old `tables.tsv`/`headers.bin` so
-it can read the same game data. New binary: `blood/pypoe_blood` built at this
+Old binary: `/tmp/r16base/blood/pypoe_blood`, built in a detached worktree at
+round 16 baseline `3014419ff`. New binary: `blood/pypoe_blood` built at this
 round. Run from the repository root with the golden `LD_LIBRARY_PATH`. Pairs
 alternate old/new order on the same machine; shared-VM wall jitter is about 5-10%.
-Medians are three runs per side unless noted.
+Medians are 3-21 runs per side (21 for the two shortest routes, 11 for the
+medium routes, 9 for item/mod/passive, 3 for gem inspect).
 
-| Real-data route | Old wall (ms) | New wall (ms) | Change | Old CPU (ms) | New CPU (ms) |
-|---|---:|---:|---:|---:|---:|
-| `table find --game 1` | 4 | 4 | 0% | 2 | 2 |
-| `table export --game 1 ... ItemClasses` | 6 | 7 | +17% | 2 | 3 |
-| `mod export --game 1 ... --id Strength1` | 377 | 350 | -7% | 233 | 252 |
-| `item export --game 1 ... --filter-id Fireball` | 456 | 411 | -10% | 391 | 345 |
-| `passive export --game 2 ... --id attributes1` | 608 | 588 | -3% | 507 | 480 |
-| `gem find --game 2 ... Fire` | 97 | 89 | -8% | 81 | 73 |
-| `gem inspect --game 2 ... Fireball` (6 runs) | 442 | 444 | 0% | 263.5 | 266 |
-| `module export tags ...` (6 runs) | 64 | 64 | 0% | 57 | 57 |
-| `table catalog --game 2 ...` | 3,564 | 3,416 | -4% | 2,701 | 2,630 |
-| `batch export --game 2 ...` | 14,475 | 14,900 | +3% | 12,191 | 12,466 |
+| Real-data route | Old wall (ms) | New wall (ms) | Change |
+|---|---:|---:|---:|
+| `table export --game 1 ... ItemClasses` (21 runs) | 55 | 56 | +2% |
+| `mod export --game 1 ... --id Strength1` (9 runs) | 338 | 331 | -2% |
+| `item export --game 1 ... --filter-id Fireball` (9 runs) | 396 | 394 | -1% |
+| `passive export --game 2 ... --id attributes1` (11 runs) | 515 | 501 | -3% |
+| `mod export --game 2 ... --id Strength1` (11 runs) | 394 | 371 | -6% |
+| `gem find --game 2 ... Fire` (11 runs) | 97 | 85 | -12% |
+| `gem inspect --game 2 ... Fireball` (3 runs) | 385 | 382 | -1% |
+| `module export tags ...` (21 runs) | 64 | 65 | +2% |
 
-Short routes are at the 1 ms timer resolution; user CPU for `mod export` and the
-`batch export` wall/CPU pair sit within shared-VM jitter (the batch loop was
-rebuilt once and re-measured). No hot route shows a material regression.
+Short routes are at the 1-2 ms timer resolution; the two +1 ms pairs are within
+shared-VM jitter. No measured route is materially slower, and the long gem/mod
+routes improve.
 
 ## Needs from Fábio
 
 - Give the push token `workflow` scope so `.github/workflows/pr.yml` can call
   `tools/blood/ci.sh golden` instead of its current `parity` alias.
-- Confirm the next round should finish the three stopped items above
-  (list-cell/mapped-file borrow, process-wide parsed schema cache, shared
-  projection/publish skeleton) before touching projector areas.
-- The 100k path is at 508,740 tokens after this engine round; semantic
-  compression still needs larger cuts in later rounds.
+- Confirm the next round order: item, mod, quantifier, skill, CLI merge and
+  tests-as-data; the remaining table mapped-byte borrow still needs a 0.0.30
+  way to return a view field without the four documented copy wrappers.
+- The code size is at 515,131 tokens after round 16; the `100k` goal still
+  needs larger cuts in later rounds.

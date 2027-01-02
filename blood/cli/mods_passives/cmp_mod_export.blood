@@ -8,7 +8,7 @@ pub fn mod_export_tables(
     r: CmpRequest,
     rows: CmpRows,
     mut out: CmpDrafts,
- ) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+ ) -> str needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     mod_export_tables_at("", "English", first, build, tables, r, rows, mut out)
 }
 pub fn mod_export_tables_at(
@@ -20,7 +20,7 @@ pub fn mod_export_tables_at(
     r: CmpRequest,
     rows: CmpRows,
     mut out: CmpDrafts,
- ) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+ ) -> str needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let selected = cmp_select_rows(tables.mods, "mod", r, rows, "Name", "Id")
     if selected.1.len() > 0u64 { return selected.1 }
     if selected.0.len() == 0u64 { return "No modifiers found." }

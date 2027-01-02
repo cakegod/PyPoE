@@ -39,7 +39,7 @@ pub fn outcome_has_primary(group: i64, pairs: Vec<i64>) -> bool {
 /// Load the six PoE 2 outcome source tables and index them by BaseItemTypes row.
 /// Duplicate owners stay visible through `counts` so callers can report an
 /// ambiguous patch-local match instead of picking the first row silently.
-pub fn load_item_outcomes(mut s: ItemOutcomes, root: str, build: str, lang: str, count: i64) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn load_item_outcomes(mut s: ItemOutcomes, root: str, build: str, lang: str, count: i64) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if s.tables.len() > 0u64 { return }
     let names: Vec<str> = ["TieredCurrency", "Essences", "BlightCraftingItems", "AbyssBenchTicketTypes", "ConquerorsCurrencyTypes", "LiquidEmotionOutcomes", "EssenceMods", "EssenceTargetItemCategories", "Mods", "ModType", "Stats", "ClientStrings", "KeywordPopups"]
     for name in names {
@@ -129,7 +129,7 @@ fn outcome_mod_stats(mods: pypoe_blood.game.Table, stats: pypoe_blood.game.Table
 }
 
 fn outcome_render_mod(root: str, lang: str, mods: pypoe_blood.game.Table, stats: pypoe_blood.game.Table,
-    row: i64, liquid: bool, mut issue: str) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    row: i64, liquid: bool, mut issue: str) -> str needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let csd_names: Vec<str> = ["stat_descriptions.csd", "essence_stat_descriptions.csd"]
     let renderer = stat_renderer_new(false, root, lang, csd_names)
     outcome_render_mod_ctx(renderer, mods, stats, row, liquid, mut issue)
@@ -169,7 +169,7 @@ fn outcome_append_description(mut fields: Vec<pypoe_blood.gems.GemField>, mut is
 }
 
 /// Render essence and liquid-emotion outcome text once per item export.
-pub fn prepare_outcome_text(mut s: ItemOutcomes, root: str, build: str, lang: str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn prepare_outcome_text(mut s: ItemOutcomes, root: str, build: str, lang: str) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if s.rendered { return }
     s.rendered = true
     let essence = s.tables[1]

@@ -86,7 +86,7 @@ pub fn cmb_map_series_page(
 
 struct AtlasRefs { root: str, build: str, lang: str, series: str }
 
-pub fn cmb_atlas_page(refs: AtlasRefs, base: pypoe_blood.game.Table, areas: pypoe_blood.game.Table) -> ModulePage needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CliError } {
+pub fn cmb_atlas_page(refs: AtlasRefs, base: pypoe_blood.game.Table, areas: pypoe_blood.game.Table) -> ModulePage needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CliError } {
     let (root, build, lang, series_id) = (refs.root.clone(), refs.build.clone(), refs.lang.clone(), refs.series.clone())
     let nodes = cs_load_table(root, build, lang, 1i64, "AtlasNode")?
     let regions = cs_load_table(root, build, lang, 1i64, "AtlasRegions")?

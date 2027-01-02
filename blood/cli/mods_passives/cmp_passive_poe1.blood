@@ -144,7 +144,11 @@ fn cmp_passive1_row(mut ctx: PassiveRowContext, r: CmpRequest, tables: CmpPassiv
             if def < 0i64 || def >= tables.buff_definitions.count { mut_invalid = true; break }
             let has_binary = tables.buff_definitions.column("Binary_StatsKeys").size > 0i64
             let binary = cs_table_list(tables.buff_definitions, def, if has_binary { "Binary_StatsKeys" } else { "GrantedFlags" })
-            let keys = if binary.count > 0i64 { binary } else { cs_table_list(tables.buff_definitions, def, "StatsKeys") }
+            let keys = if binary.count > 0i64 {
+                cs_table_list(tables.buff_definitions, def, if has_binary { "Binary_StatsKeys" } else { "GrantedFlags" })
+            } else {
+                cs_table_list(tables.buff_definitions, def, "StatsKeys")
+            }
             let values = cs_table_list(tables.buff_templates, buff, "Buff_StatValues")
             if binary.count == 0i64 && keys.count != values.count { mut_invalid = true; break }
             let effects: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()

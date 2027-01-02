@@ -217,7 +217,7 @@ pub fn cmp_source(inv: RouteInvocation, game_id: i64) -> (str, str, str) needs {
 }
 
 
-pub fn cmp_required_table(root: str, build: str, lang: str, game_id: i64, table: str, idx: pypoe_blood.storage.Index, ok: bool) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CmpError } {
+pub fn cmp_required_table(root: str, build: str, lang: str, game_id: i64, table: str, idx: pypoe_blood.storage.Index, ok: bool) -> pypoe_blood.game.Table needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CmpError } {
     let loaded = cs_open_bulk_source(root, game_id, build, lang, table, idx, ok)
     if !loaded.1 {
         fail CmpError.Failure { message: "Cannot read ${table}.datc64 from ${root}" }
@@ -226,7 +226,7 @@ pub fn cmp_required_table(root: str, build: str, lang: str, game_id: i64, table:
 }
 
 
-pub fn cmp_load_mod_tables(root: str, build: str, lang: str, game_id: i64) -> CmpModTables needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CmpError } {
+pub fn cmp_load_mod_tables(root: str, build: str, lang: str, game_id: i64) -> CmpModTables needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CmpError } {
     let first = game_id == 1i64
     let names: Vec<str> = if first { ["Mods", "Stats", "ModType", "ModFamily", "Tags", "GrantedEffectsPerLevel", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "ClientStrings", "KeywordPopups", "BaseItemTypes", "ModSellPriceTypes"] } else { ["Mods", "Stats", "ModType", "ModFamily", "Tags", "GrantedEffectsPerLevel", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "ClientStrings", "KeywordPopups", "SkillGems", "CharacterSkillDisplayMods", "ModGrantedSkills", "GemEffects"] }
     let extras = csd_paths_for(first, all_csd_names())
@@ -259,7 +259,7 @@ pub fn cmp_load_mod_tables(root: str, build: str, lang: str, game_id: i64) -> Cm
 }
 
 
-pub fn cmp_load_passive_tables(root: str, build: str, lang: str, first: bool) -> CmpPassiveTables needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CmpError } {
+pub fn cmp_load_passive_tables(root: str, build: str, lang: str, first: bool) -> CmpPassiveTables needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CmpError } {
     let game_id = if first { 1i64 } else { 2i64 }
     let names: Vec<str> = if first { ["PassiveSkills", "PassiveSkillTrees", "Stats", "Ascendancy", "AtlasPassiveSkillSubTrees", "SkillGems", "GemEffects", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "ClientStrings", "BaseItemTypes", "KeywordPopups", "ReminderText", "PassiveSkillMasteryGroups", "Descendancy", "BrequelPassiveSubTrees"] } else { ["PassiveSkills", "AlternatePassiveSkills", "PassiveSkillTrees", "Stats", "AlternateTreeVersions", "Ascendancy", "AtlasPassiveSkillSubTrees", "SkillGems", "GemEffects", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "ClientStrings", "BaseItemTypes", "KeywordPopups", "Characters", "ClassPassiveSkillOverrides", "AscendancyPassiveSkillOverrides", "PassiveSkillVariants"] }
     for name in stat_lookup_table_names() { if !names.contains(name.clone()) { names.push(name.clone()) } }

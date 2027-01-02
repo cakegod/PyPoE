@@ -165,7 +165,7 @@ fn pg_effect_row(mut plan: ArtPlan, stem: str, metadata: str, row: i64,
     ""
 }
 
-fn pg_visual_table(client: GemBuild) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn pg_visual_table(client: GemBuild) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let paths: Vec<str> = [
         "Data/Balance/ItemVisualIdentity.datc64",
         "Data/ItemVisualIdentity.datc64",
@@ -180,7 +180,7 @@ fn pg_visual_table(client: GemBuild) -> (pypoe_blood.game.Table, bool) needs { s
     for path in paths {
         let loaded = pypoe_blood.storage.load(client.root, path, idx)
         if !loaded.1 { continue }
-        let cols = try { pypoe_blood.game.schema(2i64, client.build, "ItemVisualIdentity", 8i64)? } catch {
+        let cols = try { pypoe_blood.game.schema_columns(2i64, client.build, "ItemVisualIdentity", 8i64)? } catch {
             std.sys.IoError { .. } => return (cs_empty_table(), false),
             std.Malformed { .. } => return (cs_empty_table(), false),
             pypoe_blood.game.GameError.Failure { .. } => return (cs_empty_table(), false),
@@ -204,7 +204,7 @@ fn pg_set_field(mut page: pypoe_blood.gems.SkillPage, key: str, value: str) {
 pub struct GemPackageOptions { pub quiet: bool = false, pub download: bool = false }
 
 pub fn gem_package_bundle(client: GemBuild, query: str, effect: str, target: str, options: GemPackageOptions)
-    -> (i64, str) needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    -> (i64, str) needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore } {
     if client.digest.len() != 64u64 { return (1i64, "Gem packages need the pinned build's Bundles2 index.") }
     let load_err = ""
     let (data, loaded) = pypoe_blood.gems.gem_load_client(client.root, client.build, client.lang, mut load_err, false)

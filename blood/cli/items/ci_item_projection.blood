@@ -123,7 +123,7 @@ fn ci_all_def_paths(base: pypoe_blood.game.Table) -> Vec<str> {
     out.push("Metadata/Items/QuestItems/AbstractQuestItem.it")
     out
 }
-pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
+pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let root_opt = ci_opt(inv, "--data-dir")
     if root_opt.len() == 0u64 {
         let game = if ci_opt(inv, "--game") == "1" { 1i64 } else { 2i64 }
@@ -480,7 +480,7 @@ if charge_row >= 0i64 && st.charges_loaded.ok {
 }
 (CiItemResult {}, flask_row)
 }
-fn ci_item_fields(mut st: CiItemBuild, i: i64, kind: str, help_key: str, function_key: str, flask_row: i64, mut fields: Vec<pypoe_blood.gems.GemField>, mut hold: str) -> (CiItemResult, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn ci_item_fields(mut st: CiItemBuild, i: i64, kind: str, help_key: str, function_key: str, flask_row: i64, mut fields: Vec<pypoe_blood.gems.GemField>, mut hold: str) -> (CiItemResult, bool) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
 let first_components = st.first && (item1_currency_kind(kind) || kind == "QuestItem")
 let currency_kind = !st.first && item_currency_kind(kind)
 let quest_kind = !st.first && kind == "QuestItem"
@@ -615,7 +615,7 @@ if !st.first {
 }
 (CiItemResult {}, first_components)
 }
-fn ci_item_row(mut st: CiItemBuild, i: i64) -> CiItemResult needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn ci_item_row(mut st: CiItemBuild, i: i64) -> CiItemResult needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
         if i >= st.base.count { return CiItemResult {} }
         let class_idx = ci_linked(st.base, i, ["ItemClass", "ItemClassesKey"])
         if class_idx < 0i64 || class_idx >= st.classes.count { return CiItemResult {} }

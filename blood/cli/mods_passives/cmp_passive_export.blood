@@ -60,10 +60,10 @@ pub fn passive_export_tables(
     rows: CmpRows,
     tables: CmpPassiveTables,
     mut out: CmpDrafts,
-) -> PassiveOutcome needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+) -> PassiveOutcome needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     passive_export_tables_lang(root, "English", first, r, rows, tables, mut out)
 }
-pub fn passive_export_request(root: str, lang: str, first: bool, r: CmpRequest, tables: CmpPassiveTables, mut out: CmpDrafts) -> PassiveOutcome needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn passive_export_request(root: str, lang: str, first: bool, r: CmpRequest, tables: CmpPassiveTables, mut out: CmpDrafts) -> PassiveOutcome needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let primary = passive_export_tables_lang(root, lang, first, r, r.rows, tables, mut out)
     if !r.every || r.rows.alternate || tables.alternate.count == 0i64 { return primary }
     let alt = CmpRows { alternate: true, start: r.rows.start, stop: r.rows.stop, domain: r.rows.domain.clone(), generation: r.rows.generation.clone(), mode: r.rows.mode.clone() }
@@ -91,7 +91,7 @@ pub fn passive_export_tables_lang(
     rows: CmpRows,
     tables: CmpPassiveTables,
     mut out: CmpDrafts,
-) -> PassiveOutcome needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+) -> PassiveOutcome needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let alternate = rows.alternate
     let source_table = if alternate { tables.alternate.clone() } else { tables.passives.clone() }
     if source_table.count == 0i64 {

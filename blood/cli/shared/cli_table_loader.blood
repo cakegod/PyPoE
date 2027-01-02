@@ -62,7 +62,7 @@ pub fn cs_cache_new(root: str, build: str, lang: str, game_id: i64) -> TableCach
     TableCache { root: root.clone(), build: build.clone(), lang: lang.clone(), game_id: game_id, specs: Vec.new<pypoe_blood.game.TableSpec>(), specs_ready: false, rows: Map.new<str, pypoe_blood.game.Table>() }
 }
 
-pub fn cs_cache_load_req(mut cache: TableCache, name: str) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CliError } {
+pub fn cs_cache_load_req(mut cache: TableCache, name: str) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } fails { CliError } {
     match cache.rows.lookup(name.clone()) {
         .Some(t) => return t,
         .None => (),
@@ -80,7 +80,7 @@ pub fn cs_cache_load_req(mut cache: TableCache, name: str) -> pypoe_blood.game.T
     loaded
 }
 
-pub fn cs_cache_load(mut cache: TableCache, name: str) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn cs_cache_load(mut cache: TableCache, name: str) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let loaded = try { cs_cache_load_req(mut cache, name)? } catch {
         CliError.Failure { .. } => return (cs_empty_table(), false),
         CliError.Usage { .. } => return (cs_empty_table(), false),
@@ -94,7 +94,7 @@ pub fn cs_load_table(
     lang: str,
     game_id: i64,
     name: str,
-) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CliError } {
+) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } fails { CliError } {
     let specs = try { pypoe_blood.game.catalog(game_id, build)? } catch {
         pypoe_blood.game.GameError.Failure { message } => fail cs_load_fail(message),
         std.sys.IoError { .. } => fail cs_load_fail("Cannot read table catalogue."),
@@ -137,7 +137,7 @@ pub fn cs_load_optional(
     lang: str,
     game_id: i64,
     name: str,
-) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     cs_load_table(root, build, lang, game_id, name) ?? cs_empty_table()
 }
 
@@ -175,7 +175,7 @@ pub fn cs_open_bulk(
     patch: str,
     lang: str,
     table: str,
-) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let candidates = cs_path_candidates(game_id, lang, table)
     let loaded = cs_candidate_blobs(root, candidates)
     if !loaded.0 { return (cs_empty_table(), false) }
@@ -188,8 +188,8 @@ pub fn cs_open_bulk(
     (cs_empty_table(), false)
 }
 
-pub fn cs_decode_bulk_word(game_id: i64, patch: str, table: str, raw_bytes: [u8], word: i64) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs } {
-    let columns = try { pypoe_blood.game.schema(game_id, patch, table, word)? } catch {
+pub fn cs_decode_bulk_word(game_id: i64, patch: str, table: str, raw_bytes: [u8], word: i64) -> (pypoe_blood.game.Table, bool) needs { pypoe_blood.game.SchemaStore } {
+    let columns = try { pypoe_blood.game.schema_columns(game_id, patch, table, word)? } catch {
         std.sys.IoError { .. } => Vec.new<pypoe_blood.game.Column>(),
         std.Malformed { .. } => Vec.new<pypoe_blood.game.Column>(),
         pypoe_blood.game.GameError.Failure { .. } => Vec.new<pypoe_blood.game.Column>(),
@@ -213,7 +213,7 @@ pub fn cs_bulk_source_paths(root: str, game_id: i64, lang: str, tables: Vec<str>
     let ok = pypoe_blood.storage.index_data(root, paths.view_of(), mut idx, tables.len().to_i64())
     (idx, ok)
 }
-pub fn cs_open_bulk_source(root: str, game_id: i64, patch: str, lang: str, table: str, idx: pypoe_blood.storage.Index, ok: bool) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn cs_open_bulk_source(root: str, game_id: i64, patch: str, lang: str, table: str, idx: pypoe_blood.storage.Index, ok: bool) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     if !ok { return (cs_empty_table(), false) }
     for path in cs_path_candidates(game_id, lang, table) {
         let loaded = pypoe_blood.storage.load(root, path, idx)
@@ -224,7 +224,7 @@ pub fn cs_open_bulk_source(root: str, game_id: i64, patch: str, lang: str, table
     }
     (cs_empty_table(), false)
 }
-pub fn cs_bulk_optional_source(root: str, build: str, lang: str, game_id: i64, table: str, idx: pypoe_blood.storage.Index, ok: bool) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn cs_bulk_optional_source(root: str, build: str, lang: str, game_id: i64, table: str, idx: pypoe_blood.storage.Index, ok: bool) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let loaded = cs_open_bulk_source(root, game_id, build, lang, table, idx, ok)
     if loaded.1 { loaded.0 } else { cs_empty_table() }
 }

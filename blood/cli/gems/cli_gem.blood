@@ -73,7 +73,7 @@ fn cg_validate_query(route: str, g: GemArguments, target: str, folder: bool) -> 
     (query, "")
 }
 
-fn cg_check(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+fn cg_check(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let target = {
         let o = cs_opt(inv, "--output")
         if o.len() == 0u64 { "-" } else { o }
@@ -133,7 +133,7 @@ fn cg_check(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypo
     code
 }
 
-fn cg_export_one(inv: RouteInvocation, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+fn cg_export_one(inv: RouteInvocation, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore } {
     let target_opt = cs_opt(inv, "--output")
     let device = if target_opt.len() == 0u64 { "-" } else { target_opt.clone() }
     let folder_opt = cs_opt(inv, "--output-dir")
@@ -208,7 +208,7 @@ fn cg_export_one(inv: RouteInvocation, route: str) -> i64 needs { std.sys.Fs, st
     0i64
 }
 
-pub fn run_cli_gem(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+pub fn run_cli_gem(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore } {
     let route = inv.route.clone()
     if route == "gem check" { return cg_check(inv) }
     if route == "gem inspect" || route == "gem export" || route == "gem package" {

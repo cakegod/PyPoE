@@ -3,7 +3,7 @@ namespace pypoe_blood.cli
 
 // ------------------------- module export driver -----------------------------
 
-pub fn m_load_one(mut cache: TableCache, name: str, optional: bool) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CliError } {
+pub fn m_load_one(mut cache: TableCache, name: str, optional: bool) -> pypoe_blood.game.Table needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CliError } {
     let loaded = try { cs_cache_load_req(mut cache, name)? } catch {
         CliError.Failure { message } => {
             if optional { return cs_empty_table() }
@@ -18,7 +18,7 @@ pub fn m_load_one(mut cache: TableCache, name: str, optional: bool) -> pypoe_blo
 }
 
 
-pub fn m_load_tables(mut cache: TableCache, names: Vec<str>, required: i64) -> Vec<pypoe_blood.game.Table> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CliError } {
+pub fn m_load_tables(mut cache: TableCache, names: Vec<str>, required: i64) -> Vec<pypoe_blood.game.Table> needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CliError } {
     let loaded: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
     let idx: i64 = 0i64
     for name in names {
@@ -37,12 +37,12 @@ pub fn m_text_names(value: str) -> Vec<str> {
 }
 
 
-pub fn module_export_pages(root: str, build: str, lang: str, game_id: i64, topic: str) -> (Vec<ModulePage>, i64) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CliError } {
+pub fn module_export_pages(root: str, build: str, lang: str, game_id: i64, topic: str) -> (Vec<ModulePage>, i64) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CliError } {
     let cache = cs_cache_new(root, build, lang, game_id)
     module_export_pages_cached(root, build, lang, game_id, topic, mut cache)?
 }
 
-pub fn module_export_pages_cached(root: str, build: str, lang: str, game_id: i64, topic: str, mut cache: TableCache) -> (Vec<ModulePage>, i64) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CliError } {
+pub fn module_export_pages_cached(root: str, build: str, lang: str, game_id: i64, topic: str, mut cache: TableCache) -> (Vec<ModulePage>, i64) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CliError } {
     let mut_pages: Vec<ModulePage> = Vec.new<ModulePage>()
     if topic == "tags" || topic == "gemtags" || topic == "keywords" {
         let name = if topic == "tags" { "Tags" } else if topic == "gemtags" { "GemTags" } else { "KeywordPopups" }

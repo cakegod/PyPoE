@@ -4,7 +4,7 @@ namespace pypoe_blood.cli
 
 pub struct MmTable { pub name: str }
 
-fn mm_load(root: str, build: str, lang: str, table_wrap: MmTable) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn mm_load(root: str, build: str, lang: str, table_wrap: MmTable) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let table = table_wrap.name
     let localized = item_path(1i64, lang, table)
     let english = item_path(1i64, "English", table)
@@ -22,7 +22,7 @@ fn mm_load(root: str, build: str, lang: str, table_wrap: MmTable) -> (pypoe_bloo
         ok = loaded_english.1
     }
     if !ok { return (cs_empty_table(), false) }
-    let cols = try { pypoe_blood.game.schema(1i64, build, table, 8i64)? } catch {
+    let cols = try { pypoe_blood.game.schema_columns(1i64, build, table, 8i64)? } catch {
         std.sys.IoError { .. } => return (cs_empty_table(), false),
         std.Malformed { .. } => return (cs_empty_table(), false),
         pypoe_blood.game.GameError.Failure { .. } => return (cs_empty_table(), false),
@@ -62,7 +62,7 @@ fn mm_icon_file(icon: str) -> str {
     out
 }
 
-fn mm_renderer(root: str, lang: str) -> StatRenderer needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn mm_renderer(root: str, lang: str) -> StatRenderer needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let mut_ctx = StatContext { first: true, book: pypoe_blood.game.Descriptions {}, links: pypoe_blood.game.Links {}, strings: pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }, clients: pypoe_blood.game.RowIndex {}, lookups: Quantifiers {} }
     let build = cs_build(root, "", 1i64)
     mut_ctx.lookups = register_stat_lookups(move mut_ctx.lookups, root, build, lang, 1i64, Vec.new<str>())
@@ -82,7 +82,7 @@ pub fn mastery_export_tables(
     stats: pypoe_blood.game.Table,
     r: CmpRequest,
     mut out: CmpDrafts,
-) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+) -> str needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     mastery_export_tables_at("", "English", groups, passives, arts, effects, stats, r, mut out)
 }
 
@@ -96,7 +96,7 @@ pub fn mastery_export_tables_at(
     stats: pypoe_blood.game.Table,
     r: CmpRequest,
     mut out: CmpDrafts,
-) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+) -> str needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let _names: Vec<str> = Vec.new<str>()
     let candidates: Vec<i64> = Vec.new<i64>()
     if r.names.len() > 0u64 {
@@ -250,7 +250,7 @@ pub fn run_mastery_export(
     lang: str,
     r: CmpRequest,
     mut out: CmpDrafts,
-) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let groups_pair = mm_load(root, build, lang, MmTable { name: "PassiveSkillMasteryGroups" })
     if !groups_pair.1 { return "Cannot read PassiveSkillMasteryGroups" }
     let passives_pair = mm_load(root, build, lang, MmTable { name: "PassiveSkills" })
@@ -261,7 +261,7 @@ pub fn run_mastery_export(
     mastery_export_tables_at(root, lang, groups_pair.0, passives_pair.0, arts, effects, stats, r, mut out)
 }
 
-pub fn run_cli_mastery(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+pub fn run_cli_mastery(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore } {
     let route = inv.route.clone()
     let request = cmp_request(inv, route)
     if request.game_id != 1i64 {

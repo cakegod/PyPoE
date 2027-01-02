@@ -193,6 +193,22 @@ Named lookup rules used by stat rendering.
 | `offset` | Numeric offset added to the key, usually `0`. |
 | `fallback` | Fallback text when no row matches. |
 
+### `stat-descriptions.tsv`
+
+Standard stat description files in load order. One filename per line, no header.
+
+| Column | Meaning |
+|---|---|
+| `file` | Stat description `.csd` filename under `Metadata/StatDescriptions/` or `Data/StatDescriptions/`. |
+
+### `stat-lookup-tables.tsv`
+
+Default game tables loaded before stat lookup rendering. One table name per line, no header.
+
+| Column | Meaning |
+|---|---|
+| `table` | DAT table name loaded for stat lookups. |
+
 ### `summons.tsv`
 
 Summon ID to monster metadata path.

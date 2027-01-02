@@ -92,7 +92,7 @@ fn cam_load_tables(
     lang: str,
     names: Vec<str>,
     required: i64,
-) -> (Vec<pypoe_blood.game.Table>, i64) needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+) -> (Vec<pypoe_blood.game.Table>, i64) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
     let cache = cs_cache_new(root, build, lang, game_id)
     for i in 0u64..names.len() {
@@ -142,7 +142,7 @@ pub fn cam_area_pages(export: pypoe_blood.areas.AreaExport, lua: bool) -> Vec<Ca
 }
 
 
-fn cam_area_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+fn cam_area_export(inv: RouteInvocation) -> i64 needs { pypoe_blood.game.SchemaStore, std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let route = "area export"
     let root = cs_opt(inv, "--data-dir")
     let game = cs_opt(inv, "--game")
@@ -257,7 +257,7 @@ priv fn cam_monster_export_tables(
     (pages, "")
 }
 
-fn cam_monster_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+fn cam_monster_export(inv: RouteInvocation) -> i64 needs { pypoe_blood.game.SchemaStore, std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let route = "monster export"
     let root = cs_opt(inv, "--data-dir")
     let game = cs_opt(inv, "--game")
@@ -378,7 +378,7 @@ priv fn cam_incursion_pages(
     (pages, "")
 }
 
-fn cam_incursion_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+fn cam_incursion_export(inv: RouteInvocation) -> i64 needs { pypoe_blood.game.SchemaStore, std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let route = "incursion export"
     let root = cs_opt(inv, "--data-dir")
     if root.len() == 0u64 { return rl_failure("Provide --data-dir DIR to read local game files.") }
@@ -418,7 +418,7 @@ fn cam_paths_overlap(a: str, b: str) -> bool {
 
 // ------------------------------ entry point -------------------------------
 
-pub fn run_cli_area_monster(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+pub fn run_cli_area_monster(inv: RouteInvocation) -> i64 needs { pypoe_blood.game.SchemaStore, std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
     let route = inv.route.clone()
     if route == "area export" { return cam_area_export(inv) }
     if route == "monster export" { return cam_monster_export(inv) }

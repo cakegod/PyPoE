@@ -132,7 +132,7 @@ fn bf_item_body(base: pypoe_blood.game.Table, row: i64, classes: pypoe_blood.gam
     body
 }
 
-fn bf_items(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache) -> (Vec<CmpPage>, i64) needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
+fn bf_items(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache) -> (Vec<CmpPage>, i64) needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let drafts: Vec<CmpPage> = Vec.new<CmpPage>()
     let names: Vec<str> = ["--data-dir", "--game", "--patch", "--language", "--all"]
     let values: Vec<str> = [root.clone(), "${game_id}", build.clone(), lang.clone(), ""]
@@ -150,7 +150,7 @@ fn bf_items(root: str, build: str, lang: str, game_id: i64, mut cache: TableCach
     (drafts, result.skipped)
 }
 
-fn bf_map_pages(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<CmpPage> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_map_pages(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<CmpPage> needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<CmpPage> = Vec.new<CmpPage>()
     let base = cs_cache_load_optional(mut cache, "BaseItemTypes")
     let classes = cs_cache_load_optional(mut cache, "ItemClasses")
@@ -167,7 +167,7 @@ fn bf_map_pages(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<
     drafts
 }
 
-fn bf_skills(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<CmpPage> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_skills(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<CmpPage> needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<CmpPage> = Vec.new<CmpPage>()
     let names = skill1_tables()
     let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
@@ -193,7 +193,7 @@ fn bf_cmp_pages(pages: Vec<CmpPage>, prefix: str, title_prefix: str) -> Vec<CmpP
     drafts
 }
 
-fn bf_mods(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache) -> Vec<CmpPage> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_mods(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache) -> Vec<CmpPage> needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<CmpPage> = Vec.new<CmpPage>()
     let mods = cs_cache_load_optional(mut cache, "Mods")
     if mods.count == 0i64 { return drafts }
@@ -227,7 +227,7 @@ fn bf_mods(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache
     bf_cmp_pages(out.pages, "mod_", "Modifier:")
 }
 
-fn bf_passives(root: str, build: str, lang: str, game_id: i64, alternate: bool, mut cache: TableCache) -> (Vec<CmpPage>, i64) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_passives(root: str, build: str, lang: str, game_id: i64, alternate: bool, mut cache: TableCache) -> (Vec<CmpPage>, i64) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<CmpPage> = Vec.new<CmpPage>()
     let first = game_id == 1i64
     let passives = cs_cache_load_optional(mut cache, "PassiveSkills")
@@ -265,7 +265,7 @@ fn bf_passives(root: str, build: str, lang: str, game_id: i64, alternate: bool, 
     (bf_cmp_pages(out.pages, "passive_skill_", "Passive Skill:"), out.skipped)
 }
 
-fn bf_masteries(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<CmpPage> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_masteries(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<CmpPage> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let drafts: Vec<CmpPage> = Vec.new<CmpPage>()
     let request = CmpRequest { game_id: 1i64, every: true }
     let out = CmpDrafts {}
@@ -274,7 +274,7 @@ fn bf_masteries(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<
     bf_cmp_pages(out.pages, "mastery_", "Mastery:")
 }
 
-fn bf_areas(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache) -> (Vec<CmpPage>, i64) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_areas(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache) -> (Vec<CmpPage>, i64) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<CmpPage> = Vec.new<CmpPage>()
     let mut_skipped: i64 = 0i64
     let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
@@ -314,7 +314,7 @@ fn bf_areas(root: str, build: str, lang: str, game_id: i64, mut cache: TableCach
     (drafts, mut_skipped)
 }
 
-fn bf_monsters(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache) -> Vec<CmpPage> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_monsters(root: str, build: str, lang: str, game_id: i64, mut cache: TableCache) -> Vec<CmpPage> needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<CmpPage> = Vec.new<CmpPage>()
     let names = ["MonsterVarieties", "MonsterTypes", "Tags", "GrantedEffects", if game_id == 1i64 { "Mods" } else { "MonsterCategories" }]
     let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
@@ -339,7 +339,7 @@ fn bf_monsters(root: str, build: str, lang: str, game_id: i64, mut cache: TableC
     drafts
 }
 
-fn bf_incursion(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<CmpPage> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_incursion(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<CmpPage> needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<CmpPage> = Vec.new<CmpPage>()
     let rooms = cs_cache_load_optional(mut cache, "IncursionRooms")
     let mods = cs_cache_load_optional(mut cache, "Mods")
@@ -363,7 +363,7 @@ fn bf_incursion(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<
     drafts
 }
 
-fn bf_ascendancy(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<CmpPage> needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn bf_ascendancy(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<CmpPage> needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let drafts: Vec<CmpPage> = Vec.new<CmpPage>()
     let table = cs_cache_load_optional(mut cache, "Ascendancy")
     for row in 0i64..table.count {
@@ -397,7 +397,7 @@ pub fn batch_family_projection(
     lang: str,
     game_id: i64,
     name: str,
-) -> (Vec<CmpPage>, i64) needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } fails { CliError } {
+) -> (Vec<CmpPage>, i64) needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } fails { CliError } {
     let cache = cs_cache_new(root, build, lang, game_id)
     batch_family_projection_cached(root, build, lang, game_id, name, mut cache)?
 }
@@ -409,7 +409,7 @@ pub fn batch_family_projection_cached(
     game_id: i64,
     name: str,
     mut cache: TableCache,
-) -> (Vec<CmpPage>, i64) needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } fails { CliError } {
+) -> (Vec<CmpPage>, i64) needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } fails { CliError } {
     if name.starts_with("lua-") || name.starts_with("lua ") {
         let topic = "${name[4u64..]}"
         let exported = module_export_pages_cached(root, build, lang, game_id, topic, mut cache)?
@@ -443,7 +443,7 @@ pub fn batch_family_drafts(
     lang: str,
     game_id: i64,
     name: str,
-) -> Vec<CmpPage> needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } fails { CliError } {
+) -> Vec<CmpPage> needs { std.sys.Fs, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } fails { CliError } {
     let result = batch_family_projection(root, build, lang, game_id, name)?
     result.0
 }

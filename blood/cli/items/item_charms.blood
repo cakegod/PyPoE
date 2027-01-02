@@ -53,7 +53,7 @@ fn charm_add_stats(mut issues: str, refs: pypoe_blood.game.Cells, amounts: pypoe
 /// Load UtilityFlaskBuffs/BuffDefinitions and render charm buff stat lines by
 /// flask row. Stat IDs and amounts are kept exact; a missing or duplicate stat
 /// is recorded as a review issue rather than silently dropped.
-pub fn load_item_charms(mut c: ItemCharms, root: str, build: str, lang: str, flasks: pypoe_blood.game.Table) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn load_item_charms(mut c: ItemCharms, root: str, build: str, lang: str, flasks: pypoe_blood.game.Table) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if c.ready { return }
     c.ready = true
     let names: Vec<str> = ["UtilityFlaskBuffs", "BuffDefinitions", "Stats", "ClientStrings", "KeywordPopups"]

@@ -94,7 +94,7 @@ fn cmp_resolve_artwork_4k(root: str, mut out: CmpDrafts) -> PassiveOutcome needs
     }
     PassiveOutcome.Ok
 }
-pub fn cmp_run_export(inv: RouteInvocation, route: str, kind: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+pub fn cmp_run_export(inv: RouteInvocation, route: str, kind: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore } {
     let request = cmp_request(inv, route)
     let source = try { cmp_source(inv, request.game_id)? } catch {
         CmpError.Failure { message } => return rl_failure(message),
@@ -139,7 +139,7 @@ pub fn cmp_run_export(inv: RouteInvocation, route: str, kind: str) -> i64 needs 
     let (target, folder) = cmp_target(inv)
     cmp_write(mut out, target, folder, inv.quiet, route)
 }
-pub fn run_cli_mod_passive(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+pub fn run_cli_mod_passive(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore } {
     let route = inv.route.clone()
     if route == "mod export" { return cmp_run_export(inv, route, "mod") }
     if route == "passive export" { return cmp_run_export(inv, route, "passive") }

@@ -81,7 +81,7 @@ pub struct ItemGrants {
 /// once and index their BaseItemType references. The tables are loaded through
 /// the same loose-file loader as the item exporter so fixtures and extracted
 /// clients share one path.
-pub fn load_item_components(mut e: ItemComponents, mut links: pypoe_blood.game.Links, root: str, build: str, lang: str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn load_item_components(mut e: ItemComponents, mut links: pypoe_blood.game.Links, root: str, build: str, lang: str) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if e.tables.len() > 0u64 { return }
     let names: Vec<str> = ["CurrencyItems", "QuestItems", "ItemSpirit", "ClientStrings", "KeywordPopups"]
     for name in names {
@@ -103,7 +103,7 @@ pub fn load_item_components(mut e: ItemComponents, mut links: pypoe_blood.game.L
 }
 
 
-pub fn load_item_waystones(mut m: ItemWaystones, root: str, build: str, lang: str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn load_item_waystones(mut m: ItemWaystones, root: str, build: str, lang: str) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if m.tables.len() > 0u64 { return }
     let maps = ci_load(root, 2i64, build, lang, "Maps")
     let tiers = ci_load(root, 2i64, build, lang, "MapTiers")
@@ -133,7 +133,7 @@ fn grants_push(mut map: Map<i64, Vec<i64>>, key: i64, row: i64) {
     }
 }
 
-pub fn load_item_grants(mut g: ItemGrants, root: str, build: str, lang: str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn load_item_grants(mut g: ItemGrants, root: str, build: str, lang: str) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if g.tables.len() > 0u64 { return }
     let names: Vec<str> = ["ItemInherentSkills", "CharacterSkillDisplayMods", "SkillGems", "GemEffects", "GrantedEffects", "GrantedEffectsPerLevel"]
     for name in names {

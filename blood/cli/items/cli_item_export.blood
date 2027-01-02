@@ -1,7 +1,7 @@
 // Item export driver: table loading and item draft projection.
 namespace pypoe_blood.cli
 
-pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
+pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let result = ci_build_item_drafts(inv)
     if result.missing_data { return cs_missing_data_poe2() }
     if result.usage_route.len() > 0u64 { return ci_usage(result.usage_route, result.usage_message) }

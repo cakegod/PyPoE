@@ -115,7 +115,7 @@ fn soulcore_simple_line(renderer: StatRenderer, lang: str, stats: pypoe_blood.ga
 }
 
 /// Load PoE 2 SoulCores and index their augment stat lines by BaseItemTypes row.
-pub fn load_item_soulcores(mut s: ItemSoulcores, root: str, build: str, lang: str, base: pypoe_blood.game.Table) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn load_item_soulcores(mut s: ItemSoulcores, root: str, build: str, lang: str, base: pypoe_blood.game.Table) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if s.ready { return }
     s.ready = true
     let names: Vec<str> = ["SoulCores", "SoulCoreStats", "SoulCoreStatCategories", "SoulCoreTypes", "SoulCoreLimits", "ItemClasses", "Stats", "ClientStrings", "KeywordPopups", "ClientStrings2"]

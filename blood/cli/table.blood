@@ -62,7 +62,7 @@ fn command_name(route: str) -> str {
 
 /// Run only the `table find` and `table export` subcommands (loose JSON data).
 /// `args` is the full argv, program at index 0. Returns the process exit code.
-pub fn run_table(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.tables.ParquetCodec, pypoe_blood.tables.TableIo } fails { std.sys.IoError } {
+pub fn run_table(args: Vec<str>) -> i64 needs { pypoe_blood.game.SchemaStore, std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.tables.ParquetCodec, pypoe_blood.tables.TableIo } fails { std.sys.IoError } {
     let route = ""
     let opts = pypoe_blood.tables.TableOptions {}
     let quiet = false

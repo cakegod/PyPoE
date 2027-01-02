@@ -105,7 +105,7 @@ fn titles_text(t: pypoe_blood.game.Table, row: i64, col_name: str) -> str {
     if ok { value } else { "" }
 }
 
-pub fn item_local_drafts(mut t: ItemTitles, root: str, patch: str, lang: str, base: pypoe_blood.game.Table, classes: pypoe_blood.game.Table) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn item_local_drafts(mut t: ItemTitles, root: str, patch: str, lang: str, base: pypoe_blood.game.Table, classes: pypoe_blood.game.Table) needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if t.drafted { return }
     t.drafted = true
     let rules = ci_rules("item-rules.tsv")

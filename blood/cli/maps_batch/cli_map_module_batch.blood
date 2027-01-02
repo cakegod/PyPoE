@@ -35,7 +35,7 @@ fn cmb_json_quote(text: str) -> str {
 
 // ------------------------------- dispatch ---------------------------------
 
-pub fn run_cli_map_module_batch(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
+pub fn run_cli_map_module_batch(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let route = inv.route.clone()
     if route == "map export" { return cmb_map_export(inv) }
     if route == "module export" { return cmb_module_export(inv) }

@@ -53,7 +53,7 @@ pub fn ci_local_path(inv: RouteInvocation, value: str) -> str needs { std.sys.En
 }
 
 
-pub fn ci_load(root: str, game: i64, patch: str, lang: str, table: str) -> CiTable needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn ci_load(root: str, game: i64, patch: str, lang: str, table: str) -> CiTable needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let loaded = cs_open_bulk(root, game, patch, lang, table)
     CiTable { ok: loaded.1, table: loaded.0 }
 }
@@ -113,7 +113,7 @@ pub struct CiSelectResult {
 }
 
 
-pub fn run_cli_item(inv: pypoe_blood.cli.RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+pub fn run_cli_item(inv: pypoe_blood.cli.RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore } {
     let route = inv.route.clone()
     if route == "item find" { return ci_run_discover(inv, "item") }
     if route == "gem find" { return ci_gem_find(inv) }
@@ -146,13 +146,13 @@ pub fn ci_source_build(root: str, game: i64, lang: str, tables: Vec<str>, englis
     CiSource { idx: idx, ok: ok }
 }
 
-pub fn ci_load_source(root: str, game: i64, patch: str, lang: str, table: str, src: CiSource) -> CiTable needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn ci_load_source(root: str, game: i64, patch: str, lang: str, table: str, src: CiSource) -> CiTable needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     if !src.ok { return CiTable {} }
     for path in cs_path_candidates(game, lang, table) {
         let loaded = pypoe_blood.storage.load(root, path, src.idx)
         if !loaded.1 || loaded.0.len() < 12u64 { continue }
         let word: i64 = if path.ends_with(".dat") { 4i64 } else { 8i64 }
-        let columns = try { pypoe_blood.game.schema(game, patch, table, word)? } catch {
+        let columns = try { pypoe_blood.game.schema_columns(game, patch, table, word)? } catch {
             std.sys.IoError { .. } => Vec.new<pypoe_blood.game.Column>(),
             std.Malformed { .. } => Vec.new<pypoe_blood.game.Column>(),
             pypoe_blood.game.GameError.Failure { .. } => Vec.new<pypoe_blood.game.Column>(),

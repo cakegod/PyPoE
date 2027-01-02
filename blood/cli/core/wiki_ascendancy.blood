@@ -44,7 +44,7 @@ pub fn wa_body(lua: bool, title: str, flavour: str) -> str {
     "{{Ascendancy class\n|name = ${title}\n|flavour_text = ${flavour}\n}}"
 }
 
-pub fn run_cli_ascendancy(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
+pub fn run_cli_ascendancy(inv: RouteInvocation) -> i64 needs { pypoe_blood.game.SchemaStore, std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec } {
     if ci_opt(inv, "--game") == "1" {
         return ci_failure("This draft requires the Python CLI.")
     }

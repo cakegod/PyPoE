@@ -373,7 +373,7 @@ fn is_empty_marker(raw: [u8]) -> bool {
     true
 }
 
-fn add_table(input: BuildInput, mut cat: Catalog, entry: TableFile, raw: Vec<u8>, name: str, mut row: JsonObj, mut ds: Dataset, keys: Map<str, str>) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn add_table(input: BuildInput, mut cat: Catalog, entry: TableFile, raw: Vec<u8>, name: str, mut row: JsonObj, mut ds: Dataset, keys: Map<str, str>) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     json_prop_string(mut row, "sha256", catalog_digest_bytes(raw.view_of()))
     let failure = ""
     if entry.known {
@@ -458,14 +458,14 @@ fn header_links(header: i64, fields: Vec<str>, mut links: Vec<ColumnLink>) -> bo
     }
 }
 
-fn add_known_table(mut cat: Catalog, name: str, raw: Vec<u8>, entry: TableFile, input: BuildInput, mut row: JsonObj, mut ds: Dataset, keys: Map<str, str>) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn add_known_table(mut cat: Catalog, name: str, raw: Vec<u8>, entry: TableFile, input: BuildInput, mut row: JsonObj, mut ds: Dataset, keys: Map<str, str>) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let word: i64 = if entry.path.ends_with(".datc64") || entry.path.ends_with(".dat64") { 8i64 } else { 4i64 }
     let columns = if entry.description.len() > 0u64 {
         pypoe_blood.game.layout(entry.description, word, name) catch {
             pypoe_blood.game.GameError.Failure { .. } => return "ValueError: Invalid DAT layout or header",
         }
     } else {
-        pypoe_blood.game.schema(2i64, input.build, name, word) catch {
+        pypoe_blood.game.schema_columns(2i64, input.build, name, word) catch {
             std.sys.IoError { .. } => return "ValueError: Invalid DAT layout or header",
             std.Malformed { .. } => return "ValueError: Invalid DAT layout or header",
             pypoe_blood.game.GameError.Failure { .. } => return "ValueError: Invalid DAT layout or header",
@@ -625,16 +625,16 @@ fn add_empty_table(mut cat: Catalog, name: str, mut row: JsonObj, mut ds: Datase
     add_table_cells(mut cat, name, [], [], "", [], -1i64, mut ds)
 }
 
-pub fn build_catalog_with(input: BuildInput, entries: Vec<TableFile>, mut cat: Catalog) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn build_catalog_with(input: BuildInput, entries: Vec<TableFile>, mut cat: Catalog) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let idx = pypoe_blood.storage.Index {}
     build_catalog_impl(input, entries, mut cat, idx, false)
 }
 
-pub fn build_catalog_with_index(input: BuildInput, entries: Vec<TableFile>, mut cat: Catalog, idx: pypoe_blood.storage.Index) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn build_catalog_with_index(input: BuildInput, entries: Vec<TableFile>, mut cat: Catalog, idx: pypoe_blood.storage.Index) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     build_catalog_impl(input, entries, mut cat, idx, true)
 }
 
-fn build_catalog_impl(input: BuildInput, entries: Vec<TableFile>, mut cat: Catalog, idx: pypoe_blood.storage.Index, use_index: bool) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn build_catalog_impl(input: BuildInput, entries: Vec<TableFile>, mut cat: Catalog, idx: pypoe_blood.storage.Index, use_index: bool) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let invalid = validate_input(input)
     if invalid.len() > 0u64 { return invalid }
     if cat.directory.len() > 0u64 || cat.build.len() > 0u64 || cat.outcomes.len() > 0u64 {

@@ -59,7 +59,7 @@ pub fn gem_inspect(client: GemBuild, archive: pypoe_blood.gems.GemArchive, artic
 
 /// Load the gem catalogue, select a gem and capture its source records.
 pub fn gem_inspect_client(client: GemBuild, query: str, article_review: str,
-    manifest_sha: str, legacy: bool) -> (str, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    manifest_sha: str, legacy: bool) -> (str, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let capture_tables: Vec<str> = ["SupportGems", "MinionType", "KeywordPopups", "MonsterVarieties",
         "SupportGemFamily", "UncutGemTiers", "Projectiles", "ActiveSkillType", "CostTypes",
         "GrantedEffectQualityStats", "GrantedEffectLabels"]

@@ -1,6 +1,6 @@
 namespace pypoe_blood.cli
 
-pub fn run_routes(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+pub fn run_routes(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore } {
     let index = try { load_index()? } catch {
         CliError.Failure { message } => return rl_failure(message),
         CliError.Usage { route, message } => return rl_usage(route, message),

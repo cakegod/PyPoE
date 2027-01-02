@@ -1,8 +1,0 @@
-namespace pypoe_blood.knowledge
-
-// Table inspection and graph reconstruction. The table reader and row counters
-// are real; relation inference uses declared table descriptions.
-
-pub fn later(a: i64, old: str, b: i64, next: str) -> bool {
-    a == b && k_patch_at_least(next, old) && !k_patch_at_least(old, next)
-}

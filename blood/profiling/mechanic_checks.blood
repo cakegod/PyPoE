@@ -1,4 +1,0 @@
-namespace pypoe_blood.profiling
-pub fn set_role(field: str) -> bool {
-    field == "primary" || field.starts_with("secondary ")
-}

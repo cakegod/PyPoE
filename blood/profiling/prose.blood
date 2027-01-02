@@ -1,4 +1,0 @@
-namespace pypoe_blood.profiling
-pub fn evidence_header() -> str {
-    "article\trevision\tdraft\thold\tline\tkind\tvalue\tdetail\tquote\n"
-}

@@ -1,6 +1,0 @@
-namespace pypoe_blood.profiling
-pub fn revision_of(line: str) -> str {
-    let f = line.split("\t")
-    if f.len() > 1u64 { return f[1].clone() }
-    ""
-}

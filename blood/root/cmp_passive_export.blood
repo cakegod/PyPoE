@@ -167,7 +167,14 @@ pub fn passive_export_tables_lang(
     let passive_csd_names: Vec<str> = ["passive_skill_stat_descriptions.csd", "atlas_stat_descriptions.csd",
         "passive_skill_variant_stat_descriptions.csd", "atlas_variant_stat_descriptions.csd",
         "passive_skill_aura_stat_descriptions.csd", "stat_descriptions.csd"]
-    let passive_renderer = stat_renderer_new(first, root, lang, passive_csd_names)
+    let preloaded = Map.new<str, pypoe_blood.game.Table>()
+    if tables.passives.count > 0i64 { preloaded.insert("PassiveSkills", tables.passives.clone()) }
+    if tables.stats.count > 0i64 { preloaded.insert("Stats", tables.stats.clone()) }
+    if tables.alternate_trees.count > 0i64 { preloaded.insert("AlternateTreeVersions", tables.alternate_trees.clone()) }
+    if tables.skill_gems.count > 0i64 { preloaded.insert("SkillGems", tables.skill_gems.clone()) }
+    if tables.client_strings.count > 0i64 { preloaded.insert("ClientStrings", tables.client_strings.clone()) }
+    if tables.base_item_types.count > 0i64 { preloaded.insert("BaseItemTypes", tables.base_item_types.clone()) }
+    let passive_renderer = stat_renderer_new_with(first, root, lang, passive_csd_names, move StatPreload { tables: preloaded, idx: tables.idx.clone(), idx_ok: tables.idx_ok })
     let normal_file = cmp_book_file(passive_renderer.ctx.book, first, "passive_skill_stat_descriptions.csd", passive_renderer.file)
     let atlas_file = cmp_book_file(passive_renderer.ctx.book, first, "atlas_stat_descriptions.csd", normal_file)
     let variant_file = cmp_book_file(passive_renderer.ctx.book, first, "passive_skill_variant_stat_descriptions.csd", normal_file)

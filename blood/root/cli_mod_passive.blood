@@ -33,6 +33,8 @@ pub struct CmpModTables {
     pub strings: pypoe_blood.game.Table, pub keywords: pypoe_blood.game.Table, pub extra: pypoe_blood.game.Table,
     pub sell_prices: pypoe_blood.game.Table, pub character_skill_display_mods: pypoe_blood.game.Table, pub mod_granted_skills: pypoe_blood.game.Table,
     pub skill_gems: pypoe_blood.game.Table, pub gem_effects: pypoe_blood.game.Table,
+    pub idx: pypoe_blood.storage.Index = pypoe_blood.storage.Index {}
+    pub idx_ok: bool = false
 }
 pub struct CmpPassiveTables {
     pub passives: pypoe_blood.game.Table, pub alternate: pypoe_blood.game.Table, pub graphs: pypoe_blood.game.Table,
@@ -46,6 +48,8 @@ pub struct CmpPassiveTables {
     pub p1_masteries: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0, width: 0, base: 0 },
     pub p1_descendancy: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0, width: 0, base: 0 },
     pub p1_brequel: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0, width: 0, base: 0 },
+    pub idx: pypoe_blood.storage.Index = pypoe_blood.storage.Index {}
+    pub idx_ok: bool = false
 }
 priv fn cmp_write(mut out: CmpDrafts, target: str, folder: bool, quiet: bool, route: str) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
     let _ = route; let pages: Vec<CsBulkPage> = Vec.new<CsBulkPage>()

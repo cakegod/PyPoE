@@ -83,7 +83,23 @@ pub fn mod_export_tables_at(
             else if !first && kind_name == "area" && build.len() > 0u64 { "endgame_map_stat_descriptions.csd" } else { "" }
         if extra.len() > 0u64 && !needed_names.contains(extra) { needed_names.push(extra) }
     }
-    let mod_renderer = stat_renderer_new(first, root, lang, needed_names)
+    let needed_stats: Vec<str> = Vec.new<str>()
+    for row in selected.0.clone() {
+        for ci in 0u64..mod_stat_cols.len() {
+            let sp = tables.mods.cells(row, mod_stat_cols[ci])
+            if sp.count <= 0i64 || sp.missing(0i64) { continue }
+            let sr = sp.integer(0i64)
+            if sr < 0i64 || sr >= tables.stats.count { continue }
+            let idp = tables.stats.text(sr, stats_id_col)
+            if idp.1 && !needed_stats.contains(idp.0.clone()) { needed_stats.push(idp.0.clone()) }
+        }
+    }
+    let preloaded = Map.new<str, pypoe_blood.game.Table>()
+    if tables.mods.count > 0i64 { preloaded.insert("Mods", tables.mods.clone()) }
+    if tables.stats.count > 0i64 { preloaded.insert("Stats", tables.stats.clone()) }
+    if tables.strings.count > 0i64 { preloaded.insert("ClientStrings", tables.strings.clone()) }
+    if !first && tables.skill_gems.count > 0i64 { preloaded.insert("SkillGems", tables.skill_gems.clone()) }
+    let mod_renderer = stat_renderer_new_with(first, root, lang, needed_names, move StatPreload { tables: preloaded, idx: tables.idx.clone(), idx_ok: tables.idx_ok, stat_ids: needed_stats, filter_lookups: true })
     if !first && english_keywords.ok && english_keywords.table.count > 0i64 {
         mod_renderer.ctx.links.terms = Map.new<str, str>()
         mod_renderer.ctx.links.init_links(false)
@@ -113,6 +129,8 @@ pub fn mod_export_tables_at(
             }
         }
     }
+        let base_item_types = if first && tables.extra.count > 0i64 { tables.extra } else { cs_empty_table() }
+    let game_id = if first { 1i64 } else { 2i64 }
     for row in selected.0.clone() {
         let id_pair = tables.mods.text(row, id_col)
         let id = if id_pair.1 { id_pair.0 } else { "" }
@@ -426,7 +444,8 @@ pub fn mod_export_tables_at(
             if type_key >= 0i64 && mut_type != "SellPriceIsWisdomFragment" {
                 let sell_ids = cs_table_list(tables.types, type_key, "ModSellPriceTypesKeys")
                 for j in 0i64..sell_ids.count {
-                    let resolved = prices.resolve(tables.sell_prices, tables.extra, mut currency, sell_ids.integer(j))
+                    if base_item_types.count == 0i64 { base_item_types = cs_open_bulk_source(root, game_id, build, lang, "BaseItemTypes", tables.idx, tables.idx_ok).0 }
+                    let resolved = prices.resolve(tables.sell_prices, base_item_types, mut currency, sell_ids.integer(j))
                     if resolved.1.len() > 0u64 { return resolved.1 }
                     for at in resolved.0.start..resolved.0.stop {
                         let slot = at - resolved.0.start + 1i64

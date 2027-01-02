@@ -32,6 +32,8 @@ pub struct Quantifiers {
     pub game_id: i64 = 2i64
     pub idx: pypoe_blood.storage.Index = pypoe_blood.storage.Index {}
     pub idx_ok: bool = false
+    pub choice_errors: Map<i64, str> = Map.new<i64, str>()
+    pub drop_error: str = "Cannot read lookup tables for drop classes"
 }
 
 /// Parse one TSV row from game/data/stat_lookups.tsv. A missing fallback is
@@ -125,16 +127,60 @@ fn q_load_table(q: Quantifiers, name: str) -> (pypoe_blood.game.Table, bool) {
     (q_empty_table(), false)
 }
 
-fn q_ensure_table(mut q: Quantifiers, name: str) -> Quantifiers needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
-    if q.tables.lookup(name.clone()).is_some() { return q.clone() }
-    let loaded = if q.idx_ok { cs_open_bulk_source(q.root, q.game_id, q.build, q.lang, name, q.idx, q.idx_ok) } else { cs_open_bulk(q.root, q.game_id, q.build, q.lang, name) }
-    if loaded.1 { q.tables.insert(name.clone(), loaded.0.clone()) }
-    q.clone()
+pub fn stat_lookup_table_names() -> Vec<str> needs { std.sys.Fs } {
+    let names: Vec<str> = ["BaseItemTypes", "SkillGems", "ClientStrings", "AffinityTiers", "Stats", "ItemClasses", "Mods"]
+    let source = try { pypoe_blood.game.read_data("stat_lookups.tsv")? } catch {
+        std.sys.IoError { .. } => "unreadable stat_lookups.tsv",
+        std.Malformed { .. } => "invalid stat_lookups.tsv",
+    }
+    for row in source.split("\n") {
+        if row.len() == 0u64 { continue }
+        let parsed = stat_lookup_from_fields(row.split("\t"))
+        if !parsed.1 { continue }
+        let table = parsed.0.table.clone()
+        if !names.contains(table.clone()) { names.push(table.clone()) }
+    }
+    names
+}
+
+/// Build the lookup state that rendering reads without mutating Quantifiers.
+pub fn q_precompute(move q: Quantifiers) -> Quantifiers {
+    if q.game_id == 2i64 && q_at_least(q.build, "1.0.0.1") {
+        q.drop_error = q_drop_classes(mut q)
+    }
+    let keys = ["lesser_affinity", "medium_affinity", "greater_affinity", "headhunter_indexable_monster_mod_name"]
+    for fi in 0u64..keys.len() {
+        let found = q.rules.lookup(keys[fi].clone())
+        if found.is_some() {
+            let err = q_build_choices(mut q, found.unwrap_or(StatLookup { name: "", table: "", value: "", index: "", offset: 0i64, fallback: "" }), fi.to_i64())
+            q.choice_errors.insert(fi.to_i64(), err)
+        }
+    }
+    q
+}
+
+pub fn stat_lookup_rules() -> Map<str, StatLookup> needs { std.sys.Fs } {
+    let out: Map<str, StatLookup> = Map.new<str, StatLookup>()
+    let source = try { pypoe_blood.game.read_data("stat_lookups.tsv")? } catch {
+        std.sys.IoError { .. } => "unreadable stat_lookups.tsv",
+        std.Malformed { .. } => "invalid stat_lookups.tsv",
+    }
+    for row in source.split("\n") {
+        if row.len() == 0u64 { continue }
+        let parsed = stat_lookup_from_fields(row.split("\t"))
+        if !parsed.1 { continue }
+        let rule = parsed.0
+        out.insert(rule.name.clone(), rule.clone())
+    }
+    out
 }
 
 /// Load stat_lookups.tsv and every table referenced by the lookup rules.
 /// Missing optional tables stay absent; lookup callers then use fallbacks.
-pub fn register_stat_lookups(mut q: Quantifiers, root: str, build: str, lang: str, game_id: i64, extra_paths: Vec<str>) -> Quantifiers needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn register_stat_lookups(move q: Quantifiers, root: str, build: str, lang: str, game_id: i64, extra_paths: Vec<str>) -> Quantifiers needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    register_stat_lookups_subset(move q, root, build, lang, game_id, extra_paths, stat_lookup_table_names(), false)
+}
+pub fn register_stat_lookups_subset(move q: Quantifiers, root: str, build: str, lang: str, game_id: i64, extra_paths: Vec<str>, only_tables: Vec<str>, use_filter: bool) -> Quantifiers needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     q.root = root.clone()
     q.build = build.clone()
     q.lang = lang.clone()
@@ -143,24 +189,35 @@ pub fn register_stat_lookups(mut q: Quantifiers, root: str, build: str, lang: st
         std.sys.IoError { .. } => "unreadable stat_lookups.tsv",
         std.Malformed { .. } => "invalid stat_lookups.tsv",
     }
-    let names: Vec<str> = ["BaseItemTypes", "SkillGems", "ClientStrings", "KeywordPopups", "AffinityTiers", "Stats", "ItemClasses", "Mods"]
+    let names = if use_filter { only_tables } else { stat_lookup_table_names() }
     for row in source.split("\n") {
         if row.len() == 0u64 { continue }
         let parsed = stat_lookup_from_fields(row.split("\t"))
         if !parsed.1 { continue }
         let rule = parsed.0
         q.rules.insert(rule.name.clone(), rule.clone())
-        names.push(rule.table.clone())
     }
-    let (idx, ok) = cs_bulk_source_paths(root, game_id, lang, names, extra_paths)
-    q.idx = idx.clone()
-    q.idx_ok = ok
+    let mut_wanted: Vec<str> = Vec.new<str>()
     for name in names {
-        if q.tables.lookup(name.clone()).is_some() { continue }
-        let loaded = cs_open_bulk_source(root, game_id, build, lang, name, idx, ok)
-        if loaded.1 { q.tables.insert(name.clone(), loaded.0.clone()) }
+        if !mut_wanted.contains(name.clone()) && q.tables.lookup(name.clone()).is_none() { mut_wanted.push(name.clone()) }
     }
-    q.clone()
+    if !q.idx_ok {
+        let (idx, ok) = cs_bulk_source_paths(root, game_id, lang, mut_wanted, extra_paths)
+        q.idx = idx.clone()
+        q.idx_ok = ok
+    }
+    let idx = q.idx.clone()
+    let ok = q.idx_ok
+    for name in mut_wanted {
+        let loaded = cs_open_bulk_source(root, game_id, build, lang, name, idx, ok)
+        if loaded.1 {
+            q.tables.insert(name.clone(), loaded.0)
+        } else if use_filter {
+            let fallback = cs_open_bulk(root, game_id, build, lang, name)
+            if fallback.1 { q.tables.insert(name.clone(), fallback.0) }
+        }
+    }
+    q_precompute(q)
 }
 
 fn q_drop_classes(mut q: Quantifiers) -> str {
@@ -266,10 +323,9 @@ fn q_build_choices(mut q: Quantifiers, rule: StatLookup, family: i64) -> str {
     ""
 }
 
-fn q_lookup_label(mut q: Quantifiers, rule: StatLookup, raw: i64, version: i64, revision: i64) -> (str, bool) {
+fn q_lookup_label(q: Quantifiers, rule: StatLookup, raw: i64, version: i64, revision: i64) -> (str, bool) {
     if rule.name == "mod_value_to_item_class" && q.game_id == 2i64 && q_at_least(q.build, "1.0.0.1") {
-        let err = q_drop_classes(mut q)
-        if err.len() > 0u64 { return (err, false) }
+        if q.drop_error.len() > 0u64 { return (q.drop_error.clone(), false) }
         let name = q.drops.lookup(raw)
         if name.is_some() { return (name.unwrap_or(""), true) }
         return ("&lt;item class ${raw}&gt;", true)
@@ -347,11 +403,10 @@ pub fn lookup_slots(
 ) -> str {
     if low.len() != high.len() { return "Mismatched stat range lengths" }
     let tokens = sl_words(modifiers)
-    let mut_q = q.clone()
     let i: u64 = 0u64
     while i < tokens.len() {
         let name = tokens[i].clone()
-        let found = mut_q.rules.lookup(name.clone())
+        let found = q.rules.lookup(name.clone())
         let mut_i = i + 1u64
         if found.is_none() {
             if numeric.len() > 0u64 { numeric.push(" ") }
@@ -382,19 +437,17 @@ pub fn lookup_slots(
         let pos = mut_slots[0u64]
         let family = choice_family(name)
         if family >= 0i64 {
-            let current = if family.to_u64() < mut_q.choices.len() { mut_q.choices[family.to_u64()].count } else { 0i64 }
-            if current == 0i64 {
-                let error = q_build_choices(mut mut_q, lookup, family)
-                if error.len() > 0u64 {
-                    if lookup.fallback.len() > 0u64 {
-                        labels.push(pypoe_blood.game.StatLabel { slot: pos, text: lookup.fallback.clone() })
-                        i = mut_i
-                        continue
-                    }
-                    return error
+            let known_error = q.choice_errors.lookup(family)
+            let error = if known_error.is_some() { known_error.unwrap_or("") } else { "$name" }
+            if error.len() > 0u64 {
+                if lookup.fallback.len() > 0u64 {
+                    labels.push(pypoe_blood.game.StatLabel { slot: pos, text: lookup.fallback.clone() })
+                    i = mut_i
+                    continue
                 }
+                return error
             }
-            let span = if family.to_u64() < mut_q.choices.len() { mut_q.choices[family.to_u64()] } else { ChoiceSpan { start: 0i64, count: 0i64 } }
+            let span = if family.to_u64() < q.choices.len() { q.choices[family.to_u64()] } else { ChoiceSpan { start: 0i64, count: 0i64 } }
             let low_id = low[pos.to_u64()]
             let high_id = high[pos.to_u64()]
             if span.count > 0i64 {
@@ -411,7 +464,7 @@ pub fn lookup_slots(
                 lookup.fallback.clone()
             } else if span.count > 0i64 {
                 let at = (span.start + low_id - 1i64).to_u64()
-                if at < mut_q.choice_text.len() { mut_q.choice_text[at].clone() } else { "" }
+                if at < q.choice_text.len() { q.choice_text[at].clone() } else { "" }
             } else { lookup.fallback.clone() }
             if label.len() > 0u64 { labels.push(pypoe_blood.game.StatLabel { slot: pos, text: label.clone() }) }
             i = mut_i
@@ -424,7 +477,7 @@ pub fn lookup_slots(
         }
         let v1 = if count == 3i64 { low[mut_slots[1u64].to_u64()] } else { 0i64 }
         let v2 = if count == 3i64 { low[mut_slots[2u64].to_u64()] } else { 0i64 }
-        let a = q_lookup_label(mut mut_q, lookup, low[pos.to_u64()], v1, v2)
+        let a = q_lookup_label(q, lookup, low[pos.to_u64()], v1, v2)
         if !a.1 {
             if lookup.fallback.len() > 0u64 {
                 labels.push(pypoe_blood.game.StatLabel { slot: pos, text: lookup.fallback.clone() })
@@ -441,7 +494,7 @@ pub fn lookup_slots(
         }
         let h1 = if count == 3i64 { high[mut_slots[1u64].to_u64()] } else { 0i64 }
         let h2 = if count == 3i64 { high[mut_slots[2u64].to_u64()] } else { 0i64 }
-        let b = q_lookup_label(mut mut_q, lookup, high[pos.to_u64()], h1, h2)
+        let b = q_lookup_label(q, lookup, high[pos.to_u64()], h1, h2)
         if !b.1 {
             if lookup.fallback.len() > 0u64 {
                 labels.push(pypoe_blood.game.StatLabel { slot: pos, text: lookup.fallback.clone() })

@@ -71,7 +71,7 @@ fn mm_icon_file(icon: str) -> str {
 fn mm_renderer(root: str, lang: str) -> StatRenderer needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let mut_ctx = StatContext { first: true, book: pypoe_blood.game.Descriptions {}, links: pypoe_blood.game.Links {}, strings: pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }, clients: pypoe_blood.game.RowIndex {}, lookups: Quantifiers {} }
     let build = cs_build(root, "", 1i64)
-    mut_ctx.lookups = register_stat_lookups(mut mut_ctx.lookups, root, build, lang, 1i64, Vec.new<str>())
+    mut_ctx.lookups = register_stat_lookups(move mut_ctx.lookups, root, build, lang, 1i64, Vec.new<str>())
     let _ = mut_ctx.links.init_links(true)
     let issues: Vec<str> = Vec.new<str>()
     let loaded = csd_load(mut mut_ctx.book, root, csd_path(true, "passive_skill_stat_descriptions.csd"), lang, true)

@@ -224,7 +224,13 @@ pub fn cmp_required_table(root: str, build: str, lang: str, game_id: i64, table:
 pub fn cmp_load_mod_tables(root: str, build: str, lang: str, game_id: i64) -> CmpModTables needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CmpError } {
     let first = game_id == 1i64
     let names: Vec<str> = if first { ["Mods", "Stats", "ModType", "ModFamily", "Tags", "GrantedEffectsPerLevel", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "ClientStrings", "KeywordPopups", "BaseItemTypes", "ModSellPriceTypes"] } else { ["Mods", "Stats", "ModType", "ModFamily", "Tags", "GrantedEffectsPerLevel", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "ClientStrings", "KeywordPopups", "SkillGems", "CharacterSkillDisplayMods", "ModGrantedSkills", "GemEffects"] }
-    let (idx, ok) = cs_bulk_source(root, game_id, lang, names)
+    let extras = csd_paths_for(first, all_csd_names())
+    for name in stat_lookup_table_names() {
+        if names.contains(name.clone()) { continue }
+        let cand = cs_path_candidates(game_id, lang, name)
+        if cand.len() > 0u64 && !extras.contains(cand[0].clone()) { extras.push(cand[0].clone()) }
+    }
+    let (idx, ok) = cs_bulk_source_paths(root, game_id, lang, names, extras)
     let mods = try { cmp_required_table(root, build, lang, game_id, "Mods", idx, ok)? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } }
     let stats = try { cmp_required_table(root, build, lang, game_id, "Stats", idx, ok)? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } }
     let types = cs_bulk_optional_source(root, build, lang, game_id, "ModType", idx, ok)
@@ -235,23 +241,24 @@ pub fn cmp_load_mod_tables(root: str, build: str, lang: str, game_id: i64) -> Cm
     let buff_templates = cs_bulk_optional_source(root, build, lang, game_id, "BuffTemplates", idx, ok)
     let buff_definitions = cs_bulk_optional_source(root, build, lang, game_id, "BuffDefinitions", idx, ok)
     let strings = cs_bulk_optional_source(root, build, lang, game_id, "ClientStrings", idx, ok)
-    let keywords = cs_bulk_optional_source(root, build, lang, game_id, "KeywordPopups", idx, ok)
+    let keywords = if first { cs_empty_table() } else { cs_bulk_optional_source(root, build, lang, game_id, "KeywordPopups", idx, ok) }
     let extra_name = if first { "BaseItemTypes" } else { "SkillGems" }
-    let extra = cs_bulk_optional_source(root, build, lang, game_id, extra_name, idx, ok)
+    let extra = if first { cs_empty_table() } else { cs_bulk_optional_source(root, build, lang, game_id, extra_name, idx, ok) }
     let sell_prices = if first { cs_bulk_optional_source(root, build, lang, game_id, "ModSellPriceTypes", idx, ok) } else { cs_empty_table() }
     let character_skill_display_mods = if first { cs_empty_table() } else { cs_bulk_optional_source(root, build, lang, game_id, "CharacterSkillDisplayMods", idx, ok) }
     let mod_granted_skills = if first { cs_empty_table() } else { cs_bulk_optional_source(root, build, lang, game_id, "ModGrantedSkills", idx, ok) }
     let skill_gems = if first { cs_empty_table() } else { cs_bulk_optional_source(root, build, lang, game_id, "SkillGems", idx, ok) }
     let gem_effects = if first { cs_empty_table() } else { cs_bulk_optional_source(root, build, lang, game_id, "GemEffects", idx, ok) }
     CmpModTables { mods, stats, types, families, tags, levels, effects, buff_templates, buff_definitions, strings, keywords, extra, sell_prices,
-        character_skill_display_mods, mod_granted_skills, skill_gems, gem_effects }
+        character_skill_display_mods, mod_granted_skills, skill_gems, gem_effects, idx: idx.clone(), idx_ok: ok }
 }
 
 
 pub fn cmp_load_passive_tables(root: str, build: str, lang: str, first: bool) -> CmpPassiveTables needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { CmpError } {
     let game_id = if first { 1i64 } else { 2i64 }
     let names: Vec<str> = if first { ["PassiveSkills", "PassiveSkillTrees", "Stats", "Ascendancy", "AtlasPassiveSkillSubTrees", "SkillGems", "GemEffects", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "ClientStrings", "BaseItemTypes", "KeywordPopups", "ReminderText", "PassiveSkillMasteryGroups", "Descendancy", "BrequelPassiveSubTrees"] } else { ["PassiveSkills", "AlternatePassiveSkills", "PassiveSkillTrees", "Stats", "AlternateTreeVersions", "Ascendancy", "AtlasPassiveSkillSubTrees", "SkillGems", "GemEffects", "GrantedEffects", "BuffTemplates", "BuffDefinitions", "ClientStrings", "BaseItemTypes", "KeywordPopups", "Characters", "ClassPassiveSkillOverrides", "AscendancyPassiveSkillOverrides", "PassiveSkillVariants"] }
-    let (idx, ok) = cs_bulk_source(root, game_id, lang, names)
+    for name in stat_lookup_table_names() { if !names.contains(name.clone()) { names.push(name.clone()) } }
+    let (idx, ok) = cs_bulk_source_paths(root, game_id, lang, names, csd_paths_for(first, all_csd_names()))
     let p1_build = if first { cs_build(root, "", 1i64) } else { "" }
     let passives = try { cmp_required_table(root, build, lang, game_id, "PassiveSkills", idx, ok)? } catch { CmpError.Failure { message } => fail CmpError.Failure { message: message }, CmpError.Usage { route, message } => fail CmpError.Usage { route: route, message: message } }
     let alternate = if first { cs_empty_table() } else { cs_bulk_optional_source(root, build, lang, game_id, "AlternatePassiveSkills", idx, ok) }
@@ -276,5 +283,5 @@ pub fn cmp_load_passive_tables(root: str, build: str, lang: str, first: bool) ->
     let p1_masteries = if first { cs_bulk_optional_source(root, p1_build.clone(), lang, 1i64, "PassiveSkillMasteryGroups", idx, ok) } else { cs_empty_table() }
     let p1_descendancy = if first { cs_bulk_optional_source(root, p1_build.clone(), lang, 1i64, "Descendancy", idx, ok) } else { cs_empty_table() }
     let p1_brequel = if first { cs_bulk_optional_source(root, p1_build, lang, 1i64, "BrequelPassiveSubTrees", idx, ok) } else { cs_empty_table() }
-    CmpPassiveTables { passives, alternate, graphs, stats, alternate_trees, ascendancies, atlas_subtrees, skill_gems, gem_effects, granted_effects, buff_templates, buff_definitions, client_strings, base_item_types, keywords, characters, class_overrides, ascendancy_overrides, variants, p1_reminders, p1_masteries, p1_descendancy, p1_brequel }
+    CmpPassiveTables { passives, alternate, graphs, stats, alternate_trees, ascendancies, atlas_subtrees, skill_gems, gem_effects, granted_effects, buff_templates, buff_definitions, client_strings, base_item_types, keywords, characters, class_overrides, ascendancy_overrides, variants, p1_reminders, p1_masteries, p1_descendancy, p1_brequel, idx: idx.clone(), idx_ok: ok }
 }

@@ -254,35 +254,110 @@ pub struct StatRenderer {
 }
 
 /// Build a reusable CSD description context for many stat render calls.
+pub struct StatPreload {
+    pub tables: Map<str, pypoe_blood.game.Table> = Map.new<str, pypoe_blood.game.Table>()
+    pub idx: pypoe_blood.storage.Index = pypoe_blood.storage.Index {}
+    pub idx_ok: bool = false
+    pub stat_ids: Vec<str> = Vec.new<str>()
+    pub filter_lookups: bool = false
+}
+fn sl_add_table(mut out: Vec<str>, name: str) {
+    if name.len() > 0u64 && !out.contains(name.clone()) { out.push(name.clone()) }
+}
+fn sl_lookup_tables_for(book: pypoe_blood.game.Descriptions, rules: Map<str, StatLookup>, stat_ids: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for gi in 0u64..book.groups.len() {
+        let group = book.groups[gi]
+        let relevant = if stat_ids.len() == 0u64 { false } else {
+            for id in group.ids.clone() {
+                if stat_ids.contains(id) { break true }
+            } else { false }
+        }
+        if !relevant { continue }
+        for ri in 0u64..group.rules.len() {
+            let mods = group.rules[ri].modifiers
+            if mods.len() == 0u64 { continue }
+            for tok in sl_words(mods) {
+                let found = rules.lookup(tok.clone())
+                if found.is_none() { continue }
+                let lk = found.unwrap_or(StatLookup { name: "", table: "", value: "", index: "", offset: 0i64, fallback: "" })
+                sl_add_table(mut out, lk.table)
+                if lk.table == "PassiveJewelRadii" { sl_add_table(mut out, "ClientStrings") }
+                if lk.table == "ConquerorsCurrencyTypes" { sl_add_table(mut out, "BaseItemTypes") }
+                if lk.table == "SkillGemsForUniqueStat" { sl_add_table(mut out, "SkillGems"); sl_add_table(mut out, "BaseItemTypes") }
+                if choice_family(lk.name) == 3i64 { sl_add_table(mut out, "Mods") }
+                else if choice_family(lk.name) >= 0i64 { sl_add_table(mut out, "AffinityTiers") }
+            }
+        }
+    }
+    out
+}
+@derive(Copy)
+struct SlBookFlags { first: bool, idx_ok: bool }
+fn sl_load_book(mut book: pypoe_blood.game.Descriptions, root: str, lang: str, csd_names: Vec<str>, idx: pypoe_blood.storage.Index, flags: SlBookFlags) -> (i64, Vec<str>) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let custom = csd_custom(mut book, flags.first, lang)
+    let issues: Vec<str> = Vec.new<str>()
+    if !custom.0 { issues.push(custom.1.clone()) }
+    let mut_file: i64 = -1i64
+    for name in csd_names {
+        let paths = [csd_path(flags.first, name), "Data/StatDescriptions/${name}", "Metadata/StatDescriptions/${name}"]
+        for path in paths.clone() {
+            let loaded = csd_load_index(mut book, root, path, lang, CsdFlags { optional: true, prefetched: flags.idx_ok }, idx)
+            if loaded.0 >= 0i64 { if mut_file < 0i64 { mut_file = loaded.0 } }
+            else if loaded.1.len() > 0u64 { issues.push(loaded.1.clone()) }
+        }
+    }
+    (mut_file, issues)
+}
 pub fn stat_renderer_new(first: bool, root: str, lang: str, csd_names: Vec<str>) -> StatRenderer needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    stat_renderer_new_with(first, root, lang, csd_names, move StatPreload {})
+}
+pub fn stat_renderer_new_with(first: bool, root: str, lang: str, csd_names: Vec<str>, move preload: StatPreload) -> StatRenderer needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let mut_ctx = StatContext { first: first, book: pypoe_blood.game.Descriptions {}, links: pypoe_blood.game.Links {}, strings: pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }, clients: pypoe_blood.game.RowIndex {}, lookups: Quantifiers {} }
     let game_id = if first { 1i64 } else { 2i64 }
+    let stat_ids = preload.stat_ids.clone()
+    let has_shared_idx = preload.idx_ok
+    let shared_idx = preload.idx.clone()
     let q_start = mut_ctx.lookups.clone()
-    mut_ctx.lookups = register_stat_lookups(mut q_start, root, cs_build(root, "", game_id), lang, game_id, csd_paths_for(first, csd_names))
+    q_start.tables = preload.tables
+    q_start.idx = preload.idx
+    q_start.idx_ok = preload.idx_ok
+    let filtered = has_shared_idx && (stat_ids.len() > 0u64 || preload.filter_lookups)
+    let mut_file: i64 = -1i64
+    let issues: Vec<str> = Vec.new<str>()
+    if filtered {
+        mut_ctx.idx = shared_idx
+        mut_ctx.idx_ok = true
+        let loaded = sl_load_book(mut mut_ctx.book, root, lang, csd_names, mut_ctx.idx, SlBookFlags { first: first, idx_ok: mut_ctx.idx_ok })
+        mut_file = loaded.0
+        for item in loaded.1 { issues.push(item.clone()) }
+        let rules = stat_lookup_rules()
+        let only = sl_lookup_tables_for(mut_ctx.book, rules, stat_ids)
+        mut_ctx.lookups = register_stat_lookups_subset(move q_start, root, cs_build(root, "", game_id), lang, game_id, csd_paths_for(first, csd_names), only, true)
+    } else {
+        mut_ctx.lookups = register_stat_lookups(move q_start, root, cs_build(root, "", game_id), lang, game_id, csd_paths_for(first, csd_names))
+    }
     mut_ctx.idx = mut_ctx.lookups.idx.clone()
     mut_ctx.idx_ok = mut_ctx.lookups.idx_ok
     let _links = mut_ctx.links.init_links(first)
     let keywords_lang = if lang == "English" || lang.len() == 0u64 { lang } else { "English" }
     let kw_pair = if keywords_lang == lang && mut_ctx.idx_ok { cs_open_bulk_source(root, game_id, mut_ctx.lookups.build, keywords_lang, "KeywordPopups", mut_ctx.idx, mut_ctx.idx_ok) } else { let t = ci_load(root, game_id, mut_ctx.lookups.build, keywords_lang, "KeywordPopups"); (t.table, t.ok) }
     if kw_pair.1 && kw_pair.0.count > 0i64 { mut_ctx.links.keyword_terms(kw_pair.0) }
-    let client_table = if mut_ctx.idx_ok { let t = cs_open_bulk_source(root, game_id, mut_ctx.lookups.build, lang, "ClientStrings", mut_ctx.idx, mut_ctx.idx_ok); CiTable { ok: t.1, table: t.0 } } else { ci_load(root, game_id, mut_ctx.lookups.build, lang, "ClientStrings") }
+    let pre_client = mut_ctx.lookups.tables.lookup("ClientStrings")
+    let pre_client_table = if pre_client.is_some() { pre_client.unwrap_or(pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }) } else { pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 } }
+    let client_table = if pre_client_table.count > 0i64 {
+        CiTable { ok: true, table: pre_client_table }
+    } else if mut_ctx.idx_ok { let t = cs_open_bulk_source(root, game_id, mut_ctx.lookups.build, lang, "ClientStrings", mut_ctx.idx, mut_ctx.idx_ok); CiTable { ok: t.1, table: t.0 } } else { ci_load(root, game_id, mut_ctx.lookups.build, lang, "ClientStrings") }
     if client_table.ok && client_table.table.count > 0i64 {
         mut_ctx.strings = client_table.table
         let ridx = pypoe_blood.game.RowIndex {}
         let _ = pypoe_blood.game.row_index_build(mut ridx, mut_ctx.strings, mut_ctx.strings.column("Id"))
         mut_ctx.clients = ridx
     }
-    let custom = csd_custom(mut mut_ctx.book, first, lang.clone())
-    let issues: Vec<str> = Vec.new<str>()
-    if !custom.0 { issues.push(custom.1.clone()) }
-    let mut_file: i64 = -1i64
-    for name in csd_names.clone() {
-        let paths = [csd_path(first, name), "Data/StatDescriptions/${name}", "Metadata/StatDescriptions/${name}"]
-        for path in paths.clone() {
-            let loaded = csd_load_index(mut mut_ctx.book, root.clone(), path.clone(), lang.clone(), CsdFlags { optional: true, prefetched: mut_ctx.idx_ok }, mut_ctx.idx)
-            if loaded.0 >= 0i64 { if mut_file < 0i64 { mut_file = loaded.0 } }
-            else if loaded.1.len() > 0u64 { issues.push(loaded.1.clone()) }
-        }
+    if !filtered {
+        let loaded = sl_load_book(mut mut_ctx.book, root, lang, csd_names, mut_ctx.idx, SlBookFlags { first: first, idx_ok: mut_ctx.idx_ok })
+        mut_file = loaded.0
+        for item in loaded.1 { issues.push(item.clone()) }
     }
     StatRenderer { ctx: mut_ctx, file: mut_file, issues: issues }
 }
@@ -320,7 +395,7 @@ priv fn render_csd_stats(
     let mut_ctx = StatContext { first: first, book: pypoe_blood.game.Descriptions {}, links: pypoe_blood.game.Links {}, strings: pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }, clients: pypoe_blood.game.RowIndex {}, lookups: Quantifiers {} }
     let game_id = if first { 1i64 } else { 2i64 }
     let q_start = mut_ctx.lookups.clone()
-    mut_ctx.lookups = register_stat_lookups(mut q_start, root, cs_build(root, "", game_id), lang, game_id, csd_paths_for(first, csd_names))
+    mut_ctx.lookups = register_stat_lookups(move q_start, root, cs_build(root, "", game_id), lang, game_id, csd_paths_for(first, csd_names))
     mut_ctx.idx = mut_ctx.lookups.idx.clone()
     mut_ctx.idx_ok = mut_ctx.lookups.idx_ok
     let _links = mut_ctx.links.init_links(first)
@@ -360,7 +435,7 @@ pub fn quality_stats_fields(
     let mut_ctx = StatContext { first: true, book: pypoe_blood.game.Descriptions {}, links: pypoe_blood.game.Links {}, strings: pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }, clients: pypoe_blood.game.RowIndex {}, lookups: Quantifiers {} }
     let game_id = if first { 1i64 } else { 2i64 }
     let q_start = mut_ctx.lookups.clone()
-    mut_ctx.lookups = register_stat_lookups(mut q_start, root, cs_build(root, "", game_id), lang, game_id, csd_paths_for(first, csd_names))
+    mut_ctx.lookups = register_stat_lookups(move q_start, root, cs_build(root, "", game_id), lang, game_id, csd_paths_for(first, csd_names))
     mut_ctx.idx = mut_ctx.lookups.idx.clone()
     mut_ctx.idx_ok = mut_ctx.lookups.idx_ok
     let _links = mut_ctx.links.init_links(first)

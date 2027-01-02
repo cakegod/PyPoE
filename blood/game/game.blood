@@ -234,21 +234,20 @@ fn find_magic(data: [u8], from: i64) -> i64 {
 }
 
 pub fn checked_dat(data: [u8], columns: Vec<Column>, word: i64, allow_trailing: bool) -> (Table, i64) {
-    let bad = Table { data: data.to_vec(), columns: columns.clone(), word: word, count: 0i64, width: 0i64, base: 0i64 }
-    if columns.len() == 0 { return (bad, 3000) }
-    if data.len() < 12u64 || (word != 4i64 && word != 8i64) { return (bad, -1) }
+    if columns.len() == 0 { return (Table { data: Vec.new<u8>(), columns: columns.clone(), word: word, count: 0i64, width: 0i64, base: 0i64 }, 3000) }
+    if data.len() < 12u64 || (word != 4i64 && word != 8i64) { return (Table { data: Vec.new<u8>(), columns: columns.clone(), word: word, count: 0i64, width: 0i64, base: 0i64 }, -1) }
     let last = columns[columns.len() - 1u64].clone()
     let head = read_u32le(data, 0)
     let count = head.0
     let width: i64 = last.offset + last.size
-    if !head.1 || width <= 0 || count > (data.len().to_i64() - 12i64) / width { return (bad, 3002) }
+    if !head.1 || width <= 0 || count > (data.len().to_i64() - 12i64) / width { return (Table { data: Vec.new<u8>(), columns: columns.clone(), word: word, count: 0i64, width: 0i64, base: 0i64 }, 3002) }
     let base: i64 = 4i64 + width * count
     let magic = find_magic(data, base)
     let exact = magic == base
     if !exact {
-        if !allow_trailing || count == 0 { return (bad, 3002) }
+        if !allow_trailing || count == 0 { return (Table { data: Vec.new<u8>(), columns: columns.clone(), word: word, count: 0i64, width: 0i64, base: 0i64 }, 3002) }
         let extra = magic - base
-        if magic < 0 || extra % count != 0 { return (bad, 3002) }
+        if magic < 0 || extra % count != 0 { return (Table { data: Vec.new<u8>(), columns: columns.clone(), word: word, count: 0i64, width: 0i64, base: 0i64 }, 3002) }
         let grown = width + extra / count
         let shifted = base + extra
         return (Table { data: data.to_vec(), columns: columns.clone(), word: word, count: count, width: grown, base: shifted }, 0)
@@ -382,16 +381,16 @@ priv fn utf16(tail: [u8], start: i64, double_zero: bool, terminated: bool) -> (s
     let n = tail.len().to_i64()
     let pos: i64 = start
     if pos < 0 { return ("", start, false) }
+    if n > pos { out.reserve(((n - pos) / 2i64).to_u64()) }
     while pos <= n - 8i64 {
-        let a = read_u16le(tail, pos).0
-        let b = read_u16le(tail, pos + 2i64).0
-        let c = read_u16le(tail, pos + 4i64).0
-        let d = read_u16le(tail, pos + 6i64).0
-        if (a | b | c | d) >= 128 || a == 0 || b == 0 || c == 0 || d == 0 { break }
-        out.push(a.to_u8())
-        out.push(b.to_u8())
-        out.push(c.to_u8())
-        out.push(d.to_u8())
+        let w = std.bytes.load_u64_le(tail, pos.to_u64())
+        if (w & 0xff80ff80ff80ff80u64) != 0u64 { break }
+        let a = (w & 0xffffu64).to_i64()
+        let b = ((w >> 16) & 0xffffu64).to_i64()
+        let c = ((w >> 32) & 0xffffu64).to_i64()
+        let d = ((w >> 48) & 0xffffu64).to_i64()
+        if a == 0 || b == 0 || c == 0 || d == 0 { break }
+        out.push_bytes([a.to_u8(), b.to_u8(), c.to_u8(), d.to_u8()])
         pos = pos + 8i64
     }
     while pos <= n - 2i64 {

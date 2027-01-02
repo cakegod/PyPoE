@@ -1,0 +1,86 @@
+namespace pypoe_blood.cli
+
+pub struct SiteAsset {
+    pub title: str
+    pub filename: str
+    pub model: str
+}
+
+pub fn rl_site_assets() -> Vec<SiteAsset> {
+    let out: Vec<SiteAsset> = Vec.new<SiteAsset>()
+    out.push(SiteAsset { title: "Template:Item/gem-sections.css", filename: "gem-sections.css", model: "sanitized-css" })
+    out.push(SiteAsset { title: "Module:Skill", filename: "Skill.lua", model: "Scribunto" })
+    out.push(SiteAsset { title: "Module:Item", filename: "Item.lua", model: "Scribunto" })
+    out.push(SiteAsset { title: "Template:Item", filename: "Item.wiki", model: "wikitext" })
+    out.push(SiteAsset { title: "Template:Skill progression", filename: "Skill-progression.wiki", model: "wikitext" })
+    out.push(SiteAsset { title: "Template:Game data/styles.css", filename: "Game-data.css", model: "sanitized-css" })
+    out.push(SiteAsset { title: "Module:PyPoE", filename: "PyPoE.lua", model: "Scribunto" })
+    out.push(SiteAsset { title: "Template:Game data", filename: "Game-data.wiki", model: "wikitext" })
+    out
+}
+
+pub fn rl_site_root() -> str needs { std.sys.Fs } {
+    let candidates = rl_resource_candidates("pypoe/wiki/poe2/site")
+    for c in candidates {
+        let ok = try { let _ = std.sys.Fs.read_text("${c}/Item.wiki")?; true } catch { std.sys.IoError { .. } => false, std.Malformed { .. } => false }
+        if ok { return c.clone() }
+    }
+    ""
+}
+
+pub fn rl_trim_right(text: str) -> str {
+    let end = text.len()
+    while end > 0u64 {
+        let c = text.byte(end - 1u64)
+        if c == 32u8 || c == 9u8 || c == 10u8 || c == 13u8 { end -= 1u64 } else { break }
+    }
+    if end == text.len() { text.clone() } else { "${text[0u64..end]}" }
+}
+
+pub fn rl_site_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
+    let route = inv.route.clone()
+    let folder = rl_value(inv.options, "--output-dir")
+    if folder.len() == 0u64 { return rl_usage(route, "argument --output-dir: expected a directory") }
+    if rl_has(inv.options, "--live") {
+        return rl_failure("Live wiki export requires network access, which is not available in the Blood build.")
+    }
+    let root = rl_site_root()
+    if root.len() == 0u64 { return rl_failure("Cannot find packaged site assets.") }
+    let exists = try { std.sys.Fs.exists(folder)? } catch { std.sys.IoError { .. } => false }
+    if exists {
+        let nonempty = try {
+            let entries = std.sys.Fs.list(folder)?
+            entries.len() > 0u64
+        } catch { std.sys.IoError { .. } => false }
+        if nonempty { return rl_failure("Use an empty output directory: $folder") }
+    } else {
+        try { std.sys.Fs.make_dir_all(folder)? } catch {
+            std.sys.IoError { .. } => return rl_failure("Cannot create output directory: $folder")
+        }
+    }
+    let assets = rl_site_assets()
+    let manifest = ""
+    for asset in assets.clone() {
+        let raw = try { std.sys.Fs.read_text("${root}/${asset.filename}")? } catch {
+            std.sys.IoError { .. } => return rl_failure("Cannot read packaged asset: ${asset.filename}"),
+            std.Malformed { .. } => return rl_failure("Cannot read packaged asset: ${asset.filename}"),
+        }
+        let text = rl_trim_right(raw)
+        try { std.sys.Fs.write("${folder}/${asset.filename}", std.bytes.of_str(text))? } catch {
+            std.sys.IoError { .. } => return rl_failure("Cannot write output file.")
+        }
+        let digest = pypoe_blood.source.sha256_hex_str(text)
+        if manifest.len() > 0u64 { manifest.push(",\n") }
+        manifest.push("    {\n      \"title\": \"${asset.title}\",\n      \"path\": \"${asset.filename}\",\n      \"model\": \"${asset.model}\",\n      \"sha256\": \"${digest}\",\n      \"status\": \"packaged\",\n      \"revision\": null\n    }")
+    }
+    let doc = "{\n  \"wiki\": \"https://www.poe2wiki.net/api.php\",\n  \"gem_format\": 1,\n  \"assets\": [\n${manifest}\n  ]\n}\n"
+    try { std.sys.Fs.write("${folder}/site.json", std.bytes.of_str(doc))? } catch {
+        std.sys.IoError { .. } => return rl_failure("Cannot write output file.")
+    }
+    for asset in assets {
+        rl_out("${asset.title} · packaged · ${folder}/${asset.filename}\n")
+    }
+    0i64
+}
+
+// ------------------------------ build / tui ------------------------------

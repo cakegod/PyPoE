@@ -1,0 +1,30 @@
+namespace pypoe_blood.cli
+
+test "language names and gem requirement thresholds match reference" {
+    assert language_name("English") == "English"
+    assert valid_language("English") && !valid_language("Klingon")
+    assert pypoe_blood.gems.gem_requirement(1i64, 70i64, 60i64, false) == 98i64
+    assert pypoe_blood.gems.gem_requirement(1i64, 70i64, 40i64, true) == 48i64
+    assert pypoe_blood.gems.gem_requirement(1i64, 2i64, 100i64, false) == 0i64
+    assert pypoe_blood.gems.gem_requirement(1i64, 1i64, -1i64, false) == -1i64
+    assert pypoe_blood.gems.gem_requirement(2i64, 2i64, 100i64, false) == 0i64
+    assert pypoe_blood.gems.gem_requirement(2i64, 3i64, 100i64, false) == 9i64
+    assert pypoe_blood.gems.gem_requirement(2i64, 8i64, 100i64, false) == 18i64
+    assert pypoe_blood.gems.gem_requirement(2i64, 18i64, 100i64, false) == 35i64
+}
+
+test "language names normalize and build numbers reject malformed patches" {
+    assert language_name("") == "English"
+    assert language_name(" french ") == "French"
+    assert language_name("TRADITIONAL CHINESE") == "Traditional Chinese"
+    assert language_name("Klingon").contains("Invalid language")
+    assert valid_language("")
+    assert valid_language(" french ")
+    assert build_number("1.0.0.5.2")
+    assert build_number("0.1")
+    assert !build_number("1")
+    assert !build_number("1..2")
+    assert !build_number("1.a")
+    assert !build_number("")
+    assert build_number("12.34.56")
+}

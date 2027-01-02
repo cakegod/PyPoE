@@ -1,0 +1,73 @@
+namespace pypoe_blood.cli
+
+pub struct GemCheckOptions {
+    pub json: bool = false
+    pub baseline: str = ""
+    pub fail_change: bool = false
+}
+
+fn gr_count_text(n: i64) -> str {
+    "${n}"
+}
+
+/// Human-readable one-line audit summary plus common review findings.
+pub fn gem_summary(mut out: str, batch: GemBatch, build: str, warnings: bool) {
+    out.push("PoE 2 ${build} · ${gr_count_text(batch.records.len().to_i64())} gems · ")
+    out.push("${gr_count_text(batch_total(batch, "checked"))} checked · ")
+    out.push("${batch_total(batch, "internal")} internal · ")
+    out.push("${batch_total(batch, "review")} to review · ")
+    out.push("${batch_total(batch, "error")} errors")
+    let reasons: Vec<GemCount> = Vec.new<GemCount>()
+    for row in batch.records.clone() {
+        if row.status != "review" { continue }
+        for check in row.checks.clone() { increase(mut reasons, check) }
+    }
+    if reasons.len() > 0u64 {
+        out.push("\nMost common findings (may overlap):")
+        reasons.sort_by { a, b =>
+            if a.count > b.count { .Less } else if a.count < b.count { .Greater } else { .Equal }
+        }
+        let end = if reasons.len() > 3u64 { 3u64 } else { reasons.len() }
+        for i in 0u64..end {
+            let entry = reasons[i].clone()
+            let count = "${entry.count}"
+            out.push("\n  ")
+            let pad: i64 = 4i64 - count.len().to_i64()
+            let p: i64 = 0i64
+            while p < pad { out.push(" "); p += 1i64 }
+            out.push(count)
+            out.push("  ")
+            out.push(pypoe_blood.gems.finding_label(entry.key))
+        }
+    }
+    let _ = warnings
+    for row in batch.records.clone() {
+        if row.status == "error" {
+            out.push("\n  ${row.name} (${row.metadata}): ${row.reasons}")
+        }
+    }
+    if batch_total(batch, "review") > 0i64 {
+        out.push("\nAdd --format json -o audit.json to save all findings.")
+    }
+}
+
+/// Produce the requested audit text and exit status for a projected batch.
+/// File I/O and baseline loading are kept at the caller boundary; the batch
+/// and comparison are already validated by `load_previous` and `compare_gems`.
+pub fn gem_check_result(batch: GemBatch, client: GemBuild, check: GemCheckOptions,
+    comparison: str, mut out: str) -> i64 {
+    if check.json { gem_report(mut out, batch, client, comparison) }
+    else { gem_summary(mut out, batch, client.build, true) }
+    let changed = comparison.len() > 0u64
+    if batch_total(batch, "error") > 0i64 || (check.fail_change && changed) { 1i64 } else { 0i64 }
+}
+
+pub fn validate_gem_check(options: GemCheckOptions, target: str, baseline_path: str) -> str {
+    if options.fail_change && options.baseline.len() == 0u64 {
+        return "pypoe gem check: --fail-on-change requires --baseline"
+    }
+    if target != "-" && options.baseline.len() > 0u64 && target == baseline_path {
+        return "The audit output must be separate from --baseline"
+    }
+    ""
+}

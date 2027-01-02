@@ -6,7 +6,7 @@ This repository contains the native Blood implementation under `blood/`.
 
 - Group modules by domain: `blood/<domain>/`. Use `namespace pypoe_blood.<domain>`
   in every file. Files with the same namespace share definitions.
-- Root CLI modules live in `blood/root/` with namespace `pypoe_blood.root`.
+- Root CLI modules live in `blood/cli/` with namespace `pypoe_blood.cli`.
 - Preserve public names (snake_case) and struct field meaning so other areas
   can call them. Rename only where Blood requires it; note such departures.
 - Existing core APIs: `pypoe_blood.game`, `pypoe_blood.formats`,

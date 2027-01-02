@@ -1,0 +1,22 @@
+// Contracts: only top-level version history rows prove removals; reintroductions cancel them.
+namespace pypoe_blood.cli
+
+fn rm_row(version: str, text: str) -> str {
+    "==Version history==\n{{Version history table row|${version}|\n* ${text}\n}}\n"
+}
+
+test "removal notes accept top-level drop disabled rows for the item" {
+    let article = rm_row("0.3.0", "Vision Runes can no longer be obtained.")
+    assert has_removal_note(article, "0.3.0", "Vision Rune", 0i64, 0i64)
+    assert has_removal_note(rm_row("0.3.0", "Drop disabled."), "0.3.0", "Vision Rune", 0i64, 0i64)
+    assert has_removal_note(rm_row("0.3.0", "Petition Splinters no longer drop and have been disabled."), "0.3.0", "Petition Splinter", 0i64, 0i64)
+}
+
+test "removal notes reject other versions, other names and reintroductions" {
+    let article = rm_row("0.3.0", "Vision Runes can no longer be obtained.")
+    assert !has_removal_note(article, "0.2.0", "Vision Rune", 0i64, 0i64)
+    assert !has_removal_note(article, "0.3.0", "Other Rune", 0i64, 0i64)
+    let readded = "==Version history==\n{{Version history table row|0.3.0|\n* Drop disabled.\n}}\n{{Version history table row|0.4.0|\n* Reintroduced.\n}}\n"
+    assert !has_removal_note(readded, "0.3.0", "Vision Rune", 0i64, 0i64)
+    assert !has_removal_note("<!-- ==Version history==\n{{Version history table row|0.3.0|\n* Drop disabled.\n}} -->", "0.3.0", "Vision Rune", 0i64, 0i64)
+}

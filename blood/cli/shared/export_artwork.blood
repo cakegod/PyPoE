@@ -1,0 +1,54 @@
+// Artwork checksums, DDS alias resolution and pixel composition helpers.
+namespace pypoe_blood.cli
+
+pub fn artwork_md5(raw: str) -> str {
+    hex_digest(std.crypto.md5(std.bytes.of_str(raw).view_of()))
+}
+
+/// MD5 of raw asset bytes (DDS and other binary files cannot be represented as
+/// UTF-8 text, so callers with file bytes use this overload).
+pub fn artwork_md5_bytes(raw: [u8]) -> str {
+    hex_digest(std.crypto.md5(raw))
+}
+
+
+/// Pillow crop((0,0,width,height)) copies from the top left and pads
+/// out-of-bounds pixels with transparent black for an RGBA source.
+pub fn crop_art(src: pypoe_blood.formats.Texture, mut out: pypoe_blood.formats.Texture) {
+    let width = out.w
+    let height = out.h
+    out.rgba = Vec.filled((width * height * 4i64).to_u64(), 0u8)
+    let copy_w = if width < src.w { width } else { src.w }
+    let copy_h = if height < src.h { height } else { src.h }
+    let copy_len = (copy_w * 4i64).to_u64()
+    for y in 0u64..copy_h.to_u64() {
+        for x in 0u64..copy_len {
+            let dst = (y.to_i64() * width * 4i64).to_u64() + x
+            let from = (y.to_i64() * src.w * 4i64).to_u64() + x
+            if dst < out.rgba.len() && from < src.rgba.len() { out.rgba[dst] = src.rgba[from] }
+        }
+    }
+}
+
+fn art_div255(x: i64) -> i64 { ((x >> 8i64) + x) >> 8i64 }
+
+/// Accumulate straight-alpha colour at seven extra fractional bits and round
+/// at each of the two compositing steps rather than after all three layers.
+pub fn over_pixel(dst: [u8; 4], src: [u8; 4]) -> [u8; 4] {
+    // Fixed output for the common opaque destination.
+    if src[3] == 0u8 { return dst }
+    let a: i64 = src[3].to_i64()
+    let rem = dst[3].to_i64() * (255i64 - a)
+    let total = a * 255i64 + rem
+    if total == 0i64 { return [0u8, 0u8, 0u8, 0u8] }
+    let sc = a * 255i64 * 255i64 * 128i64 / total
+    let dc = 255i64 * 128i64 - sc
+    let out: [u8; 4] = [0u8, 0u8, 0u8, 0u8]
+    for i in 0u64..3u64 {
+        let value = art_div255(src[i].to_i64() * sc + dst[i].to_i64() * dc + 128i64 * 128i64) >> 7i64
+        out[i] = if value < 0i64 { 0u8 } else if value > 255i64 { 255u8 } else { value.to_u8() }
+    }
+    let alpha = art_div255(total + 128i64)
+    out[3] = if alpha > 255i64 { 255u8 } else { alpha.to_u8() }
+    out
+}

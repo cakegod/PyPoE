@@ -1,0 +1,170 @@
+// PoE 1 currency, card, quest and fragment relation cache.
+namespace pypoe_blood.cli
+
+pub struct ItemCurrency1 {
+    pub links_ready: bool = false
+    pub bytes: Vec<u8> = Vec.new<u8>()
+    pub columns: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
+    pub tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    pub currency: Map<i64, i64> = Map.new<i64, i64>()
+    pub quest: Map<i64, i64> = Map.new<i64, i64>()
+    pub card: Map<i64, i64> = Map.new<i64, i64>()
+    pub fragment: Map<i64, i64> = Map.new<i64, i64>()
+    pub oil: Map<i64, i64> = Map.new<i64, i64>()
+}
+
+pub fn item1_currency_kind(kind: str) -> bool {
+    for allowed in ["Currency", "DelveStackableSocketableCurrency", "IncubatorStackable",
+        "Breachstone", "InstanceLocalItem", "Gold", "BrequelFruit", "StackableCurrency",
+        "DivinationCard", "HarvestSeed", "HarvestPlantBooster", "MapFragment"] {
+        if kind == allowed { return true }
+    }
+    false
+}
+
+/// Load the PoE 1 currency, quest, divination card, fragment and oil tables
+/// once and index their BaseItemTypes rows. `base` is accepted for parity with
+pub fn init_item_currency1(mut e: ItemCurrency1, mut rich: HarvestLinks, root: str, build: str, lang: str, base: pypoe_blood.game.Table, src: CiSource, pre_mods: pypoe_blood.game.Table, pre_client: pypoe_blood.game.Table) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    if e.tables.len() > 0u64 { return }
+    let names: Vec<str> = ["CurrencyItems", "QuestItems", "DivinationCardArt", "MapFragmentMods", "BlightCraftingItems", "ClientStrings", "Words", "ItemClassCategories", "Mods"]
+    for name in names {
+        let loaded = if name == "Mods" && pre_mods.count > 0i64 { CiTable { ok: true, table: pre_mods.clone() } } else if name == "ClientStrings" && pre_client.count > 0i64 { CiTable { ok: true, table: pre_client.clone() } } else { ci_load_source(root, 1i64, build, lang, name, src) }
+        if loaded.ok { e.tables.push(loaded.table) } else { e.tables.push(cs_empty_table()) }
+    }
+    let fields: Vec<str> = ["BaseItemTypesKey", "Item", "BaseItemTypesKey", "BaseItemTypesKey", "Oil"]
+    for n in 0u64..5u64 {
+        let table = e.tables[n]
+        for row in 0i64..table.count {
+            let item = ci_linked(table, row, [fields[n].clone()])
+            if item < 0i64 { continue }
+            if n == 0u64 { e.currency.insert(item, row) }
+            else if n == 1u64 { e.quest.insert(item, row) }
+            else if n == 2u64 { e.card.insert(item, row) }
+            else if n == 3u64 { e.fragment.insert(item, row) }
+            else { e.oil.insert(item, row) }
+        }
+    }
+    init_item_text_links(mut rich, base, e.tables[6], e.tables[7])
+}
+
+pub fn new_harvest_links() -> HarvestLinks {
+    HarvestLinks { base: Vec.new<(str, i64)>(), categories: Vec.new<str>(), words: Vec.new<(str, bool)>() }
+}
+
+pub fn item1_lines(raw: str) -> str {
+    ci_item_markup(raw, true)
+}
+
+fn currency_cell(t: pypoe_blood.game.Table, row: i64, col_name: str) -> i64 {
+    let col = t.column(col_name)
+    let xs = t.cells(row, col)
+    if xs.count == 0i64 || xs.missing(0i64) { -1i64 } else { xs.integer(0i64) }
+}
+
+fn currency_text(t: pypoe_blood.game.Table, row: i64, col_name: str) -> str {
+    let col = t.column(col_name)
+    let (value, ok) = t.text(row, col)
+    if ok { value } else { "" }
+}
+
+/// Record the kind-specific currency fields onto a field list.
+pub fn item1_currency_fields(e: ItemCurrency1, links: pypoe_blood.game.Links,
+    kind: str, item: i64, mut fields: Vec<pypoe_blood.gems.GemField>) -> str needs { std.sys.Fs } {
+    item1_currency_fields_rich(e, new_harvest_links(), links, kind, item, mut fields)
+}
+
+pub fn item1_currency_fields_rich(e: ItemCurrency1, rich: HarvestLinks, links: pypoe_blood.game.Links,
+    kind: str, item: i64, mut fields: Vec<pypoe_blood.gems.GemField>) -> str needs { std.sys.Fs } {
+    if e.tables.len() < 6u64 { return "Currency relation tables are not loaded" }
+    if kind == "QuestItem" {
+        let row = match e.quest.lookup(item) {
+            .Some(value) => value,
+            .None => return ""
+        }
+        let strings = e.tables[5]
+        for field_no in 0u64..2u64 {
+            let name = if field_no == 0u64 { "HelpText" } else { "Description" }
+            let idx = currency_cell(e.tables[1], row, name)
+            if idx >= 0i64 && idx < strings.count {
+                let raw = currency_text(strings, idx, "Text")
+                if raw.len() > 0u64 {
+                    let key = if field_no == 0u64 { "help_text" } else { "description" }
+                    let value = if field_no == 0u64 { item1_lines(raw) } else { raw }
+                    set_item_field(mut fields, key, value)
+                }
+            }
+        }
+        return ""
+    }
+    if !item1_currency_kind(kind) { return "" }
+    let row = match e.currency.lookup(item) {
+        .Some(value) => value,
+        .None => return "No matching CurrencyItems.dat64 record"
+    }
+    let table = e.tables[0]
+    set_item_field(mut fields, "stack_size", "${currency_cell(table, row, "StackSize")}")
+    let d = currency_text(table, row, "Description")
+    if d.len() > 0u64 {
+        let text = pypoe_blood.game.Links.keywords(links, item1_lines(harvest_tags(d, rich)),
+            pypoe_blood.game.KeywordFlags { first: true, strip: false })
+        let value = if kind == "IncubatorStackable" { text.replace("{0}", "#") } else { text }
+        set_item_field(mut fields, "description", value)
+    }
+    let h = currency_text(table, row, "Directions")
+    if h.len() > 0u64 {
+        set_item_field(mut fields, "help_text",
+            pypoe_blood.game.Links.keywords(links, item1_lines(h), pypoe_blood.game.KeywordFlags { first: true, strip: false }))
+    }
+    let tab = currency_cell(table, row, "CurrencyTab_StackSize")
+    if tab > 0i64 { set_item_field(mut fields, "stack_size_currency_tab", "${tab}") }
+    if kind == "DivinationCard" {
+        match e.card.lookup(item) {
+            .Some(card) => {
+                let effects = e.tables[2].list(card, ci_col(e.tables[2], "Effects"))
+                if effects.1 {
+                    let joined = ""
+                    for n in 0i64..effects.0.count {
+                        if effects.0.missing(n) { continue }
+                        if joined.len() > 0u64 { joined.push("-") }
+                        joined.push(pypoe_blood.game.enum_label("CardAnimatedEffects", effects.0.integer(n)))
+                    }
+                    if joined.len() > 0u64 { set_item_field(mut fields, "card_effects", joined) }
+                }
+            },
+            .None => {}
+        }
+    }
+    if kind == "StackableCurrency" {
+        match e.oil.lookup(item) {
+            .Some(oil) => {
+                let tier = currency_cell(e.tables[4], oil, "Tier")
+                if tier >= 0i64 { set_item_field(mut fields, "blight_item_tier", "${tier}") }
+            },
+            .None => {}
+        }
+    }
+    if kind == "MapFragment" {
+        match e.fragment.lookup(item) {
+            .Some(fragment) => {
+                let limit = currency_cell(e.tables[3], fragment, "MapFragmentLimit")
+                set_item_field(mut fields, "map_fragment_limit", "${limit}")
+                let mods = e.tables[3].list(fragment, e.tables[3].column("ModsKeys"))
+                let cells = mods.0
+                if mods.1 {
+                    for n in 0u64..cells.count.to_u64() {
+                        let idx = n.to_i64()
+                        if !cells.missing(idx) {
+                            let mod_row = cells.integer(idx)
+                            if mod_row >= 0i64 && mod_row < e.tables[8].count {
+                                let id = currency_text(e.tables[8], mod_row, "Id")
+                                set_item_field(mut fields, "map_fragment_bonus${n + 1u64}", id)
+                            }
+                        }
+                    }
+                }
+            },
+            .None => {}
+        }
+    }
+    ""
+}

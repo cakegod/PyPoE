@@ -1,0 +1,364 @@
+namespace pypoe_blood.cli
+
+pub const GEM_COVER_ROOT: str = "Art/Textures/Interface/2D/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImage"
+
+fn gr_bad_stem_char(c: u8) -> bool {
+    if c < 32u8 { return true }
+    let bad = "<>:\"/\\|?*#[]{}"
+    for i in 0u64..bad.len() {
+        if bad.byte(i) == c { return true }
+    }
+    false
+}
+
+/// Turn a display name into a safe file stem, collapsing unsafe runs.
+pub fn art_stem(text: str) -> str {
+    let out = ""
+    let replacing = false
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if gr_bad_stem_char(c) {
+            if !replacing { out.push("_") }
+            replacing = true
+        } else {
+            out.push_scalar(c.to_u32())
+            replacing = false
+        }
+    }
+    let a: u64 = 0u64
+    let b: u64 = out.len()
+    while a < b && (out.byte(a) == 32u8 || out.byte(a) == 46u8) { a += 1u64 }
+    let mut_end = b
+    while mut_end > a && (out.byte(mut_end - 1u64) == 32u8 || out.byte(mut_end - 1u64) == 46u8) {
+        mut_end -= 1u64
+    }
+    if a == mut_end { return "" }
+    "${out[a..mut_end]}"
+}
+
+pub struct ArtOutput {
+    pub paths: Vec<str> = Vec.new<str>()
+    pub name: str = ""
+    pub role: str = ""
+    pub owner: str = ""
+    pub main: bool = false
+}
+
+pub struct ArtPlan {
+    pub paths: Vec<str> = Vec.new<str>()
+    pub outputs: Vec<ArtOutput> = Vec.new<ArtOutput>()
+}
+
+pub fn candidate(mut plan: ArtPlan, path: str) {
+    if path.len() > 0u64 { plan.paths.push(path.clone()) }
+}
+
+pub fn slash_after(path: str) -> i64 {
+    let i: i64 = 0i64
+    for n in 0u64..path.len() {
+        if path.byte(n) == 47u8 { i = n.to_i64() + 1i64 }
+    }
+    i
+}
+
+
+/// Plan icon and cover textures for one granted effect.
+pub struct EffectArtRequest {
+    pub stem: str = ""
+    pub base_id: str = ""
+    pub effect: str = ""
+    pub active_id: str = ""
+    pub icon: str = ""
+    pub primary: bool = false
+}
+
+pub fn effect_art(mut plan: ArtPlan, req: EffectArtRequest) -> i64 {
+    let stem = req.stem
+    let base_id = req.base_id
+    let effect = req.effect
+    let active_id = req.active_id
+    let icon = req.icon
+    let primary = req.primary
+    let start = plan.paths.len()
+    if icon.len() > 0u64 {
+        let i = slash_after(icon)
+        let at = i.to_u64()
+        plan.paths.push("${icon[0u64..at]}4k/${icon[at..]}")
+        plan.paths.push(icon.clone())
+    }
+    if start < plan.paths.len() {
+        let paths: Vec<str> = Vec.new<str>()
+        for idx in start..plan.paths.len() { paths.push(plan.paths[idx].clone()) }
+        plan.outputs.push(ArtOutput { paths: paths,
+            name: if primary { stem.clone() } else { art_stem("${stem} (${effect})") },
+            role: "icon", owner: effect.clone(), main: primary })
+    }
+    let cover_start = plan.paths.len()
+    let base_at = slash_after(base_id).to_u64()
+    let base = "${base_id[base_at..]}"
+    if primary && base.starts_with("SkillGem") {
+        let tail = "${base[8u64..]}"
+        if pypoe_blood.gems.gem_identifier(tail, false) {
+            plan.paths.push("${GEM_COVER_ROOT}${tail}.dds")
+        }
+    }
+    let ids = [active_id.clone(), effect.clone()]
+    for id in ids {
+        if pypoe_blood.gems.gem_identifier(id, false) {
+            plan.paths.push("${GEM_COVER_ROOT}${id}.dds")
+        }
+        if id.ends_with("Player") {
+            let short = "${id[0u64..id.len() - 6u64]}"
+            if pypoe_blood.gems.gem_identifier(short, false) {
+                plan.paths.push("${GEM_COVER_ROOT}${short}.dds")
+            }
+        }
+    }
+    if cover_start < plan.paths.len() {
+        let paths: Vec<str> = Vec.new<str>()
+        for idx in cover_start..plan.paths.len() { paths.push(plan.paths[idx].clone()) }
+        plan.outputs.push(ArtOutput { paths: paths,
+            name: if primary { stem.clone() } else { art_stem("${stem} (${effect})") },
+            role: "cover", owner: effect.clone(), main: primary })
+    }
+    start.to_i64()
+}
+
+
+pub fn manifest_header(client: GemBuild, metadata_id: str) -> str {
+    let out = "{\"build\":"
+    rj_quote(mut out, client.build)
+    out.push(",\"bundle_index_sha256\":")
+    rj_quote(mut out, client.digest)
+    out.push(",\"metadata_id\":")
+    rj_quote(mut out, metadata_id)
+    out.push(",\"gem_format\":\"numbered\",\"variants\":[")
+    out
+}
+
+fn pg_make_dir(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.make_dir_all(path)?; true } catch { std.sys.IoError { .. } => false }
+}
+
+fn pg_json_nullable(mut out: str, value: str) {
+    if value.len() > 0u64 { rj_quote(mut out, value) } else { out.push("null") }
+}
+
+fn pg_art_output(mut plan: ArtPlan, start: i64, name: str, role: str, owner: str, main: bool) {
+    if start >= plan.paths.len().to_i64() { return }
+    let paths: Vec<str> = Vec.new<str>()
+    for idx in start.to_u64()..plan.paths.len() { paths.push(plan.paths[idx].clone()) }
+    plan.outputs.push(ArtOutput { paths: paths, name: name.clone(), role: role.clone(),
+        owner: owner.clone(), main: main })
+}
+
+fn pg_effect_row(mut plan: ArtPlan, stem: str, metadata: str, row: i64,
+    s: pypoe_blood.gems.SkillData, primary: bool) -> str {
+    if row < 0i64 || row >= s.effects.count { return "Invalid GrantedEffect reference." }
+    let active = pypoe_blood.gems.gem_table_ref(s.effects, row, "ActiveSkill")
+    if active < 0i64 { return "" }
+    if active >= s.active.count { return "Invalid ActiveSkill reference." }
+    let effect = pypoe_blood.gems.gem_table_text(s.effects, row, "Id")
+    let active_id = pypoe_blood.gems.gem_table_text(s.active, active, "Id")
+    let icon = pypoe_blood.gems.gem_table_text(s.active, active, "Icon_DDSFile")
+    effect_art(mut plan, EffectArtRequest { stem: stem.clone(), base_id: metadata.clone(), effect: effect, active_id: active_id, icon: icon, primary: primary })
+    ""
+}
+
+fn pg_visual_table(client: GemBuild) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let paths: Vec<str> = [
+        "Data/Balance/ItemVisualIdentity.datc64",
+        "Data/ItemVisualIdentity.datc64",
+        "Data/Balance/ItemVisualIdentity.dat64",
+        "Data/ItemVisualIdentity.dat64",
+        "Data/Balance/ItemVisualIdentity.dat",
+        "Data/ItemVisualIdentity.dat",
+    ]
+    let idx = pypoe_blood.storage.Index {}
+    let ok_index = pypoe_blood.storage.index_data(client.root, paths.view_of(), mut idx, 6i64)
+    if !ok_index { return (cs_empty_table(), false) }
+    for path in paths {
+        let loaded = pypoe_blood.storage.load(client.root, path, idx)
+        if !loaded.1 { continue }
+        let cols = try { pypoe_blood.game.schema(2i64, client.build, "ItemVisualIdentity", 8i64)? } catch {
+            std.sys.IoError { .. } => return (cs_empty_table(), false),
+            std.Malformed { .. } => return (cs_empty_table(), false),
+            pypoe_blood.game.GameError.Failure { .. } => return (cs_empty_table(), false),
+        }
+        let table = pypoe_blood.game.open_dat(loaded.0.view_of(), cols, 8i64)
+        if table.width == 0i64 { return (cs_empty_table(), false) }
+        return (table, true)
+    }
+    (cs_empty_table(), false)
+}
+
+fn pg_set_field(mut page: pypoe_blood.gems.SkillPage, key: str, value: str) {
+    for i in 0u64..page.fields.len() {
+        if page.fields[i].key == key { page.fields[i].value = value.clone(); return }
+    }
+    page.fields.push(pypoe_blood.gems.GemField { key: key.clone(), value: value.clone() })
+}
+
+/// infobox drafts, the package manifest, and decoded PNG artwork.
+@derive(Copy)
+pub struct GemPackageOptions { pub quiet: bool = false, pub download: bool = false }
+
+pub fn gem_package_bundle(client: GemBuild, query: str, effect: str, target: str, options: GemPackageOptions)
+    -> (i64, str) needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    if client.digest.len() != 64u64 { return (1i64, "Gem packages need the pinned build's Bundles2 index.") }
+    let load_err = ""
+    let (data, loaded) = pypoe_blood.gems.gem_load_client(client.root, client.build, client.lang, mut load_err, false)
+    if !loaded { return (1i64, load_err) }
+    let choices: Vec<pypoe_blood.gems.GemChoice> = Vec.new<pypoe_blood.gems.GemChoice>()
+    let (_skipped, sel_err) = select_gems(data, query, effect, mut choices, false)
+    if sel_err.len() > 0u64 { return (1i64, sel_err) }
+    if choices.len() == 0u64 { return (1i64, "No matching PoE 2 gem: ${pypoe_blood.gems.gem_repr(query)}") }
+    let skills = pypoe_blood.gems.gem_skill_data(data, pypoe_blood.gems.SkillIndex {})
+    let command_err = ""
+    if !pypoe_blood.gems.prepare_command_skills(mut skills, choices, mut command_err) {
+        return (1i64, command_err.clone())
+    }
+    let visual_pair = pg_visual_table(client)
+    let visual = visual_pair.0.clone()
+    if !visual_pair.1 { return (1i64, "Invalid or unavailable ItemVisualIdentity reference.") }
+    let exists = try { std.sys.Fs.exists(target)? } catch { std.sys.IoError { .. } => false }
+    if exists { return (1i64, "${target} already exists. Choose a new destination.") }
+    let stage = "${target}.staging"
+    let _ = try { std.sys.Fs.remove_tree(stage)?; true } catch { std.sys.IoError { .. } => false }
+    if !pg_make_dir(stage) || !pg_make_dir("${stage}/images") { return (1i64, "Cannot stage gem package.") }
+    let base = pypoe_blood.gems.gem_table(data, "BaseItemTypes")
+    let manifest = ""
+    let names = Map.new<str, bool>()
+    let images = Map.new<str, str>()
+    for choice in choices {
+        if choice.issue.len() > 0u64 { return (1i64, choice.issue.clone()) }
+        let levels = pypoe_blood.gems.GemLevels { timing: pypoe_blood.gems.gem_axis_new(),
+            primary: pypoe_blood.gems.gem_axis_new(), requirements: pypoe_blood.gems.gem_axis_new() }
+        let page = pypoe_blood.gems.SkillPage {}
+        let audit = pypoe_blood.gems.GemAudit {}
+        let prepared = pypoe_blood.gems.gem_resources_for(skills, choice, client.root, client.lang, false)
+        let resources = prepared.0
+        let ok = pypoe_blood.gems.project_gem(skills, choice, resources, mut page, mut levels, mut audit)
+        if !ok || page.error.len() > 0u64 { return (1i64, page.error.clone()) }
+        let fields = page.fields.clone()
+        let name = pypoe_blood.gems.gem_value(fields, "name")
+        let variant = pypoe_blood.gems.gem_value(fields, "gem_effect_id")
+        let effect_id = pypoe_blood.gems.gem_value(fields, "skill_id")
+        let metadata = pypoe_blood.gems.gem_table_text(base, choice.base, "Id")
+        let label = art_stem(name)
+        if label.len() == 0u64 { return (1i64, "Gem has no usable filename.") }
+        let first_file = "${label}.wiki"
+        let stem = if names.lookup(folded(first_file, 0i64)).is_some() { art_stem("${label} (${effect_id})") } else { label.clone() }
+        let file = "${stem}.wiki"
+        let name_key = folded(file, 0i64)
+        if names.lookup(name_key.clone()).is_some() { return (1i64, "Multiple gem variants map to ${file}") }
+        names.insert(name_key, true)
+        if manifest.len() == 0u64 { manifest.push(manifest_header(client, metadata)) } else { manifest.push(",") }
+        manifest.push("{\"infobox\":")
+        rj_quote(mut manifest, file)
+        manifest.push(",\"variant\":")
+        pg_json_nullable(mut manifest, variant)
+        manifest.push(",\"effect\":")
+        pg_json_nullable(mut manifest, effect_id)
+        manifest.push(",\"status\":\"${if audit.reasons.len() > 0u64 { "review" } else { "checked" }}\",\"images\":[")
+        let plan = ArtPlan {}
+        let vref = pypoe_blood.gems.gem_table_ref(base, choice.base, "ItemVisualIdentity")
+        if vref >= 0i64 {
+            if vref >= visual.count { return (1i64, "Invalid or unavailable ItemVisualIdentity reference.") }
+            let start = plan.paths.len().to_i64()
+            let dds = pypoe_blood.gems.gem_table_text(visual, vref, "DDSFile")
+            if dds.len() > 0u64 { candidate(mut plan, dds) }
+            pg_art_output(mut plan, start, "${stem} inventory icon.png", "inventory_icon", "", true)
+        }
+        if choice.variant >= 0i64 {
+            let e1 = pg_effect_row(mut plan, stem, metadata, choice.effect, skills, true)
+            if e1.len() > 0u64 { return (1i64, e1) }
+            let more = pypoe_blood.gems.gem_table_list(skills.variants, choice.variant, "AdditionalGrantedEffects")
+            if more.1 {
+                for i in 0i64..more.0.count {
+                    if more.0.missing(i) { continue }
+                    let e2 = pg_effect_row(mut plan, stem, metadata, more.0.integer(i), skills, false)
+                    if e2.len() > 0u64 { return (1i64, e2) }
+                }
+            }
+        }
+        let idx = pypoe_blood.storage.Index {}
+        if plan.paths.len() > 0u64 {
+            let ok_index = pypoe_blood.storage.index_data(client.root, plan.paths.view_of(), mut idx, plan.paths.len().to_i64())
+            if !ok_index { return (1i64, "Cannot read gem artwork index.") }
+        }
+        let image_count: i64 = 0i64
+        for art in plan.outputs.clone() {
+            let chosen = ""
+            let raw = Vec.new<u8>()
+            for c in art.paths.clone() {
+                let loaded_c = pypoe_blood.storage.load(client.root, c, idx)
+                if loaded_c.1 { chosen = c.clone(); raw = loaded_c.0.clone(); break }
+            }
+            if chosen.len() == 0u64 {
+                if art.role == "inventory_icon" && !options.quiet && art.paths.len() > 0u64 {
+                    std.sys.Stdio.eprintln("Inventory texture is not in this build's index: ${art.paths[0u64]}")
+                }
+                continue
+            }
+            let image_key = folded(art.name, 0i64)
+            if images.lookup(image_key.clone()).is_some() {
+                if images.lookup(image_key.clone()).unwrap_or("") != chosen {
+                    return (1i64, "Multiple textures map to ${art.name}")
+                }
+            } else {
+                let tex = pypoe_blood.formats.Texture {}
+                let dec_err = pypoe_blood.formats.decode_dds(mut tex, raw.view_of())
+                if dec_err.len() > 0u64 { return (1i64, "${dec_err}: ${chosen}") }
+                let saved = pypoe_blood.formats.write_png(tex, "${stage}/images/${art.name}")
+                if saved.len() > 0u64 { return (1i64, "${saved}: ${art.name}") }
+                images.insert(image_key, chosen.clone())
+            }
+            if image_count > 0i64 { manifest.push(",") }
+            manifest.push("{\"file\":")
+            rj_quote(mut manifest, "images/${art.name}")
+            manifest.push(",\"game_path\":")
+            rj_quote(mut manifest, chosen)
+            manifest.push(",\"role\":")
+            rj_quote(mut manifest, art.role)
+            manifest.push(",\"effect\":")
+            pg_json_nullable(mut manifest, art.owner)
+            manifest.push("}")
+            if art.main {
+                let key = if art.role == "icon" { "skill_icon" } else if art.role == "cover" { "skill_card_cover" } else { "inventory_icon" }
+                let value = if art.role == "cover" { art.name.clone() } else { stem.clone() }
+                pg_set_field(mut page, key, value)
+            }
+        }
+        manifest.push("]}")
+        if audit.reasons.len() > 0u64 {
+            std.sys.Stdio.eprintln("Review ${name} (${variant}) · ${review_text(audit.reasons)}")
+        }
+        let body = "${pypoe_blood.gems.wiki_gem(page)}\n"
+        if !cs_write_file("${stage}/${file}", body) {
+            let _ = try { std.sys.Fs.remove_tree(stage)?; true } catch { std.sys.IoError { .. } => false }
+            return (1i64, "Cannot write ${file}")
+        }
+    }
+    if manifest.len() == 0u64 { return (1i64, "No generated gem variants.") }
+    manifest.push("]}\n")
+    if !cs_write_file("${stage}/manifest.json", manifest) {
+        let _ = try { std.sys.Fs.remove_tree(stage)?; true } catch { std.sys.IoError { .. } => false }
+        return (1i64, "Cannot write gem package manifest.")
+    }
+    let renamed = try { std.sys.Fs.rename(stage, target)?; true } catch { std.sys.IoError { .. } => false }
+    if !renamed {
+        let _ = try { std.sys.Fs.remove_tree(stage)?; true } catch { std.sys.IoError { .. } => false }
+        return (1i64, "Cannot publish gem package to ${target}")
+    }
+    if !options.quiet { std.sys.Stdio.eprintln("Gem package: ${target}") }
+    (0i64, "")
+}
+
+/// Validate package output constraints without touching the file system.
+pub fn validate_gem_package(client: GemBuild, query: str, folder: bool) -> str {
+    if query.len() == 0u64 { return "pypoe gem package: Give a gem name or --id Metadata/…." }
+    if !folder { return "pypoe gem package: Choose one gem and --output-dir DIR." }
+    if client.digest.len() != 64u64 { return "Gem packages need the pinned build's Bundles2 index." }
+    ""
+}

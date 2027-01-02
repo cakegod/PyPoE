@@ -1,0 +1,20 @@
+// Contracts: gem origin caps and attribute header names.
+namespace pypoe_blood.cli
+
+test "skill1 projection caps levels at experience rows and clamps absent rows" {
+    let origins = Skill1Origins {}
+    origins.variant.push(0i32)
+    origins.gem.push(0i32)
+    origins.xp.push(1i32)
+    assert skill1_cap(origins, 0i64, 20i64) == 1i64
+    assert skill1_cap(origins, 0i64, 0i64) == 0i64
+    assert skill1_cap(origins, 4i64, 20i64) == 20i64
+}
+
+test "skill1 projection attribute headers cover strength dexterity and intelligence" {
+    assert skill1_header_attr(1i64) == "strength"
+    assert skill1_header_attr(2i64) == "dexterity"
+    assert skill1_header_attr(3i64) == "intelligence"
+    assert skill1_header_attr(0i64) == ""
+    assert skill1_header_attr(4i64) == ""
+}

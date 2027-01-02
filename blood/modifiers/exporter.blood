@@ -87,7 +87,7 @@ fn mod_split_once(s: str, needle: str) -> (str, str, bool) {
 pub fn mod_name(links: pypoe_blood.game.Links, name: str) -> str {
     if name.starts_with("<") {
         let line = mod_split_once(name, "\n")
-        let title = pypoe_blood.root.clean_runes(line.0.trim())
+        let title = pypoe_blood.cli.clean_runes(line.0.trim())
         let split = mod_split_once(title, ")>{" )
         if split.2 && split.0.starts_with("<rgb(") && split.1.ends_with("}") && split.1.len() > 1u64 {
             return links.keywords(split.1[0u64..split.1.len() - 1u64], pypoe_blood.game.KeywordFlags { strip: true })

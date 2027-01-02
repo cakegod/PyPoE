@@ -1,0 +1,215 @@
+namespace pypoe_blood.cli
+
+// in stable insertion order, so output does not depend on hash iteration.
+
+pub struct HarvestLinks {
+    pub base: Vec<(str, i64)>
+    pub categories: Vec<str>
+    pub words: Vec<(str, bool)>
+}
+
+fn harvest_get_base(links: HarvestLinks, name: str) -> i64 {
+    for entry in links.base {
+        if entry.0 == name { return entry.1 }
+    }
+    -1i64
+}
+
+fn harvest_base_contains(links: HarvestLinks, name: str) -> bool {
+    for entry in links.base {
+        if entry.0 == name { return true }
+    }
+    false
+}
+
+fn harvest_word(links: HarvestLinks, name: str) -> bool {
+    for entry in links.words {
+        if entry.0 == name { return entry.1 }
+    }
+    false
+}
+
+fn harvest_category(links: HarvestLinks, name: str) -> bool {
+    for entry in links.categories {
+        if entry == name { return true }
+    }
+    false
+}
+
+pub fn init_item_text_links(
+    mut links: HarvestLinks,
+    base: pypoe_blood.game.Table,
+    words: pypoe_blood.game.Table,
+    categories: pypoe_blood.game.Table,
+) {
+    let base_col = base.column("Name")
+    for i in 0i64..base.count {
+        let name = base.text(i, base_col)
+        if !name.1 { continue }
+        let key = name.0
+        let found = harvest_base_contains(links, key)
+        if found {
+            for j in 0u64..links.base.len() {
+                if links.base[j].0 == key { links.base[j].1 += 1i64 }
+            }
+        } else {
+            links.base.push((key, 1i64))
+        }
+    }
+    let words_col = words.column("Text")
+    let wordlist_col = words.column("Wordlist")
+    for i in 0i64..words.count {
+        let text = words.text(i, words_col)
+        if !text.1 { continue }
+        let key = text.0
+        let exists = false
+        for entry in links.words {
+            if entry.0 == key { exists = true }
+        }
+        if !exists {
+            let wl = words.cells(i, wordlist_col)
+            let eligible = wl.count > 0i64 && wl.integer(0i64) == 6i64
+            links.words.push((key, eligible))
+        }
+    }
+    let cat_col = categories.column("Text")
+    for i in 0i64..categories.count {
+        let text = categories.text(i, cat_col)
+        if !text.1 { continue }
+        let key = text.0
+        let exists = false
+        for entry in links.categories {
+            if entry == key { exists = true }
+        }
+        if !exists { links.categories.push(key) }
+    }
+}
+
+/// Render an item reference in Harvest stat descriptions. The order of the
+/// special cases is part of the wiki output contract.
+pub fn harvest_link(links: HarvestLinks, name: str, unique: bool) -> str {
+    let count = harvest_get_base(links, name)
+    if unique {
+        let eligible = harvest_word(links, name)
+        if eligible {
+            if count > 0i64 || name == "Grand Spectrum" || name == "Precursor's Emblem" {
+                return "[[$name]]"
+            }
+            return "{{iil|$name}}"
+        }
+    }
+    if name == "4x Scarab" { return "4x [[Scarab]]" }
+    if name == "Torrent's Reclamation" {
+        return "{{iil|The Torrent's Reclamation|Torrent's Reclamation}}"
+    }
+    if name == "Horned Scarab" || name == "League-Specific Item" || name == "Replica Item" {
+        return "[[$name]]"
+    }
+    for key in ["Cartography Scarab", "Divination Scarab", "Bestiary Scarab", "Sulphite Scarab"] {
+        if key == name { return "[[$name (disambiguation)|$name]]" }
+    }
+    if harvest_category(links, name) || count > 1i64 { return "[[$name]]" }
+    if count >= 0i64 { return "{{iil|$name}}" }
+    name.clone()
+}
+
+fn harvest_wrap(links: HarvestLinks, tag: str, body: str) -> str {
+    if tag.len() == 0u64 || tag == "size" || tag == "smaller" { return body.clone() }
+    for plain in [
+        "white", "rare", "enchanted", "craftingfire", "craftingcold",
+        "craftinglightning", "craftingphysical", "craftinglife", "craftingdefences",
+        "craftingchaos", "craftingattack", "craftingcaster", "craftingspeed", "craftingcrit",
+    ] {
+        if tag == plain { return "{{c|${tag}|${body}}}" }
+    }
+    let tags = [
+        "enchanted", "normal", "default", "augmented", "divination", "whiteitem",
+        "magicitem", "rareitem", "gemitem", "uniqueitem", "currencyitem", "corrupted",
+        "fractured", "brequelmutated", "legiondivergent",
+    ]
+    let colours = [
+        "enchanted", "normal", "default", "augmented", "divination", "white",
+        "magic", "rare", "gem", "unique", "currency", "corrupted",
+        "fractured", "foulborn", "vestigial",
+    ]
+    for i in 0u64..tags.len() {
+        if tags[i] != tag { continue }
+        let colour = colours[i]
+        if colour == "currency" {
+            let at = body.find("x ") catch { std.NotFound { .. } => u64.MAX }
+            if at != u64.MAX {
+                let right = harvest_link(links, "${body[at + 2u64..]}", false)
+                return "{{c|${colour}|${body[0u64..at]}x ${right}}}"
+            }
+        }
+        let linked = harvest_link(links, body, colour == "unique")
+        return "{{c|${colour}|${linked}}}"
+    }
+    "{{c|${tag}|${body}}}"
+}
+
+/// Render Harvest description markup with nested colour tags and item links.
+pub fn harvest_tags(text: str, links: HarvestLinks) -> str {
+    let nodes: Vec<pypoe_blood.game.Tag> = Vec.new<pypoe_blood.game.Tag>()
+    let error = pypoe_blood.game.description(text, mut nodes)
+    if error.len() > 0u64 { return "" }
+    let values: Vec<str> = Vec.filled(nodes.len(), "")
+    for j in 0u64..nodes.len() {
+        let i = nodes.len() - 1u64 - j
+        let node = nodes[i]
+        let body = "${node.text}"
+        let child = node.first
+        while child >= 0i64 {
+            body = "${body}${values[child.to_u64()]}"
+            child = nodes[child.to_u64()].next
+        }
+        values[i] = harvest_wrap(links, node.id, body)
+    }
+    values[0].clone()
+}
+
+/// rendered effect markup, tier, flags, game mode, ordinal and lifeforce costs.
+pub fn harvest_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> needs { std.sys.Fs } fails { CliError } {
+    if tables.len() < 4u64 { fail CliError.Failure { message: "Harvest module needs HarvestCraftOptions, BaseItemTypes, Words and ItemClassCategories" } }
+    let mut_links = HarvestLinks { base: Vec.new<(str, i64)>(), categories: Vec.new<str>(), words: Vec.new<(str, bool)>() }
+    init_item_text_links(mut mut_links, tables[1u64], tables[2u64], tables[3u64])
+    let table = tables[0u64]
+    let options = rows(true)
+    for i in 0i64..table.count {
+        begin_row(mut options)
+        string_field(mut options, "id", table_text_at(table, i, "Id")?)
+        let markup = table_text_at(table, i, "Text")?
+        string_field(mut options, "effect_html", harvest_tags(markup, mut_links))
+        let tier = m_ref_at(table, i, "Tier")
+        if tier < 0i64 { fail CliError.Failure { message: "Missing Harvest craft tier at row ${i}" } }
+        raw_field(mut options, "tier", "${tier}")
+        string_field(mut options, "effect", table_text_at(table, i, "Description")?)
+        let is_enchant = table_ref_at_local(table, i, "IsEnchant") != 0i64
+        raw_field(mut options, "is_enchant", if is_enchant { "true" } else { "false" })
+        let proportional = table_ref_at_local(table, i, "IsProportionalToStackSize") != 0i64
+        raw_field(mut options, "is_proportional_to_stack_size", if proportional { "true" } else { "false" })
+        module_integer(mut options, "game_mode", table, i, "GameMode")?
+        raw_field(mut options, "ordinal", "${i}")
+        let kinds = table_list_at(table, i, "LifeforceTypes")?
+        let values = table_list_at(table, i, "LifeforceCosts")?
+        if kinds.count != values.count { fail CliError.Failure { message: "Mismatched Harvest lifeforce values at row ${i}" } }
+        for j in 0i64..kinds.count {
+            let raw_kind = kinds.integer(j)
+            let name = pypoe_blood.game.enum_label("LifeforceTypes", raw_kind)
+            if name.len() == 0u64 { fail CliError.Failure { message: "Unknown lifeforce type: ${raw_kind}" } }
+            raw_field(mut options, "cost_${name}", "${values.integer(j)}")
+        }
+        end_row(mut options)
+    }
+    let pages: Vec<ModulePage> = Vec.new<ModulePage>()
+    pages.push(finish_rows(mut options, "harvest_crafting_options"))
+    pages
+}
+
+fn table_ref_at_local(t: pypoe_blood.game.Table, row: i64, key: str) -> i64 {
+    let col = t.column(key)
+    if col.size == 0i64 { return 0i64 }
+    let xs = t.cells(row, col)
+    if xs.count == 0i64 || xs.missing(0i64) { return 0i64 }
+    xs.integer(0i64)
+}

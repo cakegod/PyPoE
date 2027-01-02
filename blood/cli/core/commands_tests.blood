@@ -1,0 +1,112 @@
+namespace pypoe_blood.cli
+
+// (command metadata, option rules, invalid choices and unknown-option masking).
+
+test "command metadata loads the pypoe root slice" {
+    provide { std.sys.Host } {
+        let index = load_index()?
+        let root = command_info(index, "pypoe")?
+        assert root.program == "pypoe"
+        assert command_word(root.children, "table")
+        assert command_word(root.children, "start")
+        assert !command_word(root.children, "")
+        assert root.text.starts_with("Usage: pypoe")
+        let rule = option_rule(root, "--completion")
+        assert rule.found
+        assert rule.values == "bash zsh fish powershell"
+        assert rule.kind == "one"
+        let missing = option_rule(root, "--no-such-flag")
+        assert !missing.found
+        let table = subcommand(index, root, "table")?
+        assert table.program == "pypoe table"
+    }
+}
+
+test "invalid subcommand reports a typed usage error and suggestion" {
+    provide { std.sys.Host } {
+        let index = load_index()?
+        let root = command_info(index, "pypoe")?
+        let err = try {
+            let _ = subcommand(index, root, "tabel")?
+            ""
+        } catch {
+            CliError.Usage { route, message } => "$route|$message"
+            CliError.Failure { message } => "failure|$message"
+        }
+        assert err.starts_with("pypoe|argument COMMAND: invalid choice: 'tabel'")
+        assert err.contains("Did you mean 'pypoe table'?")
+    }
+}
+
+test "unknown option never echoes a password value" {
+    provide { std.sys.Host } {
+        let index = load_index()?
+        let root = command_info(index, "pypoe")?
+        let long = unknown_option(root, "--password=hunter2")
+        let long_text = match long {
+            CliError.Usage { message, .. } => message,
+            CliError.Failure { message } => message,
+        }
+        assert long_text.contains("unrecognized arguments: --password")
+        assert !long_text.contains("hunter2")
+        let short = unknown_option(root, "-qpw=secret")
+        let short_text = match short {
+            CliError.Usage { message, .. } => message,
+            CliError.Failure { message } => message,
+        }
+        assert short_text.contains("unrecognized arguments: -q")
+        assert !short_text.contains("secret")
+    }
+}
+
+test "check_directory rejects stdout and regular files" {
+    provide { std.sys.Host } {
+        let command = Command {
+            program: "pypoe table export",
+            children: "", options: "", directories: "--output-dir", required: "",
+            text: "", local_options: "", summary: "", rules: "",
+        }
+        let dash = check_directory(command, "--output-dir", "-")
+        assert dash is .Some
+        let file = check_directory(command, "--output-dir", "data/commands.tsv")
+        assert file is .Some
+        let message = match file {
+            .Some(CliError.Usage { message, .. }) => message,
+            _ => "",
+        }
+        assert message.contains("expected a directory, found a file: data/commands.tsv")
+        let dir = check_directory(command, "--output-dir", "data")
+        assert dir is .None
+    }
+}
+
+test "similarity is bounded and exact matches score one" {
+    assert similarity("table", "table") == 1.0f64
+    assert similarity("", "") == 1.0f64
+    let close = similarity("tabel", "table")
+    assert close >= 0.6f64 && close < 1.0f64
+    assert similarity("zzzz", "table") < 0.6f64
+    assert command_hint("table start config", "tabel", "pypoe ") == "\nDid you mean 'pypoe table'?"
+    assert command_hint("", "anything", "") == ""
+}
+
+// Property: option_rule never accepts a prefix of a flag name.
+test "option rule exact matching property" {
+    verify.property(seed: 901, trials: 120) { mut t =>
+        let flag = "flag-${t.uint_span(0u64, 8u64)}"
+        let spec = "flag-1|||one;flag-2|x y|z|one"
+        let command = Command {
+            program: "p", children: "", options: "", directories: "", required: "",
+            text: "", local_options: "", summary: "", rules: spec,
+        }
+        let rule = option_rule(command, flag)
+        if flag == "flag-1" {
+            assert rule.found && rule.kind == "one" && rule.values == ""
+        } else if flag == "flag-2" {
+            assert rule.found && rule.kind == "one" && rule.values == "x y" && rule.fallback == "z"
+        } else {
+            assert !rule.found
+        }
+        true
+    }
+}

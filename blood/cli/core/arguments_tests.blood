@@ -1,0 +1,42 @@
+namespace pypoe_blood.cli
+
+test "command argument help masks passwords and suggests typos" {
+    provide { std.sys.Host } {
+        let root = load_command("pypoe")?
+        let masked = unknown_option(root, "--wiki-password=private")
+        match masked {
+            CliError.Usage { message, .. } => {
+                assert message.contains("--wiki-password")
+                assert !message.contains("private")
+            }
+            CliError.Failure { .. } => assert false,
+        }
+        let short = unknown_option(root, "-qwprivate")
+        match short {
+            CliError.Usage { message, .. } => {
+                assert message.contains("-q")
+                assert !message.contains("private")
+            }
+            CliError.Failure { .. } => assert false,
+        }
+        assert command_hint("table export gem", "tabel", "pypoe ") == "\nDid you mean 'pypoe table'?"
+        assert command_word(root.children, "table")
+        assert command_word(root.children, "unique")
+    }
+}
+
+test "command rules, similarity and directory checks reject invalid values" {
+    provide { std.sys.Host } {
+        let root = load_command("pypoe")?
+        assert !option_rule(root, "--no-such-option").found
+        assert similarity("table", "table") == 1.0f64
+        assert similarity("table", "tabel") > 0.59f64
+        assert command_hint("table unique", "bogus", "pypoe ") == ""
+        assert !command_word(root.children, "")
+        let request = empty_request("pypoe table")
+        assert request.program == "pypoe table" && request.game_id == 2i64
+        let not_dir = check_directory(root, "--output", "-")
+        assert not_dir.is_some()
+        assert check_directory(root, "--output", "/no/such/blood-dir").is_none()
+    }
+}

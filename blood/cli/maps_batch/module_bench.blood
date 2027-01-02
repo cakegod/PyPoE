@@ -1,0 +1,168 @@
+namespace pypoe_blood.cli
+
+// lookup is a linear scan keyed by the integer RecipeId, so the result does
+// not depend on a hash index; ambiguous or missing IDs still fail loudly.
+
+fn recipe_locations(unlocks: pypoe_blood.game.Table, areas: pypoe_blood.game.Table) -> Vec<(i64, str)> fails { CliError } {
+    let out: Vec<(i64, str)> = []
+    let recipe_col = unlocks.column("RecipeId")
+    for i in 0i64..unlocks.count {
+        let cells = unlocks.cells(i, recipe_col)
+        if cells.count == 0i64 || cells.missing(0i64) { continue }
+        let id = cells.integer(0i64)
+        let desc = unlocks.text(i, unlocks.column("UnlockDescription"))
+        let location = if desc.1 && desc.0.len() > 0u64 {
+            desc.0
+        } else {
+            let area_col = unlocks.column("UnlockArea")
+            let area_cells = unlocks.cells(i, area_col)
+            if area_cells.count > 0i64 && !area_cells.missing(0i64) {
+                let area = area_cells.integer(0i64)
+                if area >= 0i64 && area < areas.count {
+                    table_text_at(areas, area, "Name")?
+                } else { "" }
+            } else { "" }
+        }
+        out.push((id, location))
+    }
+    out
+}
+
+fn lookup_recipe(locations: Vec<(i64, str)>, id: i64) -> (bool, str) {
+    let found = false
+    let value = ""
+    for entry in locations {
+        if entry.0 == id {
+            if found {
+                return (false, "Unknown or ambiguous unlock recipe ID $id")
+            }
+            found = true
+            value = entry.1.clone()
+        }
+    }
+    if !found { return (false, "Unknown or ambiguous unlock recipe ID $id") }
+    (true, value)
+}
+
+pub fn bench_modules(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { CliError } {
+    if t.len() < 11u64 {
+        fail CliError.Failure { message: "Crafting bench export needs all 11 crafting bench tables" }
+    }
+    let source = t[0u64]
+    let options = rows(true)
+    let costs = rows(true)
+    let locations = recipe_locations(t[6u64], t[7u64])?
+    for i in 0i64..source.count {
+        let master = -1i64
+        let hideout_col = source.column("HideoutNPCsKey")
+        let hideout_cells = source.cells(i, hideout_col)
+        if hideout_cells.count > 0i64 && !hideout_cells.missing(0i64) {
+            let hideout = hideout_cells.integer(0i64)
+            if hideout >= 0i64 && hideout < t[1u64].count {
+                let npc_col = t[1u64].column("Hideout_NPCsKey")
+                let npc_cells = t[1u64].cells(hideout, npc_col)
+                if npc_cells.count > 0i64 && !npc_cells.missing(0i64) {
+                    let npc = npc_cells.integer(0i64)
+                    if npc >= 0i64 && npc < t[2u64].count {
+                        let master_col = t[2u64].column("NPCMasterKey")
+                        let master_cells = t[2u64].cells(npc, master_col)
+                        if master_cells.count > 0i64 && !master_cells.missing(0i64) {
+                            master = master_cells.integer(0i64)
+                        }
+                    }
+                }
+            }
+        }
+        begin_row(mut options)
+        if master < 0i64 {
+            string_field(mut options, "npc", "None")
+        } else {
+            string_field(mut options, "npc", table_text_at(t[3u64], master, "Id")?)
+        }
+        module_integer(mut options, "ordinal", source, i, "Order")?
+        let mod_col = source.column("AddMod")
+        let mod_cells = source.cells(i, mod_col)
+        let mod = if mod_cells.count > 0i64 && !mod_cells.missing(0i64) { mod_cells.integer(0i64) } else { -1i64 }
+        let mod = if mod >= 0i64 {
+            mod
+        } else {
+            let enchant_col = source.column("AddEnchantment")
+            let enchant_cells = source.cells(i, enchant_col)
+            if enchant_cells.count > 0i64 && !enchant_cells.missing(0i64) { enchant_cells.integer(0i64) } else { -1i64 }
+        }
+        if mod >= 0i64 {
+            string_field(mut options, "mod_id", table_text_at(t[4u64], mod, "Id")?)
+        }
+        let required = table_integer_at(source, i, "RequiredLevel")?
+        if required > 0i64 { raw_field(mut options, "required_level", "${required}") }
+        let name = table_text_at(source, i, "Name")?
+        if name.len() > 0u64 { string_field(mut options, "name", name) }
+        let classes = table_list_at(source, i, "ItemClasses")?
+        if classes.count > 0i64 {
+            raw_field(mut options, "item_classes", league_ids(t[5u64], classes, "Name")?)
+            raw_field(mut options, "item_classes_ids", league_ids(t[5u64], classes, "Id")?)
+        }
+        let links = table_integer_at(source, i, "Links")?
+        if links > 0i64 { raw_field(mut options, "links", "${links}") }
+        let sockets = table_integer_at(source, i, "Sockets")?
+        if sockets > 0i64 { raw_field(mut options, "sockets", "${sockets}") }
+        let colours = table_text_at(source, i, "SocketColours")?
+        if colours.len() > 0u64 { string_field(mut options, "socket_colours", colours) }
+        let description = table_text_at(source, i, "Description")?
+        if description.len() > 0u64 { string_field(mut options, "description", description) }
+        let recipes = table_list_at(source, i, "RecipeIds")?
+        if recipes.count > 0i64 {
+            let names = ""
+            for j in 0i64..recipes.count {
+                let found = lookup_recipe(locations, recipes.integer(j))
+                if !found.0 { fail CliError.Failure { message: found.1 } }
+                if j > 0i64 { names.push(", ") }
+                names.push(found.1)
+            }
+            string_field(mut options, "recipe_unlock_location", names)
+        }
+        module_integer(mut options, "rank", source, i, "Tier")?
+        let categories = table_list_at(source, i, "CraftingItemClassCategories")?
+        if categories.count > 0i64 {
+            raw_field(mut options, "item_class_categories", league_ids(t[8u64], categories, "Text")?)
+        }
+        let sort_col = source.column("SortCategory")
+        let sort_cells = source.cells(i, sort_col)
+        let affix = if sort_cells.count > 0i64 && !sort_cells.missing(0i64) {
+            let sort = sort_cells.integer(0i64)
+            if sort >= 0i64 && sort < t[9u64].count { table_text_at(t[9u64], sort, "Id")? } else { "" }
+        } else { "" }
+        string_field(mut options, "affix_type", affix)
+        raw_field(mut options, "id", "$i")
+        end_row(mut options)
+        let currencies = table_list_at(source, i, "Cost_BaseItemTypes")?
+        let values = table_list_at(source, i, "Cost_Values")?
+        if currencies.count != values.count {
+            fail CliError.Failure { message: "Mismatched crafting bench costs at row $i" }
+        }
+        for j in 0i64..values.count {
+            begin_row(mut costs)
+            raw_field(mut costs, "option_id", "$i")
+            string_field(mut costs, "name", table_text_at(t[10u64], currencies.integer(j), "Name")?)
+            raw_field(mut costs, "amount", "${values.integer(j)}")
+            end_row(mut costs)
+        }
+    }
+    let pages: Vec<ModulePage> = []
+    pages.push(ModulePage {
+        label: finish_rows_preserve(mut options, "crafting_bench_options"),
+        route: "Crafting bench/crafting_bench_options",
+        body: options.body.clone(),
+    })
+    pages.push(ModulePage {
+        label: finish_rows_preserve(mut costs, "crafting_bench_options_costs"),
+        route: "Crafting bench/crafting_bench_options_costs",
+        body: costs.body.clone(),
+    })
+    pages
+}
+
+fn finish_rows_preserve(mut r: Rows, name: str) -> str {
+    close_rows(mut r)
+    "$name.lua"
+}

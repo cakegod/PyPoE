@@ -1,0 +1,69 @@
+// Language name matching and data-folder selection.
+namespace pypoe_blood.cli
+
+pub fn valid_language(name: str) -> bool {
+    if name.len() == 0u64 { return true }
+    let key = folded("${name.trim()}", 0i64)
+    for option in preferences()[0].choices.split(", ") {
+        if folded("${option}", 0i64) == key { return true }
+    }
+    false
+}
+
+pub fn language_name(name: str) -> str {
+    if name.len() == 0u64 { return "English" }
+    let key = folded("${name.trim()}", 0i64)
+    for option in preferences()[0].choices.split(", ") {
+        if folded("${option}", 0i64) == key { return "${option}" }
+    }
+    "Invalid language '$name'. Choose from ${preferences()[0].choices}."
+}
+
+pub fn build_number(s: str) -> bool {
+    if !s.contains(".") { return false }
+    for part in s.split(".") {
+        if part.len() == 0u64 { return false }
+        for i in 0u64..part.len() {
+            let c = part.byte(i)
+            if c < 48u8 || c > 57u8 { return false }
+        }
+    }
+    true
+}
+
+fn profile_is_source_dir(path: str) -> bool needs { std.sys.Fs } {
+    let ok1 = try { std.sys.Fs.exists("$path/Data/Balance")? } catch { std.sys.IoError { .. } => false }
+    if ok1 { return true }
+    try { std.sys.Fs.exists("$path/Bundles2/_.index.bin")? } catch { std.sys.IoError { .. } => false }
+}
+
+fn profile_default_build() -> str needs { std.sys.Fs } {
+    pypoe_blood.game.read_data("default-build") ?? "1.0.0.5.2"
+}
+
+/// Resolve the source folder for the default build. The error message is
+/// returned separately so callers choose the exit path.
+pub fn source_folder(directory: str, profile: Profile, patch: str, optional: bool) -> (str, str) needs { std.sys.Fs, std.sys.Env } {
+    if patch.len() > 0u64 && !build_number(patch) {
+        return ("", "Invalid patch version; expected dotted numbers.")
+    }
+    if directory.len() > 0u64 { return (settings_local_path(directory), "") }
+    if patch.len() > 0u64 {
+        let path = ".cache/pypoe2/$patch"
+        if !optional && !profile_is_source_dir(path) {
+            return ("", "Patch $patch not found in .cache/pypoe2. Run: pypoe build download --patch $patch (or use --data-dir DIR for a custom cache).")
+        }
+        return (path, "")
+    }
+    match std.sys.Env.var_non_empty("PYPOE2_DATA_DIR") {
+        .Some(value) => return (settings_local_path(value), ""),
+        .None => {}
+    }
+    let configured = setting(profile, "poe2_data_dir")
+    if configured.len() > 0u64 { return (settings_local_path(configured), "") }
+    let build = setting(profile, "build2")
+    if build_number(build) { return (".cache/pypoe2/$build", "") }
+    let cached = ".cache/pypoe2/${profile_default_build()}"
+    if profile_is_source_dir(cached) { return (cached, "") }
+    ("", "Provide --data-dir DIR to read local game files.")
+}

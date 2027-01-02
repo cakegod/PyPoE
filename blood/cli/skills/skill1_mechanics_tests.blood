@@ -1,0 +1,29 @@
+// Contracts: mechanical column targets and emitted stat field prefixes.
+namespace pypoe_blood.cli
+
+test "skill1 mechanics columns keep target order and crit slot sharing" {
+    let columns = skill1_columns()
+    assert columns.len() == 19u64
+    assert columns[0u64].target == "cost_amounts"
+    assert columns[8u64].target == "critical_strike_chance"
+    assert columns[9u64].target == "critical_strike_chance"
+    assert columns[14u64].source == "ManaReservationFlat"
+}
+
+test "skill1 mechanical fields emit present static and level slots only" {
+    let columns = skill1_columns()
+    let m = Skill1Mechanics { bytes: "50,100,1", values: Vec.new<Skill1Text>(), levels: 1i64 }
+    for _i in 0u64..columns.len() { m.values.push(Skill1Text {}) }
+    m.values[0u64] = Skill1Text { start: 0u32, stop: 2u32 }
+    m.values[1u64] = Skill1Text { start: 3u32, stop: 6u32 }
+    m.values[2u64] = Skill1Text { start: 7u32, stop: 8u32 }
+    let normal = skill1_mechanical_fields(m, false, 0i64)
+    assert normal.len() == 2u64
+    assert normal[0u64].0 == "static_cost_amounts" && normal[0u64].1 == "50"
+    assert normal[1u64].0 == "static_cost_types" && normal[1u64].1 == "100"
+    let support = skill1_mechanical_fields(m, true, 1i64)
+    assert support.len() == 0u64
+    let static_support = skill1_mechanical_fields(m, true, 0i64)
+    assert static_support.len() == 3u64
+    assert static_support[2u64].0 == "static_cost_multiplier" && static_support[2u64].1 == "1"
+}

@@ -1,0 +1,359 @@
+// Module page builders, Lua quoting, keyed fields and pack formatting.
+namespace pypoe_blood.cli
+
+
+pub fn rows(first: bool) -> Rows {
+    Rows { first, count: 0i64, body: "local data = {" }
+}
+
+
+pub fn begin_row(mut r: Rows) {
+    if r.count > 0i64 {
+        r.body.push(",\n")
+    } else if !r.first {
+        r.body.push("\n")
+    }
+    r.body.push("\t{\n")
+    r.count += 1i64
+}
+
+
+pub fn end_row(mut r: Rows) {
+    r.body.push("\t}")
+}
+
+
+pub fn raw_field(mut r: Rows, key: str, value: str) {
+    let separator = if r.first { ", \n" } else { ",\n" }
+    r.body.push("\t\t")
+    r.body.push(key)
+    r.body.push(" = ")
+    r.body.push(value)
+    r.body.push(separator)
+}
+
+
+pub fn string_field(mut r: Rows, key: str, value: str) {
+    let rendered = if r.first { first_quote(value, QuoteFlags { br: true, key: false }) } else { module_string(value, true) }
+    raw_field(mut r, key, rendered)
+}
+
+
+pub fn close_rows(mut r: Rows) {
+    if !r.first {
+        if r.count == 0i64 { r.body.push("\n") }
+        r.body.push("\n")
+    }
+    r.body.push("}\nreturn data")
+}
+
+
+pub fn finish_rows(mut r: Rows, name: str) -> ModulePage {
+    finish_rows_at(mut r, "", name, "")
+}
+
+
+pub fn finish_rows_at(mut r: Rows, group: str, name: str, prefix: str) -> ModulePage {
+    close_rows(mut r)
+    let file = "${prefix}${name}"
+    let label = if r.first { "$file.lua" } else { "lua_module_$file.lua" }
+    let route = if group.len() > 0u64 { "Module:${group}/${name}" } else { "" }
+    ModulePage { label, route, body: r.body.clone() }
+}
+
+
+pub fn module_page(first: bool, file: str, route: str, body: str) -> ModulePage {
+    let label = if first { "$file.lua" } else { "lua_module_$file.lua" }
+    ModulePage { label, route: "Module:$route", body: body.clone() }
+}
+
+
+pub fn lua_quote(text: str) -> str {
+    let out = "\""
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c == 34u8 || c == 92u8 { out.push("\\") }
+        if c == 10u8 {
+            out.push("\\")
+            out.push("n")
+        } else if c == 13u8 {
+            out.push("\\")
+            out.push("r")
+        } else {
+            std.text.push_scalar(mut out, c.to_u32())
+        }
+    }
+    out.push("\"")
+    out
+}
+
+
+pub fn lua_identifier(text: str) -> bool {
+    if text.len() == 0u64 { return false }
+    let first = text.byte(0u64)
+    let alpha = (first >= 65u8 && first <= 90u8) || (first >= 97u8 && first <= 122u8) || first == 95u8
+    if !alpha { return false }
+    for i in 1u64..text.len() {
+        let c = text.byte(i)
+        let ok = (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8)
+            || (c >= 48u8 && c <= 57u8) || c == 95u8
+        if !ok { return false }
+    }
+    true
+}
+
+
+pub fn lua_key(text: str) -> str {
+    if lua_identifier(text) { return text.clone() }
+    "[${m_single_quote(text)}]"
+}
+
+
+pub fn first_key(id: str) -> str {
+    let name = lua_key(id)
+    if !name.starts_with("[") { return name }
+    "[${first_quote(id, QuoteFlags { br: false, key: true })}]"
+}
+
+/// PoE 1 Lua uses double quotes and does not indent scalar sequences.
+@derive(Copy)
+pub struct QuoteFlags { pub br: bool = false, pub key: bool = false }
+
+
+pub fn first_quote(text: str, flags: QuoteFlags) -> str {
+    let br = flags.br
+    let key = flags.key
+    let out: Vec<u8> = Vec.new<u8>()
+    out.push(34u8)
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c == 13u8 {
+            if key { out.push(92u8); out.push(114u8) }
+            continue
+        }
+        if c == 10u8 {
+            if br {
+                out.push(60u8); out.push(98u8); out.push(114u8); out.push(62u8)
+            } else { out.push(92u8); out.push(110u8) }
+            continue
+        }
+        if c == 34u8 || c == 92u8 { out.push(92u8) }
+        out.push(c)
+    }
+    out.push(34u8)
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+
+pub fn module_string(s: str, br: bool) -> str {
+    let buf: Vec<u8> = Vec.new<u8>()
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if c == 13u8 { continue }
+        if br && c == 10u8 {
+            buf.push(60u8); buf.push(98u8); buf.push(114u8); buf.push(62u8)
+        } else { buf.push(c) }
+    }
+    m_single_quote(std.text.from_utf8_lossy(buf.view_of()))
+}
+
+
+pub fn keyed_start(mut data: str, key: str) {
+    data.push("\t")
+    data.push(first_key(key))
+    data.push(" = \t{\n")
+}
+
+
+pub fn keyed_end(mut data: str) {
+    data.push("\t}, \n")
+}
+
+
+pub fn keyed_field(mut data: str, key: str, raw: str) {
+    data.push("\t\t")
+    data.push(key)
+    data.push(" = ")
+    data.push(raw)
+    data.push(", \n")
+}
+
+
+/// Convert `<Colour>{line}` fragments in Necropolis pack text. Unknown or
+/// malformed fragments stay literal source text.
+pub fn pack_markup(text: str) -> str {
+    let value = ""
+    let i: u64 = 0u64
+    while i < text.len {
+        if text.byte(i) == 60u8 {
+            let at = find_byte(text, i + 1u64, 62u8)
+            if at > i + 1u64 && at + 1u64 < text.len && text.byte(at + 1u64) == 123u8 {
+                let from = at + 2u64
+                let stop = find_byte(text, from, 125u8)
+                if stop < text.len && stop > from {
+                    let tag = folded_ascii(text[(i + 1u64)..at])
+                    let body = text[from..stop].clone()
+                    let lines = body.split("\n")
+                    for j in 0u64..lines.len() {
+                        let line = lines[j]
+                        if j + 1u64 == lines.len() && line.len() == 0u64 { break }
+                        if j > 0u64 { value.push("\n") }
+                        value.push("{{c|")
+                        value.push(tag)
+                        value.push("|")
+                        value.push(line)
+                        value.push("}}")
+                    }
+                    i = stop + 1u64
+                    continue
+                }
+            }
+        }
+        std.text.push_scalar(mut value, text.byte(i).to_u32())
+        i += 1u64
+    }
+    value
+}
+
+
+pub fn find_byte(text: str, from: u64, target: u8) -> u64 {
+    let i = from
+    while i < text.len {
+        if text.byte(i) == target { return i }
+        i += 1u64
+    }
+    text.len
+}
+
+
+pub fn folded_ascii(text: str) -> str {
+    let out = ""
+    for i in 0u64..text.len {
+        let c = text.byte(i)
+        std.text.push_scalar(mut out, if c >= 65u8 && c <= 90u8 { (c + 32u8).to_u32() } else { c.to_u32() })
+    }
+    out
+}
+
+
+/// Decorate a pack description's first line with category prefixes and render
+/// subsequent lines as bullet items.
+pub fn pack_desc(text: str, leader: bool, cat_names: Vec<str>, cat_tags: Vec<str>) -> str {
+    let markup = pack_markup(text)
+    let lines = markup.split("\n")
+    let result = ""
+    for i in 0u64..lines.len() {
+        let raw = lines[i]
+        if i + 1u64 == lines.len() && raw.len() == 0u64 { break }
+        let line = if raw.ends_with("\r") { raw[0u64..(raw.len() - 1u64)].clone() } else { raw.clone() }
+        if i == 0u64 && !leader {
+            let decorated = line.clone()
+            for k in 0u64..cat_names.len() {
+                if text_contains(decorated, cat_names[k]) {
+                    let next = "{{moncat|${cat_tags[k]}}}$decorated"
+                    decorated = next
+                }
+            }
+            result.push(decorated)
+            continue
+        }
+        if i > 0u64 {
+            result.push("\n")
+            if !leader {
+                result.push("* ")
+            } else if line.len() > 0u64 && !text_contains(line, "Pack Leader") {
+                if line.starts_with("{{c|white|") { result.push("* ") } else { result.push("** ") }
+            }
+        }
+        result.push(line)
+    }
+    result
+}
+
+
+pub fn text_contains(text: str, needle: str) -> bool {
+    if needle.len() == 0u64 { return true }
+    if needle.len() > text.len() { return false }
+    for start in 0u64..(text.len() - needle.len() + 1u64) {
+        let same = for j in 0u64..needle.len() {
+            if text.byte(start + j) != needle.byte(j) { break false }
+        } else { true }
+        if same { return true }
+    }
+    false
+}
+
+
+/// Column helpers shared by the Lua module builders. Missing cells fail with
+/// a typed error instead of panicking during export.
+pub fn table_text_at(t: pypoe_blood.game.Table, row: i64, key: str) -> str fails { CliError } {
+    let col = t.column(key)
+    if col.size == 0i64 { fail CliError.Failure { message: "Missing field: $key" } }
+    let value = t.text(row, col)
+    if !value.1 { fail CliError.Failure { message: "Invalid text field: $key" } }
+    value.0
+}
+
+
+pub fn table_integer_at(t: pypoe_blood.game.Table, row: i64, key: str) -> i64 fails { CliError } {
+    let col = t.column(key)
+    let cells = t.cells(row, col)
+    if cells.count == 0i64 { fail CliError.Failure { message: "Missing field: $key" } }
+    cells.integer(0i64)
+}
+
+
+pub fn table_list_at(t: pypoe_blood.game.Table, row: i64, key: str) -> pypoe_blood.game.Cells fails { CliError } {
+    let col = t.column(key)
+    let list = t.list(row, col)
+    if !list.1 { fail CliError.Failure { message: "Invalid list: $key" } }
+    list.0
+}
+
+
+/// Render the Minimap module lookup from a decoded MinimapIcons table.
+pub fn minimap_pages(t: pypoe_blood.game.Table, first: bool) -> (ModulePage, ModulePage) fails { CliError } {
+    let icons = rows(first)
+    let lookup = "local data = {\n"
+    let id_col = t.column("Id")
+    let seen: Vec<str> = Vec.new<str>()
+    for row in 0i64..t.count {
+        let value = t.text(row, id_col)
+        if !value.1 { fail CliError.Failure { message: "Invalid minimap ID at row $row" } }
+        let id = value.0
+        for previous in seen {
+            if previous == id { fail CliError.Failure { message: "Duplicate lookup ID: $id" } }
+        }
+        seen.push(id.clone())
+        begin_row(mut icons)
+        string_field(mut icons, "id", id)
+        end_row(mut icons)
+        lookup.push("\t")
+        lookup.push(lua_key(id))
+        lookup.push(" = ")
+        lookup.push("${row + 1i64}")
+        lookup.push(if first { ", \n" } else { ",\n" })
+    }
+    close_rows(mut icons)
+    let icons_page = module_page(first, "minimap_icons", "Minimap/minimap_icons", icons.body)
+    lookup.push("}\nreturn data")
+    let lookup_page = module_page(first, "minimap_icons_lookup", "Minimap/minimap_icons_lookup", lookup)
+    (icons_page, lookup_page)
+}
+
+
+pub fn m_single_quote(text: str) -> str {
+    let out: Vec<u8> = Vec.new<u8>()
+    out.push(39u8)
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c == 10u8 { out.push(92u8); out.push(110u8) }
+        else if c == 13u8 { out.push(92u8); out.push(114u8) }
+        else {
+            if c == 39u8 || c == 92u8 { out.push(92u8) }
+            out.push(c)
+        }
+    }
+    out.push(39u8)
+    std.text.from_utf8_lossy(out.view_of())
+}

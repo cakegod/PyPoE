@@ -1,0 +1,118 @@
+namespace pypoe_blood.cli
+
+fn batch_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
+fn batch_alpha(c: u8) -> bool { (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) }
+
+/// Keep runs of underscores distinct from spaces without creating wiki signatures.
+pub fn batch_title(prefix: str, id: str) -> str {
+    let title = "${prefix}"
+    let i: u64 = 0u64
+    while i < id.len() {
+        let c = id.byte(i)
+        i += 1u64
+        if c != 95u8 {
+            if c == 45u8 || c == 126u8 { title.push("-") }
+            title.push(std.text.from_utf8_lossy([c]))
+            continue
+        }
+        let start = i - 1u64
+        while i < id.len() && id.byte(i) == 95u8 { i += 1u64 }
+        if i - start > 2u64 { title.push("~-${i - start}~") }
+        else if i - start == 2u64 { title.push("~~") }
+        else { title.push("~") }
+    }
+    title
+}
+
+pub fn batch_filename(n: i64, title: str) -> str {
+    let safe = ""
+    let replaced = false
+    for i in 0u64..title.len() {
+        let c = title.byte(i)
+        let allowed = batch_alpha(c) || batch_digit(c) || c == 46u8 || c == 95u8 || c == 45u8 || c == 32u8
+        if safe.len() == 0u64 && (c == 46u8 || c == 32u8) { continue }
+        if allowed { std.text.push_scalar(mut safe, c.to_u32()) }
+        else if !replaced { safe.push("_") }
+        replaced = !allowed
+    }
+    let end = safe.len()
+    while end > 0u64 && (safe.byte(end - 1u64) == 32u8 || safe.byte(end - 1u64) == 46u8) { end -= 1u64 }
+    let digits = "${n}"
+    let file = ""
+    let pad = if digits.len() < 5u64 { 5u64 - digits.len() } else { 0u64 }
+    for _ in 0u64..pad { file.push("0") }
+    file.push(digits)
+    file.push("_")
+    if end == 0u64 { file.push("page") }
+    else {
+        let limit = if end > 150u64 { 150u64 } else { end }
+        file.push("${safe[0u64..limit]}")
+    }
+    file.push(".wiki")
+    file
+}
+
+/// Length-prefixed frame: 4 little-endian bytes, then the value bytes.
+pub fn batch_frame(mut out: str, value: str) {
+    for i in 0u64..4u64 {
+        let shift = i * 8u64
+        out.push(std.text.from_utf8_lossy([((value.len() >> shift) & 255u64).to_u8()]))
+    }
+    out.push(value)
+}
+
+pub fn batch_families(game_id: i64) -> Vec<str> {
+    let result: Vec<str> = Vec.new<str>()
+    let names = if game_id == 2i64 {
+        "items,uniques,mods,passive,alternate passive,area,lua ot,lua minimap,lua monster,lua packs,lua keywords,lua tags,lua gemtags,ascendancy"
+    } else {
+        "items,skills,mods,passives,alt-passives,areas,monsters,masteries,incursion,maps,map-series,atlas-nodes,lua-ot,lua-minimap,lua-monster,lua-packs,lua-bestiary,lua-blight,lua-crafting-bench,lua-delve,lua-harvest,lua-heist,lua-pantheon,lua-synthesis,lua-mercenaries"
+    }
+    for part in names.split(",") { result.push("${part}") }
+    result
+}
+
+/// ASCII title key used by snapshots: trim, collapse spaces/underscores, strip
+/// leading colons, and capitalize the first UTF-8 scalar. Full ICU title
+/// normalization is supplied by the C adapter; ASCII is exact.
+pub fn batch_key(raw: str, game_id: i64) -> str {
+    let key = ""
+    let space = false
+    let at_start = true
+    let colons = true
+    for i in 0u64..raw.len() {
+        let cp = raw.byte(i).to_i64()
+        let white = cp == 95i64 || cp == 32i64 || cp == 9i64 || cp == 10i64 || cp == 13i64
+        if at_start && white { continue }
+        at_start = false
+        if colons && cp == 58i64 { continue }
+        colons = false
+        if white { space = key.len() > 0u64 }
+        else {
+            if space { key.push(" "); space = false }
+            key.push(std.text.from_utf8_lossy([raw.byte(i)]))
+        }
+    }
+    let names = if game_id == 2i64 {
+        ["Template", "Module", "Passive Skill", "Modifier", "Monster", "Stat", "Skill", "Area", "Guide", "Map", "Category", "Help", "MediaWiki", "Widget", "File", "Path of Exile 2 Wiki", "Buff"]
+    } else {
+        ["Template", "Module", "Passive Skill", "Modifier", "Monster", "Stat", "Skill", "Area", "Guide", "Map", "Category", "Help", "MediaWiki", "Widget", "File", "Path of Exile Wiki", "Mastery"]
+    }
+    let folded_text = std.text.ascii_lower_str(key)
+    for ns in names {
+        let prefix = "${ns}:"
+        let folded_prefix = std.text.ascii_lower_str(prefix)
+        if folded_text.starts_with(folded_prefix) {
+            let rest = "${key[prefix.len()..].trim()}"
+            if rest.len() > 0u64 {
+                let first = rest.byte(0u64)
+                let upper = if first >= 97u8 && first <= 122u8 { first - 32u8 } else { first }
+                return "${ns}:${std.text.from_utf8_lossy([upper])}${rest[1u64..]}"
+            }
+        }
+    }
+    if key.len() == 0u64 { return "" }
+    let first = key.byte(0u64)
+    let upper = if first >= 97u8 && first <= 122u8 { first - 32u8 } else { first }
+    "${std.text.from_utf8_lossy([upper])}${key[1u64..]}"
+}

@@ -1,0 +1,69 @@
+// The JSON document parser is supplied by the caller as typed values; this
+// module keeps the exact diagnostics and row metadata rules.
+namespace pypoe_blood.cli
+
+@derive(Copy, Eq)
+pub enum SnapshotKind { Obj, Arr, Str, Bool, Int, Float, Null }
+
+pub fn snapshot_kind_name(kind: SnapshotKind) -> str {
+    match kind {
+        .Obj => "object"
+        .Arr => "array"
+        .Str => "str"
+        .Bool => "bool"
+        .Int => "int"
+        .Float => "float"
+        .Null => "null"
+    }
+}
+
+pub fn snapshot_expect(actual: SnapshotKind, expected: SnapshotKind, prefix: str, location: str) -> (str, bool) {
+    if actual == expected { return ("", true) }
+    ("${prefix}Expected `${snapshot_kind_name(expected)}`, got `${snapshot_kind_name(actual)}`${location}", false)
+}
+
+pub fn snapshot_nonblank(value: str, prefix: str, location: str) -> (str, bool) {
+    if value.trim().len() > 0u64 { return ("", true) }
+    ("${prefix}Expected `str` matching regex '\\\\S' - at `${location}`", false)
+}
+
+pub struct SnapshotMeta {
+    pub source: Option<str> = Option.None
+    pub fetched_at: Option<str> = Option.None
+    pub aliases: Vec<(str, str)> = Vec.new<(str, str)>()
+}
+
+pub fn validate_snapshot_metadata(meta: SnapshotMeta, prefix: str) -> (str, bool) {
+    if meta.source.is_some() {
+        let ok = snapshot_nonblank(meta.source.clone().unwrap_or(""), prefix, "$.source")
+        if !ok.1 { return ok }
+    }
+    if meta.fetched_at.is_some() {
+        let ok = snapshot_nonblank(meta.fetched_at.clone().unwrap_or(""), prefix, "$.fetched_at")
+        if !ok.1 { return ok }
+    }
+    for alias in meta.aliases.clone() {
+        if alias.0.trim().len() == 0u64 {
+            return ("${prefix}Expected `str` matching regex '\\\\S' - at `key` in `$.aliases`", false)
+        }
+        if alias.1.trim().len() == 0u64 {
+            return ("${prefix}Expected `str` matching regex '\\\\S' - at `$.aliases[...]`", false)
+        }
+    }
+    ("", true)
+}
+
+/// Return the prefix used for row diagnostics, including the 1-based row number.
+pub fn snapshot_row_prefix(path: str, number: i64) -> str {
+    "${path}: unique item ${number}: "
+}
+
+pub fn validate_snapshot_required(fields: Vec<str>, prefix: str) -> (str, bool) {
+    let required = ["name", "base_item", "class_id"]
+    for key in required {
+        let found = false
+        for name in fields { if name == key { found = true } }
+        if !found { return ("${prefix}Object missing required field `${key}`", false) }
+    }
+    ("", true)
+}

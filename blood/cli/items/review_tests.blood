@@ -1,0 +1,29 @@
+// Contracts: item identity checks and gem field capability masks.
+namespace pypoe_blood.cli
+
+test "review rejects missing, malformed and conflicting metadata identities" {
+    let empty: Map<str, str> = Map.new<str, str>()
+    let (_, err) = item_identity(empty, "")
+    assert err == "Item identity requires exactly one explicit game metadata ID"
+    let bad: Map<str, str> = Map.new<str, str>()
+    bad.insert("metadata_id", "not-a-metadata-id")
+    let (_, bad_err) = item_identity(bad, "")
+    assert bad_err == "Item identity requires exactly one explicit game metadata ID"
+    let good: Map<str, str> = Map.new<str, str>()
+    good.insert("metadata_id", "Metadata/Items/Currency/CurrencyRerollRare")
+    let (id, ok) = item_identity(good, "")
+    assert id == "Metadata/Items/Currency/CurrencyRerollRare" && ok == ""
+}
+
+test "gem capabilities mark tables and identity fields as owned but not editable" {
+    let table = gem_capabilities("gem_levels")
+    assert !table.editable && table.owned && !table.stat_text
+    let identity = gem_capabilities("gem_effect_id")
+    assert !identity.editable && identity.owned && !identity.progression
+    let name = gem_capabilities("gem_min_level")
+    assert name.editable && name.owned && name.progression
+    let stat = gem_capabilities("stat_text")
+    assert stat.editable && stat.owned && stat.stat_text
+    let unknown = gem_capabilities("custom_editor_field")
+    assert !unknown.editable && !unknown.owned && !unknown.progression
+}

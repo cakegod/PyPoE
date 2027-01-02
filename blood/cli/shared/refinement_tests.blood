@@ -1,0 +1,118 @@
+// Contracts for refined boundary types and property based validation.
+namespace pypoe_blood.cli
+
+test "refined patch and sha boundaries agree with validators" {
+    let good_patch = pypoe_blood.source.patch_version("1.0.0.5.2")
+    assert good_patch.is_some()
+    assert pypoe_blood.source.patch_version("1..2").is_none()
+    assert pypoe_blood.source.patch_version("1.0.x").is_none()
+    assert pypoe_blood.source.patch_version("").is_none()
+    match good_patch {
+        .Some(pv) => {
+            assert pypoe_blood.source.patch_text(pv) == "1.0.0.5.2"
+            assert pypoe_blood.source.valid_patch_str("1.0.0.5.2")
+        },
+        .None => assert false,
+    }
+
+    let digest = pypoe_blood.source.sha256_hex_str("abc")
+    let refined = pypoe_blood.source.sha256_digest(digest)
+    assert refined.is_some()
+    assert pypoe_blood.source.sha256_digest("ABC").is_none()
+    assert pypoe_blood.source.sha256_digest("abc").is_none()
+    match refined {
+        .Some(h) => assert pypoe_blood.source.sha256_text(h) == digest,
+        .None => assert false,
+    }
+    let computed = pypoe_blood.source.bytes_sha256_digest(std.bytes.of_str("abc").view_of())
+    assert pypoe_blood.source.sha256_text(computed) == digest
+}
+
+test "refined patch drives the pinned index boundary" {
+    provide { std.sys.MemFs } {
+        let payload = std.bytes.of_str("test")
+        std.sys.Fs.make_dir_all("/root/Bundles2")?
+        std.sys.Fs.write("/root/Bundles2/_.index.bin", payload)?
+        let hash = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+        let raw_patch = "1.0.0.0"
+        let parsed = pypoe_blood.source.patch_version(raw_patch)
+        match parsed {
+            .Some(pv) => {
+                let pinned = pypoe_blood.source.pinned_index_typed("/root", pv)
+                assert !pinned.failed && pinned.text == hash
+                let digest = "stale"
+                let choice = pypoe_blood.source.resolve_pinned_typed("/root", pv, mut digest)
+                assert !choice.failed && choice.text == raw_patch && digest == hash
+            },
+            .None => assert false,
+        }
+    }
+}
+
+test "refined setting keys round trip through typed accessors" {
+    let key = setting_key("language")
+    assert key.is_some()
+    assert setting_key("").is_none()
+    assert setting_key("1language").is_none()
+    assert setting_key("bad key").is_none()
+    let prefs = preferences()
+    let profile = Profile {}
+    for _ in 0..prefs.len() {
+        profile.saved.push(Saved {})
+        profile.old.push(Saved {})
+    }
+    profile.saved[0].value = "French"
+    match key {
+        .Some(k) => {
+            assert setting_key_text(k) == "language"
+            assert known_setting_key(k)
+            assert setting_typed(profile, k) == setting(profile, "language")
+            let out = ""
+            let (typed, ok) = write_setting_typed(mut out, k, "German", "")
+            let plain = ""
+            let (want, ok2) = write_setting(mut plain, "language", "German", "")
+            assert ok && ok2 && typed == want
+        },
+        .None => assert false,
+    }
+    let unknown = setting_key("unknown_key")
+    match unknown {
+        .Some(k) => assert !known_setting_key(k),
+        .None => assert false,
+    }
+}
+
+test "refined boundary property tests with shrinking" {
+    verify.property(seed: 2026, trials: 120) { mut t =>
+        let n = t.uint_span(0u64, 12u64)
+        let raw = ""
+        for _ in 0..n {
+            let choice = t.uint_span(0u64, 13u64)
+            let c: u32 = if choice < 10u64 { (48u64 + choice).to_u32() }
+                else if choice == 10u64 { 46u32 }
+                else if choice == 11u64 { 97u32 }
+                else { 45u32 }
+            raw.push_scalar(c)
+        }
+        let bytes = std.bytes.of_str(raw)
+        assert pypoe_blood.source.patch_version(raw).is_some()
+            == pypoe_blood.source.valid_patch(bytes)
+        true
+    }
+    verify.property(seed: 2027, trials: 120) { mut t =>
+        let n = t.uint_span(0u64, 70u64)
+        let raw = ""
+        for _ in 0..n {
+            let choice = t.uint_span(0u64, 18u64)
+            let c: u32 = if choice < 10u64 { (48u64 + choice).to_u32() }
+                else if choice < 16u64 { (97u64 + choice - 10u64).to_u32() }
+                else if choice == 16u64 { 65u32 }
+                else { 71u32 }
+            raw.push_scalar(c)
+        }
+        let bytes = std.bytes.of_str(raw)
+        assert pypoe_blood.source.sha256_digest(raw).is_some()
+            == pypoe_blood.source.valid_sha256(bytes)
+        true
+    }
+}

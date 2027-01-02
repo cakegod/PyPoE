@@ -1,0 +1,310 @@
+// Baseline files are untrusted JSON; every identity and count is checked before
+// the data is used for comparison.
+namespace pypoe_blood.cli
+
+@derive(Copy)
+pub struct PreviousGem {
+    pub row: i64 = -1i64
+    pub matched: bool = false
+}
+
+pub struct GemBaseline {
+    pub text: str = ""
+    pub root: std.json.Value = .Null
+    pub index: Map<str, i64> = Map.new<str, i64>()
+    pub records: Vec<PreviousGem> = Vec.new<PreviousGem>()
+    pub build: str = ""
+    pub digest: str = ""
+}
+
+pub fn gr_json_parse(text: str) -> (std.json.Value, str) {
+    let value = std.json.decode_value_bytes(std.bytes.of_str(text).view_of(), 128u64) catch {
+        std.json.Bad { .. } => return (.Null, "Invalid JSON")
+    }
+    (value, "")
+}
+
+pub fn gr_jfield(v: std.json.Value, key: str) -> Option<std.json.Value> {
+    match v {
+        .Object { keys, values } => {
+            let i: u64 = 0u64
+            while i < keys.len() && i < values.len() {
+                if keys.get(i) == key { return Option.Some(values.get(i).clone()) }
+                i += 1u64
+            }
+            Option.None
+        },
+        _ => Option.None,
+    }
+}
+
+pub fn gr_jstr(v: std.json.Value) -> (str, bool) {
+    match v {
+        .Str { value } => (value.clone(), true),
+        _ => ("", false),
+    }
+}
+
+pub fn gr_ji64(v: std.json.Value) -> (i64, bool) {
+    match v {
+        .Number { value } => {
+            let n = try { std.num.parse_i64(value.text)? } catch { std.Malformed { .. } => return (0i64, false), std.Overflow { .. } => return (0i64, false) }
+            (n, true)
+        },
+        _ => (0i64, false),
+    }
+}
+
+pub fn gr_jbool(v: std.json.Value) -> (bool, bool) {
+    match v {
+        .Bool { value } => (value, true),
+        _ => (false, false),
+    }
+}
+
+pub fn gr_jarray(v: std.json.Value) -> (bool, Vec<std.json.Value>) {
+    match v {
+        .List { items } => {
+            let out: Vec<std.json.Value> = Vec.new<std.json.Value>()
+            let i: u64 = 0u64
+            while i < items.len() {
+                out.push(items.get(i).clone())
+                i += 1u64
+            }
+            (true, out)
+        },
+        _ => (false, Vec.new<std.json.Value>()),
+    }
+}
+
+pub fn gr_jobject(v: std.json.Value) -> bool {
+    match v {
+        .Object { .. } => true,
+        _ => false,
+    }
+}
+
+pub fn gr_is_null(v: std.json.Value) -> bool {
+    match v {
+        .Null => true,
+        _ => false,
+    }
+}
+
+pub fn field(row: std.json.Value, key: str) -> str {
+    let got = gr_jfield(row, key)
+    if got.is_none() { return "" }
+    let (text, ok) = gr_jstr(got.unwrap_or(.Null))
+    if ok { text } else { "" }
+}
+
+
+
+pub fn required_member(row: std.json.Value, key: str) -> (std.json.Value, str) {
+    let got = gr_jfield(row, key)
+    if got.is_none() { return (.Null, "Invalid gem audit baseline: Object missing required field `${key}`") }
+    (got.unwrap_or(.Null), "")
+}
+
+pub fn baseline_id(value: str) -> bool {
+    if value.len() == 0u64 { return false }
+    for i in 0u64..value.len() {
+        let c = value.byte(i)
+        if c >= 128u8 { continue } // Unicode ids are accepted after UTF-8 validation.
+        if !((c >= 48u8 && c <= 57u8) || (c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8)
+            || c == 95u8 || c == 45u8) { return false }
+    }
+    true
+}
+
+pub fn valid_metadata(path: str) -> bool {
+    if !path.starts_with("Metadata/") || path.ends_with("/") { return false }
+    let rest = "${path[9u64..]}"
+    for part in rest.split("/") {
+        if !baseline_id(part) { return false }
+    }
+    path.len() > 9u64
+}
+
+fn gr_valid_findings(findings: Vec<std.json.Value>) -> bool {
+    for note in findings {
+        if field(note, "severity") != "review" || field(note, "check").len() == 0u64 {
+            return false
+        }
+    }
+    true
+}
+
+/// Validate one baseline record and return an error text ("" if valid).
+pub fn validate_previous(row: std.json.Value) -> str {
+    let incomplete = "Baseline must be a complete gem audit without errors"
+    for key in ["id", "name", "effect", "variant", "game_class"] {
+        let (v, err) = required_member(row, key)
+        if err.len() > 0u64 { return err }
+        let (text, ok) = gr_jstr(v)
+        let nullable = key == "effect" || key == "variant"
+        if !ok && !(nullable && gr_is_null(v)) {
+            return "Invalid gem audit baseline: Expected string for ${key}"
+        }
+        if ok && nullable && text.len() == 0u64 {
+            return "Gem audit baseline identity differs from exported fields for ${field(row, "id")}"
+        }
+    }
+    let fields_opt = gr_jfield(row, "fields")
+    let findings_opt = gr_jfield(row, "findings")
+    if fields_opt.is_none() || findings_opt.is_none() { return incomplete }
+    let fields = fields_opt.unwrap_or(.Null)
+    let findings = findings_opt.unwrap_or(.Null)
+    let _obj = gr_jobject(fields)
+    let (is_arr, notes) = gr_jarray(findings)
+    if !gr_jobject(fields) || !is_arr || field(row, "name").trim().len() == 0u64 {
+        return incomplete
+    }
+    if !gr_valid_findings(notes) { return incomplete }
+    let stats_opt = gr_jfield(row, "untranslated_stats")
+    if stats_opt.is_some() {
+        let (arr, values) = gr_jarray(stats_opt.unwrap_or(.Null))
+        if !arr { return incomplete }
+        for entry in values {
+            let (_text, ok) = gr_jstr(entry)
+            if !ok { return incomplete }
+        }
+    }
+    let reason_opt = gr_jfield(row, "internal_reason")
+    if reason_opt.is_some() {
+        let (_text, ok) = gr_jstr(reason_opt.unwrap_or(.Null))
+        if !ok { return incomplete }
+    }
+    let status = if field(row, "internal_reason").len() > 0u64 { "internal" }
+        else if notes.len() > 0u64 { "review" } else { "checked" }
+    if field(row, "status") != status {
+        return "Gem audit baseline status contradicts findings for ${field(row, "id")}"
+    }
+    // Identity/class shape is validated against the exported fields.
+    let metadata = field(row, "id")
+    let kind = field(fields, "class_id")
+    let skill = gr_skill_gem(metadata, kind)
+    let uncut = gr_uncut_gem(metadata, kind)
+    if !(skill || uncut) {
+        return "Invalid gem audit baseline for ${metadata}: Generated gem class or rarity mismatch"
+    }
+    let base_present = gr_jfield(fields, "base_item_id").is_some()
+    let meta_present = gr_jfield(fields, "metadata_id").is_some()
+    if base_present == meta_present {
+        return "Invalid gem audit baseline for ${metadata}: Item identity requires exactly one explicit game metadata ID"
+    }
+    let id_key = if base_present { "base_item_id" } else { "metadata_id" }
+    let identity = field(fields, id_key)
+    if !valid_metadata(identity) || identity != metadata {
+        return "Invalid gem audit baseline for ${metadata}: Item identity does not match exported fields"
+    }
+    let effect = field(fields, "skill_id")
+    let variant = field(fields, "gem_effect_id")
+    if skill && (effect.len() == 0u64 || variant.len() == 0u64) {
+        return "Invalid gem audit baseline for ${metadata}: A skill gem requires both skill_id and gem_effect_id"
+    }
+    if field(row, "effect") != effect || field(row, "variant") != variant
+        || field(row, "game_class") != kind {
+        return "Gem audit baseline identity differs from exported fields for ${metadata}"
+    }
+    if uncut && (effect.len() > 0u64 || variant.len() > 0u64) {
+        return "Invalid gem audit baseline for ${metadata}: An uncut gem cannot have a skill, variant or progression"
+    }
+    ""
+}
+
+fn gr_skill_gem(_metadata: str, kind: str) -> bool {
+    kind == "Active Skill Gem" || kind == "Meta Skill Gem" || kind == "Support Skill Gem"
+}
+
+fn gr_uncut_gem(_metadata: str, kind: str) -> bool {
+    kind == "UncutSkillGemStackable" || kind == "UncutSupportGemStackable"
+        || kind == "UncutReservationGemStackable"
+}
+
+fn gr_hex_digest(text: str) -> bool {
+    if text.len() != 64u64 { return false }
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if !((c >= 48u8 && c <= 57u8) || (c >= 97u8 && c <= 102u8)) { return false }
+    }
+    true
+}
+
+/// Load a v2 audit baseline. Returns "" on success, or a user-facing error.
+pub fn load_previous(mut old: GemBaseline, path: str, language: str) -> str
+    needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    if !std.sys.Fs.exists(path)? { return "No such file or directory: ${path}" }
+    old.text = std.sys.Fs.read_text(path)?
+    let (root, parse_err) = gr_json_parse(old.text)
+    if parse_err.len() > 0u64 { return "Invalid gem audit baseline: ${parse_err}" }
+    old.root = root
+    if !gr_jobject(old.root) { return "Invalid gem audit baseline: Expected an object" }
+    let version_v = gr_jfield(old.root, "audit_version")
+    if version_v.is_none() { return "Invalid gem audit baseline: Object missing required field `audit_version`" }
+    let (version, valid) = gr_ji64(version_v.unwrap_or(.Null))
+    if !valid || version != 2i64 {
+        return "Incompatible gem audit baseline; regenerate it with this exporter"
+    }
+    let records_v = gr_jfield(old.root, "records")
+    if records_v.is_none() { return "Invalid gem audit baseline: Object missing required field `records`" }
+    let counts_v = gr_jfield(old.root, "counts")
+    if counts_v.is_none() { return "Invalid gem audit baseline: Object missing required field `counts`" }
+    old.build = field(old.root, "build")
+    old.digest = field(old.root, "bundle_index_sha256")
+    let (records_ok, records) = gr_jarray(records_v.unwrap_or(.Null))
+    let counts_obj_ok = gr_jobject(counts_v.clone().unwrap_or(.Null))
+    if build_number(old.build) == false || !records_ok || !counts_obj_ok {
+        return "Invalid gem audit baseline: Expected a complete audit"
+    }
+    if gr_jfield(old.root, "selected_metadata_ids").is_some() {
+        return "A targeted gem export cannot be a baseline. Use a full gem audit."
+    }
+    if field(old.root, "language") != language {
+        return "Gem audit baseline must use the same language (${language})"
+    }
+    if records.len() == 0u64 || !gr_hex_digest(old.digest) {
+        return "Incomplete gem audit baseline"
+    }
+    let totals: Vec<GemCount> = Vec.new<GemCount>()
+    for row in records.clone() {
+        let metadata = field(row, "id")
+        let variant = field(row, "variant")
+        let key = "${metadata}\u{0000}${variant}" // in-band identity key
+        if old.index.lookup(key.clone()).is_some() {
+            return "Duplicate gem audit identity: (${pypoe_blood.gems.gem_repr(metadata)}, ${if variant.len() > 0u64 { pypoe_blood.gems.gem_repr(variant) } else { "None" }})"
+        }
+        let problem = validate_previous(row)
+        if problem.len() > 0u64 { return problem }
+        increase(mut totals, field(row, "status"))
+        old.index.insert(key.clone(), old.records.len().to_i64())
+        old.records.push(PreviousGem { row: old.records.len().to_i64(), matched: false })
+    }
+    let wrong = "Gem audit baseline counts do not match its records; use the complete, unfiltered report"
+    let counts = counts_v.unwrap_or(.Null)
+    match counts.clone() {
+        .Object { keys, values } => {
+            let i: u64 = 0u64
+            while i < keys.len() && i < values.len() {
+                let k = keys.get(i).clone()
+                if k != "checked" && k != "review" && k != "error" && k != "internal" { return wrong }
+                let (n, ok) = gr_ji64(values.get(i).clone())
+                if !ok { return wrong }
+                let mut_total: i64 = 0i64
+                for tally in totals.clone() {
+                    if tally.key == k { mut_total = tally.count }
+                }
+                if n != 0i64 && n != mut_total { return wrong }
+                i += 1u64
+            }
+        },
+        _ => return wrong,
+    }
+    for tally in totals.clone() {
+        let got = gr_jfield(counts, tally.key)
+        if got.is_none() { return wrong }
+        let (n, ok) = gr_ji64(got.unwrap_or(.Null))
+        if !ok || n != tally.count { return wrong }
+    }
+    ""
+}

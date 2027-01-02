@@ -1,0 +1,116 @@
+namespace pypoe_blood.catalog
+
+// Contract tests for the content-addressed Scribunto catalog.
+
+fn rt_float(value: f64) -> str {
+    let out: str = ""
+    let ok = lua_float_literal(mut out, value)
+    if !ok { return "<not-finite>" }
+    out
+}
+
+test "catalog digest matches SHA-256 vectors" {
+    assert catalog_digest("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    assert catalog_digest("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
+
+test "Lua literals keep bytes, nil, false and large ids exact" {
+    assert lua_u64_literal(18446744073709551615u64) == "\"18446744073709551615\""
+    let cells: Vec<Cell> = [int_cell(0i64), bool_cell(false), nil_cell(), text_cell("\x00")]
+    assert lua_cells_literal(cells) == "{0,false,nil,\"\\000\"}"
+    assert lua_map_literal("quote\"", "\\x") == "{[\"quote\\\"\"]=\"\\\\x\"}"
+    assert rt_float(0.0 / 0.0) == "<not-finite>"
+    assert rt_float(1e15) == "1000000000000000.0"
+    assert rt_float(1.2e15) == "1200000000000000.0"
+    assert rt_float(1e16) == "1e+16"
+    assert rt_float(1e-5) == "1e-05"
+    assert rt_float(1e-4) == "0.0001"
+    assert rt_float(-0.0) == "-0.0"
+}
+
+fn catalog_read_text(path: str) -> str needs { std.sys.Fs } {
+    let data: Vec<u8> = try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => [] }
+    std.text.from_utf8_lossy(data)
+}
+
+test "rows split shards, deduplicate ids and record unindexed rows" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodrelease")?
+        let root = td.path().clone()
+        let none: Vec<str> = []
+        let cat = Catalog {}
+        init(mut cat, root, "1.0", 196608i64, none, "")
+        let fields: Vec<str> = ["Id", "Text"]
+        let types: Vec<str> = ["ref|string", "ref|string"]
+        let flat: Vec<Cell> = [
+            text_cell("dup"), text_cell("x"),
+            nil_cell(), text_cell("y"),
+            text_cell("dup"), text_cell("z"),
+            text_cell(""), text_cell("w"),
+        ]
+        let ds = Dataset {}
+        let err = add_rows(mut cat, "Lookup", fields, types, "Id", flat, 4i64, mut ds, [])
+        assert err == ""
+        assert ds.count == 4i64
+        assert ds.name == "Lookup"
+        assert ds.key == "Id"
+        let dup = unindexed_rows(cat, "Lookup", "dup")
+        assert dup.len() == 2u64 && dup[0] == 0i64 && dup[1] == 2i64
+        let blank = unindexed_rows(cat, "Lookup", "")
+        assert blank.len() == 2u64 && blank[0] == 1i64 && blank[1] == 3i64
+        assert cat.shards.len() == 1u64
+        let shard = catalog_read_text(cat.shards[0u64].path)
+        assert shard.starts_with("return {[\"fields\"]={\"Id\",\"Text\"}")
+        assert shard.contains("[\"ids\"]={[\"dup\"]=0}")
+        let empty = Manifest {}
+        let text = manifest(cat, empty)
+        assert text.starts_with("-- PyPoE ")
+        td.close_quiet()
+    }
+}
+
+test "zero id is indexed and is never the blank group" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodrelease")?
+        let root = td.path().clone()
+        let none: Vec<str> = []
+        let cat = Catalog {}
+        init(mut cat, root, "1.0", 196608i64, none, "")
+        let fields: Vec<str> = ["Id"]
+        let types: Vec<str> = ["int"]
+        let flat: Vec<Cell> = [int_cell(0i64), nil_cell()]
+        let ds = Dataset {}
+        assert add_rows(mut cat, "Numbers", fields, types, "Id", flat, -1i64, mut ds, []) == ""
+        let blank = unindexed_rows(cat, "Numbers", "")
+        assert blank.len() == 1u64 && blank[0] == 1i64
+        assert unindexed_rows(cat, "Numbers", "0").len() == 0u64
+        let shard = catalog_read_text(cat.shards[0u64].path)
+        assert shard.contains("[\"ids\"]={[\"0\"]=1}")
+        td.close_quiet()
+    }
+}
+
+test "partial page flush keeps accumulated byte size across blocks" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodreleaseflush")?
+        let cat = Catalog {}
+        let none: Vec<str> = []
+        init(mut cat, td.path().clone(), "1.0", 300000i64, none, "")
+        let fields: Vec<str> = ["Id", "Text"]
+        let types: Vec<str> = ["ref|string", "ref|string"]
+        let flat: Vec<Cell> = []
+        let big = "x".repeat(200u64)
+        for i in 0u64..2048u64 {
+            flat.push(text_cell("a${i}")); flat.push(text_cell(big.clone()))
+        }
+        for i in 0u64..2048u64 {
+            flat.push(text_cell("b${i}")); flat.push(text_cell("y"))
+        }
+        let ds = Dataset {}
+        let err = add_rows(mut cat, "Flush", fields, types, "Id", flat, 4096i64, mut ds, [])
+        assert err == ""
+        assert cat.shards.len() > 2u64
+        assert ds.count == 4096i64
+        td.close_quiet()
+    }
+}

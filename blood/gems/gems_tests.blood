@@ -222,13 +222,13 @@ test "gem audit sorts missing and partial evidence and report keeps utf8" {
     sort_names(mut partial)
     assert partial[0u64] == "active_skill_consumes_a_cold_infusion"
     assert partial[1u64] == "is_area_damage"
-    let record = pypoe_blood.root.GemRecord {
+    let record = pypoe_blood.cli.GemRecord {
         name: "Oisín's Oath", metadata: "Metadata/Items/Gems/SkillGemOisinsOath", effect: "OisinsOathPlayer",
         status: "review", missing: missing.clone(),
     }
-    let batch = pypoe_blood.root.GemBatch { records: [record] }
+    let batch = pypoe_blood.cli.GemBatch { records: [record] }
     let out = ""
-    pypoe_blood.root.gem_report(mut out, batch, pypoe_blood.root.GemBuild { build: "1.0.1.2.3", lang: "English", digest: "abc" }, "")
+    pypoe_blood.cli.gem_report(mut out, batch, pypoe_blood.cli.GemBuild { build: "1.0.1.2.3", lang: "English", digest: "abc" }, "")
     assert out.contains("\"name\": \"Oisín's Oath\"")
     assert !out.contains("\\u00ed") && !out.contains("\\u00f3")
     let a = out.find("\"alpha_stat\"") catch { std.NotFound { .. } => u64.MAX }

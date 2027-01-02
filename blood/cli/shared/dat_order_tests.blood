@@ -1,0 +1,38 @@
+namespace pypoe_blood.cli
+
+test "dat pointer targets are decoded in value order, not pointer order" {
+    let checked = pypoe_blood.game.checked_layout("A:int B:int C:int Target:ref|int First:ref|string Last:ref|string", 4i64, "")
+    assert checked.1 == ""
+    let fields = checked.0
+    let data: Vec<u8> = Vec.new<u8>()
+    ra_put_u32(mut data, 1u32)
+    for value in [-42i64, 5i64, 1337i64, 8i64, 30i64, 24i64] { ra_put_i32(mut data, value) }
+    for _ in 0i64..8i64 { data.push(0xbbu8) }
+    ra_put_i32(mut data, 1337i64)
+    // UTF-16LE words: "test\0\0", "z\0\0", "a\0\0"
+    for unit in [116i64, 101i64, 115i64, 116i64, 0i64, 0i64, 122i64, 0i64, 0i64, 97i64, 0i64, 0i64] { ra_put_u16(mut data, unit) }
+    let table = pypoe_blood.game.open_dat(data.view_of(), fields, 4i64)
+    let c0 = pypoe_blood.game.cells(table, 0i64, fields[0u64])
+    let c1 = pypoe_blood.game.cells(table, 0i64, fields[1u64])
+    let c2 = pypoe_blood.game.cells(table, 0i64, fields[2u64])
+    let c3 = pypoe_blood.game.cells(table, 0i64, fields[3u64])
+    assert c0.integer(0i64) == -42i64 && c1.integer(0i64) == 5i64
+    assert c2.integer(0i64) == 1337i64 && c3.integer(0i64) == 1337i64
+    assert c0.integer(0i64) < c1.integer(0i64) && c1.integer(0i64) < c2.integer(0i64)
+    let a = table.text(0i64, fields[4u64])
+    let z = table.text(0i64, fields[5u64])
+    assert a.1 && z.1
+    assert a.0 == "a" && z.0 == "z"
+}
+
+test "empty dat tables and invalid layouts report cleanly" {
+    let empty = pypoe_blood.game.checked_layout("A:int B:ref|string", 4i64, "")
+    assert empty.1 == ""
+    let raw: Vec<u8> = [0u8, 0u8, 0u8, 0u8]
+    let table = pypoe_blood.game.open_dat(raw.view_of(), empty.0, 4i64)
+    assert table.count == 0i64
+    let bad = pypoe_blood.game.checked_layout("A:cube", 4i64, "Demo")
+    assert bad.0.len() == 0u64 && bad.1.contains("cube")
+    let ok = pypoe_blood.game.checked_layout("A:int", 4i64, "")
+    assert ok.1 == "" && ok.0.len() == 1u64
+}

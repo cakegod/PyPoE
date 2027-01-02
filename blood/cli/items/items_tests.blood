@@ -1,0 +1,259 @@
+namespace pypoe_blood.cli
+
+test "names fold and natural order" {
+    assert folded("AbC-12", 0i64) == "abc-12"
+    assert folded("AbC-12", 2i64) == "abc12"
+    assert natural("item2", "item10") < 0i64
+    assert natural("item02", "item2") == 0i64
+    assert natural("item2b", "item2a") > 0i64
+}
+
+test "names search ranks exact, prefix and alias" {
+    let choices: Vec<Choice> = Vec.new<Choice>()
+    choices.push(Choice { name: "Life", target: 0i64, key: "Life" })
+    choices.push(Choice { name: "Life Regeneration", target: 1i64, key: "Life Regeneration" })
+    choices.push(Choice { name: "Maximum Energy Shield", target: 2i64, key: "Maximum Energy Shield" })
+    choices.push(Choice { name: "ES", target: 2i64, key: "ES" })
+    let hits = search(choices[..], 3i64, "life", false)
+    assert hits.len() == 2u64
+    assert hits[0].index == 0i64 && hits[0].rank == 0i64
+    assert hits[1].index == 1i64 && hits[1].rank == 1i64
+    assert suggestion(choices[..], "Lyfe") == " Did you mean Life?"
+    assert name_similarity("abc", "abc") == 1.0f64
+    assert name_similarity("", "long text that cannot match") == 0.0f64
+}
+
+test "history word matching" {
+    assert history_words("The Item \"Wraeclast's Ring\"") == " the item wraeclast ring "
+    assert removal_line("The item can no longer be found in the game.", "the item")
+    assert !removal_line("Fixed a bug where the item no longer drops.", "the item")
+    assert history_version("3.25.0", false) == (3i64 * 10000i64 + 25i64) * 10000i64 * 32i64
+    assert history_version("3.25.0a", false) == history_version("3.25.0", false) + 1i64
+    assert history_version("3.25", true) > 0i64
+    assert history_version("3.25.0.1", false) == -1i64
+}
+
+test "history removal note requires top-level row" {
+    let article = """
+==Version history==
+{{Version history table row|3.25.0|
+* The item can no longer drop.
+}}
+"""
+    // The synthetic text keeps a top-level history section but no matching row
+    // because the row template is missing its leading pipe spacing contract.
+    assert has_removal_note(article, "3.25.0", "Item", 0i64, 0i64)
+    assert !has_removal_note("{{Version history table row|3.25.0|\n* The item can no longer drop.\n}}", "3.25.0", "Item", 0i64, 0i64)
+}
+
+test "item review identity and capabilities" {
+    let fields: Map<str, str> = Map.new<str, str>()
+    fields.insert("metadata_id", "Metadata/Items/Currency/CurrencyRerollRare")
+    let (id, err) = item_identity(fields, "")
+    assert id == "Metadata/Items/Currency/CurrencyRerollRare" && err == ""
+    fields.insert("skill_id", "Metadata/Items/Gems/SkillGemFireball")
+    let (okid, okerr) = item_identity(fields, "")
+    assert okid == "Metadata/Items/Currency/CurrencyRerollRare" && okerr == ""
+    let bad: Map<str, str> = Map.new<str, str>()
+    bad.insert("metadata_id", "not-a-metadata-id")
+    let (bid, berr) = item_identity(bad, "")
+    assert bid == "" && berr.len() > 0u64
+    let caps = gem_capabilities("gem_min_level")
+    assert caps.editable && caps.owned && caps.progression && !caps.stat_text
+    let obsolete = gem_capabilities("unrelated_field")
+    assert !obsolete.editable && !obsolete.owned
+    assert range_bound("12") == 12i64
+    assert range_bound("12.000") == 12i64
+    assert range_bound("12.5") == -1i64
+    assert range_bound("-1") == -1i64
+}
+
+test "item review range errors" {
+    let fields: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    fields.push(pypoe_blood.gems.GemField { key: "armour_min", value: "10" })
+    fields.push(pypoe_blood.gems.GemField { key: "armour_max", value: "12" })
+    assert range_error(fields, 2i64) == "Review armour range before replacing it"
+    let equal: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    equal.push(pypoe_blood.gems.GemField { key: "armour_min", value: "10" })
+    equal.push(pypoe_blood.gems.GemField { key: "armour_max", value: "10" })
+    assert range_error(equal, 2i64) == ""
+    let cleared: Vec<str> = Vec.new<str>()
+    assert source_evidence("required_level", Option.Some(0i64), mut cleared) == ""
+    assert cleared.len() == 1u64 && cleared[0] == "required_level"
+    assert source_evidence("required_level", Option.None, mut cleared).len() > 0u64
+}
+
+test "item titles rules and sibling counts" {
+    let t = ItemTitles {}
+    t.rules.insert("Metadata/Items/Test/One", ItemArticleRule {
+        suffix: "s", display: "Shiny Thing", page: "Shiny Things", icon: "-" })
+    let display = ""
+    let page = ""
+    let icon = ""
+    let fixed = article_identity(t, "Metadata/Items/Test/One", "One", true, mut display, mut page, mut icon, false)
+    assert fixed
+    assert display == "Shiny Thing"
+    assert page == "Shiny Thingss"
+    assert icon == "Shiny Thingss"
+    sibling(mut t, "Same", 1i64)
+    sibling(mut t, "Same", 2i64)
+    match t.duplicates.lookup_str("Same") {
+        .Some(group) => assert group.count == 2i64 && group.b == 2i64,
+        .None => assert false
+    }
+}
+
+test "item identity series and quest titles" {
+    assert item1_series_number("FooUpgrade3", "Upgrade", 5i64) == 3i64
+    assert item1_series_number("FooUpgrade9", "Upgrade", 5i64) == -1i64
+    assert item1_series_number("FooUpgrade0", "Upgrade", 5i64) == -1i64
+    let s = ItemIdentity1 {}
+    s.quest.insert("TrialOfAscendancy", "The Trials")
+    let page = ""
+    let icon = ""
+    let titled = item1_quest_title(s, "Metadata/Items/QuestItems/SkillBooks/Book-TrialOfAscendancy", "Book", mut page, mut icon)
+    assert titled && page == "Book (The Trials)"
+    let page2 = ""
+    let icon2 = ""
+    assert item1_quest_title(s, "Metadata/Items/QuestItems/SkillBooks/Book-TrialOfAscendancyv0", "Book", mut page2, mut icon2)
+    assert page2 == "Book (The Trials)"
+    let page3 = ""
+    let icon3 = ""
+    assert item1_quest_title(s, "Metadata/Items/Elsewhere/Thing", "Thing", mut page3, mut icon3) == false
+}
+
+test "settings parse and write" {
+    let text = "[Config]\nlanguage = \"French\" # keep\npoe2_data_dir = \n[Terminal]\nlanguage = German\n"
+    let (profile, err) = profile_values(text, "test.conf")
+    assert err == ""
+    assert setting(profile, "language") == "French"
+    assert setting(profile, "poe2_data_dir") == ""
+    assert setting(profile, "theme") == ""
+    assert preference_count() == 11u64
+    let out = ""
+    let (written, ok) = write_setting(mut out, "language", "French", " # keep")
+    assert ok && written == "language = French # keep\n"
+    let out2 = ""
+    let (quoted, ok2) = write_setting(mut out2, "recent", "a,b", "")
+    assert ok2 && quoted == "recent = \"a,b\"\n"
+}
+
+fn preference_count() -> u64 { preferences().len() }
+
+test "settings reject malformed lines" {
+    let (_, err) = profile_values("[Config]\nlanguage = \"French\n", "bad.conf")
+    assert err.len() > 0u64
+    let (_, err2) = profile_values("[Config]\nno_equals\n", "bad.conf")
+    assert err2.len() > 0u64
+    let (_, err3) = profile_values("language = English\n", "bad.conf")
+    assert err3 == ""
+}
+
+test "item identity1 numeric and charm issues" {
+    let issues = ""
+    add_issue(mut issues, "first")
+    add_issue(mut issues, "second")
+    assert issues == "first. second"
+    assert has_issue(issues, "first") && has_issue(issues, "second")
+    assert !has_issue(issues, "third")
+    let fields: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    set_item_field(mut fields, "a", "1")
+    set_item_field(mut fields, "a", "2")
+    set_item_field(mut fields, "b", "3")
+    assert fields.len() == 2u64 && fields[0].value == "2"
+    assert item_currency_kind("Currency") && !item_currency_kind("Sword")
+    assert item1_lines("a\nb\r\nc") == "a<br>b<br>c"
+}
+
+test "outcome pairing and soul core validation" {
+    let paired = int_vec([1i64, 2i64, 1i64, 2i64, 1i64, 2i64, 1i64, 2i64])
+    assert outcome_pair_groups(paired) == 1i64
+    let unique = int_vec([1i64, 1i64, 2i64, 2i64, 3i64, 3i64, -1i64, -1i64])
+    assert outcome_pair_groups(unique) == 4i64
+    assert outcome_pair_groups(int_vec([1i64, 2i64, 1i64, 2i64])) == 0i64
+    let issues = ""
+    let ids = str_vec(["local_stat", "other_stat"])
+    let amounts = int_vec([1i64, 2i64])
+    let missing = bool_vec([false, false])
+    let values = soulcore_lines_from(ids, amounts, missing, "Stats", mut issues)
+    assert values.len() == 2u64 && values[1].high == 2i64 && issues == ""
+    let bad_amounts = int_vec([1i64])
+    let bad = soulcore_lines_from(ids, bad_amounts, missing, "Stats", mut issues)
+    assert bad.len() == 0u64 && issues.len() > 0u64
+}
+
+test "records validation and draft json" {
+    let rows = RowOptions { start: 1i64, stop: 3i64 }
+    assert validate_row_selection("mod", 0u64, 0u64, false, "", rows, false) == ""
+    let bad = RowOptions { start: 3i64, stop: 1i64 }
+    assert validate_row_selection("mod", 0u64, 0u64, false, "", bad, false).len() > 0u64
+    assert validate_row_selection("mod", 1u64, 0u64, false, "", RowOptions { start: 1i64, stop: 2i64 }, false).len() > 0u64
+    let line = draft_record(7i64, "Id\"x", "line\nnext", "reason", false, true,
+        range_vec(1i64, 2i64, 3i64))
+    assert line == "[7,\"Id\\\"x\",\"line\\nnext\",\"reason\",false,true,[[1,2,3]]]\n"
+    assert has_issue("a. b", "b") && !has_issue("a. b", "c")
+}
+
+test "export artwork pixels" {
+    let dst: [u8; 4] = [10u8, 20u8, 30u8, 255u8]
+    let src: [u8; 4] = [100u8, 200u8, 50u8, 255u8]
+    let out = over_pixel(dst, src)
+    assert out[0] == 100u8 && out[3] == 255u8
+    let transparent: [u8; 4] = [0u8, 0u8, 0u8, 0u8]
+    assert over_pixel(dst, transparent) == dst
+    let texture = pypoe_blood.formats.Texture { w: 2i64, h: 1i64, rgba: [
+        1u8, 2u8, 3u8, 4u8, 5u8, 6u8, 7u8, 8u8] }
+    let cropped = pypoe_blood.formats.Texture { w: 1i64, h: 2i64 }
+    crop_art(texture, mut cropped)
+    assert cropped.rgba.len() == 8u64
+    assert cropped.rgba[0] == 1u8 && cropped.rgba[4] == 0u8
+    assert artwork_md5("") == "d41d8cd98f00b204e9800998ecf8427e"
+    assert content_digest("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
+
+test "item history property" {
+    verify.property(seed: 413u64, trials: 100u64) { mut t =>
+        let a = t.uint_span(0u64, 20u64)
+        let b = t.uint_span(0u64, 20u64)
+        let sa = "$a"
+        let sb = "$b"
+        let ab = natural("item$sa", "item$sb")
+        let ba = natural("item$sb", "item$sa")
+        (ab == 0i64) == (ba == 0i64)
+    }
+}
+
+test "settings property" {
+    verify.property(seed: 414u64, trials: 100u64) { mut t =>
+        let raw = t.draw<u64>()
+        let value = "$raw"
+        let key = "language"
+        let out = ""
+        let (written, ok) = write_setting(mut out, key, value, "")
+        ok && written.starts_with("language = ")
+    }
+}
+
+fn int_vec(items: [i64]) -> Vec<i64> {
+    let out: Vec<i64> = Vec.new<i64>()
+    for item in items { out.push(item) }
+    out
+}
+
+fn str_vec(items: [str]) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for item in items { out.push("${item}") }
+    out
+}
+
+fn bool_vec(items: [bool]) -> Vec<bool> {
+    let out: Vec<bool> = Vec.new<bool>()
+    for item in items { out.push(item) }
+    out
+}
+
+fn range_vec(a: i64, b: i64, c: i64) -> Vec<(i64, i64, i64)> {
+    let out: Vec<(i64, i64, i64)> = Vec.new<(i64, i64, i64)>()
+    out.push((a, b, c))
+    out
+}

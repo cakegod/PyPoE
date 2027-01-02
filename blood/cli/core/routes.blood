@@ -1,0 +1,91 @@
+namespace pypoe_blood.cli
+
+pub fn run_routes(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    let index = try { load_index()? } catch {
+        CliError.Failure { message } => return rl_failure(message),
+        CliError.Usage { route, message } => return rl_usage(route, message),
+    }
+    let parsed = rl_parse_command(args, index)
+    if parsed.0 != 0i64 {
+        let err = parsed.2
+        let (is_failure, route, message) = rl_error_text(err)
+        if is_failure { return rl_failure(message) }
+        return rl_usage(route, message)
+    }
+    let inv = parsed.1
+    let command = rl_program_command(inv.program, index)
+    // --version at any position
+    if rl_has(inv.options, "--version") {
+        rl_out("PyPoE 2.0.0\n")
+        return 0i64
+    }
+    if rl_has(inv.options, "--completion") {
+        let shell = rl_value(inv.options, "--completion")
+        if !command_word("bash zsh fish powershell", shell) {
+            return rl_usage("", "argument --completion: invalid choice: '$shell' (choose from 'bash', 'zsh', 'fish', 'powershell')")
+        }
+        let shell_command = rl_program_command(shell, index)
+        rl_out(shell_command.text)
+        return 0i64
+    }
+    if inv.help || command.children.len() > 0u64 {
+        if command.text.len() > 0u64 {
+            rl_out(command.text)
+            return 0i64
+        }
+        return rl_usage(inv.route, "Help text unavailable.")
+    }
+    let route = inv.route.clone()
+    if inv.pending_duplicate.len() > 0u64 {
+        let dup = inv.pending_duplicate.clone()
+        let dup_route = if dup == "--config" { let r = inv.route.clone(); if r.starts_with("config") { "config" } else { r } } else { inv.route.clone() }
+        return rl_usage(dup_route, "argument ${rl_option_label(dup)}: can only be supplied once")
+    }
+    let offline_rc = rl_reject_offline(inv.program, route, inv)
+    if offline_rc >= 0i64 { return offline_rc }
+    let val_rc = rl_validate(inv.program, route, inv)
+    if val_rc >= 0i64 { return val_rc }
+    if route == "config" || route == "config show" || route == "config get" || route == "config set" || route == "config unset" {
+        return rl_config(inv)
+    }
+    if route == "unique find" || route == "unique export" {
+        return rl_unique(inv)
+    }
+    if route == "site export" {
+        return rl_site_export(inv)
+    }
+    if route == "build verify" {
+        return rl_build_verify(inv)
+    }
+    if route == "build download" {
+        return rl_failure("Network downloads are unavailable in this native build. Supply a local build with --cache-dir or use table --data-dir.")
+    }
+    if route == "item find" || route == "item export" || route == "gem find" || route == "ascendancy export" {
+        return pypoe_blood.cli.run_cli_item(inv)
+    }
+    if route == "mod export" || route == "passive export" || route == "mastery export" {
+        return pypoe_blood.cli.run_cli_mod_passive(inv)
+    }
+    if route == "area export" || route == "monster export" || route == "incursion export" {
+        return pypoe_blood.cli.run_cli_area_monster(inv)
+    }
+    if route == "skill export" {
+        return pypoe_blood.cli.run_cli_skill(inv)
+    }
+    if route == "map export" || route == "module export" || route == "batch export" || route == "table catalog" {
+        return pypoe_blood.cli.run_cli_map_module_batch(inv)
+    }
+    if route == "gem check" || route == "gem inspect" || route == "gem export" || route == "gem package" {
+        return pypoe_blood.cli.run_cli_gem(inv)
+    }
+    if route.starts_with("wiki ") || route == "start" {
+        return pypoe_blood.cli.run_cli_schema_wiki(inv)
+    }
+    if route == "item" || route == "gem" {
+        return rl_failure("No local PoE 2 data found. Run: pypoe build download --patch ${rl_build_default_patch(2i64)}\nOr use --data-dir DIR with a patch or game directory containing Bundles2 or extracted Data.")
+    }
+    if route == "bash" || route == "zsh" || route == "fish" || route == "powershell" || route == "completion" {
+        return rl_usage("", "argument COMMAND: invalid choice: '$route'")
+    }
+    rl_failure("The ${route} command is unavailable in this native build.")
+}

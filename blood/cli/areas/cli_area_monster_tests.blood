@@ -1,0 +1,216 @@
+// Contract tests for the area, monster, skill and incursion CLI drivers.
+namespace pypoe_blood.cli
+
+fn am_write_u16(mut out: Vec<u8>, value: i64) {
+    out.push((value & 0xffi64).to_u8())
+    out.push(((value >> 8) & 0xffi64).to_u8())
+}
+
+fn am_write_u32(mut out: Vec<u8>, value: i64) {
+    out.push((value & 0xffi64).to_u8())
+    out.push(((value >> 8) & 0xffi64).to_u8())
+    out.push(((value >> 16) & 0xffi64).to_u8())
+    out.push(((value >> 24) & 0xffi64).to_u8())
+}
+
+fn am_write_u64(mut out: Vec<u8>, value: i64) {
+    for i in 0u64..8u64 { out.push(((value >> (8i64 * i.to_i64())) & 0xffi64).to_u8()) }
+}
+
+fn am_empty_table() -> pypoe_blood.game.Table {
+    pypoe_blood.game.Table {
+        data: Vec.new<u8>(), columns: Vec.new<pypoe_blood.game.Column>(),
+        word: 8i64, count: 0i64, width: 0i64, base: 0i64,
+    }
+}
+
+fn am_text_table(description: str, rows: Vec<Vec<str>>) -> pypoe_blood.game.Table fails { pypoe_blood.game.GameError } {
+    let word: i64 = 8i64
+    let cols = pypoe_blood.game.layout(description, word, "")?
+    let tail: Vec<u8> = Vec.new<u8>()
+    for _i in 0u64..8u64 { tail.push(0xbbu8) }
+    let offsets: Vec<Vec<i64>> = Vec.new<Vec<i64>>()
+    for row in rows {
+        let row_offsets: Vec<i64> = Vec.new<i64>()
+        for value in row {
+            while tail.len() % 2u64 != 0u64 { tail.push(0u8) }
+            let at = tail.len()
+            row_offsets.push(at.to_i64())
+            let encoded = pypoe_blood.formats.encode_utf16le(value, false)
+            tail.push_bytes(encoded.view_of())
+            am_write_u16(mut tail, 0i64)
+            am_write_u16(mut tail, 0i64)
+        }
+        offsets.push(row_offsets)
+    }
+    let raw: Vec<u8> = Vec.new<u8>()
+    am_write_u32(mut raw, offsets.len().to_i64())
+    for r in 0u64..offsets.len() {
+        for c in 0u64..offsets[r].len() { am_write_u64(mut raw, offsets[r][c]) }
+    }
+    raw.push_bytes(tail.view_of())
+    pypoe_blood.game.open_dat(raw.view_of(), cols, word)
+}
+
+fn am_int_table(description: str, rows: Vec<Vec<i64>>) -> pypoe_blood.game.Table fails { pypoe_blood.game.GameError } {
+    let word: i64 = 8i64
+    let cols = pypoe_blood.game.layout(description, word, "")?
+    let raw: Vec<u8> = Vec.new<u8>()
+    am_write_u32(mut raw, rows.len().to_i64())
+    for row in rows {
+        for value in row { am_write_u32(mut raw, value) }
+    }
+    for _i in 0u64..8u64 { raw.push(0xbbu8) }
+    pypoe_blood.game.open_dat(raw.view_of(), cols, word)
+}
+
+fn am_area_tables() -> Vec<pypoe_blood.game.Table> fails { pypoe_blood.game.GameError } {
+    let areas = am_text_table("Id:ref|string Name:ref|string", [["G1_1", "The Coast"], ["NULL", "Scene"]])?
+    let empty = am_text_table("Id:ref|string", Vec.new<Vec<str>>())?
+    let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    tables.push(areas)
+    for _i in 0u64..6u64 { tables.push(empty.clone()) }
+    tables
+}
+
+test "area driver selects a named area and emits a wikitext draft" {
+    let tables = try { am_area_tables()? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; Vec.new<pypoe_blood.game.Table>() } }
+    let request = pypoe_blood.areas.AreaRequest { game_id: 2i64, names: ["The Coast"], every: false }
+    let exported = try { cam_area_export_tables(2i64, tables, request)? } catch {
+        pypoe_blood.areas.AreaError.NoMatchingExport { .. } => { assert false; pypoe_blood.areas.AreaExport {} },
+        pypoe_blood.areas.AreaError.InvalidRequest { .. } => { assert false; pypoe_blood.areas.AreaExport {} },
+        pypoe_blood.areas.AreaError.PartialExport { .. } => { assert false; pypoe_blood.areas.AreaExport {} },
+    }
+    assert exported.pages.len() == 1u64
+    assert exported.pages[0u64].id == "G1_1"
+    assert exported.pages[0u64].body.contains("{{Area")
+    assert exported.pages[0u64].body.contains("G1_1")
+    assert exported.pages[0u64].body.contains("The Coast")
+    let pages = cam_area_pages(exported, false)
+    assert pages.len() == 1u64
+    assert pages[0u64].label == "area_G1_1.txt"
+    assert cam_review_label("area_G1_1.txt") == "area_G1_1 - review.txt"
+    let missing = pypoe_blood.areas.AreaRequest { game_id: 2i64, names: ["Missing"], every: false }
+    let failed = false
+    try { let _ = cam_area_export_tables(2i64, tables, missing)? } catch {
+        pypoe_blood.areas.AreaError.NoMatchingExport { .. } => failed = true,
+        pypoe_blood.areas.AreaError.InvalidRequest { .. } => failed = true,
+        pypoe_blood.areas.AreaError.PartialExport { .. } => failed = true,
+    }
+    assert failed
+}
+
+test "monster driver exports selected monster and rejects unknown names" {
+    let source = try { am_text_table("Id:ref|string Name:ref|string", [["Metadata/Monsters/Goblin", "Goblin"], ["Metadata/Monsters/Fire", "Fire Elemental"]])? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }
+    let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    for _i in 0u64..5u64 { tables.push(source.clone()) }
+    let result = cam_monster_export_tables(tables, false, false, Vec.new<str>(), ["Goblin"], "", 0i64, 0i64, false)
+    assert result.1.len() == 0u64
+    assert result.0.len() == 1u64
+    assert result.0[0u64].label == "monster_Metadata_Monsters_Goblin.txt"
+    assert result.0[0u64].body.contains("|metadata_id")
+    assert result.0[0u64].body.contains("Metadata/Monsters/Goblin")
+    assert result.0[0u64].body.contains("|name")
+    let lua = cam_monster_export_tables(tables, false, true, ["Metadata/Monsters/Fire"], Vec.new<str>(), "", 0i64, 0i64, false)
+    assert lua.1.len() == 0u64
+    assert lua.0[0u64].body.starts_with("return {")
+    let missing = cam_monster_export_tables(tables, false, false, Vec.new<str>(), ["Nobody"], "", 0i64, 0i64, false)
+    assert missing.0.len() == 0u64
+    assert missing.1 == "No matching drafts."
+}
+
+test "incursion driver projects room fields, icon and title" {
+    let rooms = try { am_text_table(
+        "Id:ref|string Name:ref|string Description:ref|string FlavourText:ref|string UIIcon:ref|string",
+        [
+            ["QueensChambersI", "Royal Room", "Line1\nLine2", "Flavour", "Art/2DArt/UIImages/InGame/Incursion/Rooms/Palace"],
+            ["TEMPLATE_X", "Template", "", "", ""],
+        ],
+    )? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }
+    let side = try { am_text_table("Id:ref|string", [["ModA"]])? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }
+    let result = cam_incursion_pages(rooms, side, side, side, false, "English", ["QueensChambersI"], Vec.new<str>(), 0i64, 0i64, true)
+    assert result.1.len() == 0u64
+    assert result.0.len() == 1u64
+    assert result.0[0u64].label == "incursion_room_QueensChambersI.txt"
+    assert result.0[0u64].body.contains("{{Incursion room")
+    assert result.0[0u64].body.contains("QueensChambersI")
+    assert result.0[0u64].body.contains("Royal Room")
+    assert result.0[0u64].body.contains("Line1<br />Line2")
+    assert result.0[0u64].body.contains("Palace")
+    assert result.0[0u64].body.contains("|tier")
+    let lua = cam_incursion_pages(rooms, side, side, side, true, "English", ["QueensChambersI"], Vec.new<str>(), 0i64, 0i64, true)
+    assert lua.1.len() == 0u64
+    assert lua.0[0u64].body.starts_with("return {")
+    assert lua.0[0u64].label == "incursion_room_QueensChambersI.lua"
+}
+
+fn am_granted_effects() -> pypoe_blood.game.Table fails { pypoe_blood.game.GameError } {
+    let cols = pypoe_blood.game.layout(
+        "Id:ref|string IsSupport:int CastTime:int Attribute:int ActiveSkill:int StatSet1:int", 8i64, "",
+    )?
+    let tail: Vec<u8> = Vec.new<u8>()
+    for _i in 0u64..8u64 { tail.push(0xbbu8) }
+    let encoded = pypoe_blood.formats.encode_utf16le("FireballPlayer", false)
+    tail.push_bytes(encoded.view_of())
+    am_write_u16(mut tail, 0i64)
+    am_write_u16(mut tail, 0i64)
+    let raw: Vec<u8> = Vec.new<u8>()
+    am_write_u32(mut raw, 1i64)
+    am_write_u64(mut raw, 8i64)
+    am_write_u32(mut raw, 0i64)
+    am_write_u32(mut raw, 1000i64)
+    am_write_u32(mut raw, 3i64)
+    am_write_u32(mut raw, 0i64)
+    am_write_u32(mut raw, 0i64)
+    raw.push_bytes(tail.view_of())
+    pypoe_blood.game.open_dat(raw.view_of(), cols, 8i64)
+}
+
+test "skill driver projects header, attribute, cast time and levels" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    let effects = try { am_granted_effects()? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }
+    let active = try { am_text_table("Id:ref|string DisplayedName:ref|string Description:ref|string", [["Fireball", "Fireball", "Hurls a fiery ball\nExplodes"]])? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }
+    let stats = try { am_text_table("Id:ref|string", [["fire_damage"]])? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }
+    let levels = try { am_int_table("GrantedEffect:int Level:int", [[0i64, 1i64], [0i64, 2i64]])? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }
+    let stat_levels = try { am_int_table("StatSet:int GemLevel:int", Vec.new<Vec<i64>>())? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }
+    let costs = try { am_text_table("Id:ref|string", Vec.new<Vec<str>>())? } catch { pypoe_blood.game.GameError.Failure { .. } => { assert false; am_empty_table() } }
+    let tables: Vec<pypoe_blood.game.Table> = [effects, active, stats, levels, stat_levels, costs]
+    let pages = sk_skill1_pages(tables.clone(), [0i64], false)
+    assert pages.1.len() == 0u64
+    assert pages.0.len() == 1u64
+    assert pages.0[0u64].label == "skill_FireballPlayer.txt"
+    assert pages.0[0u64].body.contains("{{Skill")
+    assert pages.0[0u64].body.contains("|gem_description")
+    assert pages.0[0u64].body.contains("Hurls a fiery ball<br>Explodes")
+    assert pages.0[0u64].body.contains("|active_skill_name")
+    assert pages.0[0u64].body.contains("Fireball")
+    assert pages.0[0u64].body.contains("|skill_id")
+    assert pages.0[0u64].body.contains("FireballPlayer")
+    assert pages.0[0u64].body.contains("|primary_attribute")
+    assert pages.0[0u64].body.contains("intelligence")
+    assert pages.0[0u64].body.contains("|cast_time")
+    assert pages.0[0u64].body.contains("1.0")
+    let lua = sk_skill1_pages(tables, [0i64], true)
+    assert lua.1.len() == 0u64
+    assert lua.0[0u64].label == "skill_FireballPlayer.lua"
+    assert lua.0[0u64].body.starts_with("return {")
+    let page = sk_skill1_page("BadAttr", "", "", false, 0i64, 9i64, Vec.new<(i64, Vec<(str, str)>)>(), Vec.new<(str, str)>(), false)
+    assert page.1.len() > 0u64
+    assert page.1.contains("Invalid PoE 1 attribute")
+    }
+}
+
+test "area and skill entry points return typed CLI failures without data" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let inv = RouteInvocation { route: "area export" }
+        let rc = run_cli_area_monster(inv)
+        assert rc == 1i64
+        let opts = OptionList {}
+        opts.names.push("--gem")
+        opts.values.push("Falling Thunder")
+        opts.flags.push(false)
+        let skill_inv = RouteInvocation { route: "skill export", options: opts }
+        let skill_rc = run_cli_skill(skill_inv)
+        assert skill_rc == 2i64
+    }
+}

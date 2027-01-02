@@ -1,0 +1,125 @@
+namespace pypoe_blood.cli
+
+
+test "lua quoting follows the reference module rules" {
+    assert lua_quote("plain") == "\"plain\""
+    assert lua_quote("a\"b\\c") == "\"a\\\"b\\\\c\""
+    assert lua_quote("a\nb") == "\"a\\nb\""
+    assert lua_quote("a\rb") == "\"a\\rb\""
+    assert lua_key("valid_id") == "valid_id"
+    assert lua_key("1bad") == "['1bad']"
+    assert lua_key("with space") == "['with space']"
+    assert first_key("valid_id") == "valid_id"
+    assert first_key("a-b") == "[\"a-b\"]"
+    assert first_quote("a\nb", QuoteFlags { br: true, key: false }) == "\"a<br>b\""
+    assert first_quote("a\nb", QuoteFlags { br: false, key: false }) == "\"a\\nb\""
+    assert first_quote("a\rb", QuoteFlags { br: false, key: false }) == "\"ab\""
+    assert first_quote("a\rb", QuoteFlags { br: false, key: true }) == "\"a\\rb\""
+    assert module_string("a\r\nb", true) == "'a<br>b'"
+    assert module_string("a\nb", false) == "'a\\nb'"
+}
+
+test "rows layout matches PoE 1 Lua shape" {
+    let r = rows(true)
+    begin_row(mut r)
+    string_field(mut r, "id", "row")
+    raw_field(mut r, "value", "3")
+    end_row(mut r)
+    close_rows(mut r)
+    assert r.body == "local data = {\t{\n\t\tid = \"row\", \n\t\tvalue = 3, \n\t}}\nreturn data"
+    assert r.count == 1i64
+    let alone = rows(true)
+    let page = finish_rows(mut alone, "empty")
+    assert page.label == "empty.lua"
+    let prefixed_r = rows(false)
+    let second = finish_rows(mut prefixed_r, "empty")
+    assert second.label == "lua_module_empty.lua"
+}
+
+test "keyed pack writers produce stable indentation" {
+    let data = "local data = {\n"
+    keyed_start(mut data, "pack one")
+    keyed_field(mut data, "id", first_quote("pack one", QuoteFlags { br: false, key: false }))
+    keyed_end(mut data)
+    data.push("}\nreturn data")
+    assert data == "local data = {\n\t[\"pack one\"] = \t{\n\t\tid = \"pack one\", \n\t}, \n}\nreturn data"
+}
+
+test "pack markup converts colour tags and keeps malformed text literal" {
+    assert pack_markup("<red>{one}") == "{{c|red|one}}"
+    assert pack_markup("<Red>{one\ntwo}") == "{{c|red|one}}\n{{c|red|two}}"
+    assert pack_markup("<Red>{one\ntwo\n}") == "{{c|red|one}}\n{{c|red|two}}"
+    assert pack_markup("<red>plain") == "<red>plain"
+    assert pack_markup("<red>{unclosed") == "<red>{unclosed"
+    assert pack_markup("before <white>{x} after") == "before {{c|white|x}} after"
+}
+
+test "pack description decorates categories and bullets" {
+    let cats: Vec<str> = ["Crab", "Spider"]
+    let tags: Vec<str> = ["CrabTag", "SpiderTag"]
+    let decorated = pack_desc("Crab and Spider pack\nsecond line", false, cats, tags)
+    assert decorated == "{{moncat|SpiderTag}}{{moncat|CrabTag}}Crab and Spider pack\n* second line"
+    let leader = pack_desc("Pack Leader\nwhite line\nother", true, cats, tags)
+    assert leader == "Pack Leader\n** white line\n** other"
+    let white = pack_desc("leader\n{{c|white|x}}", true, cats, tags)
+    assert white == "leader\n* {{c|white|x}}"
+}
+
+test "table helpers fail with typed errors on missing columns" {
+    let empty = pypoe_blood.game.Table {
+        data: [], columns: [], word: 4i64, count: 0i64, width: 0i64, base: 0i64,
+    }
+    let err = try {
+        let _ = table_text_at(empty, 0i64, "Id")?
+        ""
+    } catch {
+        CliError.Failure { message } => message,
+        CliError.Usage { message, .. } => message,
+    }
+    assert err == "Missing field: Id"
+}
+
+test "harvest links keep the reference special-case order" {
+    let links = HarvestLinks {
+        base: [("Chaos Orb", 2i64), ("Mirror of Kalandra", 1i64)],
+        categories: ["Scarab"],
+        words: [("Mirror of Kalandra", true), ("Grand Spectrum", true)],
+    }
+    assert harvest_link(links, "Chaos Orb", false) == "[[Chaos Orb]]"
+    assert harvest_link(links, "Mirror of Kalandra", false) == "{{iil|Mirror of Kalandra}}"
+    assert harvest_link(links, "Mirror of Kalandra", true) == "[[Mirror of Kalandra]]"
+    assert harvest_link(links, "Grand Spectrum", true) == "[[Grand Spectrum]]"
+    assert harvest_link(links, "Scarab", false) == "[[Scarab]]"
+    assert harvest_link(links, "4x Scarab", false) == "4x [[Scarab]]"
+    assert harvest_link(links, "Torrent's Reclamation", false) == "{{iil|The Torrent's Reclamation|Torrent's Reclamation}}"
+    assert harvest_link(links, "Divination Scarab", false) == "[[Divination Scarab (disambiguation)|Divination Scarab]]"
+    assert harvest_link(links, "Unknown Item", false) == "Unknown Item"
+}
+
+test "mercenary icon stems strip directory and dds suffix" {
+    assert mercenary_icon_name("Art/2DArt/UIImages/InGame/Mercenary/skill.dds") == "skill"
+    assert mercenary_icon_name("icon.png") == "icon.png"
+    assert mercenary_icon_name("") == ""
+}
+
+test "lua stat amount rejects missing float cells" {
+    let values = pypoe_blood.game.Cells {
+        data: [], kind: .Invalid, count: 0i64, size: 0i64, word: 0i64,
+    }
+    let err = try {
+        let _ = lua_stat_amount(values, 0i64)?
+        ""
+    } catch {
+        CliError.Failure { message } => message,
+        CliError.Usage { message, .. } => message,
+    }
+    assert err == "Missing Lua stat amount."
+}
+
+test "lua stat amount accepts integer cells" {
+    let values = pypoe_blood.game.Cells {
+        data: [], kind: .Signed, count: 1i64, size: 8i64, word: 0i64,
+    }
+    // Missing cell data reads as -1, matching game::integer.
+    assert lua_stat_amount(values, 0i64)? == -1i64
+}

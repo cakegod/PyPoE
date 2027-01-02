@@ -1,0 +1,108 @@
+namespace pypoe_blood.cli
+
+pub fn m_split_once(text: str, needle: str) -> (str, str, bool) {
+    let at = text.find(needle) catch { std.NotFound { .. } => u64.MAX }
+    if at == u64.MAX { return (text.clone(), "", false) }
+    ("${text[0u64..at]}", "${text[at + needle.len()..]}", true)
+}
+
+
+pub fn keyword_rules(ids: Vec<(str, i64)>, t: pypoe_blood.game.Table) -> (Vec<(i64, str)>, i64) needs { std.sys.Fs } fails { CliError } {
+    let rules: Vec<(i64, str)> = Vec.new<(i64, str)>()
+    let skipped: i64 = 0i64
+    let path = data_path("data/keywords.tsv")
+    let raw = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { .. } => return (rules, skipped),
+        std.Malformed { .. } => return (rules, skipped),
+    }
+    for line in raw.split("\n") {
+        if line.len() == 0u64 { continue }
+        let split = m_split_once("${line}", "\t")
+        let id = split.0
+        let values = split.1
+        let mut_row: i64 = -1i64
+        for entry in ids.clone() { if entry.0 == id { mut_row = entry.1 } }
+        if mut_row < 0i64 && (id == "HitDamage" || id == "SurpassChance") {
+            let alias = if id == "HitDamage" { "Hit" } else { "Surpassing" }
+            let term = if id == "HitDamage" { "Hit Damage" } else { "Surpassing Chance" }
+            for entry in ids.clone() {
+                if entry.0 == alias && table_text_at(t, entry.1, "Term")? == term { mut_row = entry.1 }
+            }
+        }
+        if mut_row < 0i64 { skipped += 1i64; continue }
+        rules.push((mut_row, values))
+    }
+    (rules, skipped)
+}
+
+
+pub fn keyword_pages_count(t: pypoe_blood.game.Table) -> (Vec<ModulePage>, i64) needs { std.sys.Fs } fails { CliError } {
+    let pages: Vec<ModulePage> = Vec.new<ModulePage>()
+    let ids: Vec<(str, i64)> = Vec.new<(str, i64)>()
+    let lookup = "local data = {\n"
+    for i in 0i64..t.count {
+        let id = table_text_at(t, i, "Id")?
+        if "${id}".trim().len() == 0u64 { fail CliError.Failure { message: "Empty or duplicate keyword ID: ${id}" } }
+        for entry in ids.clone() {
+            if entry.0 == id { fail CliError.Failure { message: "Empty or duplicate keyword ID: ${id}" } }
+        }
+        ids.push((id.clone(), i))
+        lookup.push("\t")
+        lookup.push(lua_key(id))
+        lookup.push(" = ${i + 1i64},\n")
+    }
+    let rule_result = keyword_rules(ids, t)?
+    let rules = rule_result.0
+    let body = rows(false)
+    for i in 0i64..t.count {
+        begin_row(mut body)
+        string_field(mut body, "id", table_text_at(t, i, "Id")?)
+        let term = table_text_at(t, i, "Term")?
+        if term.len() > 0u64 { raw_field(mut body, "title", module_string(term, true)) }
+        let definition = table_text_at(t, i, "Definition")?
+        if definition.len() > 0u64 { raw_field(mut body, "desc", module_string(definition, true)) }
+        for rule in rules.clone() {
+            if rule.0 != i { continue }
+            let values = rule.1.clone()
+            let split = m_split_once(values, "\t")
+            let base = split.0
+            let more = split.1
+            if base == "-" { raw_field(mut body, "no_link", "true") }
+            else if base.len() > 0u64 { string_field(mut body, "default", base) }
+            if split.2 {
+                let links = "{"
+                let parts = more.split("\t")
+                for j in 0u64..parts.len() {
+                    if j > 0u64 { links.push(",") }
+                    let pair = m_split_once("${parts[j]}", "|")
+                    if pair.2 {
+                        links.push("\n\t\t\t{\n\t\t\t\t${module_string(pair.0, false)},\n\t\t\t\t${module_string(pair.1, false)}\n\t\t\t}")
+                    } else {
+                        links.push("\n\t\t\t${module_string(pair.0, false)}")
+                    }
+                }
+                links.push("\n\t\t}")
+                raw_field(mut body, "links", links)
+            }
+        }
+        end_row(mut body)
+    }
+    close_rows(mut body)
+    pages.push(ModulePage { label: "lua_module_keywords.lua", route: "Module:Keyword/keywords", body: body.body.clone() })
+    lookup.push("}\nreturn data")
+    pages.push(ModulePage { label: "lua_module_keywords_lookup.lua", route: "Module:Keyword/keywords_lookup", body: lookup.clone() })
+    (pages, rule_result.1)
+}
+
+
+pub fn keyword_pages(t: pypoe_blood.game.Table) -> Vec<ModulePage> needs { std.sys.Fs } fails { CliError } {
+    let result = keyword_pages_count(t)?
+    result.0
+}
+
+
+pub fn m_strings_col(t: pypoe_blood.game.Table, key: str) -> Vec<str> fails { CliError } {
+    let out: Vec<str> = Vec.new<str>()
+    for i in 0i64..t.count { out.push(table_text_at(t, i, key)?) }
+    out
+}

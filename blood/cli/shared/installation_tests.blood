@@ -1,0 +1,29 @@
+namespace pypoe_blood.cli
+
+test "standalone clients are found with default schema paths" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/root")?
+        std.sys.Fs.write("/root/Content.ggpk", Vec.filled(0u64, 0u8))?
+        assert pypoe_blood.source.poe1_installation("/root", "", "", 1i64) == "/root"
+        assert pypoe_blood.source.poe1_installation("", "", "", 1i64) == ""
+        assert pypoe_blood.source.poe1_installation("", "", "", 0i64) == ""
+        assert pypoe_blood.source.valid_install("/root")
+        assert !pypoe_blood.source.valid_install("/missing")
+    }
+}
+
+test "bundle index validates installs and distributor flags select sources" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.create_dir("/bundle")?
+        std.sys.Fs.create_dir("/bundle/Bundles2")?
+        std.sys.Fs.write("/bundle/Bundles2/_.index.bin", Vec.filled(0u64, 0u8))?
+        assert pypoe_blood.source.valid_install("/bundle")
+        assert pypoe_blood.source.poe1_installation("/bundle", "", "", 1i64) == "/bundle"
+        assert pypoe_blood.source.poe1_installation("", "/bundle", "", 4i64) == "/bundle"
+        assert pypoe_blood.source.poe1_installation("/bundle", "", "", 0i64) == ""
+        assert pypoe_blood.source.poe1_installation("/missing", "", "", 1i64) == ""
+        let empty_vdf: Vec<str> = Vec.new<str>()
+        pypoe_blood.source.steam_libraries("/steam", mut empty_vdf)
+        assert empty_vdf.len() == 1u64 && empty_vdf[0u64] == "/steam"
+    }
+}

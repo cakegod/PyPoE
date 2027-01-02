@@ -1,0 +1,23 @@
+// Contracts: replay argument validation and patch ordering rules.
+namespace pypoe_blood.cli
+
+test "replay usage rejects too few and too many arguments before filesystem access" {
+    provide { std.sys.Host } {
+        let short: Vec<str> = ["replay-passive", "2"]
+        assert replay_validate(short) == "replay-passive GAME OLD_PATCH OLD_ROOT NEW_PATCH NEW_ROOT ID FIELD [up to four fields]"
+        let many: Vec<str> = ["a", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"]
+        assert replay_validate(many).starts_with("a GAME OLD_PATCH")
+    }
+}
+
+test "replay rejects equal patches and non-PoE2 passive replays" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodreplay")?
+        let root = td.path().clone()
+        let args: Vec<str> = ["replay-passive", "2", "1.0.0", root.clone(), "1.0.0", root.clone(), "passive", "Life"]
+        assert replay_validate(args) == "replay-passive GAME OLD_PATCH OLD_ROOT NEW_PATCH NEW_ROOT ID FIELD [up to four fields]"
+        let wrong: Vec<str> = ["replay-passive", "1", "1.0.0", root.clone(), "1.0.1", root.clone(), "passive", "Life"]
+        assert replay_validate(wrong) == "replay-passive GAME OLD_PATCH OLD_ROOT NEW_PATCH NEW_ROOT ID FIELD [up to four fields]"
+        td.close_quiet()
+    }
+}

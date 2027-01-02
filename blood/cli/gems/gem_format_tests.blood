@@ -1,0 +1,36 @@
+namespace pypoe_blood.cli
+
+test "gem pack writes static, level and stat tables with sorted rows" {
+    let p = pypoe_blood.gems.GemProgression {}
+    p.count = 2i64
+    p.rows.push(pypoe_blood.gems.GemRow { table: "gem_levels", group: 1i64, slot: 0i64, key: "cost_amounts", value: "11, 0" })
+    p.rows.push(pypoe_blood.gems.GemRow { table: "gem_level_text", group: 1i64, slot: 0i64, key: "text", value: "[[Link|text]]; {{Template|a=b}}" })
+    p.rows.push(pypoe_blood.gems.GemRow { table: "gem_levels", group: 2i64, slot: 0i64, key: "cost_amounts", value: "13, 2" })
+    p.rows.push(pypoe_blood.gems.GemRow { table: "gem_levels", group: 1i64, slot: 0i64, key: "level_requirement", value: "0" })
+    p.rows.push(pypoe_blood.gems.GemRow { table: "gem_stats", group: 2i64, slot: 1i64, key: "some_stat_+%", value: "-9" })
+    p.rows.push(pypoe_blood.gems.GemRow { table: "gem_stats", group: 0i64, slot: 1i64, key: "hidden", value: "0" })
+    let fields: Vec<pypoe_blood.gems.GemField> = [
+        pypoe_blood.gems.GemField { key: "name", value: "Gem" },
+        pypoe_blood.gems.GemField { key: "quality_type1_stat_text", value: "Quality (+0.5%)" },
+    ]
+    assert pypoe_blood.gems.pack_gem(mut p, mut fields) == ""
+    assert fields.len() == 7u64
+    assert pypoe_blood.gems.gem_value(fields, "name") == "Gem"
+    assert pypoe_blood.gems.gem_value(fields, "gem_format") == "1"
+    assert pypoe_blood.gems.gem_value(fields, "gem_level_count") == "2"
+    assert pypoe_blood.gems.gem_value(fields, "quality_type1_stat_text") == "Quality (+0.5%)"
+    assert pypoe_blood.gems.gem_value(fields, "gem_levels")
+        == "\nlevel; field; value\n1; level_requirement; 0\n1; cost_amounts; 11, 0\n2; cost_amounts; 13, 2"
+    assert pypoe_blood.gems.gem_value(fields, "gem_stats")
+        == "\nlevel; slot; value; stat_id\nstatic; 1; 0; hidden\n2; 1; -9; some_stat_+%"
+    assert pypoe_blood.gems.gem_value(fields, "gem_level_text")
+        == "\nlevel; text\n1; [[Link|text]]; {{Template|a=b}}"
+}
+
+test "gem pack rejects multi-line level text and leaves fields empty" {
+    let broken = pypoe_blood.gems.GemProgression { count: 1i64 }
+    broken.rows.push(pypoe_blood.gems.GemRow { table: "gem_level_text", group: 1i64, slot: 0i64, key: "text", value: "a\nb" })
+    let target: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    assert pypoe_blood.gems.pack_gem(mut broken, mut target) == "gem_level_text"
+    assert target.len() == 0u64
+}

@@ -1,0 +1,41 @@
+// game area keeps the parser private, so this suite asserts the public
+// Descriptions index/lookup contract. The tag-tree parity gap is recorded.
+namespace pypoe_blood.cli
+
+test "description groups index, inherit and match stats" {
+    let book = pypoe_blood.game.Descriptions {}
+    let source = "description\n2 stat_a stat_b\n1\n# # \"Both {0}/{1}\"\ndescription\n1 stat_c\n1\n# \"Single {0}\"\n"
+    assert book.index_text("root.csd", source, "English")
+    let hits: Vec<i64> = Vec.new<i64>()
+    assert !book.lookup_groups(0i64, "stat_a", false, mut hits)
+    assert hits.len() == 1u64
+    let stats: Vec<pypoe_blood.game.Stat> = [
+        pypoe_blood.game.Stat { id: "stat_a", low: 1i64, high: 3i64 },
+        pypoe_blood.game.Stat { id: "stat_b", low: 4i64, high: 6i64 },
+    ]
+    hits.clear()
+    book.match_groups(0i64, stats.view_of(), false, mut hits)
+    assert hits.len() == 1u64
+    assert !book.suppresses(0i64, "stat_a")
+}
+
+test "description groups resolve inherited and missing stat ids" {
+    let book = pypoe_blood.game.Descriptions {}
+    let source = "description\n2 stat_a stat_b\n1\n# # \"Both {0}/{1}\"\ndescription\n1 stat_c\n1\n# \"Single {0}\"\n"
+    assert book.index_text("root.csd", source, "English")
+    let hits: Vec<i64> = Vec.new<i64>()
+    assert !book.lookup_groups(0i64, "stat_b", false, mut hits)
+    assert hits.len() == 1u64
+    hits.clear()
+    assert !book.lookup_groups(0i64, "stat_c", false, mut hits)
+    assert hits.len() == 1u64
+    hits.clear()
+    assert !book.lookup_groups(0i64, "missing", false, mut hits)
+    assert hits.len() == 0u64
+    let stats: Vec<pypoe_blood.game.Stat> = [
+        pypoe_blood.game.Stat { id: "stat_c", low: 1i64, high: 1i64 },
+    ]
+    hits.clear()
+    book.match_groups(0i64, stats.view_of(), false, mut hits)
+    assert hits.len() == 1u64
+}

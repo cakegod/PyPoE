@@ -1,0 +1,133 @@
+// Shared CLI support helper contracts.
+namespace pypoe_blood.cli
+
+fn cst_inv() -> RouteInvocation {
+    let names: Vec<str> = ["--game", "--id", "--id", "--rows", "--rows"]
+    let values: Vec<str> = ["2", "one", "two", "5", "9"]
+    let flags: Vec<bool> = [false, false, false, false, false]
+    RouteInvocation {
+        program: "pypoe item export",
+        route: "item export",
+        operands: Vec.new<str>(),
+        options: OptionList { names, values, flags },
+        quiet: true,
+    }
+}
+
+test "shared option accessors and numeric parsing" {
+    let inv = cst_inv()
+    assert cs_has(inv, "--id")
+    assert !cs_has(inv, "--all")
+    assert cs_opt(inv, "--game") == "2"
+    let ids = cs_vals(inv, "--id")
+    assert ids.len() == 2u64 && ids[0u64] == "one" && ids[1u64] == "two"
+    assert cs_parse_i64("42") == (42i64, true)
+    assert cs_parse_i64("-7") == (-7i64, true)
+    assert cs_parse_i64("") == (0i64, false)
+    assert cs_parse_i64("12x") == (0i64, false)
+    assert cs_parse_i64("999999999999999999999") == (0i64, false)
+    assert cs_rows(inv) == (5i64, 9i64)
+    let single_names: Vec<str> = ["--rows"]
+    let single_values: Vec<str> = ["3"]
+    let single_flags: Vec<bool> = [false]
+    let single = RouteInvocation { options: OptionList { names: single_names, values: single_values, flags: single_flags } }
+    assert cs_rows(single) == (3i64, 0i64)
+}
+
+test "shared filter, filename and review label helpers" {
+    assert cs_filter_ok("", "anything")
+    assert cs_filter_ok("^ModFire$", "ModFire")
+    assert !cs_filter_ok("^ModFire$", "ModFireTwo")
+    assert cs_filter_ok("Fire", "ModFireTwo")
+    assert !cs_filter_ok("^Fire", "ModFire")
+    assert cs_filter_ok("a$$b", "xa$$b")
+    assert cs_filename_basic("a/b:c*d") == "a_b_c_d"
+    assert cs_filename_trim("  .Name.  ") == "Name"
+    assert cs_filename_trim("...") == "draft"
+    assert cs_review_label("area_G1_1.txt") == "area_G1_1 - review.txt"
+    assert cs_review_label("draft") == "draft - review"
+}
+
+test "shared table spec lookup accepts all DAT suffixes" {
+    let specs: Vec<pypoe_blood.game.TableSpec> = [
+        pypoe_blood.game.TableSpec { name: "ItemClasses.datc64", header: 0i64, description: "BaseItemTypes" },
+        pypoe_blood.game.TableSpec { name: "Stats.dat", header: 1i64, description: "Stats" },
+    ]
+    let a = cs_spec_for(specs, "ItemClasses")
+    assert a.0 && a.1.name == "ItemClasses.datc64"
+    let b = cs_spec_for(specs, "ItemClasses.datc64")
+    assert b.0
+    let c = cs_spec_for(specs, "Stats")
+    assert c.0 && c.1.header == 1i64
+    let d = cs_spec_for(specs, "Missing")
+    assert !d.0 && d.1.name == "Missing.dat"
+    let empty = cs_empty_table()
+    assert empty.count == 0i64 && empty.width == 0i64
+}
+
+test "shared publish writes files, refuses overwrite and allows existing directory" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("blood-cs-publish")?
+        let pages: Vec<CsOutPage> = [
+            CsOutPage { label: "one.txt", body: "first" },
+            CsOutPage { label: "two.txt", body: "second" },
+        ]
+        let folder = td.join("out") ?? ""
+        assert cs_publish_pages(pages, folder, true, true, false) == 0i64
+        assert (std.sys.Fs.read_text("${folder}/one.txt") ?? "") == "first"
+        assert (std.sys.Fs.read_text("${folder}/two.txt") ?? "") == "second"
+        assert cs_publish_pages(pages, folder, true, true, false) == 1i64
+        let extra: Vec<CsOutPage> = [CsOutPage { label: "three.txt", body: "third" }]
+        assert cs_publish_pages(extra, folder, true, true, true) == 0i64
+        assert (std.sys.Fs.read_text("${folder}/three.txt") ?? "") == "third"
+        let single = td.join("single.txt") ?? ""
+        assert cs_publish_pages(pages, single, false, true, true) == 0i64
+        assert (std.sys.Fs.read_text(single) ?? "") == "first\n\nsecond\n"
+        assert cs_publish_pages(pages, single, false, true, true) == 1i64
+        let nested = td.join("a/b/nested.txt") ?? ""
+        let one: Vec<CsOutPage> = [CsOutPage { label: "nested.txt", body: "ok" }]
+        assert cs_publish_pages(one, nested, false, true, false) == 0i64
+        assert cs_exists(nested)
+        assert cs_missing_data_poe2_text().contains("No local PoE 2 data found")
+        td.close_quiet()
+    }
+}
+
+test "path overlap normalizes separators, dots and sibling prefixes" {
+    assert cs_paths_overlap("out", "out/images")
+    assert cs_paths_overlap("out/images", "out")
+    assert cs_paths_overlap("./out/", "out")
+    assert cs_paths_overlap("/tmp/a/../b", "/tmp/b/images")
+    assert !cs_paths_overlap("out", "other")
+    assert !cs_paths_overlap("/tmp/ab", "/tmp/abc")
+    assert !cs_paths_overlap("", "out")
+}
+
+test "staged artwork failure removes the staging directory and leaves no destination" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+        let td = std.test.TempDir.with_prefix("blood-stage")?
+        let images = td.join("images") ?? ""
+        let missing: Vec<CsArtwork> = [CsArtwork { path: "Art/Missing.dds", label: "Missing inventory icon.dds", mode: "" }]
+        let stage = cs_stage_artworks("", missing, CsArtworkOptions { images_dir: images.clone(), format: "dds", read_prefix: "", quiet: true })
+        assert stage.error.contains("Cannot read Art/Missing.dds")
+        assert !cs_exists(images) && !cs_exists("${images}.blood-stage")
+        let made = try { std.sys.Fs.make_dir_all(images)?; true } catch { std.sys.IoError { .. } => false }
+        assert made && cs_exists(images)
+        let blocked = cs_stage_artworks("", Vec.new<CsArtwork>(), CsArtworkOptions { images_dir: images.clone(), format: "dds", read_prefix: "", quiet: true })
+        assert blocked.error.contains("already exists")
+        assert !cs_exists("${images}.blood-stage")
+        td.close_quiet()
+    }
+}
+
+test "shared file helpers read relative data and report unknown tables" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let (rules, ok) = cs_read_text_rel("data/schema-rules.tsv")
+        assert ok && rules.len() > 0u64
+        let err = try { cs_load_table("/tmp/no-such-blood-root", "1.0.0.5.2", "English", 2i64, "NoSuchTable")?; "" } catch {
+            CliError.Failure { message } => message
+            CliError.Usage { message, .. } => message
+        }
+        assert err.contains("Unknown table")
+    }
+}

@@ -1,0 +1,180 @@
+// Tests for the root gem CLI/support helpers.
+// the pure helpers here are also exercised by the CLI contract tests.
+namespace pypoe_blood.cli
+
+test "range_end expands only unsigned parenthesised ranges" {
+    assert range_end("Adds (10-15) damage", false) == "Adds 10 damage"
+    assert range_end("Adds (10-15) damage", true) == "Adds 15 damage"
+    assert range_end("Adds (-10-15) damage", true) == "Adds (-10-15) damage"
+    assert range_end("Adds (1.5-2) seconds", false) == "Adds 1.5 seconds"
+    assert range_end("plain text", true) == "plain text"
+}
+
+test "text_delta distinguishes numbers, wording and line counts" {
+    assert text_delta("Same", "Same") == "Presentation"
+    assert text_delta("Adds 5 damage", "Adds 9 damage") == "Numbers"
+    assert text_delta("Adds (5-9) damage", "Adds (0-9) damage") == "Zero lower bound"
+    assert text_delta("", "New line") == "Client only"
+    assert text_delta("Old line", "") == "Wiki only"
+    assert text_delta("One", "One<br>Two") == "More client lines"
+    assert text_delta("One<br>Two", "One") == "More wiki lines"
+    assert text_delta("Adds fire damage", "Adds cold damage") == "Wording or effect"
+}
+
+test "literal_end skips comments and literal tags" {
+    assert literal_end("<!-- a | b --> rest") == 14i64
+    assert literal_end("<nowiki>|</nowiki>") == 18i64
+    assert literal_end("<code/>|") == 7i64
+    assert literal_end("<span>|</span>") == 0i64
+}
+
+test "item template names allow comments and known variants" {
+    assert item_template_name("Item")
+    assert item_template_name("Template:Item")
+    assert item_template_name("<!-- x -->Item")
+    assert !item_template_name("Item2")
+    assert !item_template_name("gem")
+}
+
+test "project_item_article extracts parameters and preserves nested templates" {
+    let fields: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    let r = project_item_article("{{Item\n|name = Fireball\n|stat_text = Adds {{x}} damage\n|inventory_icon = a.png\n|inventory_icon = b.png\n}}", mut fields, false)
+    assert r.message == ""
+    assert pypoe_blood.gems.gem_value(fields, "name") == "Fireball"
+    assert pypoe_blood.gems.gem_value(fields, "stat_text") == "Adds {{x}} damage"
+    assert pypoe_blood.gems.gem_value(fields, "inventory_icon") == "b.png"
+}
+
+test "project_item_article rejects duplicate parameters and extra top-level templates" {
+    let fields: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    let duplicate = project_item_article("{{Item|name = A|name = B}}", mut fields, false)
+    assert duplicate.message.starts_with("Ambiguous Item parameter")
+    let two = project_item_article("{{Item|name=A}}{{Item|name=B}}", mut fields, false)
+    assert two.message == "Expected exactly one top-level Item template"
+    let none = project_item_article("{{Other|name=A}}", mut fields, false)
+    assert none.message == "Expected exactly one top-level Item template"
+}
+
+test "equivalent_static compares unique stat pairs in any order" {
+    let a: Vec<pypoe_blood.gems.GemField> = [
+        pypoe_blood.gems.GemField { key: "static_stat1_id", value: "x" },
+        pypoe_blood.gems.GemField { key: "static_stat1_value", value: "10" },
+        pypoe_blood.gems.GemField { key: "static_stat2_id", value: "y" },
+        pypoe_blood.gems.GemField { key: "static_stat2_value", value: "20" },
+    ]
+    let b: Vec<pypoe_blood.gems.GemField> = [
+        pypoe_blood.gems.GemField { key: "static_stat1_id", value: "y" },
+        pypoe_blood.gems.GemField { key: "static_stat1_value", value: "20" },
+        pypoe_blood.gems.GemField { key: "static_stat2_id", value: "x" },
+        pypoe_blood.gems.GemField { key: "static_stat2_value", value: "10" },
+    ]
+    assert equivalent_static(a, b)
+    let c: Vec<pypoe_blood.gems.GemField> = [
+        pypoe_blood.gems.GemField { key: "static_stat1_id", value: "x" },
+        pypoe_blood.gems.GemField { key: "static_stat1_value", value: "11" },
+        pypoe_blood.gems.GemField { key: "static_stat2_id", value: "y" },
+        pypoe_blood.gems.GemField { key: "static_stat2_value", value: "20" },
+    ]
+    assert !equivalent_static(a, c)
+    let dup: Vec<pypoe_blood.gems.GemField> = [
+        pypoe_blood.gems.GemField { key: "static_stat1_id", value: "x" },
+        pypoe_blood.gems.GemField { key: "static_stat1_value", value: "10" },
+        pypoe_blood.gems.GemField { key: "static_stat2_id", value: "x" },
+        pypoe_blood.gems.GemField { key: "static_stat2_value", value: "10" },
+    ]
+    assert !equivalent_static(dup, dup)
+}
+
+test "review helpers follow reference classification" {
+    assert review_kind("advanced_thaumaturgy_stat_text", "a", "b") == "Gemling"
+    assert review_kind("quality_type1_stat_text", "a", "b") == "Quality"
+    assert review_kind("x", "a", "") == "Preserve"
+    assert review_kind("x", "", "b") == "Client only"
+    assert review_kind("x", "1.5", "2") == "Number"
+    assert review_kind("foo_text", "a", "b") == "Description"
+    assert review_kind("foo", "a", "b") == "Other"
+    let fields: Vec<pypoe_blood.gems.GemField> = [
+        pypoe_blood.gems.GemField { key: "level1_stat1_id", value: "foo" },
+        pypoe_blood.gems.GemField { key: "level1_stat1_value", value: "5" },
+    ]
+    assert numbered_stat(fields, "level1_stat1_value") == "foo"
+    assert numbered_stat(fields, "level1_stat1_id") == ""
+}
+
+test "article_hold flags historical and disabled gems" {
+    let empty: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    assert article_hold(empty, "raw", "Fireball") == ""
+    let removed: Vec<pypoe_blood.gems.GemField> = [
+        pypoe_blood.gems.GemField { key: "removal_version", value: "3.0" },
+    ]
+    assert article_hold(removed, "raw", "Fireball") == "Historical"
+    assert article_hold(empty, "Disabled the Fireball Support Gem.", "Fireball") == "Disable notice"
+}
+
+test "queue_edit protects markup and only accepts numeric stat text changes" {
+    assert !queue_edit("gem_description", "same", "same")
+    assert queue_edit("stat_text", "Adds 5 damage", "Adds 9 damage")
+    assert !queue_edit("stat_text", "Adds [[fire]] damage", "Adds [[cold]] damage")
+    assert queue_edit("gem_description", "5", "9")
+}
+
+test "art_stem sanitises unsafe characters and trims spaces" {
+    assert art_stem("Ice Nova") == "Ice Nova"
+    assert art_stem("a/b:c") == "a_b_c"
+    assert art_stem("  .name.  ") == "name"
+    assert art_stem("a<>b") == "a_b"
+}
+
+test "gem_filename numbers drafts and marks review files" {
+    assert gem_filename("Fireball", 3i64, false) == "Fireball (0003).wiki"
+    assert gem_filename("Fireball", 12i64, true) == "Fireball (0012) - review.wiki"
+    assert gem_filename("   ", 1i64, false) == "Gem (0001).wiki"
+}
+
+test "gem_check_result reports summary and exit status" {
+    let batch = GemBatch {}
+    let client = GemBuild { root: "root", build: "4.0.0", lang: "English", digest: "" }
+    let out = ""
+    let code = gem_check_result(batch, client, GemCheckOptions {}, "", mut out)
+    assert code == 0i64
+    assert out.starts_with("PoE 2 4.0.0 · 0 gems · 0 checked · 0 internal · 0 to review · 0 errors")
+    let opts = GemCheckOptions { fail_change: true, baseline: "old.json" }
+    assert validate_gem_check(opts, "out.json", "old.json") == ""
+    assert validate_gem_check(GemCheckOptions { fail_change: true }, "out.json", "") != ""
+}
+
+test "gem selector rules reject conflicting flags" {
+    let g = GemArguments {}
+    let route = "gem export"
+    let first = g.clone()
+    assert choose_gem(mut first, route, GemSelector.All) == ""
+    let named = g.clone()
+    assert choose_gem(mut named, route, GemSelector.Name { value: "Fireball" }) == ""
+    let conflict_arg = named.clone()
+    let conflict = choose_gem(mut conflict_arg, route, GemSelector.Id { value: "Metadata/x" })
+    assert conflict.contains("not allowed with argument NAME")
+    let err_arg = named.clone()
+    let err = choose_gem(mut err_arg, route, GemSelector.Name { value: "Fireball" })
+    assert err.contains("unrecognized arguments: Fireball")
+}
+
+test "gem_query validates Metadata IDs and missing selectors" {
+    let all = GemArguments { selector: GemSelector.All }
+    let (q, e) = gem_query(all, "gem export")
+    assert q == "" && e == ""
+    let bad = GemArguments { selector: GemSelector.Id { value: "x" } }
+    let (_, e2) = gem_query(bad, "gem export")
+    assert e2.contains("exact Metadata/... identifier")
+    let unset = GemArguments {}
+    let (_, e3) = gem_query(unset, "gem package")
+    assert e3.contains("Give a gem name or --id")
+}
+
+test "literal_end property: comments end at the first close marker" {
+    verify.property(seed: 7u64, trials: 50u64) { mut t =>
+        let n = t.draw<u16>()
+        let body = "${n}"
+        let src = "<!--${body}-->tail"
+        literal_end(src) == (src.len().to_i64() - 4i64) || body.contains("-->")
+    }
+}

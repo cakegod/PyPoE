@@ -1,0 +1,44 @@
+namespace pypoe_blood.cli
+
+fn disc_lower(c: u8) -> bool { c >= 97u8 && c <= 122u8 }
+fn disc_upper(c: u8) -> bool { c >= 65u8 && c <= 90u8 }
+
+/// Turn a Metadata/Items/... id stem into a readable label.
+pub fn id_label(id: str) -> str {
+    let slash: u64 = 0u64
+    for i in 0u64..id.len() { if id.byte(i) == 47u8 { slash = i + 1u64 } }
+    let stem = "${id[slash..]}"
+    let label = ""
+    for i in 0u64..stem.len() {
+        let c = stem.byte(i)
+        if i > 0u64 && disc_lower(stem.byte(i - 1u64)) && (disc_upper(c) || root_digit(c)) {
+            label.push(" ")
+        }
+        if c == 95u8 { label.push(" ") }
+        else { label.push(std.text.from_utf8_lossy([c])) }
+    }
+    label
+}
+
+/// An item is excluded by exact class/id, the `_OLD` suffix, the Verisium rule,
+/// or a class-specific pattern. This pure form accepts already matched flags.
+priv fn excluded_item(kind: str, id: str, equipment: bool, classes: Vec<str>, ids: Vec<str>, pattern_matched: bool) -> bool {
+    if contains_id(classes, kind) || kind.ends_with("_OLD") || contains_id(ids, id) { return true }
+    if equipment && id.contains("Verisium") && id != "Metadata/Items/Armours/BodyArmours/FourBodyStrDexInt3Verisium9" { return true }
+    pattern_matched
+}
+
+/// A catalogue name must be non-blank and free of path/control characters.
+pub fn local_label_ok(text: str) -> bool {
+    if text.trim().len() == 0u64 { return false }
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        if c < 32u8 || c == 47u8 || c == 92u8 || c == 127u8 { return false }
+    }
+    true
+}
+
+/// Collapse a display name's case for a lookup key using ASCII folding.
+pub fn discovery_key(text: str) -> str {
+    std.text.ascii_lower_str(text.trim())
+}

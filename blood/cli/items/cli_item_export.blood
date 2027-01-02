@@ -1,0 +1,37 @@
+// Item export driver: table loading and item draft projection.
+namespace pypoe_blood.cli
+
+pub fn ci_run_item_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.formats.TextureCodec, pypoe_blood.storage.StorageCodec } {
+    let result = ci_build_item_drafts(inv)
+    if result.missing_data { return cs_missing_data_poe2() }
+    if result.usage_route.len() > 0u64 { return ci_usage(result.usage_route, result.usage_message) }
+    if result.failure.len() > 0u64 { return ci_failure(result.failure) }
+    let root_opt = ci_opt(inv, "--data-dir")
+    let root = ci_local_path(inv, root_opt)
+    let folder_opt = ci_opt(inv, "--output-dir")
+    let folder = folder_opt.len() > 0u64
+    let target_opt = ci_opt(inv, "--output")
+    let target = if folder { folder_opt } else if target_opt.len() > 0u64 { target_opt } else { "-" }
+    let lua = ci_opt(inv, "--format") == "lua"
+    let images_opt = ci_opt(inv, "--images-dir")
+    let images_enabled = images_opt.len() > 0u64
+    let images_dir = if images_enabled { ci_local_path(inv, images_opt) } else { "" }
+    let image_format = ci_opt(inv, "--image-format")
+    let format = if image_format.len() > 0u64 { image_format } else { "dds" }
+    let stage = CsArtworkStage {}
+    if images_enabled && result.artworks.len() > 0u64 {
+        if format != "dds" && format != "md5sum" && format != "png" {
+            return ci_failure("Unsupported artwork format.")
+        }
+        if (folder || target != "-") && cs_paths_overlap(target, images_dir) {
+            return ci_failure("Choose separate draft and image destinations.")
+        }
+        stage = cs_stage_artworks(root, result.artworks, CsArtworkOptions { images_dir: images_dir.clone(), format: format.clone(), read_prefix: "", quiet: inv.quiet })
+        if stage.error.len() > 0u64 { return ci_failure(stage.error) }
+    }
+    let published = ci_publish(result.drafts, target, folder, lua, inv.quiet)
+    let artwork_error = cs_finish_artworks(stage, published)
+    if published != 0i64 { return published }
+    if artwork_error.len() > 0u64 { return ci_failure(artwork_error) }
+    0i64
+}

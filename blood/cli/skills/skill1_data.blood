@@ -1,0 +1,9 @@
+namespace pypoe_blood.cli
+
+pub fn skill1_tables() -> Vec<str> {
+    ["GrantedEffects", "ActiveSkills", "GrantedEffectStatSets", "GrantedEffectsPerLevel", "GrantedEffectStatSetsPerLevel", "GrantedEffectQualityStats", "ItemClasses", "Stats", "CostTypes", "SkillGems", "GemEffects", "ItemExperiencePerLevel"]
+}
+
+pub fn skill1_csd_names() -> Vec<str> {
+    ["skill_stat_descriptions.csd", "gem_stat_descriptions.csd", "stat_descriptions.csd"]
+}

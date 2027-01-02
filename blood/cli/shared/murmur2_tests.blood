@@ -1,0 +1,28 @@
+namespace pypoe_blood.cli
+
+test "murmur2 64a matches the expected seed and length vectors" {
+    let data: Vec<u8> = Vec.new<u8>()
+    for i in 0i64..16i64 { data.push((0xf0i64 + i).to_u8()) }
+    let expected: Vec<u64> = [
+        0x4CD57A230039C13Du64, 0xD54BF3C8DB4AB626u64, 0xF5A2C773863B7966u64,
+        0x30EE6C4EFFF1BAC3u64, 0xDB7A08C43C47DCDEu64, 0x5C5F5B4C1DB200DEu64,
+        0x98403810AE6B9E24u64, 0x737FAA731688CC10u64, 0x6694EB73D3CC6D1Du64,
+    ]
+    for i in 0u64..expected.len() {
+        let len = (8i64 + i.to_i64()).to_u64()
+        assert pypoe_blood.support.murmur2_64a(data.view_of()[0u64..len]) == expected[i]
+    }
+    let empty: [u8] = Vec.new<u8>().view_of()
+    assert pypoe_blood.support.murmur2_64a(empty) == 0xF42A94E69CFF42FEu64
+    assert pypoe_blood.support.murmur2_64a_seed([0u8], 0xFFFFFFFFFFFFFFFFu64) == 0x69B8B619127C8FD4u64
+}
+
+test "murmur2 differs for different bytes and seeds" {
+    assert pypoe_blood.support.murmur2_64a([0u8]) == pypoe_blood.support.murmur2_64a([0u8])
+    assert pypoe_blood.support.murmur2_64a([0u8]) != pypoe_blood.support.murmur2_64a([1u8])
+    assert pypoe_blood.support.murmur2_64a_seed([0u8], 0u64) != pypoe_blood.support.murmur2_64a_seed([0u8], 1u64)
+    let abc = std.bytes.of_str("abc")
+    let abd = std.bytes.of_str("abd")
+    assert pypoe_blood.support.murmur2_64a(abc.view_of()) == pypoe_blood.support.murmur2_64a(abc.view_of())
+    assert pypoe_blood.support.murmur2_64a(abc.view_of()) != pypoe_blood.support.murmur2_64a(abd.view_of())
+}

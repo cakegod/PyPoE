@@ -1,0 +1,139 @@
+// Item export field projection and markup helpers.
+namespace pypoe_blood.cli
+
+
+pub fn ci_num(value: i64, scale: i64) -> str {
+    let out = ""
+    if value < 0i64 { out.push("-") }
+    let n = if value < 0i64 { -value } else { value }
+    out.push("${n / scale}")
+    if n % scale != 0i64 { out.push(".") }
+    let place = scale
+    while n % place != 0i64 {
+        place /= 10i64
+        out.push_scalar((48i64 + n / place % 10i64).to_u32())
+    }
+    out
+}
+
+
+pub fn ci_add_field(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, value: str) {
+    if value.len() == 0u64 && key != "movement_speed" && key != "block" && key != "tags" { return }
+    for i in 0u64..fields.len() {
+        if fields[i].key == key {
+            fields[i].value = value.clone()
+            return
+        }
+    }
+    fields.push(pypoe_blood.gems.GemField { key: "${key}", value: "${value}" })
+}
+
+
+pub fn ci_add_number(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, value: i64, scale: i64) {
+    if value < 0i64 && key != "movement_speed" && key != "block" { return }
+    if value == 0i64 && key != "block" && key != "critical_strike_chance" { return }
+    ci_add_field(mut fields, key, ci_num(value, scale))
+}
+
+
+pub fn ci_weapon_number(t: pypoe_blood.game.Table, row: i64, field: i64) -> i64 {
+    let col_name = if field == 0i64 { "DamageMin" } else if field == 1i64 { "DamageMax" } else { "Speed" }
+    let value = ci_linked(t, row, [col_name.clone()])
+    if value < 0i64 { return -1i64 }
+    if field == 2i64 && value > 0i64 { return (100000i64 + value / 2i64) / value }
+    value
+}
+
+
+pub fn ci_format_equipment_fields(fields: Vec<pypoe_blood.gems.GemField>) -> str {
+    let sorted = pypoe_blood.gems.gem_sort_fields(fields)
+    let out = "{{Item\n"
+    for f in sorted {
+        out.push("|")
+        out.push(f.key)
+        out.push(" = ")
+        pypoe_blood.game.wiki_argument(mut out, f.value)
+        out.push("\n")
+    }
+    out.push("}}")
+    out
+}
+
+pub fn ci_item_markup(raw: str, first: bool) -> str {
+    if first { return raw.replace("\r", "").replace("\n", "<br>") }
+    let bytes = std.bytes.of_str(raw)
+    let out: Vec<u8> = Vec.new<u8>()
+    let br = std.bytes.of_str("<br>")
+    let at: u64 = 0u64
+    while at < bytes.len() {
+        let c = bytes[at]
+        if c == 91u8 {
+            let close = at + 1u64
+            while close < bytes.len() && bytes[close] != 93u8 { close += 1u64 }
+            if close > at + 1u64 && close < bytes.len() {
+                let inner = raw[at + 1u64..close]
+                let bar: i64 = -1i64
+                for k in 0u64..inner.len() {
+                    if inner.byte(k) == 124u8 { bar = k.to_i64(); break }
+                }
+                let target = if bar >= 0i64 { inner[0u64..bar.to_u64()] } else { inner }
+                let display = if bar >= 0i64 { inner[bar.to_u64() + 1u64..] } else { inner }
+                out.push_bytes(std.bytes.of_str("[[").view_of())
+                out.push_bytes(std.bytes.of_str("${target}").view_of())
+                if bar >= 0i64 && target != display {
+                    out.push(124u8)
+                    out.push_bytes(std.bytes.of_str("${display}").view_of())
+                }
+                out.push_bytes(std.bytes.of_str("]]").view_of())
+                at = close + 1u64
+                continue
+            }
+        }
+        if c == 10u8 { out.push_bytes(br.view_of()) }
+        else if c != 13u8 { out.push(c) }
+        at += 1u64
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+
+pub fn ci_client_value(clients: pypoe_blood.game.Table, key: str, first: bool) -> str {
+    for row in 0i64..clients.count {
+        if ci_text(clients, row, ["Id"]) == key {
+            return ci_item_markup(ci_text(clients, row, ["Text"]), first)
+        }
+    }
+    ""
+}
+
+
+pub fn ci_item_issue(mut hold: str, reason: str) {
+    add_issue(mut hold, reason)
+}
+
+
+priv fn ci_render_item(fields: Vec<pypoe_blood.gems.GemField>, first: bool, lua: bool) -> str {
+    let body = if lua { "return {\n" } else { "{{Item" }
+    let ordered = first || lua
+    if ordered {
+        for field in fields {
+            if lua { lua_field(mut body, field.key, field.value) }
+            else {
+                body.push("\n|")
+                body.push(field.key)
+                if first {
+                    let pad = field.key.len()
+                    if pad < 39u64 {
+                        for _ in pad..39u64 { body.push(" ") }
+                    }
+                }
+                body.push(" = ")
+                body.push(field.value)
+            }
+        }
+    } else {
+        return ci_format_equipment_fields(fields)
+    }
+    if lua { body.push("}") } else { body.push("\n}}") }
+    body
+}

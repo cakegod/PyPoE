@@ -1,0 +1,108 @@
+// Pure text and stat rules; all functions are deterministic and tested directly.
+namespace pypoe_blood.cli
+
+fn gr_find(s: str, needle: str) -> i64 {
+    let at = s.find(needle) catch { std.NotFound { .. } => u64.MAX }
+    if at == u64.MAX { -1i64 } else { at.to_i64() }
+}
+
+fn gr_split_once(s: str, sep: str) -> (str, str, bool) {
+    let at = gr_find(s, sep)
+    if at < 0i64 { return (s.clone(), "", false) }
+    let a = s[0u64..at.to_u64()]
+    let b = s[(at.to_u64() + sep.len())..]
+    (a.clone(), b.clone(), true)
+}
+
+fn gr_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
+
+fn gr_is_number(text: str, signed: bool) -> bool {
+    if text.len() == 0u64 { return false }
+    let i: u64 = 0u64
+    if text.byte(0u64) == 45u8 {
+        if !signed { return false }
+        i = 1u64
+    }
+    if i >= text.len() { return false }
+    let dot = false
+    let digits = false
+    while i < text.len() {
+        let c = text.byte(i)
+        if gr_digit(c) { digits = true }
+        else if c == 46u8 && signed && !dot { dot = true }
+        else { return false }
+        i += 1u64
+    }
+    digits
+}
+
+/// Expand only unsigned, parenthesised ranges. Preserve signs and wording.
+pub fn range_end(line: str, high: bool) -> str {
+    let out = ""
+    let first = true
+    for part in line.split("(") {
+        if first {
+            out.push(part)
+            first = false
+            continue
+        }
+        let gr_t1 = gr_split_once(part, ")")
+        let pair = gr_t1.0
+        let rest = gr_t1.1
+        let closed = gr_t1.2
+        let gr_t2 = gr_split_once(pair, "-")
+        let a = gr_t2.0
+        let b = gr_t2.1
+        let found = gr_t2.2
+        if closed && found && gr_is_number(a, true) && gr_is_number(b, true) {
+            out.push(if high { b.clone() } else { a.clone() })
+            out.push(rest)
+        } else {
+            out.push("(")
+            out.push(part)
+        }
+    }
+    out
+}
+
+/// Compare visible text. Only mask unsigned magnitudes; keep signs and units.
+pub fn text_delta(before: str, after: str) -> str {
+    if before == after { return "Presentation" }
+    if before.len() == 0u64 { return "Client only" }
+    if after.len() == 0u64 { return "Wiki only" }
+    let shape_before = gr_shape(before, true)
+    if shape_before == after { return "Zero lower bound" }
+    if gr_shape(before, false) == gr_shape(after, false) { return "Numbers" }
+    let lines: i64 = 0i64
+    for _line in before.split("<br>") { lines -= 1i64 }
+    for _line in after.split("<br>") { lines += 1i64 }
+    if lines != 0i64 { return if lines > 0i64 { "More client lines" } else { "More wiki lines" } }
+    "Wording or effect"
+}
+
+fn gr_shape(text: str, ranges: bool) -> str {
+    let out = ""
+    let i: u64 = 0u64
+    while i < text.len() {
+        if !gr_digit(text.byte(i)) {
+            out.push_scalar(text.byte(i).to_u32())
+            i += 1u64
+            continue
+        }
+        let start = i
+        while i < text.len() && gr_digit(text.byte(i)) { i += 1u64 }
+        if i + 1u64 < text.len() && text.byte(i) == 46u8 && gr_digit(text.byte(i + 1u64)) {
+            i += 1u64
+            while i < text.len() && gr_digit(text.byte(i)) { i += 1u64 }
+        }
+        if !ranges {
+            out.push("0")
+        } else if start > 0u64 && text.byte(start - 1u64) == 40u8 && i + 1u64 < text.len()
+            && text.byte(i) == 45u8 && gr_digit(text.byte(i + 1u64)) {
+            out.push("0")
+        } else {
+            out.push("${text[start..i]}")
+        }
+    }
+    out
+}

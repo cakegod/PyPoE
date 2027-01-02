@@ -1,0 +1,28 @@
+// CLI contract tests for wiki native dispatch and start.
+namespace pypoe_blood.cli
+
+fn sw_test_inv(route: str, operands: Vec<str>, option: str, value: str) -> RouteInvocation {
+    let inv = RouteInvocation { program: "pypoe ${route}", route: route.clone() }
+    for op in operands.clone() { inv.operands.push(op.clone()) }
+    if option.len() > 0u64 {
+        inv.options.names.push(option.clone())
+        inv.options.values.push(value.clone())
+        inv.options.flags.push(false)
+    }
+    inv
+}
+
+test "wiki routes use reference native unavailable error" {
+    provide { std.sys.Host } {
+        assert run_cli_schema_wiki(sw_test_inv("wiki compare", [], "", "")) == 1i64
+        assert run_cli_schema_wiki(sw_test_inv("wiki review", [], "", "")) == 1i64
+        assert run_cli_schema_wiki(sw_test_inv("wiki audit", [], "", "")) == 1i64
+    }
+}
+
+test "start rejects an unknown guide route" {
+    provide { std.sys.Host } {
+        let inv = sw_test_inv("start", ["hail"], "", "")
+        assert (run_cli_schema_wiki(inv)) == 2i64
+    }
+}

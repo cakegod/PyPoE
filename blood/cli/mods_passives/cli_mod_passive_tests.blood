@@ -1,0 +1,581 @@
+// Contract tests for the mod/passive/mastery CLI drivers.
+namespace pypoe_blood.cli
+
+fn ct_passive_ok(o: PassiveOutcome) -> bool {
+    match o { .Ok => true, .NoMatch => false, .Usage { .. } => false, .Failure { .. } => false }
+}
+
+enum CtValue {
+    Int(i64)
+    Str(str)
+}
+
+/// Build a synthetic DAT table from its text layout. Supports integer columns
+/// and `ref|string` text columns, enough for the row contracts below.
+fn ct_table(description: str, rows: Vec<Vec<CtValue>>) -> pypoe_blood.game.Table {
+    let cols = pypoe_blood.game.layout(description, 8i64, "ct") ?? []
+    let mut_width: i64 = 0i64
+    for col in cols.clone() {
+        let end = col.offset + col.size
+        if end > mut_width { mut_width = end }
+    }
+    let count = rows.len().to_i64()
+    let data: Vec<u8> = Vec.new<u8>()
+    td_w(mut data, count, 4i64)
+    let tail: Vec<u8> = Vec.new<u8>()
+    for row in rows.clone() {
+        let row_start = data.len()
+        for _i in 0i64..mut_width { data.push(0u8) }
+        for ci in 0u64..cols.len() {
+            if ci >= row.len() { continue }
+            let col = cols[ci]
+            let at = row_start + col.offset.to_u64()
+            match row[ci] {
+                CtValue.Int(v) => {
+                    let size = if col.size > 8i64 { 8i64 } else { col.size }
+                    td_put(mut data, at, v.to_u64(), size)
+                }
+                CtValue.Str(text) => {
+                    let pointer = 8u64 + tail.len()
+                    td_put(mut data, at, pointer, 8i64)
+                    tail.push_bytes(pypoe_blood.formats.encode_utf16le(text, false).view_of())
+                    for _z in 0i64..4i64 { tail.push(0u8) }
+                }
+            }
+        }
+    }
+    for _i in 0u64..8u64 { data.push(0xbbu8) }
+    data.push_bytes(tail.view_of())
+    for _i in 0u64..4u64 { data.push(0u8) }
+    pypoe_blood.game.open_dat(data.view_of(), cols, 8i64)
+}
+
+fn ct_empty() -> pypoe_blood.game.Table {
+    pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+}
+
+fn ct_mod_tables() -> CmpModTables {
+    let mods = ct_table(
+        "Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int MaxLevel:int GameMode:int Stat1:int Stat1Min:int Stat1Max:int",
+        [
+            [CtValue.Str("ModFire"), CtValue.Str("Fire Damage"), CtValue.Int(1), CtValue.Int(1), CtValue.Int(1), CtValue.Int(100), CtValue.Int(1), CtValue.Int(0), CtValue.Int(10), CtValue.Int(20)],
+            [CtValue.Str("ModCold"), CtValue.Str("Cold Damage"), CtValue.Int(2), CtValue.Int(2), CtValue.Int(0), CtValue.Int(100), CtValue.Int(1), CtValue.Int(-1), CtValue.Int(0), CtValue.Int(0)],
+        ],
+    )
+    let stats = ct_table("Id:ref|string", [[CtValue.Str("fire_damage")]])
+    CmpModTables {
+        mods: mods,
+        stats: stats,
+        types: ct_empty(),
+        families: ct_empty(),
+        tags: ct_empty(),
+        levels: ct_empty(),
+        effects: ct_empty(),
+        buff_templates: ct_empty(),
+        buff_definitions: ct_empty(),
+        strings: ct_empty(),
+        keywords: ct_empty(),
+        extra: ct_empty(),
+        sell_prices: ct_empty(),
+        character_skill_display_mods: ct_empty(),
+        mod_granted_skills: ct_empty(),
+        skill_gems: ct_empty(),
+        gem_effects: ct_empty(),
+    }
+}
+
+test "mod export emits infobox fields for wikitext and lua" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let request = CmpRequest {}
+        request.game_id = 2i64
+        request.names.push("Fire Damage")
+        let out = CmpDrafts {}
+        let error = mod_export_tables(false, "1.0.0", ct_mod_tables(), request, CmpRows {}, mut out)
+        assert error == ""
+        assert out.pages.len() == 1u64
+        let page = out.pages[0u64].clone()
+        assert page.label == "mod_ModFire.txt"
+        assert page.body.starts_with("{{Mod")
+        assert page.body.contains("|id                               = ModFire")
+        assert page.body.contains("|domain                           = 1")
+        assert page.body.contains("|generation_type                  = 1")
+        assert page.body.contains("|stat1_id                         = fire_damage")
+        assert page.body.contains("|stat1_min                        = 10")
+        assert page.body.contains("|stat1_max                        = 20")
+        assert page.body.ends_with("\n}}")
+        let lua = CmpRequest {}
+        lua.game_id = 2i64
+        lua.lua = true
+        lua.ids.push("ModCold")
+        let lua_out = CmpDrafts {}
+        let lua_error = mod_export_tables(false, "1.0.0", ct_mod_tables(), lua, CmpRows {}, mut lua_out)
+        assert lua_error == ""
+        assert lua_out.pages.len() == 1u64
+        let lua_page = lua_out.pages[0u64].clone()
+        assert lua_page.label == "mod_ModCold.lua"
+        assert lua_page.body.starts_with("return {\n")
+        assert lua_page.body.contains("[\"id\"] = \"ModCold\"")
+        assert lua_page.body.ends_with("}")
+    }
+}
+
+test "mod export selects rows and reports empty selections" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let rows = CmpRows {}
+        rows.start = 0i64
+        rows.stop = 1i64
+        let request = CmpRequest {}
+        request.game_id = 2i64
+        let out = CmpDrafts {}
+        let error = mod_export_tables(false, "1.0.0", ct_mod_tables(), request, rows, mut out)
+        assert error == ""
+        assert out.pages.len() == 1u64
+        assert out.pages[0u64].label == "mod_ModFire.txt"
+        let missing = CmpRequest {}
+        missing.game_id = 2i64
+        missing.names.push("No Such Mod")
+        let missing_out = CmpDrafts {}
+        let missing_error = mod_export_tables(false, "1.0.0", ct_mod_tables(), missing, CmpRows {}, mut missing_out)
+        assert missing_error == "No modifiers found."
+        assert missing_out.pages.len() == 0u64
+        let partial = CmpRequest {}
+        partial.game_id = 2i64
+        partial.names.push("Fire Damage")
+        partial.names.push("No Such Mod")
+        let partial_out = CmpDrafts {}
+        let partial_error = mod_export_tables(false, "1.0.0", ct_mod_tables(), partial, CmpRows {}, mut partial_out)
+        assert partial_error.contains("Refusing a partial export")
+        assert partial_out.pages.len() == 0u64
+    }
+}
+
+test "passive export emits passive pages and alternate fields" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let passives = ct_table(
+            "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
+            [
+                [CtValue.Str("PassiveLava"), CtValue.Str("Lava Lash"), CtValue.Str("Line one\nLine two"), CtValue.Str("Art/2DArt/SkillIcons/lavalash.dds"), CtValue.Int(0), CtValue.Int(0)],
+                [CtValue.Str("PassiveKeystone"), CtValue.Str("Chaos Inoculation"), CtValue.Str(""), CtValue.Str("Art/2DArt/SkillIcons/ci.dds"), CtValue.Int(1), CtValue.Int(0)],
+            ],
+        )
+        let request = CmpRequest {}
+        request.game_id = 2i64
+        request.names.push("Lava Lash")
+        let tables = CmpPassiveTables {
+            passives: passives.clone(),
+            alternate: ct_empty(),
+            graphs: ct_empty(),
+            stats: ct_empty(),
+            alternate_trees: ct_empty(),
+            ascendancies: ct_empty(), atlas_subtrees: ct_empty(), skill_gems: ct_empty(), gem_effects: ct_empty(),
+            granted_effects: ct_empty(), buff_templates: ct_empty(), buff_definitions: ct_empty(), client_strings: ct_empty(), base_item_types: ct_empty(),
+        }
+        let out = CmpDrafts {}
+        let error = passive_export_tables("", false, request, CmpRows {}, tables, mut out)
+        assert ct_passive_ok(error)
+        assert out.pages.len() == 1u64
+        let page = out.pages[0u64].clone()
+        assert page.label == "passive_skill_PassiveLava.txt"
+        assert page.body.starts_with("{{Passive skill")
+        assert page.body.contains("|id") && page.body.contains("= PassiveLava")
+        assert page.body.contains("|flavour_text") && page.body.contains("= Line one<br>Line two")
+        assert page.body.contains("|icon") && page.body.contains("= lavalash")
+        let key = CmpRequest {}
+        key.game_id = 2i64
+        key.names.push("Chaos Inoculation")
+        let key_out = CmpDrafts {}
+        let key_error = passive_export_tables("", false, key, CmpRows {}, tables, mut key_out)
+        assert ct_passive_ok(key_error)
+        assert key_out.pages[0u64].body.contains("|is_keystone") && key_out.pages[0u64].body.contains("= True")
+        let alt_table = ct_table(
+            "Id:ref|string Name:ref|string DDSIcon:ref|string AlternateTreeVersion:int RandomMin:int RandomMax:int",
+            [[CtValue.Str("AltNode"), CtValue.Str("Timeless Node"), CtValue.Str("Art/2DArt/SkillIcons/alt.dds"), CtValue.Int(-1), CtValue.Int(1), CtValue.Int(2)]],
+        )
+        let alt_request = CmpRequest {}
+        alt_request.game_id = 2i64
+        alt_request.alternate = true
+        alt_request.lua = true
+        let alt_tables = CmpPassiveTables {
+            passives: passives,
+            alternate: alt_table,
+            graphs: ct_empty(),
+            stats: ct_empty(),
+            alternate_trees: ct_empty(),
+            ascendancies: ct_empty(), atlas_subtrees: ct_empty(), skill_gems: ct_empty(), gem_effects: ct_empty(),
+            granted_effects: ct_empty(), buff_templates: ct_empty(), buff_definitions: ct_empty(), client_strings: ct_empty(), base_item_types: ct_empty(),
+        }
+        let alt_out = CmpDrafts {}
+        let alt_error = passive_export_tables("", false, alt_request, CmpRows { alternate: true }, alt_tables, mut alt_out)
+        assert ct_passive_ok(alt_error)
+        assert alt_out.pages.len() == 1u64
+        assert alt_out.pages[0u64].label == "passive_skill_AltNode.lua"
+        assert alt_out.pages[0u64].body.contains("[\"random_stats_min\"] = \"1\"")
+        assert alt_out.pages[0u64].body.contains("[\"random_stats_max\"] = \"2\"")
+    }
+}
+
+test "passive and mastery exports collect artwork when images are enabled" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let passives = ct_table(
+            "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
+            [[CtValue.Str("PassiveLava"), CtValue.Str("Lava Lash"), CtValue.Str(""), CtValue.Str("Art/2DArt/SkillIcons/lavalash.dds"), CtValue.Int(0), CtValue.Int(0)]],
+        )
+        let request = CmpRequest {}
+        request.game_id = 2i64
+        request.names.push("Lava Lash")
+        request.images = true
+        request.images_dir = "/tmp/blood-passive-art"
+        let tables = CmpPassiveTables {
+            passives: passives, alternate: ct_empty(), graphs: ct_empty(), stats: ct_empty(), alternate_trees: ct_empty(),
+            ascendancies: ct_empty(), atlas_subtrees: ct_empty(), skill_gems: ct_empty(), gem_effects: ct_empty(),
+            granted_effects: ct_empty(), buff_templates: ct_empty(), buff_definitions: ct_empty(), client_strings: ct_empty(), base_item_types: ct_empty(),
+        }
+        let out = CmpDrafts {}
+        let error = passive_export_tables("", false, request, CmpRows {}, tables, mut out)
+        assert ct_passive_ok(error)
+        assert out.art.len() == 1u64
+        assert out.art[0u64].label == "lavalash passive skill icon.dds"
+        assert out.art[0u64].body == "Art/2DArt/SkillIcons/lavalash.dds"
+        let groups = ct_mastery_groups()
+        let mp = ct_mastery_passives()
+        let arts = ct_mastery_arts()
+        let effects = ct_table("Id:ref|string", [[CtValue.Str("EffectFire")]])
+        let stats = ct_table("Id:ref|string", [[CtValue.Str("fire_damage")]])
+        let mreq = CmpRequest {}
+        mreq.game_id = 1i64
+        mreq.ids.push("fire_mastery")
+        mreq.images = true
+        mreq.images_dir = "/tmp/blood-mastery-art"
+        let mout = CmpDrafts {}
+        let merror = mastery_export_tables(groups, mp, arts, effects, stats, mreq, mut mout)
+        assert merror == ""
+        assert mout.art.len() == 1u64
+        assert mout.art[0u64].label == "fire mastery icon.dds"
+        assert mout.art[0u64].body == "Art/2DArt/Mastery/fire.dds"
+    }
+}
+
+test "mod/passive writer stages artwork and keeps drafts on blocked images" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+        let td = std.test.TempDir.with_prefix("blood-cmp-art")?
+        let root = td.path().clone()
+        let made = try { std.sys.Fs.make_dir_all("${root}/Art/2DArt/SkillIcons")?; true } catch { std.sys.IoError { .. } => false }
+        assert made
+        let wrote = try { std.sys.Fs.write("${root}/Art/2DArt/SkillIcons/lavalash.dds", std.bytes.of_str("DDS "))?; true } catch { std.sys.IoError { .. } => false }
+        assert wrote
+        let images = td.join("images") ?? ""
+        let out = CmpDrafts {
+            pages: [CmpPage { label: "passive_Lava.txt", body: "draft", hold: "", name: "Lava" , local: false }],
+            art: [CmpPage { label: "lavalash passive skill icon.dds", body: "Art/2DArt/SkillIcons/lavalash.dds", hold: "", name: "" , local: false }],
+            root: root.clone(), images_dir: images.clone(), image_format: "md5sum",
+        }
+        let target = td.join("draft.txt") ?? ""
+        let rc = cmp_write(mut out, target, false, true, "passive export")
+        assert rc == 0i64
+        assert cs_exists(target)
+        assert cs_exists("${images}/lavalash passive skill icon.md5sum")
+        let out2 = CmpDrafts {
+            pages: [CmpPage { label: "passive_Lava.txt", body: "draft", hold: "", name: "Lava" , local: false }],
+            art: [CmpPage { label: "lavalash passive skill icon.dds", body: "Art/2DArt/SkillIcons/lavalash.dds", hold: "", name: "" , local: false }],
+            root: root.clone(), images_dir: images.clone(), image_format: "md5sum",
+        }
+        let blocked = td.join("blocked.txt") ?? ""
+        let rc2 = cmp_write(mut out2, blocked, false, true, "passive export")
+        assert rc2 != 0i64
+        assert !cs_exists(blocked)
+        td.close_quiet()
+    }
+}
+
+fn ct_mastery_groups() -> pypoe_blood.game.Table {
+    ct_table(
+        "Id:ref|string MasteryEffects:ref|list|int Art:int",
+        [[CtValue.Str("fire_mastery"), CtValue.Int(0), CtValue.Int(0)]],
+    )
+}
+
+fn ct_mastery_passives() -> pypoe_blood.game.Table {
+    ct_table(
+        "Id:ref|string Name:ref|string MasteryGroup:int",
+        [[CtValue.Str("PassiveFireMastery"), CtValue.Str("Fire Mastery"), CtValue.Int(0)]],
+    )
+}
+
+fn ct_mastery_arts() -> pypoe_blood.game.Table {
+    ct_table(
+        "Id:ref|string InactiveIcon:ref|string",
+        [[CtValue.Str("ArtFire"), CtValue.Str("Art/2DArt/Mastery/fire.dds")]],
+    )
+}
+
+test "mastery export emits wikitext and lua pages and selection errors" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let groups = ct_mastery_groups()
+        let passives = ct_mastery_passives()
+        let arts = ct_mastery_arts()
+        let effects = ct_table("Id:ref|string", [[CtValue.Str("EffectFire")]])
+        let stats = ct_table("Id:ref|string", [[CtValue.Str("fire_damage")]])
+        let request = CmpRequest {}
+        request.game_id = 1i64
+        request.ids.push("fire_mastery")
+        let out = CmpDrafts {}
+        let error = mastery_export_tables(groups, passives, arts, effects, stats, request, mut out)
+        assert error == ""
+        assert out.pages.len() == 1u64
+        let page = out.pages[0u64].clone()
+        assert page.label == "mastery_fire_mastery.txt"
+        assert page.body.starts_with("{{Mastery")
+        assert page.body.contains("|id") && page.body.contains("= fire_mastery")
+        assert page.body.contains("|name") && page.body.contains("= Fire Mastery")
+        assert page.body.contains("|icon") && page.body.contains("= fire")
+        assert page.body.ends_with("}}")
+        let lua = CmpRequest {}
+        lua.game_id = 1i64
+        lua.lua = true
+        lua.names.push("Fire Mastery")
+        let lua_out = CmpDrafts {}
+        let lua_error = mastery_export_tables(groups, passives, arts, effects, stats, lua, mut lua_out)
+        assert lua_error == ""
+        assert lua_out.pages[0u64].label == "mastery_fire_mastery.lua"
+        assert lua_out.pages[0u64].body.starts_with("return {\n")
+        assert lua_out.pages[0u64].body.contains("[\"id\"] = \"fire_mastery\"")
+        assert lua_out.pages[0u64].body.ends_with("}")
+        let missing = CmpRequest {}
+        missing.game_id = 1i64
+        missing.names.push("No Mastery")
+        let missing_out = CmpDrafts {}
+        let missing_error = mastery_export_tables(groups, passives, arts, effects, stats, missing, mut missing_out)
+        assert missing_error.contains("No matching export")
+        assert missing_out.pages.len() == 0u64
+    }
+}
+
+test "cli mod export reports missing tables and rejects unknown routes" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+        let td = std.test.TempDir.with_prefix("blood-cmp-cli")?
+        let inv = RouteInvocation {}
+        inv.program = "pypoe mod"
+        inv.route = "mod export"
+        inv.options.names.push("--data-dir")
+        inv.options.values.push(td.path().clone())
+        inv.options.flags.push(false)
+        let rc = run_cli_mod_passive(inv)
+        assert rc == 1i64
+        let other = RouteInvocation {}
+        other.program = "pypoe unknown"
+        other.route = "unknown export"
+        let other_rc = run_cli_mod_passive(other)
+        assert other_rc == 1i64
+        td.close() ?? ()
+    }
+}
+
+test "mod wiki escape protects link pipes and preserves utf8 bytes" {
+    assert cmp_wiki_escape("[[Blood Loss|Blood Loss]]") == "[[Blood Loss|Blood Loss]]"
+    assert cmp_wiki_escape("a|b [[Page|Label]] c|d") == "a{{!}}b [[Page|Label]] c{{!}}d"
+    assert cmp_wiki_escape("bullet • stays") == "bullet • stays"
+}
+
+test "mod issue helper joins reasons and keeps empty reasons out" {
+    let one = cmp_issue("", "Linked stats disagree with ModType")
+    assert one == "Linked stats disagree with ModType"
+    assert cmp_issue(one, "") == one
+    let two = cmp_issue(one, "No modifier description for the client effect")
+    assert two == "Linked stats disagree with ModType. No modifier description for the client effect"
+}
+
+test "passive replacements honor class overrides, disabled owners and variants" {
+    let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    for _i in 0u64..19u64 { tables.push(ct_empty()) }
+    tables[0u64] = ct_table("Id:ref|string Name:ref|string VariantType:int", [
+        [CtValue.Str("anchor_a"), CtValue.Str("Anchor A"), CtValue.Int(7)],
+        [CtValue.Str("dest_a"), CtValue.Str("Dest A"), CtValue.Int(0)],
+        [CtValue.Str("anchor_b"), CtValue.Str("Anchor B"), CtValue.Int(9)],
+        [CtValue.Str("dest_b"), CtValue.Str("Dest B"), CtValue.Int(0)],
+        [CtValue.Str("variant_dest"), CtValue.Str("Variant Dest"), CtValue.Int(0)],
+    ])
+    tables[15u64] = ct_table("Id:ref|string", [[CtValue.Str("Templar")]])
+    tables[4u64] = ct_table("Id:ref|string Disabled:int", [
+        [CtValue.Str("AscOn"), CtValue.Int(0)],
+        [CtValue.Str("AscOff"), CtValue.Int(1)],
+    ])
+    tables[16u64] = ct_table("SkillToOverride:int Override:int CharacterToOverrideFor:int", [
+        [CtValue.Int(0), CtValue.Int(1), CtValue.Int(0)],
+    ])
+    tables[17u64] = ct_table("SkillToOverride:int Override:int AscendancyToOverrideFor:int", [
+        [CtValue.Int(2), CtValue.Int(3), CtValue.Int(1)],
+    ])
+    tables[18u64] = ct_table("Variant:int Type:int", [
+        [CtValue.Int(4), CtValue.Int(7)],
+        [CtValue.Int(3), CtValue.Int(5)],
+    ])
+    let present: Vec<bool> = [true, false, true, false, false]
+    let result = pypoe_blood.passives.passive_replacements(tables, present)
+    assert result.len() == 5u64
+    assert !result[0u64] && result[1u64] && !result[2u64] && !result[3u64] && result[4u64]
+}
+
+test "hidden passive links are sorted and joined with one comma space" {
+    let passives = ct_table("Id:ref|string Name:ref|string", [
+        [CtValue.Str("hidden_b"), CtValue.Str("[DNT] B")],
+        [CtValue.Str("hidden_a"), CtValue.Str("[DNT] A")],
+    ])
+    let graphs = ct_table("Id:ref|string", [[CtValue.Str("TreeOne")]])
+    let edges: Vec<pypoe_blood.passives.PassiveEdge> = [
+        pypoe_blood.passives.PassiveEdge { tree: 0i64, target: 0i64 },
+        pypoe_blood.passives.PassiveEdge { tree: 0i64, target: 1i64 },
+    ]
+    let order: Vec<i64> = [0i64, 1i64]
+    let links = pypoe_blood.passives.passive2_tree_links(passives, graphs, edges, order)
+    assert links.issue == "Linked to hidden passive hidden_a, hidden_b"
+}
+
+test "area2 status separates exportable, reasoned and silent skips" {
+    let areas = ct_table("Id:ref|string Name:ref|string", [
+        [CtValue.Str("TestArea"), CtValue.Str("Test Area")],
+        [CtValue.Str("HiddenReason"), CtValue.Str("Locked Area")],
+        [CtValue.Str("BadArea"), CtValue.Str("")],
+        [CtValue.Str("DntArea"), CtValue.Str("[DNT] Hidden")],
+    ])
+    let playable: Vec<bool> = [true, false, false, false]
+    let ok = pypoe_blood.areas.area2_status(areas, playable, 0i64)
+    assert ok.0 == 0i64
+    let locked = pypoe_blood.areas.area2_status(areas, playable, 1i64)
+    assert locked.0 == 1i64 && locked.1 == "HiddenReason" && locked.2 == "Unverified or disabled area"
+    let missing = pypoe_blood.areas.area2_status(areas, playable, 2i64)
+    assert missing.0 == 1i64 && missing.1 == "BadArea" && missing.2 == "Missing area ID or name"
+    let silent = pypoe_blood.areas.area2_status(areas, playable, 3i64)
+    assert silent.0 == 2i64
+}
+
+test "keyword export counts unmatched rules file rows" {
+    provide { std.sys.Host } {
+        let table = ct_table("Id:ref|string Term:ref|string Definition:ref|string", [
+            [CtValue.Str("Abyssalify"), CtValue.Str("Abyssalify"), CtValue.Str("Test definition")],
+            [CtValue.Str("NoSuchKeywordForTest"), CtValue.Str("No Such Keyword"), CtValue.Str("Test definition")],
+        ])
+        let ids: Vec<(str, i64)> = [("Abyssalify", 0i64), ("NoSuchKeywordForTest", 1i64)]
+        let result = keyword_rules(ids, table)?
+        assert result.0.len() == 1u64
+        let raw = std.sys.Fs.read_text(data_path("data/keywords.tsv")) ?? ""
+        let mut_lines: i64 = 0i64
+        for line in raw.split("\n") { if line.len() > 0u64 { mut_lines += 1i64 } }
+        assert result.1 == mut_lines - 1i64
+        let pages = keyword_pages_count(table)?
+        assert pages.1 == result.1
+    }
+}
+
+test "passive export increments skipped for rows with empty id or name" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    let passives = ct_table(
+        "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
+        [
+            [CtValue.Str("PassiveGood"), CtValue.Str("Good Node"), CtValue.Str(""), CtValue.Str("Art/icon.dds"), CtValue.Int(0), CtValue.Int(0)],
+            [CtValue.Str(""), CtValue.Str(""), CtValue.Str(""), CtValue.Str(""), CtValue.Int(0), CtValue.Int(0)],
+        ],
+    )
+    let tables = CmpPassiveTables {
+        passives: passives,
+        alternate: ct_empty(), graphs: ct_empty(), stats: ct_empty(), alternate_trees: ct_empty(),
+        ascendancies: ct_empty(), atlas_subtrees: ct_empty(), skill_gems: ct_empty(), gem_effects: ct_empty(),
+        granted_effects: ct_empty(), buff_templates: ct_empty(), buff_definitions: ct_empty(), client_strings: ct_empty(), base_item_types: ct_empty(),
+    }
+    let request = CmpRequest { game_id: 2i64, every: true }
+    let out = CmpDrafts {}
+    let error = passive_export_tables("", false, request, CmpRows {}, tables, mut out)
+    assert ct_passive_ok(error)
+    assert out.pages.len() == 1u64
+    assert out.skipped == 1i64
+    }
+}
+
+
+test "mod export marks DNT-UNUSED pages local and keeps regular pages non-local" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let tables = ct_mod_tables()
+        tables.mods = ct_table(
+            "Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int MaxLevel:int GameMode:int Stat1:int Stat1Min:int Stat1Max:int",
+            [
+                [CtValue.Str("ModUnused"), CtValue.Str("Old Fire [DNT-UNUSED]"), CtValue.Int(1), CtValue.Int(1), CtValue.Int(1), CtValue.Int(100), CtValue.Int(1), CtValue.Int(0), CtValue.Int(10), CtValue.Int(20)],
+                [CtValue.Str("ModLive"), CtValue.Str("Live Fire"), CtValue.Int(1), CtValue.Int(1), CtValue.Int(1), CtValue.Int(100), CtValue.Int(1), CtValue.Int(0), CtValue.Int(10), CtValue.Int(20)],
+                [CtValue.Str("ModDnt"), CtValue.Str("Hidden Fire [DNT]"), CtValue.Int(1), CtValue.Int(1), CtValue.Int(1), CtValue.Int(100), CtValue.Int(1), CtValue.Int(0), CtValue.Int(10), CtValue.Int(20)],
+            ],
+        )
+        let request = CmpRequest {}
+        request.game_id = 2i64
+        let out = CmpDrafts {}
+        let error = mod_export_tables(false, "1.0.0", tables, request, CmpRows {}, mut out)
+        assert error == ""
+        assert out.pages.len() == 3u64
+        for page in out.pages.clone() {
+            if page.label == "mod_ModUnused.txt" {
+                assert page.local
+                assert !page.hold.contains("Client marks the modifier as unfinished or unused")
+            } else if page.label == "mod_ModDnt.txt" {
+                assert !page.local
+                assert page.hold.contains("Client marks the modifier as unfinished or unused")
+            } else {
+                assert page.label == "mod_ModLive.txt"
+                assert !page.local
+                assert !page.hold.contains("Client marks the modifier as unfinished or unused")
+            }
+        }
+    }
+}
+
+test "mod export suppresses dummy conflict only for a complete stat set" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let mods = isr_table(
+            "Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int MaxLevel:int GameMode:int ModType:int Stat1:int Stat1Min:int Stat1Max:int Stat2:int Stat2Min:int Stat2Max:int",
+            [[IsrValue.Str("ModConflict"), IsrValue.Str("Dummy Conflict"), IsrValue.Int(1), IsrValue.Int(1), IsrValue.Int(1), IsrValue.Int(100), IsrValue.Int(1), IsrValue.Int(0), IsrValue.Int(0), IsrValue.Int(1), IsrValue.Int(1), IsrValue.Int(0), IsrValue.Int(2), IsrValue.Int(2)]],
+        )
+        let stats = isr_table("Id:ref|string", [[IsrValue.Str("dummy_stat_display_nothing")]])
+        let complete_tables = ct_mod_tables()
+        complete_tables.mods = mods.clone()
+        complete_tables.stats = stats.clone()
+        complete_tables.types = isr_table("Name:ref|string Stat:ref|list|int", [[IsrValue.Str("Dummy Type"), IsrValue.List([0i64, 0i64])]])
+        let complete_request = CmpRequest {}
+        complete_request.game_id = 2i64
+        complete_request.ids.push("ModConflict")
+        let complete_out = CmpDrafts {}
+        let complete_error = mod_export_tables(false, "1.0.0", complete_tables, complete_request, CmpRows {}, mut complete_out)
+        assert complete_error == ""
+        assert complete_out.pages.len() == 1u64
+        assert !complete_out.pages[0u64].hold.contains("Conflicting ranges for dummy_stat_display_nothing")
+
+        let incomplete_tables = ct_mod_tables()
+        incomplete_tables.mods = mods
+        incomplete_tables.stats = stats
+        let incomplete_request = CmpRequest {}
+        incomplete_request.game_id = 2i64
+        incomplete_request.ids.push("ModConflict")
+        let incomplete_out = CmpDrafts {}
+        let incomplete_error = mod_export_tables(false, "1.0.0", incomplete_tables, incomplete_request, CmpRows {}, mut incomplete_out)
+        assert incomplete_error == ""
+        assert incomplete_out.pages.len() == 1u64
+        assert incomplete_out.pages[0u64].hold.contains("Conflicting ranges for dummy_stat_display_nothing")
+    }
+}
+
+test "passive alternate success clears a primary no-match" {
+    let ok = passive_combine_outcome(PassiveOutcome.NoMatch, PassiveOutcome.Ok)
+    assert ct_passive_ok(ok)
+    let failed = passive_combine_outcome(PassiveOutcome.NoMatch, PassiveOutcome.Failure { message: "Cannot read" })
+    match failed { .Failure { message } => assert message == "Cannot read", .Ok => assert false, .NoMatch => assert false, .Usage { .. } => assert false }
+    let secondary_failed = passive_combine_outcome(PassiveOutcome.Failure { message: "Cannot read" }, PassiveOutcome.Failure { message: "Alternate failed" })
+    match secondary_failed { .Failure { message } => assert message == "Alternate failed", .Ok => assert false, .NoMatch => assert false, .Usage { .. } => assert false }
+    let no_match = passive_combine_outcome(PassiveOutcome.NoMatch, PassiveOutcome.NoMatch)
+    match no_match { .NoMatch => (), .Ok => assert false, .Failure { .. } => assert false, .Usage { .. } => assert false }
+}
+
+test "passive artwork conflict rejects different bodies" {
+    let out = CmpDrafts {}
+    assert ct_passive_ok(cmp_passive_art_add(mut out, "icon.dds", "one"))
+    assert out.art.len() == 1u64
+    assert ct_passive_ok(cmp_passive_art_add(mut out, "icon.dds", "one"))
+    assert out.art.len() == 1u64
+    let conflict = cmp_passive_art_add(mut out, "icon.dds", "two")
+    match conflict { .Failure { message } => assert message == "Different passive artwork maps to icon.dds", .Ok => assert false, .NoMatch => assert false, .Usage { .. } => assert false }
+    assert out.art.len() == 1u64
+}

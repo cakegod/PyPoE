@@ -1,0 +1,309 @@
+// User preferences, config parsing and atomic config writing.
+namespace pypoe_blood.cli
+
+@derive(Eq)
+pub struct Preference {
+    pub key: str
+    pub initial: str
+    pub choices: str
+    pub label: str
+    pub legacy: str
+}
+
+pub fn preferences() -> Vec<Preference> {
+    let out: Vec<Preference> = Vec.new<Preference>()
+    out.push(Preference { key: "language", initial: "English", choices: "English, French, German, Portuguese, Russian, Spanish, Thai, Simplified Chinese, Traditional Chinese, Korean, Japanese", label: "Language for game data", legacy: "language" })
+    out.push(Preference { key: "poe2_data_dir", initial: "", choices: "path", label: "PoE 2 game or downloaded build folder", legacy: "folder2" })
+    out.push(Preference { key: "ggpk_path", initial: "", choices: "path", label: "PoE 1 game folder", legacy: "folder1" })
+    out.push(Preference { key: "distributor", initial: "ALL", choices: "GGG, STEAM, GARENA, INTERNATIONAL, ALL", label: "Where to look for an installed PoE 1 client", legacy: "" })
+    out.push(Preference { key: "theme", initial: "wraeclast", choices: "wraeclast, contrast", label: "TUI color theme", legacy: "theme" })
+    out.push(Preference { key: "icons", initial: "nerd", choices: "nerd, unicode, minimal", label: "TUI icon set", legacy: "icons" })
+    out.push(Preference { key: "artwork_bundles", initial: "local", choices: "local, download", label: "TUI artwork bundle downloads", legacy: "artwork_bundles" })
+    out.push(Preference { key: "game", initial: "2", choices: "1, 2", label: "Last selected game", legacy: "game" })
+    out.push(Preference { key: "recent", initial: "", choices: "", label: "Recent TUI resources", legacy: "recent" })
+    out.push(Preference { key: "build1", initial: "", choices: "", label: "Saved PoE 1 build", legacy: "build1" })
+    out.push(Preference { key: "build2", initial: "", choices: "", label: "Saved PoE 2 build", legacy: "build2" })
+    out
+}
+
+fn settings_local_path(value: str) -> str {
+    // Collapse duplicate separators without touching the leading root.
+    let absolute = value.len() > 0u64 && value.byte(0u64) == 47u8
+    let out: str = ""
+    if absolute { out.push_scalar(47u32) }
+    for part in value.split("/") {
+        if part.len() == 0u64 || part == "." { continue }
+        if out.len() > 0u64 && out.byte(out.len() - 1u64) != 47u8 { out.push_scalar(47u32) }
+        out.push("${part}")
+    }
+    if out.len() == 0u64 { "." } else { out }
+}
+
+fn settings_is_dir(path: str) -> bool needs { std.sys.Fs } {
+    let ok = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
+    if !ok { return false }
+    try {
+        let st = std.sys.Fs.stat(path)?
+        st.kind is std.sys.FileKind.Dir
+    } catch { std.sys.IoError { .. } => false }
+}
+
+/// Normalize and validate one preference value.
+pub fn normalized(pref: Preference, raw: str) -> (str, bool) needs { std.sys.Fs } {
+    let value = "${raw.trim()}"
+    if value.contains("\n") || value.contains("\r") || value.contains("\u{0000}") {
+        return ("Expected a single value for ${pref.key}.", false)
+    }
+    if pref.choices.len() == 0u64 { return (value, true) }
+    if pref.choices == "path" {
+        if value.len() == 0u64 { return ("", true) }
+        let path = settings_local_path(value)
+        if !settings_is_dir(path) { return ("Folder not found for ${pref.key}: $path", false) }
+        return (path, true)
+    }
+    let lower = folded(value, 0i64)
+    let options = pref.choices.split(", ")
+    for i in 0u64..options.len() {
+        let option = "${options[i]}"
+        if folded(option, 0i64) == lower { return (option, true) }
+        if pref.key == "distributor" {
+            let codes = ["1", "2", "4", "3", "7"]
+            if i < codes.len() && lower == codes[i] { return (option, true) }
+            if lower == "distributor.${folded(option, 0i64)}" { return (option, true) }
+            if lower == "default" || lower == "distributor.default" { return ("ALL", true) }
+        }
+    }
+    ("Invalid ${pref.key} '$raw'. Choose from ${pref.choices}.", false)
+}
+
+@derive(Eq)
+pub struct Saved {
+    pub value: str = ""
+    pub line: i64 = -1i64
+    pub comment: str = ""
+}
+
+pub struct Profile {
+    pub saved: Vec<Saved> = Vec.new<Saved>()
+    pub old: Vec<Saved> = Vec.new<Saved>()
+    pub section: i64 = -1i64
+}
+
+fn settings_split_once(s: str, at: u64) -> (str, str) {
+    ("${s[0u64..at]}", "${s[at + 1u64..]}")
+}
+
+fn settings_find_byte(s: str, needle: u8, from: u64) -> i64 {
+    for i in from..s.len() {
+        if s.byte(i) == needle { return i.to_i64() }
+    }
+    -1i64
+}
+
+pub fn config_read_error(path: str) -> str {
+    "Could not read config $path.\nUse --config PATH to select another file."
+}
+
+/// Parse an INI-like config. Returns the parsed values and an error message;
+/// an empty message means success.
+pub fn profile_values(document: str, path: str) -> (Profile, str) {
+    let profile = Profile {}
+    for _ in 0u64..preferences().len() {
+        profile.saved.push(Saved {})
+        profile.old.push(Saved {})
+    }
+    let prefs = preferences()
+    let section: str = ""
+    let legacy = false
+    for i in 0u64..document.len() {
+        if document.byte(i) == 0u8 {
+            return (profile, "Could not read config $path: invalid settings file.\nUse --config PATH to select another file.")
+        }
+    }
+    let line_no: u64 = 0u64
+    for raw in document.split("\n") {
+        line_no += 1u64
+        let line = "${raw.trim()}"
+        if line.len() == 0u64 || line.byte(0u64) == 35u8 || line.byte(0u64) == 59u8 {
+            continue
+        }
+        if line.byte(0u64) == 91u8 {
+            let hash = settings_find_byte(line, 35u8, 0u64)
+            let header = if hash < 0i64 { line } else { "${line[0u64..hash.to_u64()]}" }
+            let name = "${header.trim()}"
+            if name.len() < 3u64 || !name.ends_with("]") {
+                return (profile, "Could not read config $path: invalid settings file.\nUse --config PATH to select another file.")
+            }
+            section = name
+            if name == "[Config]" {
+                if profile.section >= 0i64 {
+                    return (profile, "Could not read config $path: invalid settings file.\nUse --config PATH to select another file.")
+                }
+                profile.section = (line_no - 1u64).to_i64()
+            }
+            if name == "[Terminal]" {
+                if legacy {
+                    return (profile, "Could not read config $path: invalid settings file.\nUse --config PATH to select another file.")
+                }
+                legacy = true
+            }
+            continue
+        }
+        let eq = settings_find_byte(line, 61u8, 0u64)
+        if eq < 0i64 { return (profile, "Could not read config $path: invalid settings file.\nUse --config PATH to select another file.") }
+        let (name, text) = settings_split_once(line, eq.to_u64())
+        if "${name.trim()}".len() == 0u64 {
+            return (profile, "Could not read config $path: invalid settings file.\nUse --config PATH to select another file.")
+        }
+        if section != "[Config]" && section != "[Terminal]" { continue }
+        for n in 0u64..prefs.len() {
+            let pref = prefs[n]
+            let wanted = if section == "[Config]" { pref.key } else { pref.legacy }
+            if "${name.trim()}" != wanted { continue }
+            let raw_value = "${text.trim()}"
+            let value = raw_value.clone()
+            let comment: str = ""
+            if raw_value.len() > 0u64 && (raw_value.byte(0u64) == 34u8 || raw_value.byte(0u64) == 39u8) {
+                let quote = raw_value.byte(0u64)
+                let close = settings_find_byte(raw_value, quote, 1u64)
+                if close < 0i64 {
+                    return (profile, "Could not read config $path: invalid settings file.\nUse --config PATH to select another file.")
+                }
+                let body = "${raw_value[1u64..close.to_u64()]}"
+                let after = "${raw_value[close.to_u64() + 1u64..]}"
+                let trimmed_after = "${after.trim()}"
+                if trimmed_after.len() > 0u64 && trimmed_after.byte(0u64) != 35u8 {
+                    return (profile, "Could not read config $path: invalid settings file.\nUse --config PATH to select another file.")
+                }
+                value = body
+                comment = after
+            } else {
+                let hash = settings_find_byte(raw_value, 35u8, 0u64)
+                if hash < 0i64 {
+                    value = raw_value
+                } else {
+                    value = "${raw_value[0u64..hash.to_u64()].trim()}"
+                    comment = "${raw_value[value.len()..]}"
+                }
+            }
+            let saved = Saved { value: value.clone(), line: (line_no - 1u64).to_i64(), comment: comment.clone() }
+            if section == "[Config]" {
+                if profile.saved[n].line >= 0i64 {
+                    return (profile, "Could not read config $path: invalid settings file.\nUse --config PATH to select another file.")
+                }
+                profile.saved[n] = saved
+            } else {
+                if profile.old[n].line >= 0i64 {
+                    return (profile, "Could not read config $path: invalid settings file.\nUse --config PATH to select another file.")
+                }
+                profile.old[n] = saved
+            }
+        }
+    }
+    for i in 0u64..prefs.len() {
+        if profile.saved[i].value.len() > 0u64 || profile.old[i].value.len() == 0u64 { continue }
+        let pref = prefs[i]
+        if pref.key == "build1" || pref.key == "build2" {
+            let folder: u64 = if pref.key == "build1" { 2u64 } else { 1u64 }
+            if profile.old[folder].value.len() == 0u64
+                || profile.saved[folder].value != profile.old[folder].value { continue }
+        }
+        profile.saved[i].value = profile.old[i].value.clone()
+    }
+    (profile, "")
+}
+
+pub fn setting(profile: Profile, key: str) -> str {
+    let prefs = preferences()
+    for i in 0u64..prefs.len() {
+        if prefs[i].key == key && i < profile.saved.len() { return "${profile.saved[i].value}" }
+    }
+    ""
+}
+
+// ------------------------- refined boundary types --------------------------
+// Preference keys are identifier-shaped text. Constructors only build a
+// SettingKey after the total predicate succeeds.
+
+priv fn setting_key_rule(s: str) -> bool {
+    if s.len() == 0u64 { return false }
+    let first = s.byte(0u64)
+    let first_ok = (first >= 65u8 && first <= 90u8) || (first >= 97u8 && first <= 122u8) || first == 95u8
+    if !first_ok { return false }
+    for i in 1..s.len() {
+        let c = s.byte(i)
+        let letter = (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8)
+        if !letter && !(c >= 48u8 && c <= 57u8) && c != 95u8 { return false }
+    }
+    true
+}
+
+/// Identifier-shaped preference key.
+pub type SettingKey = str where setting_key_rule(self)
+
+pub fn setting_key(raw: str) -> Option<SettingKey> {
+    if !setting_key_rule(raw) { return Option.None }
+    Option.Some(SettingKey(raw.clone()))
+}
+
+pub fn setting_key_text(key: view SettingKey) -> str {
+    key.to_owned()
+}
+
+pub fn known_setting_key(key: view SettingKey) -> bool {
+    let name = setting_key_text(key)
+    for pref in preferences() {
+        if pref.key == name { return true }
+    }
+    false
+}
+
+/// Boundary wrapper: read a setting through a refined key.
+pub fn setting_typed(profile: Profile, key: view SettingKey) -> str {
+    setting(profile, setting_key_text(key))
+}
+
+/// Boundary wrapper: write a setting through a refined key.
+pub fn write_setting_typed(mut out: str, key: view SettingKey, value: str, comment: str) -> (str, bool) {
+    write_setting(mut out, setting_key_text(key), value, comment)
+}
+
+pub fn write_setting(mut out: str, key: str, value: str, comment: str) -> (str, bool) {
+    if out.len() == 0u64 && key.len() == 0u64 { return (out.clone(), false) }
+    out.push("$key = ")
+    if value.len() == 0u64 || value.contains("#") || value.contains(",")
+        || value.byte(0u64) == 39u8 || value.byte(0u64) == 34u8 {
+        if value.contains("\"") && value.contains("'") {
+            return (out.clone(), false)
+        }
+        let quote: u8 = if value.contains("\"") { 39u8 } else { 34u8 }
+        out.push_scalar(quote.to_u32())
+        out.push("${value}")
+        out.push_scalar(quote.to_u32())
+    } else {
+        out.push("${value}")
+    }
+    out.push("${comment}")
+    out.push_scalar(10u32)
+    (out.clone(), true)
+}
+
+fn settings_profile_path(file: str) -> str {
+    let raw = if file.len() > 0u64 { file } else { "~/.PyPoE/exporter.conf" }
+    settings_local_path(raw)
+}
+
+/// Read and parse a config file. The second result is the error message.
+pub fn load_profile(file: str) -> (Profile, str, str) needs { std.sys.Fs } {
+    let path = settings_profile_path(file)
+    let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
+    if !exists {
+        return (profile_values("", path).0, "", path)
+    }
+    let document = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { .. } => return (profile_values("", path).0, config_read_error(path), path),
+        std.Malformed { .. } => return (profile_values("", path).0, config_read_error(path), path),
+    }
+    let (profile, err) = profile_values(document, path)
+    (profile, err, path)
+}

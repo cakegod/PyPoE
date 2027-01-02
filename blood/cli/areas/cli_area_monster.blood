@@ -1,0 +1,427 @@
+// CLI drivers for `area export`, `monster export` and `incursion export`.
+namespace pypoe_blood.cli
+
+pub struct CamPage {
+    pub label: str = ""
+    pub body: str = ""
+    pub hold: str = ""
+    pub lua: bool = false
+}
+
+// --------------------------- invocation helpers ---------------------------
+
+// ------------------------------ table access ------------------------------
+
+// ------------------------------ selection ---------------------------------
+
+fn cam_select_rows(
+    t: pypoe_blood.game.Table,
+    ids: Vec<str>,
+    names: Vec<str>,
+    filter: str,
+    start: i64,
+    stop: i64,
+    every: bool,
+) -> (Vec<i64>, str) {
+    let out: Vec<i64> = Vec.new<i64>()
+    let by_id = ids.len() > 0u64
+    let terms = if by_id { ids.clone() } else { names.clone() }
+    if terms.len() > 0u64 {
+        let missing = ""
+        for term in terms.clone() {
+            let before = out.len()
+            for row in 0i64..t.count {
+                let value = cs_text_at(t, row, if by_id { "Id" } else { "Name" })
+                if value.1 && value.0 == term {
+                    if filter.len() == 0u64 || cs_filter_ok(filter, cs_text_at(t, row, "Id").0) {
+                        out.push(row)
+                    }
+                    if by_id { break }
+                }
+            }
+            if out.len() == before {
+                if missing.len() > 0u64 { missing.push(", ") }
+                missing.push("'$term'")
+            }
+        }
+        if missing.len() > 0u64 && out.len() > 0u64 {
+            return (out, "No match for $missing. Refusing a partial export.")
+        }
+        if out.len() == 0u64 && missing.len() > 0u64 {
+            return (out, "No matching drafts.")
+        }
+        return (out, "")
+    }
+    let _ = every
+    let last = if stop == 0i64 || stop > t.count { t.count } else { stop }
+    let first = if start < 0i64 { 0i64 } else if start > last { last } else { start }
+    for row in first..last {
+        if filter.len() > 0u64 && !cs_filter_ok(filter, cs_text_at(t, row, "Id").0) { continue }
+        out.push(row)
+    }
+    (out, "")
+}
+
+// ------------------------------ publication -------------------------------
+
+pub fn cam_review_label(label: str) -> str {
+    cs_review_label(label)
+}
+
+priv fn cam_publish(pages: Vec<CamPage>, target: str, folder: bool, quiet: bool) -> i64 needs { std.sys.Fs, std.sys.Stdio } {
+    if pages.len() == 0u64 { return rl_failure("No matching drafts.") }
+    let lua = pages[0u64].lua
+    if lua && !folder && pages.len() > 1u64 {
+        return rl_failure("This export produces multiple Lua modules. Use --output-dir DIR.")
+    }
+    let out: Vec<CsOutPage> = Vec.new<CsOutPage>()
+    for page in pages {
+        let label = if page.hold.len() > 0u64 { cam_review_label(page.label) } else { page.label.clone() }
+        out.push(CsOutPage { label: label, body: page.body.clone() })
+    }
+    cs_publish_pages(out, target, folder, quiet, false)
+}
+
+// ------------------------------ area driver -------------------------------
+
+fn cam_load_tables(
+    route: str,
+    game_id: i64,
+    root: str,
+    build: str,
+    lang: str,
+    names: Vec<str>,
+    required: i64,
+) -> (Vec<pypoe_blood.game.Table>, i64) needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+    let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    let cache = cs_cache_new(root, build, lang, game_id)
+    for i in 0u64..names.len() {
+        if i.to_i64() < required {
+            let loaded = try { cs_cache_load_req(mut cache, names[i].clone())? } catch {
+                CliError.Failure { message } => return (tables, rl_failure(message)),
+                CliError.Usage { message, .. } => return (tables, rl_usage(route, message)),
+            }
+            tables.push(loaded)
+        } else {
+            tables.push(cs_cache_load(mut cache, names[i].clone()).0.clone())
+        }
+    }
+    (tables, 0i64)
+}
+
+pub fn cam_area_export_tables(
+    game_id: i64,
+    tables: Vec<pypoe_blood.game.Table>,
+    request: pypoe_blood.areas.AreaRequest,
+) -> pypoe_blood.areas.AreaExport fails { pypoe_blood.areas.AreaError } {
+    if game_id == 1i64 {
+        if tables.len() < 9u64 { fail pypoe_blood.areas.AreaError.InvalidRequest { message: "Area export needs nine tables." } }
+        pypoe_blood.areas.area_export_poe1_tables(
+            tables[0u64].clone(), tables[1u64].clone(), tables[2u64].clone(), tables[3u64].clone(),
+            tables[4u64].clone(), tables[5u64].clone(), tables[6u64].clone(), tables[7u64].clone(),
+            tables[8u64].clone(), request,
+        )?
+    } else {
+        if tables.len() < 7u64 { fail pypoe_blood.areas.AreaError.InvalidRequest { message: "Area export needs seven tables." } }
+        pypoe_blood.areas.area_export_poe2_tables(
+            tables[0u64].clone(), tables[1u64].clone(), tables[2u64].clone(), tables[3u64].clone(),
+            tables[4u64].clone(), tables[5u64].clone(), tables[6u64].clone(), request,
+        )?
+    }
+}
+
+pub fn cam_area_pages(export: pypoe_blood.areas.AreaExport, lua: bool) -> Vec<CamPage> {
+    let pages: Vec<CamPage> = Vec.new<CamPage>()
+    for i in 0u64..export.pages.len() {
+        let page = export.pages[i].clone()
+        let ext = if lua { "lua" } else { "txt" }
+        let label = "area_${pypoe_blood.areas.area_filename(page.id)}.${ext}"
+        pages.push(CamPage { label: label, body: page.body.clone(), hold: page.hold.clone(), lua: lua })
+    }
+    pages
+}
+
+
+fn cam_area_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+    let route = "area export"
+    let root = cs_opt(inv, "--data-dir")
+    let game = cs_opt(inv, "--game")
+    let game_id = if game == "1" { 1i64 } else { 2i64 }
+    if root.len() == 0u64 {
+        if game_id == 1i64 { return rl_failure("Provide --data-dir DIR to read local game files.") }
+        return cs_missing_data_poe2()
+    }
+    let lang = cs_opt(inv, "--language")
+    let language = if lang.len() == 0u64 { "English" } else { lang }
+    let build = cs_build(root, cs_opt(inv, "--patch"), game_id)
+    let names: Vec<str> = if game_id == 1i64 {
+        ["WorldAreas", "AtlasNode", "MapPins", "FlavourText", "Tags", "Mods", "MonsterVarieties", "NPCs", "NPCTextAudio"]
+    } else {
+        ["WorldAreas", "MapPins", "EndgameMaps", "Tags", "Mods", "MonsterVarieties", "QuestFlags"]
+    }
+    let loaded = cam_load_tables(route, game_id, root, build, language, names, 3i64)
+    if loaded.1 != 0i64 { return loaded.1 }
+    let tables = loaded.0
+    let (start, stop) = cs_rows(inv)
+    let lua = cs_opt(inv, "--format") == "lua"
+    let request = pypoe_blood.areas.AreaRequest {
+        game_id: game_id,
+        ids: cs_vals(inv, "--id"),
+        names: inv.operands.clone(),
+        filter: cs_opt(inv, "--filter-id"),
+        start: start,
+        stop: stop,
+        every: lua,
+    }
+    let by_id = request.ids.len() > 0u64
+    let terms = if by_id { request.ids.clone() } else { request.names.clone() }
+    if !inv.quiet && terms.len() > 0u64 && tables.len() > 0u64 {
+        let missing: Vec<str> = Vec.new<str>()
+        let mut_matched_total: i64 = 0i64
+        for term in terms.clone() {
+            let mut_found: i64 = 0i64
+            for row in 0i64..tables[0u64].count {
+                let value = pypoe_blood.areas.ar_text_opt_pub(tables[0u64], row, if by_id { "Id" } else { "Name" })
+                if value.1 && value.0 == term { mut_found += 1i64; if by_id { break } }
+            }
+            if mut_found == 0i64 {
+                missing.push(term.clone())
+            } else { mut_matched_total += mut_found }
+        }
+        if game_id == 1i64 && missing.len() > 0u64 && mut_matched_total == 0i64 {
+            let joined = ""
+            for term in missing.clone() {
+                if joined.len() > 0u64 { joined.push(", ") }
+                joined.push(term)
+            }
+            rl_write_err("Warning: No match for ${joined}.")
+        } else if game_id != 1i64 {
+            for term in missing.clone() { rl_write_err("Warning: No match for ${term}.") }
+        }
+    }
+    let exported = try { cam_area_export_tables(game_id, tables, request)? } catch {
+        pypoe_blood.areas.AreaError.NoMatchingExport { message } => return rl_failure(message),
+        pypoe_blood.areas.AreaError.PartialExport { message } => return rl_failure(message),
+        pypoe_blood.areas.AreaError.InvalidRequest { message } => return rl_failure(message),
+    }
+    if !inv.quiet && exported.skips > 0i64 {
+        rl_write_err("Skipped ${exported.skips} unsupported records.")
+        let shown: i64 = 0i64
+        for skip in exported.skipped.clone() {
+            if shown >= 5i64 { break }
+            rl_write_err("  ${skip.label.clone()} · ${skip.reason.clone()}")
+            shown = shown + 1i64
+        }
+        if exported.skips > 5i64 { rl_write_err("Use --debug for the complete list.") }
+    }
+    let pages = cam_area_pages(exported, lua)
+    let (target, folder) = cmb_target(inv)
+    cam_publish(pages, target, folder, inv.quiet)
+}
+
+// ----------------------------- monster driver -----------------------------
+
+
+priv fn cam_monster_export_tables(
+    tables: Vec<pypoe_blood.game.Table>,
+    first: bool,
+    lua: bool,
+    ids: Vec<str>,
+    names: Vec<str>,
+    filter: str,
+    start: i64,
+    stop: i64,
+    every: bool,
+) -> (Vec<CamPage>, str) {
+    let pages: Vec<CamPage> = Vec.new<CamPage>()
+    if tables.len() < 5u64 { return (pages, "Monster export needs five tables.") }
+    let source = tables[0u64].clone()
+    let selected = cam_select_rows(source, ids, names, filter, start, stop, every)
+    if selected.1.len() > 0u64 { return (pages, selected.1.clone()) }
+    for row in selected.0.clone() {
+        if row < 0i64 || row >= source.count { return (pages, "Monster row out of range: ${row}") }
+        let page = try { pypoe_blood.monsters.monster_page_body(tables, row, pypoe_blood.monsters.MonsterPageFlags { first: first, lua: lua })? } catch {
+            pypoe_blood.monsters.MonsterError.MissingId { row: r } => return (pages, "Missing MonsterVarieties.Id at row ${r}"),
+            pypoe_blood.monsters.MonsterError.MissingField { field, row: r } => return (pages, "Missing MonsterVarieties.${field} at row ${r}"),
+            pypoe_blood.monsters.MonsterError.InvalidRelation { field, row: r } => return (pages, "Invalid MonsterVarieties.${field} relation at row ${r}"),
+            pypoe_blood.monsters.MonsterError.InvalidMultiplier => return (pages, "Invalid monster multiplier."),
+            pypoe_blood.monsters.MonsterError.InvalidFormat => return (pages, "Invalid format."),
+            pypoe_blood.monsters.MonsterError.InvalidGame => return (pages, "Invalid game."),
+            pypoe_blood.monsters.MonsterError.SelectionSize => return (pages, "Invalid selection size."),
+            pypoe_blood.monsters.MonsterError.InvalidRow { token } => return (pages, "Invalid row: ${token}"),
+            pypoe_blood.monsters.MonsterError.RowOutOfRange { row: r } => return (pages, "Monster row out of range: ${r}"),
+        }
+        pages.push(CamPage { label: page.1.clone(), body: page.2.clone(), hold: "", lua: lua })
+    }
+    if pages.len() == 0u64 { return (pages, "No matching drafts.") }
+    (pages, "")
+}
+
+fn cam_monster_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+    let route = "monster export"
+    let root = cs_opt(inv, "--data-dir")
+    let game = cs_opt(inv, "--game")
+    let game_id = if game == "1" { 1i64 } else { 2i64 }
+    if root.len() == 0u64 {
+        if game_id == 1i64 { return rl_failure("Provide --data-dir DIR to read local game files.") }
+        return cs_missing_data_poe2()
+    }
+    let lang = cs_opt(inv, "--language")
+    let language = if lang.len() == 0u64 { "English" } else { lang }
+    let build = cs_build(root, cs_opt(inv, "--patch"), game_id)
+    let names: Vec<str> = if game_id == 1i64 {
+        ["MonsterVarieties", "MonsterTypes", "Tags", "GrantedEffects", "Mods"]
+    } else {
+        ["MonsterVarieties", "MonsterTypes", "Tags", "GrantedEffects", "MonsterCategories"]
+    }
+    let loaded = cam_load_tables(route, game_id, root, build, language, names, 1i64)
+    if loaded.1 != 0i64 { return loaded.1 }
+    let tables = loaded.0
+    let (start, stop) = cs_rows(inv)
+    let lua = cs_opt(inv, "--format") == "lua"
+    let every = cs_has(inv, "--all")
+    let result = cam_monster_export_tables(
+        tables, game_id == 1i64, lua, cs_vals(inv, "--id"), inv.operands,
+        cs_opt(inv, "--filter-id"), start, stop, every,
+    )
+    if result.1.len() > 0u64 { return rl_failure(result.1) }
+    let (target, folder) = cmb_target(inv)
+    cam_publish(result.0, target, folder, inv.quiet)
+}
+
+// ---------------------------- incursion driver ----------------------------
+
+priv fn cam_incursion_pages(
+    rooms: pypoe_blood.game.Table,
+    mods: pypoe_blood.game.Table,
+    architects: pypoe_blood.game.Table,
+    monsters: pypoe_blood.game.Table,
+    lua: bool,
+    lang: str,
+    ids: Vec<str>,
+    names: Vec<str>,
+    start: i64,
+    stop: i64,
+    every: bool,
+) -> (Vec<CamPage>, str) {
+    let pages: Vec<CamPage> = Vec.new<CamPage>()
+    let selected = cam_select_rows(rooms, ids, names, "", start, stop, every)
+    if selected.1.len() > 0u64 { return (pages, selected.1.clone()) }
+    for row in selected.0.clone() {
+        let id_pair = cs_text_at(rooms, row, "Id")
+        let name_pair = cs_text_at(rooms, row, "Name")
+        let id = if id_pair.1 { id_pair.0 } else { "" }
+        let name = if name_pair.1 { name_pair.0 } else { "" }
+        if id.contains("TEMPLATE") || name.len() == 0u64 { continue }
+        let body = if lua { "return {\n" } else { "{{Incursion room\n" }
+        pypoe_blood.passives.mastery_put(mut body, lua, "id", id)
+        pypoe_blood.passives.mastery_put(mut body, lua, "name", name)
+        let desc = cs_text_at(rooms, row, "Description")
+        if desc.1 {
+            let value = desc.0.replace("\n", "<br />")
+            pypoe_blood.passives.mastery_put(mut body, lua, "description", value)
+        }
+        let flavour = cs_text_at(rooms, row, "FlavourText")
+        if flavour.1 {
+            let value = flavour.0.replace("\n", "<br />")
+            pypoe_blood.passives.mastery_put(mut body, lua, "flavour_text", value)
+        }
+        let tier = cs_int_at(rooms, row, "Tier")
+        pypoe_blood.passives.mastery_put(mut body, lua, "tier", "${if tier.1 { tier.0 } else { 0i64 }}")
+        let upgrade = cs_ref_at(rooms, row, "RoomUpgrade_IncursionRoomsKey")
+        if upgrade >= 0i64 {
+            if upgrade >= rooms.count { return (pages, "Invalid incursion room upgrade.") }
+            let up_id = cs_text_at(rooms, upgrade, "Id")
+            pypoe_blood.passives.mastery_put(mut body, lua, "upgrade_room_id", up_id.0)
+        }
+        let icon = cs_text_at(rooms, row, "UIIcon")
+        if icon.1 {
+            pypoe_blood.passives.mastery_put(mut body, lua, "icon", pypoe_blood.incursion.room_icon(icon.0))
+        }
+        let min_level = cs_int_at(rooms, row, "MinLevel")
+        if min_level.1 && min_level.0 != 0i64 {
+            pypoe_blood.passives.mastery_put(mut body, lua, "min_level", "${min_level.0}")
+        }
+        let mod_col = rooms.column("Mods")
+        let mod_ids = ""
+        if mod_col.size != 0i64 {
+            let refs = rooms.list(row, mod_col)
+            if !refs.1 { return (pages, "Invalid incursion room modifier list.") }
+            for k in 0i64..refs.0.count {
+                if refs.0.missing(k) { return (pages, "Invalid incursion room modifier.") }
+                let m = refs.0.integer(k)
+                if m < 0i64 || m >= mods.count { return (pages, "Invalid incursion room modifier.") }
+                if k > 0i64 { mod_ids.push(", ") }
+                let mod_id = cs_text_at(mods, m, "Id")
+                mod_ids.push(mod_id.0)
+            }
+        }
+        pypoe_blood.passives.mastery_put(mut body, lua, "modifier_ids", mod_ids)
+        let architect = cs_ref_at(rooms, row, "IncursionArchitectKey")
+        if architect >= 0i64 {
+            if architect >= architects.count { return (pages, "Invalid incursion architect.") }
+            let monster = cs_ref_at(architects, architect, "MonsterVarietiesKey")
+            if monster >= 0i64 {
+                if monster >= monsters.count { return (pages, "Invalid incursion architect variety.") }
+                let mid = cs_text_at(monsters, monster, "Id")
+                let mname = cs_text_at(monsters, monster, "Name")
+                pypoe_blood.passives.mastery_put(mut body, lua, "architect_metadata_id", mid.0)
+                pypoe_blood.passives.mastery_put(mut body, lua, "architect_name", mname.0)
+            }
+        }
+        body.push(if lua { "}" } else { "}}" })
+        let ext = if lua { "lua" } else { "txt" }
+        let label = "incursion_room_${cs_filename_basic(id)}.${ext}"
+        pages.push(CamPage { label: label, body: body, hold: "", lua: lua })
+    }
+    if pages.len() == 0u64 { return (pages, "No matching drafts.") }
+    (pages, "")
+}
+
+fn cam_incursion_export(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+    let route = "incursion export"
+    let root = cs_opt(inv, "--data-dir")
+    if root.len() == 0u64 { return rl_failure("Provide --data-dir DIR to read local game files.") }
+    let lang = cs_opt(inv, "--language")
+    let language = if lang.len() == 0u64 { "English" } else { lang }
+    let build = cs_build(root, cs_opt(inv, "--patch"), 1i64)
+    let names: Vec<str> = ["IncursionRooms", "Mods", "IncursionArchitect", "MonsterVarieties"]
+    let required = names.len().to_i64()
+    let loaded = cam_load_tables(route, 1i64, root, build, language, names, required)
+    if loaded.1 != 0i64 { return loaded.1 }
+    let tables = loaded.0
+    let (start, stop) = cs_rows(inv)
+    let lua = cs_opt(inv, "--format") == "lua"
+    let every = cs_has(inv, "--all")
+    let result = cam_incursion_pages(
+        tables[0u64].clone(), tables[1u64].clone(), tables[2u64].clone(), tables[3u64].clone(),
+        lua, language, cs_vals(inv, "--id"), inv.operands, start, stop, every,
+    )
+    if result.1.len() > 0u64 { return rl_failure(result.1) }
+    let (target, folder) = cmb_target(inv)
+    if folder || target != "-" {
+        let images = cs_opt(inv, "--images-dir")
+        if images.len() > 0u64 {
+            if cam_paths_overlap(target, images) {
+                return rl_failure("Choose separate draft and image destinations.")
+            }
+        }
+    }
+    cam_publish(result.0, target, folder, inv.quiet)
+}
+
+fn cam_paths_overlap(a: str, b: str) -> bool {
+    let left = pypoe_blood.source.normalize_segments(pypoe_blood.source.parent_path(a))
+    let right = pypoe_blood.source.normalize_segments(pypoe_blood.source.parent_path(b))
+    left == right
+}
+
+// ------------------------------ entry point -------------------------------
+
+pub fn run_cli_area_monster(inv: RouteInvocation) -> i64 needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+    let route = inv.route.clone()
+    if route == "area export" { return cam_area_export(inv) }
+    if route == "monster export" { return cam_monster_export(inv) }
+    if route == "incursion export" { return cam_incursion_export(inv) }
+    rl_failure("Unsupported route: ${route}")
+}

@@ -1,0 +1,141 @@
+namespace pypoe_blood.catalog
+
+// Binary-safe materialization of languages.dat and empty DAT markers.
+
+fn sb_u16(mut raw: Vec<u8>, value: u16) {
+    raw.push((value & 0xffu16).to_u8())
+    raw.push((value >> 8u16).to_u8())
+}
+
+fn sb_u32(mut raw: Vec<u8>, value: u32) {
+    raw.push((value & 0xffu32).to_u8())
+    raw.push(((value >> 8u32) & 0xffu32).to_u8())
+    raw.push(((value >> 16u32) & 0xffu32).to_u8())
+    raw.push(((value >> 24u32) & 0xffu32).to_u8())
+}
+
+fn sb_utf16(mut raw: Vec<u8>, text: str) {
+    for i in 0u64..text.len() {
+        sb_u16(mut raw, text.byte(i).to_u16())
+    }
+    sb_u16(mut raw, 0u16)
+}
+
+fn sb_languages() -> Vec<u8> {
+    let raw: Vec<u8> = []
+    sb_u32(mut raw, 2u32)
+    sb_u32(mut raw, 0u32)
+    sb_utf16(mut raw, "English"); sb_utf16(mut raw, "English"); sb_utf16(mut raw, "en-US"); sb_utf16(mut raw, "en")
+    sb_u32(mut raw, 1u32); sb_u32(mut raw, 0u32); sb_u32(mut raw, 2u32)
+    sb_u32(mut raw, 1u32)
+    sb_utf16(mut raw, "French"); sb_utf16(mut raw, "French"); sb_utf16(mut raw, "fr-FR"); sb_utf16(mut raw, "fr")
+    sb_u32(mut raw, 1u32); sb_u32(mut raw, 0u32); sb_u32(mut raw, 2u32)
+    raw
+}
+
+fn sb_empty() -> Vec<u8> {
+    let raw: Vec<u8> = [0u8, 0u8, 0u8, 0u8]
+    for i in 0u64..8u64 { raw.push(0xbbu8) }
+    raw
+}
+
+test "builder materializes languages and empty tables without losing bytes" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let td = std.test.TempDir.with_prefix("bloodreleasebin")?
+        let root = td.path().clone()
+        let language = sb_languages()
+        let empty = sb_empty()
+        std.sys.Fs.make_dir_all("${root}/Data/Balance") ?? ()
+        std.sys.Fs.write("${root}/Data/Balance/languages.dat", language) ?? ()
+        std.sys.Fs.write("${root}/Empty.dat", empty) ?? ()
+        std.sys.Fs.write("${root}/Data/Balance/Unknown.dat64", std.bytes.of_str("abc")) ?? ()
+        let entries: Vec<TableFile> = [
+            TableFile { key: "languages.dat", path: "Data/Balance/languages.dat", known: false, header: -1i64 },
+            TableFile { key: "Empty.dat", path: "Empty.dat", known: false, header: -1i64 },
+            TableFile { key: "Unknown.dat", path: "Data/Balance/Unknown.dat64", known: false, header: -1i64 },
+        ]
+        // The unknown file is absent on disk, so it becomes an absent outcome.
+        let input = BuildInput { root: root.clone(), output: root.clone(), build: "1.0.0.4.3", game_id: 2i64, language: "English", indexed: true }
+        let cat = Catalog {}
+        let err = build_catalog_with(input, entries, mut cat)
+        assert err == ""
+        assert cat.outcomes.len() == 3u64
+        assert cat.has_expected
+        assert cat.layout_digest.len() == 64u64
+        let found_lang = false
+        let found_empty = false
+        let found_absent = false
+        for o in cat.outcomes {
+            if o.name == "languages" { found_lang = o.issue == 0i64 && o.dataset.count == 2i64 && o.dataset.key == "Id" }
+            if o.name == "Empty" { found_empty = o.issue == 0i64 && o.dataset.count == 0i64 && o.dataset.key == "" }
+            if o.name == "Unknown" { found_absent = o.issue == 2i64 }
+        }
+        assert found_lang && found_empty && found_absent
+        let tables: Vec<u8> = std.sys.Fs.read("${root}/tables.json") ?? []
+        let json = std.text.from_utf8_lossy(tables)
+        assert json.contains("\"languages\": {")
+        assert json.contains("\"layout\": \"languages\"")
+        assert json.contains("\"status\": \"ready\"")
+        assert json.contains("\"status\": \"unknown\"")
+        assert json.ends_with("\n")
+        // Shard content is valid Lua literal data and keeps the decoded strings.
+        let language_digest = ""
+        for o in cat.outcomes {
+            if o.name == "languages" { language_digest = o.dataset.digest.clone() }
+        }
+        let shard_text = std.text.from_utf8_lossy(std.sys.Fs.read("${root}/data/${language_digest}.lua") ?? [])
+        assert shard_text.contains("[\"fields\"]={\"Id\",\"Name\"")
+        assert shard_text.contains("{0,\"English\",\"English\",\"en-US\",\"en\",1,0,2}")
+        assert shard_text.contains("{1,\"French\",\"French\",\"fr-FR\",\"fr\",1,0,2}")
+        let manifest_text = std.sys.Fs.read("${root}/catalog.lua") ?? []
+        assert std.text.from_utf8_lossy(manifest_text).starts_with("-- PyPoE ")
+        td.close_quiet()
+    }
+}
+
+test "catalog primitives validate patches, keys and digests" {
+    assert valid_patch("1.0.0.5.2")
+    assert !valid_patch("1")
+    assert !valid_patch("1.x")
+    assert valid_catalog_key("Abc_12")
+    assert !valid_catalog_key("bad-key")
+    assert valid_catalog_name("Name_1")
+    assert !valid_catalog_name("")
+    assert valid_digest("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+    assert !valid_digest("short")
+    assert ascii_lower("ABCz1") == "abcz1"
+    assert catalog_digest("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+}
+
+test "indexed table discovery keeps canonical candidate paths and preference order" {
+    let specs: Vec<pypoe_blood.game.TableSpec> = [
+        pypoe_blood.game.TableSpec { name: "Alpha.dat", header: 1i64, description: "A" },
+        pypoe_blood.game.TableSpec { name: "Beta.dat", header: 2i64, description: "B" },
+        pypoe_blood.game.TableSpec { name: "Gamma.dat", header: 3i64, description: "C" },
+    ]
+    let dirs: Vec<str> = ["data/alpha.dat64", "data/balance/alpha.datc64", "data/beta.dat", "data/extra.dat", "data/french/alpha.datc64", "metadata/other.dat"]
+    let out = discover_tables_paths(specs, dirs)
+    assert out.len() == 4u64
+    assert out[0u64].key == "Alpha.dat" && out[0u64].path == "Data/Balance/Alpha.datc64" && out[0u64].known
+    assert out[1u64].key == "Beta.dat" && out[1u64].path == "Data/Beta.dat"
+    assert out[2u64].key == "extra.dat" && out[2u64].path == "Data/extra.dat" && !out[2u64].known
+    assert out[3u64].key == "Gamma.dat" && out[3u64].path == "" && out[3u64].known
+}
+
+test "catalog outcome index rejects duplicate outcomes and resets" {
+    provide { std.sys.Host } {
+        let td = std.test.TempDir.with_prefix("bloodreleaseoutcome")?
+        let cat = Catalog {}
+        let none: Vec<str> = []
+        init(mut cat, td.path().clone(), "1.0", 196608i64, none, "")
+        assert record_issue(mut cat, "A", .Absent) == ""
+        assert record_issue(mut cat, "A", .Unknown) == "Duplicate table outcome: A"
+        assert cat.outcome_index.contains("A")
+        assert record_issue(mut cat, "B", .Error) == ""
+        assert cat.outcomes.len() == 2u64
+        init(mut cat, td.path().clone(), "1.0", 196608i64, none, "")
+        assert !cat.outcome_index.contains("A")
+        assert record_issue(mut cat, "A", .Absent) == ""
+        td.close_quiet()
+    }
+}

@@ -1,0 +1,25 @@
+// The batch-check helper module is not wired yet; the frame stream and its
+// digest are the release contract that the helper verifies.
+namespace pypoe_blood.cli
+
+test "release frame hashing covers title and body bytes" {
+    let frames = ""
+    batch_frame(mut frames, "A")
+    batch_frame(mut frames, "B")
+    assert frames.len() == 10u64
+    let digest = pypoe_blood.source.sha256_hex(std.bytes.of_str(frames).view_of())
+    assert digest == "e061995ce9414d4e4c8bdf885b6ec806835f51eab286a6bad348e602bf7df0b1"
+    assert pypoe_blood.source.valid_sha256(std.bytes.of_str(digest).view_of())
+}
+
+test "release title sorting accepts empty and non-ascii titles" {
+    let frames = ""
+    batch_frame(mut frames, "é")
+    batch_frame(mut frames, "ü")
+    batch_frame(mut frames, "")
+    batch_frame(mut frames, "")
+    batch_frame(mut frames, "A")
+    batch_frame(mut frames, "B")
+    assert frames.len() == 30u64
+    assert pypoe_blood.source.sha256_hex(std.bytes.of_str(frames).view_of()).len() == 64u64
+}

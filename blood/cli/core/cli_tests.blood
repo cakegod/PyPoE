@@ -1,0 +1,241 @@
+namespace pypoe_blood.cli
+
+fn ct_message(err: CliError) -> str {
+    match err {
+        CliError.Usage { message, .. } => message.clone(),
+        CliError.Failure { message } => message.clone(),
+    }
+}
+
+fn ct_args_from_words(words: str) -> Vec<str> {
+    let args: Vec<str> = []
+    args.push("pypoe")
+    for word in words.split("|") {
+        args.push(word.clone())
+    }
+    args
+}
+
+fn ct_args_from_path(path: str, extra: str) -> Vec<str> {
+    let args: Vec<str> = []
+    for word in path.split(" ") {
+        args.push(word.clone())
+    }
+    if extra.len() > 0u64 { args.push(extra.clone()) }
+    args
+}
+
+fn ct_read_fixture(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    std.sys.Fs.read_text(path)?
+}
+
+// invocations. The Blood parser takes real argv, so drop that marker.
+fn ct_help_prefix(prefix: str, suffix: str) -> str {
+    let p = prefix.clone()
+    if p == "help" { p = "" }
+    else if p.starts_with("help|") { p = p[5u64..].clone() }
+    if p.len() == 0u64 { suffix.clone() } else { "${p}|${suffix}" }
+}
+
+fn ct_clean_flag(base: str) -> str {
+    let out = base.clone()
+    if out.ends_with("[]") { out = out[0u64..out.len() - 2u64].clone() }
+    if out.ends_with("!") { out = out[0u64..out.len() - 1u64].clone() }
+    if out.ends_with("?") { out = out[0u64..out.len() - 1u64].clone() }
+    if out.ends_with("*") { out = out[0u64..out.len() - 1u64].clone() }
+    out
+}
+
+fn ct_flag_word(text: str) -> str {
+    if text.starts_with("-") && text.len() > 1u64 { text[1u64..].clone() } else { text.clone() }
+}
+
+fn ct_rejection_stage(args: Vec<str>, index: CommandIndex) -> (bool, str, i64) needs { std.sys.Stdio } {
+    let parsed = rl_parse_command(args, index)
+    if parsed.0 != 0i64 {
+        let info = rl_error_text(parsed.2)
+        let full = if info.0 { "Error: ${info.2}" } else { "pypoe ${info.1}: ${info.2}" }
+        return (false, full, parsed.0)
+    }
+    let inv = parsed.1
+    if inv.pending_duplicate.len() > 0u64 {
+        return (true, inv.pending_duplicate.clone(), 2i64)
+    }
+    let offline = rl_reject_offline(inv.program, inv.route, inv)
+    if offline >= 0i64 { return (true, "offline", offline) }
+    let validate = rl_validate(inv.program, inv.route, inv)
+    if validate >= 0i64 { return (true, "validate", validate) }
+    (true, "accepted", 0i64)
+}
+
+test "route help metadata matches route cases for every documented command" {
+    provide { std.sys.Host } {
+        let index = load_index()?
+        let cases = ct_read_fixture("../tests/fixtures/route-cases.tsv")?
+        let routes: i64 = 0i64
+        for row in cases.split("\n") {
+            if row.trim().len() == 0u64 { continue }
+            let parts = row.split("\t")
+            if parts.len() < 2u64 { continue }
+            let path = parts[0].clone()
+            if path == "pypoe" { continue }
+            let command = command_info(index, path)?
+            assert command.text.starts_with("Usage: ${path}")
+            assert command.text.len() > 20u64
+            routes += 1i64
+            let usage = command.text.split("\n")[0].clone()
+            if path == "pypoe wiki compare" {
+                assert usage.contains("--wiki-snapshot FILE")
+                assert usage.contains("--live")
+            }
+            if path == "pypoe wiki publish" {
+                assert usage.contains("APPROVAL")
+                assert usage.contains("--sha256 HASH")
+            }
+            assert command.summary.len() > 0u64
+            assert command.local_options.len() > 0u64 || path == "pypoe config show"
+        }
+        assert routes == 37i64
+    }
+}
+
+test "direct help and --help parse to the same documented route" {
+    provide { std.sys.Host } {
+        let index = load_index()?
+        let cases = ct_read_fixture("../tests/fixtures/route-cases.tsv")?
+        let routes: i64 = 0i64
+        for row in cases.split("\n") {
+            if row.trim().len() == 0u64 { continue }
+            let parts = row.split("\t")
+            if parts.len() < 2u64 { continue }
+            let path = parts[0].clone()
+            if path == "pypoe" { continue }
+            let direct = command_info(index, path)?
+            let parsed = rl_parse_command(ct_args_from_path(path, "--help"), index)
+            assert parsed.0 == 0i64
+            assert parsed.1.help
+            assert parsed.1.program == path
+            let flag = command_info(index, parsed.1.program)?
+            assert direct.text == flag.text
+            assert direct.text.starts_with("Usage: ${path}")
+            routes += 1i64
+        }
+        assert routes == 37i64
+    }
+}
+
+test "route metadata advertises every flags-column option from the cases fixture" {
+    provide { std.sys.Host } {
+        let index = load_index()?
+        let cases = ct_read_fixture("../tests/fixtures/route-cases.tsv")?
+        let checked: i64 = 0i64
+        for row in cases.split("\n") {
+            if row.trim().len() == 0u64 { continue }
+            let parts = row.split("\t")
+            if parts.len() < 2u64 { continue }
+            let path = parts[0].clone()
+            if path == "pypoe" { continue }
+            let command = command_info(index, path)?
+            for token in parts[1].split(" ") {
+                if token.len() == 0u64 || !token.starts_with("-") { continue }
+                let colon = token.find(":") catch { std.NotFound { .. } => u64.MAX }
+                let base = if colon != u64.MAX { token[0u64..colon].clone() } else { token.clone() }
+                let clean = ct_clean_flag(base)
+                let slash = clean.find("/") catch { std.NotFound { .. } => u64.MAX }
+                let long = if slash != u64.MAX { clean[slash + 1u64..].clone() } else { clean.clone() }
+                let advertised = command.local_options.contains(clean)
+                    || command.local_options.contains(long)
+                    || command_word(command.options, ct_flag_word(long))
+                assert advertised
+                checked += 1i64
+            }
+        }
+        assert checked >= 200i64
+    }
+}
+
+test "invalid choices and secret-bearing flags are rejected without leaking values" {
+    provide { std.sys.Host } {
+        let index = load_index()?
+        for route in ["advanced", "data", "poe2wiki", "dat", "fetch", "export", "gem-review", "settings", "setup", "update"] {
+            let args: Vec<str> = ["pypoe", route.clone(), "--help"]
+            let parsed = rl_parse_command(args, index)
+            assert parsed.0 == 2i64
+            let msg = ct_message(parsed.2)
+            assert msg.contains("invalid choice: '$route'")
+        }
+        for prefix in ["", "--debug", "--config|my.conf|unique", "unique|--quiet", "unique|export|Widowhail", "config|get", "help", "help|unique", "help|unique|export"] {
+            for suffix in ["--wiki-password|private", "--wiki-password=private"] {
+                let words = ct_help_prefix(prefix, suffix)
+                let parsed = rl_parse_command(ct_args_from_words(words), index)
+                assert parsed.0 == 2i64
+                let msg = ct_message(parsed.2)
+                assert msg.contains("--wiki-password")
+                assert !msg.contains("private")
+            }
+        }
+        for prefix in ["", "gem", "help|gem", "module|export"] {
+            for suffix in ["-w|private", "-wprivate", "-w=private"] {
+                let words = ct_help_prefix(prefix, suffix)
+                let parsed = rl_parse_command(ct_args_from_words(words), index)
+                assert parsed.0 == 2i64
+                let msg = ct_message(parsed.2)
+                assert msg.contains("-w")
+                assert !msg.contains("private")
+            }
+        }
+        for flag in ["--wiki", "--wiki-password", "--wiki-purge-cache", "--publish"] {
+            let args: Vec<str> = ["pypoe", "ascendancy", "export", "Deadeye", flag.clone()]
+            let parsed = rl_parse_command(args, index)
+            assert parsed.0 == 2i64
+            let msg = ct_message(parsed.2)
+            assert msg.contains("unrecognized arguments: $flag")
+            assert !msg.contains("private")
+        }
+        let confing = rl_parse_command(["pypoe", "--confing", "file", "config"], index)
+        assert confing.0 == 2i64
+        assert ct_message(confing.2).contains("--config")
+    }
+}
+
+test "rejection fixture rows stop before dispatch with exit code 2" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+        let index = load_index()?
+        let rows = ct_read_fixture("../tests/fixtures/rejections.tsv")?
+        let total: i64 = 0i64
+        for row in rows.split("\n") {
+            if row.len() == 0u64 || row.starts_with("#") { continue }
+            let parts = row.split("\t")
+            assert parts.len() >= 2u64
+            let hint = parts[0].clone()
+            let args = ct_args_from_words(parts[1].clone())
+            let stage = ct_rejection_stage(args, index)
+            if !stage.0 {
+                if hint != "-" {
+                    assert stage.1.contains(hint)
+                }
+                assert stage.2 == 2i64
+            } else {
+                assert stage.1 == "accepted" || stage.2 == 2i64
+            }
+            let rc = run_routes(args)
+            assert rc == 2i64
+            total += 1i64
+        }
+        assert total == 70i64
+    }
+}
+
+test "rows option consumes two values and item export rejects it" {
+    provide { std.sys.Host } {
+        let index = load_index()?
+        let parsed = rl_parse_command(["pypoe", "mod", "export", "--rows", "0", "5"], index)
+        assert parsed.0 == 0i64
+        let vals = rl_values(parsed.1.options, "--rows")
+        assert vals.len() == 2u64 && vals[0u64] == "0" && vals[1u64] == "5"
+        let missing = rl_parse_command(["pypoe", "mod", "export", "--rows", "0"], index)
+        assert missing.0 == 2i64 && ct_message(missing.2).contains("expected 2 arguments")
+        let item = rl_parse_command(["pypoe", "item", "export", "--rows", "0", "5"], index)
+        assert item.0 == 2i64 && ct_message(item.2) == "unrecognized arguments: --rows\nDid you mean '--rows'?"
+    }
+}

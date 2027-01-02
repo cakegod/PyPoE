@@ -1,0 +1,836 @@
+namespace pypoe_blood.catalog
+// Idempotent Scribunto catalog writer. Shards are content addressed Lua data
+// literals; no Lua code is executed while reading or validating them.
+@derive(Eq, Copy)
+pub enum CatalogIssue { Absent, Unknown, Error }
+pub struct Dataset {
+    pub name: str = ""
+    pub digest: str = ""
+    pub count: i64 = 0
+    pub key: str = ""
+    pub build: str = ""
+}
+pub struct Manifest {
+    pub datasets: Vec<Dataset> = []
+}
+pub struct Shard {
+    pub digest: str = ""
+    pub path: str = ""
+}
+pub struct UnindexedRow {
+    pub table: str = ""
+    pub key: str = ""
+    pub row: i64 = 0
+}
+pub struct Outcome {
+    pub name: str = ""
+    pub issue: i64 = 0
+    pub dataset: Dataset = Dataset {}
+}
+pub struct Catalog {
+    pub directory: str = ""
+    pub build: str = ""
+    pub page_bytes: i64 = 196608
+    pub expected: Vec<str> = []
+    pub has_expected: bool = false
+    pub layout_digest: str = ""
+    pub shards: Vec<Shard> = []
+    pub outcomes: Vec<Outcome> = []
+    pub outcome_index: Map<str, i64> = Map.new<str, i64>()
+    pub unindexed: Vec<UnindexedRow> = []
+    pub shard_seen: Map<str, bool> = Map.new<str, bool>()
+}
+pub struct Cell {
+    pub kind: i64 = 0
+    pub b: bool = false
+    pub n: i64 = 0
+    pub u: u64 = 0
+    pub text: str = ""
+}
+
+pub struct ColumnLink {
+    pub field: str = ""
+    pub table: str = ""
+    pub offset: i64 = 0
+    pub key_id: str = ""
+}
+
+pub const CATALOG_BLOCK_ROWS: i64 = 2048
+
+pub fn nil_cell() -> Cell { Cell { kind: 0 } }
+pub fn bool_cell(value: bool) -> Cell { Cell { kind: 1, b: value } }
+pub fn int_cell(value: i64) -> Cell { Cell { kind: 2, n: value } }
+pub fn uint_cell(value: u64) -> Cell { Cell { kind: 3, u: value } }
+pub fn text_cell(value: str) -> Cell { Cell { kind: 4, text: value.clone() } }
+fn text_cell_move(move value: str) -> Cell { Cell { kind: 4, text: value } }
+fn raw_cell_move(move value: str) -> Cell { Cell { kind: 5, text: value } }
+
+fn push_str(mut out: Vec<u8>, text: str) {
+    let sb: [u8] = text
+    out.push_bytes(sb)
+}
+
+fn out_text(out: Vec<u8>) -> str {
+    std.text.from_utf8(out) ?? ""
+}
+
+pub fn ascii_lower(text: str) -> str {
+    let out: Vec<u8> = []
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        out.push(if c >= 65u8 && c <= 90u8 { c + 32u8 } else { c })
+    }
+    out_text(out)
+}
+
+pub fn valid_patch(text: str) -> bool {
+    pypoe_blood.source.valid_patch_str(text)
+}
+
+pub fn valid_catalog_name(text: str) -> bool {
+    text.len() > 0u64 && valid_catalog_key(text)
+}
+
+pub fn valid_catalog_key(text: str) -> bool {
+    for i in 0u64..text.len() {
+        let c = text.byte(i)
+        let ok = (c >= 97u8 && c <= 122u8) || (c >= 65u8 && c <= 90u8)
+            || (c >= 48u8 && c <= 57u8) || c == 95u8
+        if !ok { return false }
+    }
+    true
+}
+
+pub fn valid_digest(text: str) -> bool {
+    pypoe_blood.source.valid_sha256(std.bytes.of_str(text).view_of())
+}
+
+fn sha256_hex(digest: [u8; 32]) -> str {
+    let hex = "0123456789abcdef"
+    let out: str = ""
+    for c in digest {
+        let n = c.to_u64()
+        std.text.push_scalar(mut out, hex.byte(n / 16u64).to_u32())
+        std.text.push_scalar(mut out, hex.byte(n % 16u64).to_u32())
+    }
+    out
+}
+
+pub fn catalog_digest_bytes(data: [u8]) -> str {
+    sha256_hex(std.crypto.sha256(data))
+}
+
+pub fn catalog_digest(text: str) -> str {
+    catalog_digest_bytes(std.bytes.of_str(text))
+}
+
+pub fn append_i64(mut out: str, value: i64) {
+    if value < 0i64 {
+        out.push_byte(45u8)
+        append_u64(mut out, (0i64 - value).to_u64())
+    } else {
+        append_u64(mut out, value.to_u64())
+    }
+}
+
+pub fn append_u64(mut out: str, value: u64) {
+    if value < 10u64 { out.push_byte((48u8 + value.to_u8()) & 127u8); return }
+    let div: u64 = 1u64
+    while div <= value / 10u64 { div = div * 10u64 }
+    let rest: u64 = value
+    while div > 0u64 {
+        let digit = rest / div
+        out.push_byte((48u8 + digit.to_u8()) & 127u8)
+        rest = rest % div
+        if div == 1u64 { break }
+        div = div / 10u64
+    }
+}
+
+pub fn lua_quote(mut out: str, text: str) {
+    out.push_byte(34u8)
+    let data: [u8] = text
+    let total = data.len()
+    let start: u64 = 0u64
+    let i: u64 = 0u64
+    while i < total {
+        let c = data[i]
+        if c < 32u8 || c == 127u8 || c == 34u8 || c == 92u8 {
+            if i > start { out.push(text[start..i]) }
+            if c < 32u8 || c == 127u8 {
+                out.push("\\")
+                out.push_byte(48u8 + c / 100u8)
+                out.push_byte(48u8 + (c / 10u8) % 10u8)
+                out.push_byte(48u8 + c % 10u8)
+            } else {
+                out.push_byte(92u8)
+                out.push_byte(c)
+            }
+            start = i + 1u64
+        }
+        i += 1u64
+    }
+    if text.len() > start { out.push(text[start..]) }
+    out.push_byte(34u8)
+}
+
+pub fn lua_u64_literal(value: u64) -> str {
+    if value < 9007199254740992u64 { return "$value" }
+    "\"$value\""
+}
+
+pub fn lua_i64_literal(value: i64) -> str {
+    if value > -9007199254740992i64 && value < 9007199254740992i64 { return "$value" }
+    "\"$value\""
+}
+
+pub fn lua_string_literal(text: str) -> str {
+    let out = ""
+    lua_quote(mut out, text)
+    out
+}
+
+pub fn lua_map_literal(key: str, value: str) -> str {
+    let out = ""
+    out.push_byte(123u8)
+    out.push_byte(91u8)
+    lua_quote(mut out, key)
+    out.push_byte(93u8)
+    out.push_byte(61u8)
+    lua_quote(mut out, value)
+    out.push_byte(125u8)
+    out
+}
+
+pub fn lua_float_literal(mut out: str, value: f64) -> bool {
+    if !std.f64.is_finite(value) { return false }
+    if value == 0.0 {
+        if 1.0 / value < 0.0 { out.push_byte(45u8) }
+        out.push("0.0")
+        return true
+    }
+    let raw = "$value"
+    let negative = value < 0.0
+    let body = if negative { "${raw[1u64..]}" } else { raw }
+    // Split mantissa and exponent.
+    let epos: i64 = -1
+    for i in 0u64..body.len() {
+        let c = body.byte(i)
+        if c == 101u8 || c == 69u8 { epos = i.to_i64(); break }
+    }
+    let mantissa = if epos < 0 { body } else { "${body[0u64..epos.to_u64()]}" }
+    let explicit_exp: i64 = 0
+    if epos >= 0 {
+        let at = epos.to_u64() + 1u64
+        let sign: i64 = 1
+        if at < body.len() && body.byte(at) == 45u8 { sign = -1i64; at += 1u64 }
+        else if at < body.len() && body.byte(at) == 43u8 { at += 1u64 }
+        let digits: i64 = 0
+        while at < body.len() && body.byte(at) >= 48u8 && body.byte(at) <= 57u8 {
+            digits = digits * 10i64 + (body.byte(at).to_i64() - 48i64)
+            at += 1u64
+        }
+        explicit_exp = sign * digits
+    }
+    let digits = ""
+    let int_digits: i64 = 0
+    let seen_dot = false
+    for i in 0u64..mantissa.len() {
+        let c = mantissa.byte(i)
+        if c == 46u8 { seen_dot = true; continue }
+        if c < 48u8 || c > 57u8 { return false }
+        digits.push_byte(c)
+        if !seen_dot { int_digits += 1i64 }
+    }
+    let first: u64 = 0u64
+    while first < digits.len() && digits.byte(first) == 48u8 { first += 1u64 }
+    if first == digits.len() {
+        if negative { out.push_byte(45u8) }
+        out.push("0.0")
+        return true
+    }
+    let last = digits.len()
+    while last > first && digits.byte(last - 1u64) == 48u8 { last -= 1u64 }
+    let sig = "${digits[first..last]}"
+    let exponent = (int_digits - 1i64 - first.to_i64()) + explicit_exp
+    if negative { out.push_byte(45u8) }
+    if exponent >= -4i64 && exponent < 16i64 {
+        if exponent >= 0i64 {
+            let whole = exponent + 1i64
+            if sig.len().to_i64() <= whole {
+                out.push(sig)
+                for i in 0i64..whole - sig.len().to_i64() { out.push_byte(48u8) }
+                out.push(".0")
+            } else {
+                out.push("${sig[0u64..whole.to_u64()]}")
+                out.push_byte(46u8)
+                out.push("${sig[whole.to_u64()..]}")
+            }
+        } else {
+            out.push("0.")
+            for i in 0i64..-exponent - 1i64 { out.push_byte(48u8) }
+            out.push(sig)
+        }
+    } else {
+        std.text.push_scalar(mut out, sig.byte(0u64).to_u32())
+        if sig.len() > 1u64 {
+            out.push_byte(46u8)
+            out.push("${sig[1u64..]}")
+        }
+        out.push_byte(101u8)
+        let exp_value = exponent
+        if exp_value < 0i64 { out.push_byte(45u8); exp_value = -exp_value }
+        else { out.push_byte(43u8) }
+        if exp_value < 10i64 { out.push_byte(48u8) }
+        out.push("$exp_value")
+    }
+    true
+}
+
+pub fn cell_literal(mut out: str, cell: Cell) {
+    if cell.kind == 0 { out.push("nil") }
+    else if cell.kind == 1 { out.push(if cell.b { "true" } else { "false" }) }
+    else if cell.kind == 2 { append_i64(mut out, cell.n) }
+    else if cell.kind == 3 { append_u64(mut out, cell.u) }
+    else if cell.kind == 4 { lua_quote(mut out, cell.text) }
+    else { out.push(cell.text) }
+}
+
+pub fn lua_cells_literal(cells: Vec<Cell>) -> str {
+    let out = ""
+    out.push_byte(123u8)
+    for i in 0u64..cells.len() {
+        if i > 0u64 { out.push_byte(44u8) }
+        cell_literal(mut out, cells[i])
+    }
+    out.push_byte(125u8)
+    out
+}
+
+pub fn init(mut cat: Catalog, directory: str, build: str, page_bytes: i64, expected: Vec<str>, layout_digest: str) {
+    cat.directory = directory.clone()
+    cat.build = build.clone()
+    cat.page_bytes = page_bytes
+    cat.expected = expected.clone()
+    cat.has_expected = expected.len() > 0u64
+    cat.layout_digest = layout_digest.clone()
+    cat.shards.clear()
+    cat.outcomes.clear()
+    cat.outcome_index = Map.new<str, i64>()
+    cat.unindexed.clear()
+    cat.shard_seen = Map.new<str, bool>()
+}
+
+pub fn find_shard(cat: Catalog, digest: str) -> i64 {
+    for i in 0u64..cat.shards.len() {
+        if cat.shards[i].digest == digest { return i.to_i64() }
+    }
+    -1i64
+}
+
+pub fn remove_shard(mut cat: Catalog, digest: str) {
+    let at = find_shard(cat, digest)
+    if at < 0i64 { return }
+    let idx = at.to_u64()
+    let _removed = cat.shards.remove(idx) ?? Shard {}
+    let _gone = cat.shard_seen.remove(digest) ?? false
+}
+
+fn ensure_directory(path: str) -> bool needs { std.sys.Fs } {
+    if path.len() == 0u64 { return true }
+    try {
+        std.sys.Fs.make_dir_all(path)?
+        true
+    } catch { std.sys.IoError { .. } => false }
+}
+
+fn read_bytes(path: str) -> (Vec<u8>, bool) needs { std.sys.Fs } {
+    try {
+        let data: Vec<u8> = std.sys.Fs.read(path)?
+        (data, true)
+    } catch { std.sys.IoError { .. } => ([], false) }
+}
+
+fn write_file(path: str, prefix: str, body: str) -> bool needs { std.sys.Fs } {
+    let fd = try { std.sys.Fs.open(path, std.sys.OpenHow.ReadWriteCreate)? } catch { std.sys.IoError { .. } => return false }
+    let wrote = try {
+        std.sys.Fs.truncate(fd, 0u64)?
+        if prefix.len() > 0u64 { std.sys.Fs.write_all(fd, prefix)? }
+        if body.len() > 0u64 { std.sys.Fs.write_all(fd, body)? }
+        true
+    } catch { std.sys.IoError { .. } => false }
+    let closed = try { std.sys.Fs.close(fd)?; true } catch { std.sys.IoError { .. } => false }
+    wrote && closed
+}
+
+pub fn store(mut cat: Catalog, body: str, mut out: Vec<u8>) -> str needs { std.sys.Fs } {
+    if 7i64 + body.len().to_i64() > cat.page_bytes {
+        return "A single row or table directory exceeds the module size budget"
+    }
+    let hasher = std.crypto.Sha256.new()
+    hasher.update("return ")
+    hasher.update(body)
+    let digest = sha256_hex(hasher.finish())
+    if !cat.shard_seen.contains(digest.clone()) {
+        if !ensure_directory(cat.directory) {
+            return "Cannot create catalog directory: ${cat.directory}"
+        }
+        let path = "${cat.directory}/${digest}.lua"
+        if !write_file(path, "return ", body) {
+            return "Incomplete catalog shard write: $path"
+        }
+        cat.shard_seen.insert(digest.clone(), true)
+        cat.shards.push(Shard { digest: digest.clone(), path: path })
+    }
+    push_str(mut out, digest)
+    ""
+}
+
+pub fn record_issue(mut cat: Catalog, name: str, issue: CatalogIssue) -> str {
+    if cat.outcome_index.contains(name.clone()) { return "Duplicate table outcome: $name" }
+    let code = match issue { .Absent => 1i64, .Unknown => 2i64, .Error => 3i64 }
+    cat.outcome_index.insert(name.clone(), cat.outcomes.len().to_i64())
+    cat.outcomes.push(Outcome { name: name.clone(), issue: code })
+    ""
+}
+
+pub fn record_dataset(mut cat: Catalog, name: str, ds: Dataset) -> str {
+    if cat.outcome_index.contains(name.clone()) { return "Duplicate table outcome: $name" }
+    let invalid = dataset_error(ds)
+    if invalid.len() > 0u64 { return invalid }
+    if ds.name != name || ds.build != cat.build || !cat.shard_seen.contains(ds.digest.clone()) {
+        return "Dataset does not belong to this catalog: $name"
+    }
+    cat.outcome_index.insert(name.clone(), cat.outcomes.len().to_i64())
+    cat.outcomes.push(Outcome { name: name.clone(), issue: 0i64, dataset: ds.clone() })
+    ""
+}
+
+pub fn dataset_error(ds: Dataset) -> str {
+    if !valid_patch(ds.build) { return "Invalid catalog build" }
+    if !valid_catalog_name(ds.name) || !valid_catalog_key(ds.key) {
+        return "Invalid catalog table or key: ${lua_string_literal(ds.name)}, ${lua_string_literal(ds.key)}"
+    }
+    if ds.count < 0i64 { return "Invalid row count for ${ds.name}" }
+    if !valid_digest(ds.digest) { return "Invalid table digest for ${ds.name}" }
+    ""
+}
+
+struct PartEntry { row: i64 = 0, key: str = "", line: str = "" }
+struct Part { kind: i64 = 0, row: i64 = 0, key: str = "", digest: str = "" }
+
+fn emit_parts_range(mut cat: Catalog, entries: [PartEntry], kind: i64, at0: u64, end0: u64, mut out: Vec<Part>, mut error: str) -> () needs { std.sys.Fs } {
+    if at0 >= end0 { return }
+    let mut_at = at0
+    while mut_at < end0 {
+        let block_end = if mut_at + CATALOG_BLOCK_ROWS.to_u64() < end0 { mut_at + CATALOG_BLOCK_ROWS.to_u64() } else { end0 }
+        let size = 7i64
+        for i in mut_at..block_end { size += entries[i].line.len().to_i64() + 2i64 }
+        if size > cat.page_bytes && block_end - mut_at > 1u64 {
+            let mid = mut_at + (block_end - mut_at) / 2u64
+            emit_parts_range(mut cat, entries, kind, mut_at, mid, mut out, mut error)
+            if error.len() > 0u64 { return }
+            emit_parts_range(mut cat, entries, kind, mid, block_end, mut out, mut error)
+            if error.len() > 0u64 { return }
+        } else {
+            let body = std.text.with_capacity(size.to_u64() + 8u64)
+            body.push_byte(123u8)
+            for j in mut_at..block_end {
+                if j > mut_at { body.push(",\n") }
+                body.push(entries[j].line)
+            }
+            body.push_byte(125u8)
+            let digest: Vec<u8> = []
+            let err = store(mut cat, body, mut digest)
+            if err.len() > 0u64 { error.push(err); return }
+            let bound = entries[block_end - 1u64]
+            let dg = out_text(digest)
+            if kind == 0i64 {
+                out.push(Part { kind: 0, row: bound.row, key: "", digest: dg })
+            } else {
+                out.push(Part { kind: 1, row: 0, key: bound.key.clone(), digest: dg })
+            }
+        }
+        mut_at = block_end
+    }
+}
+struct AddIds { keys: Vec<str> = [], values: Vec<i64> = [], index: Map<str, i64> = Map.new<str, i64>() }
+struct AddGroups {
+    keys: Vec<str> = []
+    heads: Vec<i64> = []
+    tails: Vec<i64> = []
+    values: Vec<i64> = []
+    next: Vec<i64> = []
+    index: Map<str, i64> = Map.new<str, i64>()
+}
+
+fn group_node(mut groups: AddGroups, row: i64) -> i64 {
+    let node = groups.values.len().to_i64()
+    groups.values.push(row)
+    groups.next.push(-1i64)
+    node
+}
+
+fn begin_group(mut groups: AddGroups, key: str, head: i64, tail: i64) {
+    groups.index.insert(key.clone(), groups.keys.len().to_i64())
+    groups.keys.push(key.clone())
+    groups.heads.push(head)
+    groups.tails.push(tail)
+}
+
+fn append_group_row(mut groups: AddGroups, group: i64, row: i64) {
+    let node = group_node(mut groups, row)
+    let tail = groups.tails[group.to_u64()].to_u64()
+    groups.next[tail] = node
+    groups.tails[group.to_u64()] = node
+}
+
+fn add_group(mut groups: AddGroups, key: str, row: i64) {
+    match groups.index.lookup(key) {
+        .Some(at) => append_group_row(mut groups, at, row),
+        .None => {
+            let node = group_node(mut groups, row)
+            begin_group(mut groups, key, node, node)
+        },
+    }
+}
+
+fn index_id(mut ids: AddIds, mut groups: AddGroups, cell: Cell, number: i64) {
+    let key = ""
+    if cell.kind == 2i64 { key.push("${cell.n}") }
+    else if cell.kind == 3i64 { key.push("${cell.u}") }
+    else if cell.kind == 4i64 && cell.text.len() > 0u64 { key.push(cell.text) }
+    else { add_group(mut groups, "", number - 1i64); return }
+    match ids.index.lookup(key) {
+        .Some(at) => {
+            let first = ids.values[at.to_u64()] - 1i64
+            match groups.index.lookup(key) {
+                .Some(seen) => append_group_row(mut groups, seen, number - 1i64),
+                .None => {
+                    let node0 = group_node(mut groups, first)
+                    let node1 = group_node(mut groups, number - 1i64)
+                    groups.next[node0.to_u64()] = node1
+                    begin_group(mut groups, key, node0, node1)
+                },
+            }
+            ids.values[at.to_u64()] = 0i64
+        },
+        .None => {
+            ids.index.insert(key.clone(), ids.keys.len().to_i64())
+            ids.keys.push(key.clone())
+            ids.values.push(number)
+        },
+    }
+}
+
+fn ids_literal(ids: AddIds) -> str {
+    let out = ""
+    out.push_byte(123u8)
+    for i in 0u64..ids.keys.len() {
+        if i > 0u64 { out.push_byte(44u8) }
+        out.push_byte(91u8)
+        lua_quote(mut out, ids.keys[i])
+        out.push("]=")
+        out.push("${ids.values[i]}")
+    }
+    out.push_byte(125u8)
+    out
+}
+
+fn groups_literal(groups: AddGroups) -> str {
+    let out = ""
+    out.push_byte(123u8)
+    for g in 0u64..groups.keys.len() {
+        if g > 0u64 { out.push_byte(44u8) }
+        out.push_byte(91u8)
+        lua_quote(mut out, groups.keys[g])
+        out.push("]=")
+        out.push_byte(123u8)
+        let first = true
+        let node = groups.heads[g]
+        while node >= 0i64 {
+            if !first { out.push_byte(44u8) }
+            first = false
+            out.push("${groups.values[node.to_u64()]}")
+            node = groups.next[node.to_u64()]
+        }
+        out.push_byte(125u8)
+    }
+    out.push_byte(125u8)
+    out
+}
+
+fn fields_literal(mut out: str, values: Vec<str>) {
+    out.push_byte(123u8)
+    for i in 0u64..values.len() {
+        if i > 0u64 { out.push_byte(44u8) }
+        lua_quote(mut out, values[i])
+    }
+    out.push_byte(125u8)
+}
+
+priv fn directory_literal(fields: Vec<str>, types: Vec<str>, key: str, count: i64, groups: AddGroups, parts: Vec<Part>, links: Vec<ColumnLink>) -> str {
+    let out = ""
+    out.push("{[\"fields\"]=")
+    fields_literal(mut out, fields)
+    out.push(",[\"types\"]=")
+    fields_literal(mut out, types)
+    out.push(",[\"key\"]=")
+    lua_quote(mut out, key)
+    out.push(",[\"count\"]=")
+    out.push("$count")
+    out.push(",[\"links\"]={")
+    for i in 0u64..links.len() {
+        if i > 0u64 { out.push_byte(44u8) }
+        out.push_byte(91u8)
+        lua_quote(mut out, links[i].field)
+        out.push("]={")
+        lua_quote(mut out, links[i].table)
+        out.push_byte(44u8)
+        out.push("${links[i].offset}")
+        out.push_byte(44u8)
+        lua_quote(mut out, links[i].key_id)
+        out.push_byte(125u8)
+    }
+    out.push("}")
+    if groups.keys.len() > 0u64 {
+        out.push(",[\"unindexed\"]=")
+        out.push(groups_literal(groups))
+    }
+    if parts.len() > 0u64 {
+        out.push(",[\"parts\"]={")
+        let first_row = true
+        for part in parts {
+            if part.kind != 0i64 { continue }
+            if !first_row { out.push_byte(44u8) }
+            first_row = false
+            out.push_byte(123u8)
+            out.push("${part.row}")
+            out.push_byte(44u8)
+            lua_quote(mut out, part.digest)
+            out.push_byte(125u8)
+        }
+        out.push("},[\"keyParts\"]={")
+        let first_key = true
+        for part in parts {
+            if part.kind != 1i64 { continue }
+            if !first_key { out.push_byte(44u8) }
+            first_key = false
+            out.push_byte(123u8)
+            lua_quote(mut out, part.key)
+            out.push_byte(44u8)
+            lua_quote(mut out, part.digest)
+            out.push_byte(125u8)
+        }
+        out.push("}")
+    }
+    out.push_byte(125u8)
+    out
+}
+
+fn row_line_into(mut out: str, cells: [Cell]) {
+    out.push_byte(123u8)
+    for i in 0u64..cells.len() {
+        if i > 0u64 { out.push_byte(44u8) }
+        cell_literal(mut out, cells[i])
+    }
+    out.push_byte(125u8)
+}
+fn block_offset(lens: [i64], at: u64) -> u64 {
+    let off = 0u64
+    for i in 0u64..at { off = off + lens[i].to_u64() + 2u64 }
+    off
+}
+fn emit_block_range(mut cat: Catalog, block: str, lens: [i64], start_row: i64, at0: u64, end0: u64, mut out: Vec<Part>, mut error: str) -> () needs { std.sys.Fs } {
+    let mut_at = at0
+    while mut_at < end0 {
+        let block_end = if mut_at + CATALOG_BLOCK_ROWS.to_u64() < end0 { mut_at + CATALOG_BLOCK_ROWS.to_u64() } else { end0 }
+        let size = 7i64
+        for i in mut_at..block_end { size += lens[i] + 2i64 }
+        if size > cat.page_bytes && block_end - mut_at > 1u64 {
+            let mid = mut_at + (block_end - mut_at) / 2u64
+            emit_block_range(mut cat, block, lens, start_row, mut_at, mid, mut out, mut error)
+            if error.len() > 0u64 { return }
+            emit_block_range(mut cat, block, lens, start_row, mid, block_end, mut out, mut error)
+            if error.len() > 0u64 { return }
+        } else {
+            let from = block_offset(lens, mut_at)
+            let to = block_offset(lens, block_end - 1u64) + lens[block_end - 1u64].to_u64()
+            let body = std.text.with_capacity(lens[block_end - 1u64].to_u64() + 8u64)
+            body.push_byte(123u8)
+            body.push(block[from..to])
+            body.push_byte(125u8)
+            let digest: Vec<u8> = []
+            let err = store(mut cat, body, mut digest)
+            if err.len() > 0u64 { error.push(err); return }
+            let row = start_row + (block_end - 1u64).to_i64()
+            out.push(Part { kind: 0, row: row, key: "", digest: out_text(digest) })
+        }
+        mut_at = block_end
+    }
+}
+
+pub fn add_rows(mut cat: Catalog, name: str, fields: Vec<str>, types: Vec<str>, key: str, flat: Vec<Cell>, expected: i64, mut out: Dataset, links: Vec<ColumnLink>) -> str needs { std.sys.Fs } {
+    let key_column: i64 = -1i64
+    if key.len() > 0u64 {
+        for i in 0u64..fields.len() {
+            if fields[i] == key { key_column = i.to_i64(); break }
+        }
+        if key_column < 0i64 { return "Unexpected field count in row 0" }
+    }
+    if fields.len() == 0u64 && flat.len() > 0u64 { return "Unexpected field count in row 0" }
+    if fields.len() > 0u64 && flat.len() % fields.len() != 0u64 {
+        return "Unexpected field count in row ${flat.len() / fields.len()}"
+    }
+    let total = if fields.len() == 0u64 { 0u64 } else { flat.len() / fields.len() }
+    let ids = AddIds {}
+    let groups = AddGroups {}
+    let block = std.text.with_capacity(1024u64)
+    let lens: Vec<i64> = []
+    let parts: Vec<Part> = []
+    let size: i64 = 0i64
+    let count: i64 = 0i64
+    for ri in 0u64..total {
+        count = ri.to_i64() + 1i64
+        let start = ri * fields.len()
+        let row_cells = flat.view_of()[start..start + fields.len()]
+        if key_column >= 0i64 { index_id(mut ids, mut groups, row_cells[key_column.to_u64()], count) }
+        if lens.len() > 0u64 { block.push(",\n") }
+        let before = block.len()
+        row_line_into(mut block, row_cells)
+        let line_len = (block.len() - before).to_i64()
+        lens.push(line_len)
+        size += line_len + 2i64
+        if count % CATALOG_BLOCK_ROWS == 0i64 && size >= cat.page_bytes {
+            let emit_error = ""
+            emit_block_range(mut cat, block, lens.view_of(), count - lens.len().to_i64() + 1i64, 0u64, lens.len(), mut parts, mut emit_error)
+            if emit_error.len() > 0u64 { return emit_error }
+            block.clear()
+            lens.clear()
+        }
+    }
+    if expected >= 0i64 && count != expected { return "${name}: decoded row count differs from the DAT header" }
+    let has_groups = groups.keys.len() > 0u64
+    let inline = ""
+    if size < cat.page_bytes {
+        let directory = directory_literal(fields, types, key, count, groups, parts, links)
+        let body = ""
+        body.push("${directory[0u64..directory.len() - 1u64]}")
+        body.push(",[\"rows\"]={")
+        body.push(block)
+        body.push("},[\"ids\"]=")
+        body.push(ids_literal(ids))
+        body.push_byte(125u8)
+        if 7i64 + body.len().to_i64() <= cat.page_bytes { inline = "${body}" }
+    }
+    let digest: Vec<u8> = []
+    if inline.len() > 0u64 {
+        let err = store(mut cat, inline, mut digest)
+        if err.len() > 0u64 { return err }
+    } else {
+        if lens.len() > 0u64 {
+            let emit_error = ""
+            emit_block_range(mut cat, block, lens.view_of(), count - lens.len().to_i64() + 1i64, 0u64, lens.len(), mut parts, mut emit_error)
+            if emit_error.len() > 0u64 { return emit_error }
+            block.clear()
+            lens.clear()
+        }
+        let order: Vec<i64> = []
+        for i in 0u64..ids.keys.len() { order.push(i.to_i64()) }
+        order.sort_by { a, b => std.text.cmp(ids.keys[a.to_u64()], ids.keys[b.to_u64()]) }
+        let key_entries: Vec<PartEntry> = []
+        for oi in order {
+            let id = oi.to_u64()
+            let line = ""
+            line.push_byte(91u8)
+            lua_quote(mut line, ids.keys[id])
+            line.push("]=")
+            line.push("${ids.values[id]}")
+            key_entries.push(PartEntry { row: 0i64, key: ids.keys[id].clone(), line: "${line}" })
+        }
+        let key_error = ""
+        emit_parts_range(mut cat, key_entries.view_of(), 1i64, 0u64, key_entries.len(), mut parts, mut key_error)
+        if key_error.len() > 0u64 { return key_error }
+        let directory = directory_literal(fields, types, key, count, groups, parts, links)
+        let err2 = store(mut cat, directory, mut digest)
+        if err2.len() > 0u64 { return err2 }
+    }
+    let ds = Dataset { name: name.clone(), digest: out_text(digest), count: count, key: key.clone(), build: cat.build.clone() }
+    let err = record_dataset(mut cat, name, ds)
+    if err.len() > 0u64 { return err }
+    if has_groups {
+        for g in 0u64..groups.keys.len() {
+            let node = groups.heads[g]
+            while node >= 0i64 {
+                cat.unindexed.push(UnindexedRow { table: name.clone(), key: groups.keys[g].clone(), row: groups.values[node.to_u64()] })
+                node = groups.next[node.to_u64()]
+            }
+        }
+    }
+    out = ds
+    ""
+}
+
+pub fn unindexed_rows(cat: Catalog, table: str, key: str) -> Vec<i64> {
+    let out: Vec<i64> = []
+    for item in cat.unindexed {
+        if item.table == table && item.key == key { out.push(item.row) }
+    }
+    out
+}
+
+fn collect_retained(cat: Catalog, previous: Manifest, mut out: Vec<Dataset>) {
+    out.clear()
+    for ds in previous.datasets {
+        let lower = ascii_lower(ds.name)
+        for o in cat.outcomes {
+            if o.issue != 0i64 && ascii_lower(o.name) == lower {
+                out.push(ds.clone())
+                break
+            }
+        }
+    }
+}
+
+fn collect_tables(cat: Catalog, mut out: Vec<Dataset>) {
+    out.clear()
+    for o in cat.outcomes {
+        if o.issue == 0i64 { out.push(o.dataset.clone()) }
+    }
+}
+
+fn merge_datasets(mut tables: Vec<Dataset>, retained: Vec<Dataset>) {
+    for old in retained {
+        let found = for t in tables { if t.name == old.name { break true } } else { false }
+        if !found { tables.push(old.clone()) }
+    }
+}
+
+pub fn manifest(cat: Catalog, previous: Manifest) -> str {
+    let retained: Vec<Dataset> = []
+    collect_retained(cat, previous, mut retained)
+    let tables: Vec<Dataset> = []
+    collect_tables(cat, mut tables)
+    merge_datasets(mut tables, retained)
+    tables.sort_by { a, b => std.text.cmp(a.name, b.name) }
+    let body = ""
+    body.push("return {format=1,build=")
+    lua_quote(mut body, cat.build)
+    body.push(",tables={")
+    for ds in tables.clone() {
+        body.push("\n[\"")
+        body.push(ds.name)
+        body.push("\"]={")
+        lua_quote(mut body, ds.digest)
+        body.push_byte(44u8)
+        body.push("${ds.count}")
+        body.push_byte(44u8)
+        lua_quote(mut body, ds.key)
+        body.push_byte(44u8)
+        lua_quote(mut body, ds.build)
+        body.push("},")
+    }
+    body.push("\n}}")
+    "-- PyPoE ${catalog_digest("${body}")}\n${body}"
+}
+

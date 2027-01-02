@@ -1,0 +1,16 @@
+namespace pypoe_blood.cli
+
+// value instead of an output callback, so callers can test the generated
+// Lua directly and the CLI decides where pages are written.
+
+pub struct ModulePage {
+    pub label: str
+    pub route: str
+    pub body: str
+}
+
+pub struct Rows {
+    pub first: bool
+    pub count: i64
+    pub body: str
+}

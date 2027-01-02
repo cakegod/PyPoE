@@ -1,0 +1,277 @@
+// Item component relation cache and derived field descriptions.
+namespace pypoe_blood.cli
+
+pub struct ItemComponents {
+    pub bytes: Vec<u8> = Vec.new<u8>()
+    pub columns: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
+    pub tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    pub currency: Map<i64, i64> = Map.new<i64, i64>()
+    pub quest: Map<i64, i64> = Map.new<i64, i64>()
+    pub spirit: Map<i64, i64> = Map.new<i64, i64>()
+}
+
+pub fn set_item_field(mut fields: Vec<pypoe_blood.gems.GemField>, key: str, value: str) {
+    for i in 0u64..fields.len() {
+        if fields[i].key == key {
+            fields[i].value = "${value}"
+            return
+        }
+    }
+    fields.push(pypoe_blood.gems.GemField { key: "${key}", value: "${value}" })
+}
+
+pub fn item_currency_kind(cls: str) -> bool {
+    for kind in ["Currency", "Omen", "IncubatorStackable", "BrequelFruit", "DivinationCard",
+        "MapFragment", "AtlasCurrency", "Expedition2Logbooks", "PinnacleKeyStackable",
+        "Breachstone", "InstanceLocalItem", "StackableCurrency", "SoulCore"] {
+        if kind == cls { return true }
+    }
+    false
+}
+
+pub fn item_component_text(links: pypoe_blood.game.Links, raw: str, currency: bool) -> str {
+    if !currency {
+        return pypoe_blood.game.Links.keywords(links, raw, pypoe_blood.game.KeywordFlags {})
+    }
+    let tags = raw.replace("{0}", "#")
+    pypoe_blood.game.Links.keywords(links, tags, pypoe_blood.game.KeywordFlags {})
+}
+
+pub struct ItemWaystones {
+    pub bytes: Vec<u8> = Vec.new<u8>()
+    pub columns: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
+    pub tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    pub rows: Map<i64, i64> = Map.new<i64, i64>()
+    pub levels: Map<i64, i64> = Map.new<i64, i64>()
+}
+
+fn components_reference(t: pypoe_blood.game.Table, row: i64, col_name: str) -> i64 {
+    ci_linked(t, row, [col_name.clone()])
+}
+
+pub fn item_waystone_fields(m: ItemWaystones, item: i64, mut fields: Vec<pypoe_blood.gems.GemField>) -> str {
+    if m.tables.len() == 0u64 {
+        return "No matching Maps.dat64 record"
+    }
+    let row = match m.rows.lookup(item) {
+        .Some(value) => value,
+        .None => return "No matching Maps.dat64 record"
+    }
+    let tier = components_reference(m.tables[0], row, "Tier")
+    fields.push(pypoe_blood.gems.GemField { key: "map_tier", value: "${tier}" })
+    let level = match m.levels.lookup(tier) {
+        .Some(value) => value,
+        .None => return "Missing or ambiguous map area level"
+    }
+    if level < 0i64 { return "Missing or ambiguous map area level" }
+    fields.push(pypoe_blood.gems.GemField { key: "map_area_level", value: "${level}" })
+    ""
+}
+
+pub struct ItemGrants {
+    pub bytes: Vec<u8> = Vec.new<u8>()
+    pub columns: Vec<pypoe_blood.game.Column> = Vec.new<pypoe_blood.game.Column>()
+    pub tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
+    pub max_levels: Map<i64, i64> = Map.new<i64, i64>()
+    pub base_rows: Map<i64, Vec<i64>> = Map.new<i64, Vec<i64>>()
+    pub mod_rows: Map<i64, Vec<i64>> = Map.new<i64, Vec<i64>>()
+}
+
+/// Load PoE 2 CurrencyItems/QuestItems/ItemSpirit/ClientStrings/KeywordPopups
+/// once and index their BaseItemType references. The tables are loaded through
+/// the same loose-file loader as the item exporter so fixtures and extracted
+/// clients share one path.
+pub fn load_item_components(mut e: ItemComponents, mut links: pypoe_blood.game.Links, root: str, build: str, lang: str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    if e.tables.len() > 0u64 { return }
+    let names: Vec<str> = ["CurrencyItems", "QuestItems", "ItemSpirit", "ClientStrings", "KeywordPopups"]
+    for name in names {
+        let loaded = ci_load(root, 2i64, build, lang, name)
+        if loaded.ok { e.tables.push(loaded.table) } else { e.tables.push(cs_empty_table()) }
+    }
+    for n in 0u64..3u64 {
+        let table = e.tables[n]
+        for row in 0i64..table.count {
+            let item = ci_linked(table, row, ["BaseItemType"])
+            if item < 0i64 { continue }
+            if n == 0u64 { e.currency.insert(item, row) }
+            else if n == 1u64 { e.quest.insert(item, row) }
+            else { e.spirit.insert(item, row) }
+        }
+    }
+    links.init_links(false)
+    if e.tables[4].count >= 0i64 { links.keyword_terms(e.tables[4]) }
+}
+
+
+pub fn load_item_waystones(mut m: ItemWaystones, root: str, build: str, lang: str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    if m.tables.len() > 0u64 { return }
+    let maps = ci_load(root, 2i64, build, lang, "Maps")
+    let tiers = ci_load(root, 2i64, build, lang, "MapTiers")
+    m.tables.push(if maps.ok { maps.table } else { cs_empty_table() })
+    m.tables.push(if tiers.ok { tiers.table } else { cs_empty_table() })
+    let map_table = m.tables[0]
+    for row in 0i64..map_table.count {
+        let base = ci_linked(map_table, row, ["BaseItemType"])
+        if base >= 0i64 { m.rows.insert(base, row) }
+    }
+    let tier_table = m.tables[1]
+    for row in 0i64..tier_table.count {
+        let tier = ci_linked(tier_table, row, ["Tier"])
+        let level = ci_linked(tier_table, row, ["Level"])
+        if tier < 0i64 { continue }
+        match m.levels.lookup(tier) {
+            .Some(_) => { m.levels.insert(tier, -1i64) },
+            .None => { m.levels.insert(tier, level) },
+        }
+    }
+}
+
+fn grants_push(mut map: Map<i64, Vec<i64>>, key: i64, row: i64) {
+    match map.lookup(key) {
+        .Some(rows) => { let next = rows.clone(); next.push(row); map.insert(key, next) },
+        .None => { let rows: Vec<i64> = [row]; map.insert(key, rows) },
+    }
+}
+
+pub fn load_item_grants(mut g: ItemGrants, root: str, build: str, lang: str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    if g.tables.len() > 0u64 { return }
+    let names: Vec<str> = ["ItemInherentSkills", "CharacterSkillDisplayMods", "SkillGems", "GemEffects", "GrantedEffects", "GrantedEffectsPerLevel"]
+    for name in names {
+        let loaded = ci_load(root, 2i64, build, lang, name)
+        if loaded.ok { g.tables.push(loaded.table) } else { g.tables.push(cs_empty_table()) }
+    }
+    let bases = g.tables[0]
+    for row in 0i64..bases.count {
+        let base = ci_linked(bases, row, ["BaseItemType"])
+        if base >= 0i64 { grants_push(mut g.base_rows, base, row) }
+    }
+    let display = g.tables[1]
+    for row in 0i64..display.count {
+        let mod_row = ci_linked(display, row, ["Mod"])
+        if mod_row >= 0i64 { grants_push(mut g.mod_rows, mod_row, row) }
+    }
+    let levels = g.tables[5]
+    for row in 0i64..levels.count {
+        let effect = ci_linked(levels, row, ["GrantedEffect"])
+        let level = ci_linked(levels, row, ["Level"])
+        if effect < 0i64 { continue }
+        match g.max_levels.lookup(effect) {
+            .Some(old) => { if level > old { g.max_levels.insert(effect, level) } },
+            .None => { g.max_levels.insert(effect, level) },
+        }
+    }
+}
+
+fn grants_scaled(kind: str) -> bool {
+    for allowed in ["Sceptre", "Staff", "Wand", "Bow", "Crossbow", "Warstaff", "Talisman", "FishingRod", "Claw", "Dagger", "Flail", "One Hand Sword", "Two Hand Sword", "One Hand Axe", "Two Hand Axe", "One Hand Mace", "Two Hand Mace"] {
+        if allowed == kind { return true }
+    }
+    false
+}
+
+fn grants_remember(mut ids: Vec<str>, mut effects: Vec<i64>, id: str, effect: i64) {
+    if id.len() == 0u64 { return }
+    for saved in ids { if saved == id { return } }
+    ids.push(id.clone())
+    effects.push(effect)
+}
+
+/// ItemInherentSkills -> SkillGems -> GemEffects -> GrantedEffects, including
+/// implicit display modifiers and the class-scaled cap of 20 levels.
+pub fn item_grant_fields(g: ItemGrants, base: pypoe_blood.game.Table, item: i64, kind: str, mut fields: Vec<pypoe_blood.gems.GemField>) {
+    if g.tables.len() < 6u64 { return }
+    let bases = g.tables[0]
+    let display = g.tables[1]
+    let gems = g.tables[2]
+    let effects = g.tables[3]
+    let granted = g.tables[4]
+    let ids: Vec<str> = Vec.new<str>()
+    let effect_rows: Vec<i64> = Vec.new<i64>()
+    let mut_skill_rows: Vec<i64> = Vec.new<i64>()
+    match g.base_rows.lookup(item) {
+        .Some(rows) => {
+            for row in rows {
+                let skills = ci_list(bases, row, ["SkillsGranted"])
+                if !skills.1 { continue }
+                for k in 0i64..skills.0.count {
+                    if skills.0.missing(k) { continue }
+                    mut_skill_rows.push(skills.0.integer(k))
+                }
+            }
+        },
+        .None => {}
+    }
+    match g.mod_rows.lookup(item) {
+        .Some(rows) => {
+            for row in rows {
+                if ci_linked(display, row, ["Flag0"]) == 0i64 {
+                    mut_skill_rows.push(ci_linked(display, row, ["SkillGem"]))
+                }
+            }
+        },
+        .None => {}
+    }
+    for skill_row in mut_skill_rows {
+        if skill_row < 0i64 || skill_row >= gems.count { continue }
+        let variants = ci_list(gems, skill_row, ["GemEffects"])
+        if !variants.1 || variants.0.count == 0i64 || variants.0.missing(0i64) { continue }
+        let variant = variants.0.integer(0i64)
+        if variant < 0i64 || variant >= effects.count { continue }
+        let effect = ci_linked(effects, variant, ["GrantedEffect"])
+        if effect >= 0i64 && effect < granted.count {
+            grants_remember(mut ids, mut effect_rows, ci_text(granted, effect, ["Id"]), effect)
+        }
+    }
+    if display.count == 0i64 && kind == "Spear" { grants_remember(mut ids, mut effect_rows, "SpearThrowPlayer", -1i64) }
+    if display.count > 0i64 {
+        let implicit = ci_list(base, item, ["Implicit_Mods"])
+        if implicit.1 {
+            for k in 0i64..implicit.0.count {
+                if implicit.0.missing(k) { continue }
+                let mod_row = implicit.0.integer(k)
+                match g.mod_rows.lookup(mod_row) {
+                    .Some(rows) => {
+                        for row in rows {
+                            if ci_linked(display, row, ["Flag0"]) == 0i64 {
+                                let skill_row = ci_linked(display, row, ["SkillGem"])
+                                if skill_row >= 0i64 && skill_row < gems.count {
+                                    let variants = ci_list(gems, skill_row, ["GemEffects"])
+                                    if variants.1 && variants.0.count > 0i64 && !variants.0.missing(0i64) {
+                                        let variant = variants.0.integer(0i64)
+                                        if variant >= 0i64 && variant < effects.count {
+                                            let effect = ci_linked(effects, variant, ["GrantedEffect"])
+                                            if effect >= 0i64 && effect < granted.count {
+                                                grants_remember(mut ids, mut effect_rows, ci_text(granted, effect, ["Id"]), effect)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    .None => {}
+                }
+            }
+        }
+    }
+    let scaled = grants_scaled(kind)
+    for n in 0u64..ids.len() {
+        let prefix = "inherent_skill${n + 1u64}_"
+        set_item_field(mut fields, "${prefix}id", ids[n].clone())
+        let id = ids[n].clone()
+        if id == "ShieldBlockPlayer" || id == "ParryPlayer" || id == "SpearThrowPlayer" {
+            set_item_field(mut fields, "${prefix}min_level", "0")
+            set_item_field(mut fields, "${prefix}max_level", "0")
+        } else if scaled {
+            match g.max_levels.lookup(effect_rows[n]) {
+                .Some(maximum) => {
+                    if maximum > 1i64 {
+                        let capped = if maximum > 20i64 { 20i64 } else { maximum }
+                        set_item_field(mut fields, "${prefix}max_level", "${capped}")
+                    }
+                },
+                .None => {}
+            }
+        }
+    }
+}

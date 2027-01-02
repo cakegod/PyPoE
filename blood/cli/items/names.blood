@@ -1,0 +1,173 @@
+// Choice search, natural order and suggestion scoring used by the root CLI.
+namespace pypoe_blood.cli
+
+@derive(Eq)
+pub struct Choice {
+    pub name: str
+    pub target: i64
+    pub key: str
+}
+
+@derive(Copy, Eq)
+pub struct Hit {
+    pub index: i64
+    pub rank: i64
+}
+
+fn root_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
+
+/// ASCII case/accent folding. Non-ASCII bytes pass through in modes 0 and 1,
+/// and are dropped in search-key mode 2, matching the ASCII client alphabet.
+/// The ICU fold adapter replaces this at build time when available.
+pub fn folded(s: str, mode: i64) -> str {
+    let out: str = ""
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if c < 128u8 {
+            let lower = if c >= 65u8 && c <= 90u8 { c + 32u8 } else { c }
+            if mode != 2i64 || root_digit(lower) || (lower >= 97u8 && lower <= 122u8) {
+                out.push_scalar(lower.to_u32())
+            }
+        } else if mode != 2i64 {
+            out.push_scalar(c.to_u32())
+        }
+    }
+    out
+}
+
+fn root_str_ord(a: str, b: str) -> i64 {
+    match std.text.cmp(a, b) {
+        .Less => -1i64
+        .Equal => 0i64
+        .Greater => 1i64
+    }
+}
+
+/// Compare digit runs without converting arbitrarily long numbers to integers.
+pub fn natural(a: str, b: str) -> i64 {
+    pypoe_blood.tables.natural(a, b)
+}
+
+fn root_words(s: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for part in s.split(" ") {
+        if part.len() > 0u64 { out.push("${part}") }
+    }
+    out
+}
+
+/// Rank choices against a query. Groups 0..count are direct matches and the
+/// rest are aliases; a full normalized alias can win over the direct group.
+pub fn search(choices: [Choice], count: i64, query: str, table: bool) -> Vec<Hit> {
+    let trimmed = query.trim()
+    let needle = folded("${trimmed}", 1i64)
+    let plain = folded("${trimmed}", 2i64)
+    let terms = root_words(needle)
+    let n = if count < 0i64 { 0i64 } else if count.to_u64() > choices.len() { choices.len().to_i64() } else { count }
+    let ranks: Vec<i64> = Vec.new<i64>()
+    for _ in 0u64..n.to_u64() { ranks.push(3i64) }
+    let direct = false
+    for group in 0i64..2i64 {
+        let lo: u64 = if group == 0i64 { 0u64 } else { n.to_u64() }
+        let hi: u64 = if group == 0i64 { n.to_u64() } else { choices.len() }
+        let group_best: i64 = 4i64
+        let group_candidates: Vec<Hit> = Vec.new<Hit>()
+        let group_direct = group == 1i64 && direct
+        for i in lo..hi {
+            let choice = choices[i]
+            if needle.len() == 0u64 {
+                if choice.target >= 0i64 && choice.target.to_u64() < ranks.len() {
+                    ranks[choice.target.to_u64()] = 0i64
+                }
+                continue
+            }
+            let text = folded(choice.name, 1i64)
+            let key = folded(choice.name, 2i64)
+            let kind: i64 = if text == needle
+                || (table && text.ends_with(".dat") && "${text[0u64..text.len() - 4u64]}" == needle) {
+                0i64
+            } else if text.contains(needle) {
+                1i64
+            } else if plain.len() > 0u64 && key.contains(plain) {
+                2i64
+            } else if terms.len() > 1u64 {
+                let all = for term in terms {
+                    if !text.contains(term) { break false }
+                } else { true }
+                if all { 3i64 } else { 4i64 }
+            } else {
+                4i64
+            }
+            if kind < group_best { group_best = kind }
+            if kind == 4i64 { continue }
+            let full = plain.len() > 0u64 && plain == key
+            if group == 1i64 && group_direct && kind > 1i64 && !full { continue }
+            group_candidates.push(Hit { index: i.to_i64(), rank: if kind == 2i64 && full { -1i64 } else { kind } })
+        }
+        for hit in group_candidates {
+            let kind = if hit.rank == -1i64 { 2i64 } else { hit.rank }
+            let floor = if group_best > 1i64 { group_best } else { 1i64 }
+            if kind > floor && !(group_best == 1i64 && hit.rank == -1i64) { continue }
+            let index = hit.index.to_u64()
+            let c = choices[index]
+            let is_full = plain.len() > 0u64 && folded(c.name, 2i64) == plain
+            let rank: i64 = if group == 0i64 {
+                if kind == 0i64 || (hit.rank == -1i64 && group_best == 1i64) { 0i64 } else { 1i64 }
+            } else if kind == 0i64 || is_full { 0i64 } else { 2i64 }
+            if choice_target_valid(c.target, ranks.len()) {
+                let old = ranks[c.target.to_u64()]
+                if rank < old { ranks[c.target.to_u64()] = rank }
+            }
+        }
+    }
+    let hits: Vec<Hit> = Vec.new<Hit>()
+    for i in 0u64..ranks.len() {
+        if ranks[i] < 3i64 { hits.push(Hit { index: i.to_i64(), rank: ranks[i] }) }
+    }
+    // Insertion sort keeps the comparator readable and deterministic.
+    for i in 1u64..hits.len() {
+        let cur = hits[i]
+        let mut_j = i
+        while mut_j > 0u64 && root_hit_after(hits[mut_j - 1u64], cur, choices) {
+            hits[mut_j] = hits[mut_j - 1u64]
+            mut_j -= 1u64
+        }
+        hits[mut_j] = cur
+    }
+    hits
+}
+
+fn choice_target_valid(target: i64, len: u64) -> bool {
+    target >= 0i64 && target.to_u64() < len
+}
+
+fn root_hit_after(a: Hit, b: Hit, choices: [Choice]) -> bool {
+    let x = choices[a.index.to_u64()]
+    let y = choices[b.index.to_u64()]
+    let order = natural(x.key, y.key)
+    a.rank > b.rank
+        || (a.rank == b.rank && (order > 0i64 || (order == 0i64 && root_str_ord(x.name, y.name) > 0i64)))
+}
+
+/// Score the longest common block and the blocks on either side.
+pub fn name_similarity(a: str, b: str) -> f64 {
+    pypoe_blood.tables.similarity(a, b)
+}
+
+pub fn suggestion(choices: [Choice], query: str) -> str {
+    let key = folded(query, 0i64)
+    let best: f64 = 0.67
+    let pick: i64 = -1i64
+    for i in 0u64..choices.len() {
+        let c = choices[i]
+        if c.key.len() > 256u64 { continue }
+        let score = name_similarity(folded(c.key, 0i64), key)
+        if score > best || (score == best && (pick < 0i64
+            || root_str_ord(c.key, choices[pick.to_u64()].key) > 0i64)) {
+            best = score
+            pick = i.to_i64()
+        }
+    }
+    if pick >= 0i64 { return " Did you mean ${choices[pick.to_u64()].name}?" }
+    ""
+}

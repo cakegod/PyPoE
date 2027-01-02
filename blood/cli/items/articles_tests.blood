@@ -1,0 +1,28 @@
+namespace pypoe_blood.cli
+
+test "item templates project fields and static stats compare by pair" {
+    let a: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    let b: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    let ra = project_item_article("{{Item|static_stat1_id=a|static_stat1_value=3|static_stat2_id=b|static_stat2_value=2}}", mut a, false)
+    let rb = project_item_article("{{Item|static_stat2_id=a|static_stat2_value=3|static_stat1_id=b|static_stat1_value=2}}", mut b, false)
+    assert ra.message == "" && rb.message == ""
+    assert equivalent_static(a, b)
+    assert numbered_stat(a, "static_stat1_value") == "a"
+    assert numbered_stat(b, "static_stat1_value") == "b"
+    let c: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    let rc = project_item_article("{{Item|static_stat2_id=a|static_stat2_value=4|static_stat1_id=b|static_stat1_value=2}}", mut c, false)
+    assert rc.message == ""
+    assert !equivalent_static(a, c)
+    assert review_kind("advanced_thaumaturgy_stat_text", "", "bonus") == "Gemling"
+    assert review_kind("drop_text", "edited", "") == "Preserve"
+    assert review_kind("level7_cost", "10", "11") == "Number"
+}
+
+test "article hold detects disabled gem state" {
+    let fields: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    fields.push(pypoe_blood.gems.GemField { key: "is_in_game", value: "false" })
+    assert article_hold(fields, "{{Item|is_in_game=false}}", "Example") == "Historical"
+    let active: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    active.push(pypoe_blood.gems.GemField { key: "is_in_game", value: "true" })
+    assert article_hold(active, "{{Item|is_in_game=true}}", "Example") == ""
+}

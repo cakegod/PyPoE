@@ -1,0 +1,116 @@
+namespace pypoe_blood.cli
+
+
+
+pub fn cmp_issue(issues: str, reason: str) -> str {
+    if reason.len() == 0u64 { return issues.clone() }
+    if issues.len() == 0u64 { return reason.clone() }
+    "${issues}. ${reason}"
+}
+
+
+fn cmp_escape_plain(mut out: str, part: str) {
+    let run: u64 = 0u64
+    for i in 0u64..part.len() {
+        if part.byte(i) == 124u8 {
+            if i > run { out.push("${part[run..i]}") }
+            out.push("{{!}}")
+            run = i + 1u64
+        }
+    }
+    if run < part.len() { out.push("${part[run..]}") }
+}
+
+pub fn cmp_wiki_escape(value: str) -> str {
+    let out = ""
+    let closers: Vec<u8> = Vec.new<u8>()
+    let mut_i: u64 = 0u64
+    let mut_start: u64 = 0u64
+    while mut_i < value.len() {
+        let c = value.byte(mut_i)
+        if mut_i + 1u64 < value.len() && c == value.byte(mut_i + 1u64) {
+            if c == 91u8 || c == 123u8 {
+                if closers.len() == 0u64 {
+                    cmp_escape_plain(mut out, "${value[mut_start..mut_i]}")
+                    mut_start = mut_i
+                }
+                closers.push(if c == 91u8 { 93u8 } else { 125u8 })
+                mut_i += 2u64
+                continue
+            }
+            if closers.len() > 0u64 && c == closers[closers.len() - 1u64] {
+                let _popped = closers.pop() catch { std.NotFound { .. } => 0u8 }
+                mut_i += 2u64
+                if closers.len() == 0u64 {
+                    out.push("${value[mut_start..mut_i]}")
+                    mut_start = mut_i
+                }
+                continue
+            }
+        }
+        mut_i += 1u64
+    }
+    cmp_escape_plain(mut out, "${value[mut_start..]}")
+    out
+}
+
+pub fn cmp_lua_escape(value: str) -> str {
+    let out = ""
+    let run: u64 = 0u64
+    for i in 0u64..value.len() {
+        let c = value.byte(i)
+        if c == 34u8 || c == 92u8 || c < 32u8 || c == 127u8 {
+            if i > run { out.push("${value[run..i]}") }
+            out.push("\\")
+            out.push("${c / 100u8}")
+            out.push("${(c / 10u8) % 10u8}")
+            out.push("${c % 10u8}")
+            run = i + 1u64
+        }
+    }
+    if run < value.len() { out.push("${value[run..]}") }
+    out
+}
+
+
+priv fn cmp_box(template: str, width: i64, lua: bool, escape: bool) -> CmpBox {
+    CmpBox {
+        lua: lua,
+        width: width,
+        escape: escape,
+        body: if lua { "return {\n" } else { "{{${template}" },
+    }
+}
+
+
+pub fn cmp_put(mut b: CmpBox, key: str, value: str) {
+    if b.lua {
+        let escaped = cmp_lua_escape(value)
+        b.body.push("    [\"${key}\"] = \"${escaped}\",\n")
+        return
+    }
+    b.body.push("\n|${key}")
+    let pad = b.width - key.len().to_i64()
+    let count = if pad < 0i64 { 0i64 } else { pad }
+    for _i in 0i64..count { b.body.push(" ") }
+    b.body.push(" = ")
+    if b.escape { b.body.push(cmp_wiki_escape(value)) } else { b.body.push(value) }
+}
+
+
+pub fn cmp_close_box(mut b: CmpBox) {
+    if b.lua { b.body.push("}") } else { b.body.push("\n}}") }
+}
+
+
+pub fn cmp_finish(mut b: CmpBox, mut out: CmpDrafts, prefix: str, id: str, hold: str, unused: bool) {
+    cmp_close_box(mut b)
+    let ext = if b.lua { "lua" } else { "txt" }
+    out.pages.push(CmpPage {
+        label: "${prefix}_${cs_filename_trim(id)}.${ext}",
+        body: b.body.clone(),
+        hold: hold.clone(),
+        name: "${prefix}_${id}.txt",
+        local: unused,
+    })
+}

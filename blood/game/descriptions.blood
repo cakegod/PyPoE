@@ -110,8 +110,7 @@ priv fn index_utf16(mut book: Descriptions, path: str, data: [u8], language: str
             }
             mut_end += 2i64
         }
-        let chunk = data[0u64..mut_end.to_u64()].to_vec()
-        let decoded = utf16(chunk, mut_pos, false, false)
+        let decoded = utf16(data[0u64..mut_end.to_u64()], mut_pos, false, false)
         if !decoded.2 || !index_groups(mut book, decoded.0, language) { return false }
         mut_pos = decoded.1
     }
@@ -130,27 +129,32 @@ fn desc_is_space(c: u8) -> bool {
 
 priv struct DescCursor {
     text: str
-    input: str
     offset: i64 = 0i64
+    scan: i64 = 0i64
 }
 
 fn desc_line(mut cursor: DescCursor) -> str {
-    while cursor.input.len() > 0u64 {
-        cursor.offset = cursor.text.len().to_i64() - cursor.input.len().to_i64()
-        let split = desc_split_once(cursor.input, "\n")
-        let raw = split.0
-        cursor.input = if split.2 { split.1.clone() } else { "" }
+    let total = cursor.text.len()
+    while cursor.scan.to_u64() < total {
+        let start = cursor.scan
+        let mut_at = start.to_u64()
+        while mut_at < total && cursor.text.byte(mut_at) != 10u8 { mut_at += 1u64 }
+        cursor.scan = if mut_at < total { (mut_at + 1u64).to_i64() } else { total.to_i64() }
+        let raw = cursor.text[start.to_u64()..mut_at]
         let value = raw.trim()
         if value.starts_with("no_description ") && raw.len() > 0u64 && desc_is_space(raw.byte(0u64)) { continue }
-        if value.len() > 0u64 && !value.starts_with("//") { return "${value}" }
+        if value.len() > 0u64 && !value.starts_with("//") {
+            cursor.offset = start
+            return "${value}"
+        }
     }
-    cursor.offset = cursor.text.len().to_i64()
+    cursor.offset = total.to_i64()
     ""
 }
 
 fn index_groups(mut book: Descriptions, text: str, language: str) -> bool {
     let file = book.files.len().to_i64()
-    let cursor = DescCursor { text: text.clone(), input: text.clone(), offset: 0i64 }
+    let cursor = DescCursor { text: text.clone(), offset: 0i64, scan: 0i64 }
     let mut_token = desc_line(mut cursor)
     while mut_token.len() > 0u64 {
         let token = mut_token

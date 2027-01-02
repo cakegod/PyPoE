@@ -1,0 +1,123 @@
+// Round 11 fixtures: gem manifest write failure and table-backed alternate passive success.
+namespace pypoe_blood.root
+
+enum R11Value { Int(i64), Str(str) }
+
+fn r11_w32(mut out: Vec<u8>, v: i64) {
+    out.push_u32_le(v.to_u32())
+}
+
+fn r11_w64(mut out: Vec<u8>, at: u64, v: u64) {
+    for i in 0..8u64 { out[at + i] = ((v >> (i * 8u64)) & 255u64).to_u8() }
+}
+
+fn r11_table(description: str, rows: Vec<Vec<R11Value>>) -> pypoe_blood.game.Table {
+    let cols = pypoe_blood.game.layout(description, 8i64, "r11") ?? []
+    let mut_width: i64 = 0i64
+    for col in cols.clone() {
+        let end = col.offset + col.size
+        if end > mut_width { mut_width = end }
+    }
+    let count = rows.len().to_i64()
+    let data: Vec<u8> = Vec.new<u8>()
+    r11_w32(mut data, count)
+    let tail: Vec<u8> = Vec.new<u8>()
+    for row in rows.clone() {
+        let row_start = data.len()
+        for _i in 0i64..mut_width { data.push(0u8) }
+        for ci in 0u64..cols.len() {
+            if ci >= row.len() { continue }
+            let col = cols[ci]
+            let at = row_start + col.offset.to_u64()
+            match row[ci] {
+                R11Value.Int(v) => {
+                    if col.size >= 8i64 { r11_w64(mut data, at, v.to_u64()) }
+                    else if col.size >= 4i64 { data.put_u32_le(at, v.to_u32()) }
+                    else if col.size == 2i64 { data[at] = (v & 255).to_u8(); data[at + 1u64] = ((v >> 8) & 255).to_u8() }
+                    else { data[at] = (v & 255).to_u8() }
+                }
+                R11Value.Str(text) => {
+                    r11_w64(mut data, at, 8u64 + tail.len())
+                    tail.push_bytes(pypoe_blood.formats.encode_utf16le(text, false).view_of())
+                    for _z in 0..4u64 { tail.push(0u8) }
+                }
+            }
+        }
+    }
+    for _i in 0..8u64 { data.push(0xbbu8) }
+    data.push_bytes(tail.view_of())
+    for _i in 0..4u64 { data.push(0u8) }
+    pypoe_blood.game.open_dat(data.view_of(), cols, 8i64)
+}
+
+fn r11_empty() -> pypoe_blood.game.Table {
+    pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
+}
+
+fn r11_passive_tables(passives: pypoe_blood.game.Table, alternate: pypoe_blood.game.Table) -> CmpPassiveTables {
+    CmpPassiveTables {
+        passives: passives.clone(), alternate: alternate.clone(), graphs: r11_empty(), stats: r11_empty(),
+        alternate_trees: r11_empty(), ascendancies: r11_empty(), atlas_subtrees: r11_empty(),
+        skill_gems: r11_empty(), gem_effects: r11_empty(), granted_effects: r11_empty(),
+        buff_templates: r11_empty(), buff_definitions: r11_empty(), client_strings: r11_empty(),
+        base_item_types: r11_empty(),
+    }
+}
+
+test "r11 passive alternate table success clears a table-backed primary miss" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let passives = r11_table(
+            "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
+            [[R11Value.Str("PrimaryOnly"), R11Value.Str("Primary Only"), R11Value.Str(""), R11Value.Str("Art/2DArt/SkillIcons/p.dds"), R11Value.Int(0), R11Value.Int(0)]],
+        )
+        let alternate = r11_table(
+            "Id:ref|string Name:ref|string DDSIcon:ref|string AlternateTreeVersion:int RandomMin:int RandomMax:int",
+            [[R11Value.Str("AltNode"), R11Value.Str("Alt Node"), R11Value.Str("Art/2DArt/SkillIcons/a.dds"), R11Value.Int(-1), R11Value.Int(1), R11Value.Int(2)]],
+        )
+        let tables = r11_passive_tables(passives, alternate)
+        let request = CmpRequest {}
+        request.game_id = 2i64
+        request.every = true
+        request.ids.push("AltNode")
+        let out = CmpDrafts {}
+        let outcome = passive_export_request("", "English", false, request, tables, mut out)
+        match outcome { .Ok => (), .NoMatch => assert false, .Failure { .. } => assert false, .Usage { .. } => assert false }
+        assert out.pages.len() == 1u64
+        assert out.pages[0u64].label == "passive_skill_AltNode.txt"
+        assert out.pages[0u64].body.contains("= AltNode")
+    }
+}
+
+fn r11_empty_dat(table: str) -> Vec<u8> needs { std.sys.Fs } {
+    let cols = try { pypoe_blood.game.schema(2i64, "1.0.1.2.3", table, 8i64)? } catch {
+        std.sys.IoError { .. } => Vec.new<pypoe_blood.game.Column>(),
+        std.Malformed { .. } => Vec.new<pypoe_blood.game.Column>(),
+        pypoe_blood.game.GameError.Failure { .. } => Vec.new<pypoe_blood.game.Column>(),
+    }
+    assert cols.len() > 0u64
+    let data: Vec<u8> = []
+    data.push_u32_le(0u32)
+    for _i in 0..8u64 { data.push(0xbbu8) }
+    data
+}
+
+test "r11 gem export reports gems.json manifest write failure" {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let td = std.test.TempDir.with_prefix("r11gemmanifest")?
+        let root = td.path().clone()
+        std.sys.Fs.make_dir_all("${root}/Data/Balance") ?? ()
+        for name in ["BaseItemTypes", "ItemClasses", "ClientStrings", "SkillGems",
+                     "ActiveSkills", "GrantedEffectStatSets", "GrantedEffectStatSetsPerLevel",
+                     "GrantedEffectsPerLevel", "Stats", "GemTags"] {
+            std.sys.Fs.write("${root}/Data/Balance/${name}.datc64", r11_empty_dat(name)) ?? ()
+        }
+        let target = "${root}/out"
+        std.sys.Fs.make_dir_all("${target}/gems.json") ?? ()
+        let client = GemBuild { root: root.clone(), build: "1.0.1.2.3", lang: "English", digest: "" }
+        let mut_target = target.clone()
+        let (code, err) = export_all_gems(client, mut mut_target, Vec.new<GemFile>(), GemExportAllOptions { quiet: true, debug: false })
+        assert code == 1i64
+        assert err == "Cannot write ${target}/gems.json"
+        td.close_quiet()
+    }
+}

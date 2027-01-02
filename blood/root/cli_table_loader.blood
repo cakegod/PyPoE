@@ -210,3 +210,35 @@ pub fn cs_bulk_optional(
     let loaded = cs_open_bulk(root, game_id, build, lang, table)
     if loaded.1 { loaded.0 } else { cs_empty_table() }
 }
+
+pub fn cs_bulk_source(root: str, game_id: i64, lang: str, tables: Vec<str>) -> (pypoe_blood.storage.Index, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    cs_bulk_source_paths(root, game_id, lang, tables, Vec.new<str>())
+}
+pub fn cs_bulk_source_paths(root: str, game_id: i64, lang: str, tables: Vec<str>, extra: Vec<str>) -> (pypoe_blood.storage.Index, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let paths: Vec<str> = Vec.new<str>()
+    let rest: Vec<str> = Vec.new<str>()
+    for table in tables {
+        let c = cs_path_candidates(game_id, lang, table)
+        if c.len() > 0u64 { paths.push(c[0].clone()); for j in 1..c.len() { rest.push(c[j].clone()) } }
+    }
+    for path in extra { rest.push(path.clone()) }
+    for path in rest { paths.push(path.clone()) }
+    let idx = pypoe_blood.storage.Index {}
+    let ok = pypoe_blood.storage.index_data(root, paths.view_of(), mut idx, tables.len().to_i64())
+    (idx, ok)
+}
+pub fn cs_open_bulk_source(root: str, game_id: i64, patch: str, lang: str, table: str, idx: pypoe_blood.storage.Index, ok: bool) -> (pypoe_blood.game.Table, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    if !ok { return (cs_empty_table(), false) }
+    for path in cs_path_candidates(game_id, lang, table) {
+        let loaded = pypoe_blood.storage.load(root, path, idx)
+        if !loaded.1 || loaded.0.len() == 0u64 { continue }
+        let word: i64 = if path.ends_with(".dat") { 4i64 } else { 8i64 }
+        let decoded = cs_decode_bulk_word(game_id, patch, table, loaded.0.view_of(), word)
+        if decoded.1 { return decoded }
+    }
+    (cs_empty_table(), false)
+}
+pub fn cs_bulk_optional_source(root: str, build: str, lang: str, game_id: i64, table: str, idx: pypoe_blood.storage.Index, ok: bool) -> pypoe_blood.game.Table needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    let loaded = cs_open_bulk_source(root, game_id, build, lang, table, idx, ok)
+    if loaded.1 { loaded.0 } else { cs_empty_table() }
+}

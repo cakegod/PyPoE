@@ -1,6 +1,10 @@
 // Contract tests for the mod/passive/mastery CLI drivers.
 namespace pypoe_blood.root
 
+fn ct_passive_ok(o: PassiveOutcome) -> bool {
+    match o { .Ok => true, .NoMatch => false, .Usage { .. } => false, .Failure { .. } => false }
+}
+
 enum CtValue {
     Int(i64)
     Str(str)
@@ -196,7 +200,7 @@ test "passive export emits passive pages and alternate fields" {
         }
         let out = CmpDrafts {}
         let error = passive_export_tables("", false, request, CmpRows {}, tables, mut out)
-        assert error == ""
+        assert ct_passive_ok(error)
         assert out.pages.len() == 1u64
         let page = out.pages[0u64].clone()
         assert page.label == "passive_skill_PassiveLava.txt"
@@ -209,7 +213,7 @@ test "passive export emits passive pages and alternate fields" {
         key.names.push("Chaos Inoculation")
         let key_out = CmpDrafts {}
         let key_error = passive_export_tables("", false, key, CmpRows {}, tables, mut key_out)
-        assert key_error == ""
+        assert ct_passive_ok(key_error)
         assert key_out.pages[0u64].body.contains("|is_keystone") && key_out.pages[0u64].body.contains("= True")
         let alt_table = ct_table(
             "Id:ref|string Name:ref|string DDSIcon:ref|string AlternateTreeVersion:int RandomMin:int RandomMax:int",
@@ -230,7 +234,7 @@ test "passive export emits passive pages and alternate fields" {
         }
         let alt_out = CmpDrafts {}
         let alt_error = passive_export_tables("", false, alt_request, CmpRows { alternate: true }, alt_tables, mut alt_out)
-        assert alt_error == ""
+        assert ct_passive_ok(alt_error)
         assert alt_out.pages.len() == 1u64
         assert alt_out.pages[0u64].label == "passive_skill_AltNode.lua"
         assert alt_out.pages[0u64].body.contains("[\"random_stats_min\"] = \"1\"")
@@ -256,7 +260,7 @@ test "passive and mastery exports collect artwork when images are enabled" {
         }
         let out = CmpDrafts {}
         let error = passive_export_tables("", false, request, CmpRows {}, tables, mut out)
-        assert error == ""
+        assert ct_passive_ok(error)
         assert out.art.len() == 1u64
         assert out.art[0u64].label == "lavalash passive skill icon.dds"
         assert out.art[0u64].body == "Art/2DArt/SkillIcons/lavalash.dds"
@@ -520,7 +524,7 @@ test "passive export increments skipped for rows with empty id or name" {
     let request = CmpRequest { game_id: 2i64, every: true }
     let out = CmpDrafts {}
     let error = passive_export_tables("", false, request, CmpRows {}, tables, mut out)
-    assert error == ""
+    assert ct_passive_ok(error)
     assert out.pages.len() == 1u64
     assert out.skipped == 1i64
     }
@@ -595,18 +599,23 @@ test "mod export suppresses dummy conflict only for a complete stat set" {
 }
 
 test "passive alternate success clears a primary no-match" {
-    assert passive_export_outcome("No matching drafts.", "") == ""
-    assert passive_export_outcome("Cannot read", "") == "Cannot read"
-    assert passive_export_outcome("", "Alternate failed") == "Alternate failed"
-    assert passive_export_outcome("No matching drafts.", "Alternate failed") == "Alternate failed"
+    let ok = passive_combine_outcome(PassiveOutcome.NoMatch, PassiveOutcome.Ok)
+    assert ct_passive_ok(ok)
+    let failed = passive_combine_outcome(PassiveOutcome.NoMatch, PassiveOutcome.Failure { message: "Cannot read" })
+    match failed { .Failure { message } => assert message == "Cannot read", .Ok => assert false, .NoMatch => assert false, .Usage { .. } => assert false }
+    let secondary_failed = passive_combine_outcome(PassiveOutcome.Failure { message: "Cannot read" }, PassiveOutcome.Failure { message: "Alternate failed" })
+    match secondary_failed { .Failure { message } => assert message == "Alternate failed", .Ok => assert false, .NoMatch => assert false, .Usage { .. } => assert false }
+    let no_match = passive_combine_outcome(PassiveOutcome.NoMatch, PassiveOutcome.NoMatch)
+    match no_match { .NoMatch => (), .Ok => assert false, .Failure { .. } => assert false, .Usage { .. } => assert false }
 }
 
 test "passive artwork conflict rejects different bodies" {
     let out = CmpDrafts {}
-    assert cmp_passive_art_add(mut out, "icon.dds", "one") == ""
+    assert ct_passive_ok(cmp_passive_art_add(mut out, "icon.dds", "one"))
     assert out.art.len() == 1u64
-    assert cmp_passive_art_add(mut out, "icon.dds", "one") == ""
+    assert ct_passive_ok(cmp_passive_art_add(mut out, "icon.dds", "one"))
     assert out.art.len() == 1u64
-    assert cmp_passive_art_add(mut out, "icon.dds", "two") == "Different passive artwork maps to icon.dds"
+    let conflict = cmp_passive_art_add(mut out, "icon.dds", "two")
+    match conflict { .Failure { message } => assert message == "Different passive artwork maps to icon.dds", .Ok => assert false, .NoMatch => assert false, .Usage { .. } => assert false }
     assert out.art.len() == 1u64
 }

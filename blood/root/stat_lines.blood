@@ -4,6 +4,11 @@ namespace pypoe_blood.root
 pub fn csd_path(first: bool, name: str) -> str {
     if first { "Metadata/StatDescriptions/${name}" } else { "Data/StatDescriptions/${name}" }
 }
+pub fn csd_paths_for(first: bool, names: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for name in names { for p in [csd_path(first, name), "Data/StatDescriptions/${name}", "Metadata/StatDescriptions/${name}"] { out.push(p.clone()) } }
+    out
+}
 
 /// Strip the hidden prefix `<...>{{text}}` and keep only the visible text.
 pub fn visible_stat(text: str) -> str {
@@ -105,6 +110,8 @@ pub struct StatContext {
     pub strings: pypoe_blood.game.Table = pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
     pub clients: pypoe_blood.game.RowIndex = pypoe_blood.game.RowIndex {}
     pub lookups: Quantifiers = Quantifiers {}
+    pub idx: pypoe_blood.storage.Index = pypoe_blood.storage.Index {}
+    pub idx_ok: bool = false
 }
 
 fn sl_issue(mut issues: Vec<str>, reason: str) {
@@ -140,20 +147,29 @@ fn csd_resolve(root: str, path: str) -> str needs { std.sys.Fs } {
     ""
 }
 
+@derive(Copy)
+pub struct CsdFlags {
+    pub optional: bool = true
+    pub prefetched: bool = false
+}
 pub fn csd_load(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, optional: bool) -> (i64, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+    csd_load_index(mut book, root, path, lang, CsdFlags { optional: optional, prefetched: false }, pypoe_blood.storage.Index {})
+}
+pub fn csd_load_index(mut book: pypoe_blood.game.Descriptions, root: str, path: str, lang: str, flags: CsdFlags, idx: pypoe_blood.storage.Index) -> (i64, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let saved = book.sources.lookup(path.clone())
     if saved.is_some() { return (saved.unwrap_or(-1i64), "") }
     let raw = if pypoe_blood.storage.index_present(root) {
-        let loaded = pypoe_blood.storage.read_path(root, path)
+        let prefetched = flags.prefetched && pypoe_blood.storage.index_get(idx, pypoe_blood.storage.key(path, idx.seed)).is_some()
+        let loaded = if prefetched { pypoe_blood.storage.load(root, path, idx) } else { pypoe_blood.storage.read_path(root, path) }
         if !loaded.1 {
-            if optional && !loaded.2 { return (-1i64, "") }
+            if flags.optional && !loaded.2 { return (-1i64, "") }
             return (-1i64, "Cannot read ${path}")
         }
         loaded.0
     } else {
         let chosen = csd_resolve(root, path)
         if chosen.len() == 0u64 {
-            if optional { return (-1i64, "") }
+            if flags.optional { return (-1i64, "") }
             return (-1i64, "Cannot read ${path}")
         }
         csd_read_file(chosen) ?? Vec.new<u8>()
@@ -162,20 +178,20 @@ pub fn csd_load(mut book: pypoe_blood.game.Descriptions, root: str, path: str, l
     if !added.0 { return (-1i64, added.1) }
     let file = book.sources.lookup(path.clone())
     if file.is_none() { return (-1i64, "Cannot index ${path}") }
-    let idx = file.unwrap_or(-1i64)
-    let includes = book.files[idx.to_u64()].includes.clone()
+    let entry_idx = file.unwrap_or(-1i64)
+    let includes = book.files[entry_idx.to_u64()].includes.clone()
     let dir = pypoe_blood.source.parent_path(path)
     for parent in includes {
-        let direct = csd_load(mut book, root, parent, lang, false)
+        let direct = csd_load_index(mut book, root, parent, lang, CsdFlags { optional: false, prefetched: flags.prefetched }, idx)
         if direct.0 >= 0i64 { continue }
         if dir.len() > 0u64 {
             let joined = "${dir}/${parent}"
-            let nested = csd_load(mut book, root, joined, lang, false)
+            let nested = csd_load_index(mut book, root, joined, lang, CsdFlags { optional: false, prefetched: flags.prefetched }, idx)
             if nested.0 >= 0i64 { continue }
         }
         return (-1i64, direct.1)
     }
-    (idx, "")
+    (entry_idx, "")
 }
 
 pub fn csd_custom(mut book: pypoe_blood.game.Descriptions, first: bool, lang: str) -> (bool, str) needs { std.sys.Fs } {

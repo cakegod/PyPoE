@@ -277,8 +277,8 @@ fn bf_passives(root: str, build: str, lang: str, game_id: i64, alternate: bool, 
     let request = CmpRequest { game_id: game_id, every: true, alternate: alternate }
     let rows = CmpRows { alternate: alternate }
     let out = CmpDrafts {}
-    let mut_error = passive_export_tables_lang(root, lang, first, request, rows, tables, mut out)
-    if mut_error.len() > 0u64 { return (drafts, 0i64) }
+    let result = passive_export_tables_lang(root, lang, first, request, rows, tables, mut out)
+    match result { .Ok => (), .NoMatch => return (drafts, 0i64), .Usage { .. } => return (drafts, 0i64), .Failure { .. } => return (drafts, 0i64) }
     (bf_cmp_pages(out.pages, "passive_skill_", "Passive Skill:"), out.skipped)
 }
 

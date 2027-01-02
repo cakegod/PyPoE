@@ -30,6 +30,8 @@ pub struct Quantifiers {
     pub build: str = ""
     pub lang: str = "English"
     pub game_id: i64 = 2i64
+    pub idx: pypoe_blood.storage.Index = pypoe_blood.storage.Index {}
+    pub idx_ok: bool = false
 }
 
 /// Parse one TSV row from game/data/stat_lookups.tsv. A missing fallback is
@@ -125,14 +127,14 @@ fn q_load_table(q: Quantifiers, name: str) -> (pypoe_blood.game.Table, bool) {
 
 fn q_ensure_table(mut q: Quantifiers, name: str) -> Quantifiers needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if q.tables.lookup(name.clone()).is_some() { return q.clone() }
-    let loaded = ci_load(q.root, q.game_id, q.build, q.lang, name)
-    if loaded.ok { q.tables.insert(name.clone(), loaded.table.clone()) }
+    let loaded = if q.idx_ok { cs_open_bulk_source(q.root, q.game_id, q.build, q.lang, name, q.idx, q.idx_ok) } else { cs_open_bulk(q.root, q.game_id, q.build, q.lang, name) }
+    if loaded.1 { q.tables.insert(name.clone(), loaded.0.clone()) }
     q.clone()
 }
 
 /// Load stat_lookups.tsv and every table referenced by the lookup rules.
 /// Missing optional tables stay absent; lookup callers then use fallbacks.
-pub fn register_stat_lookups(mut q: Quantifiers, root: str, build: str, lang: str, game_id: i64) -> Quantifiers needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn register_stat_lookups(mut q: Quantifiers, root: str, build: str, lang: str, game_id: i64, extra_paths: Vec<str>) -> Quantifiers needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     q.root = root.clone()
     q.build = build.clone()
     q.lang = lang.clone()
@@ -141,16 +143,22 @@ pub fn register_stat_lookups(mut q: Quantifiers, root: str, build: str, lang: st
         std.sys.IoError { .. } => "unreadable stat_lookups.tsv",
         std.Malformed { .. } => "invalid stat_lookups.tsv",
     }
+    let names: Vec<str> = ["BaseItemTypes", "SkillGems", "ClientStrings", "KeywordPopups", "AffinityTiers", "Stats", "ItemClasses", "Mods"]
     for row in source.split("\n") {
         if row.len() == 0u64 { continue }
         let parsed = stat_lookup_from_fields(row.split("\t"))
         if !parsed.1 { continue }
         let rule = parsed.0
         q.rules.insert(rule.name.clone(), rule.clone())
-        q = q_ensure_table(mut q, rule.table)
+        names.push(rule.table.clone())
     }
-    for extra in ["BaseItemTypes", "SkillGems", "ClientStrings", "AffinityTiers", "Stats", "ItemClasses", "Mods"] {
-        q = q_ensure_table(mut q, extra)
+    let (idx, ok) = cs_bulk_source_paths(root, game_id, lang, names, extra_paths)
+    q.idx = idx.clone()
+    q.idx_ok = ok
+    for name in names {
+        if q.tables.lookup(name.clone()).is_some() { continue }
+        let loaded = cs_open_bulk_source(root, game_id, build, lang, name, idx, ok)
+        if loaded.1 { q.tables.insert(name.clone(), loaded.0.clone()) }
     }
     q.clone()
 }

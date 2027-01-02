@@ -170,7 +170,8 @@ pub fn ci_build_item_drafts(inv: RouteInvocation) -> CiItemResult needs { std.sy
                 let rid = cs_text_values(base, row, ["Id"])
                 let equipment = cs_linked_value(base, row, ["ModDomain"]) == 1i64
                 if ci_excluded(rules.clone(), kind.clone(), rid.clone(), equipment && !first, first) { skip = true }
-                if !skip && ci_row_hidden(base, row, kind, CiRowFlags { first: first, equipment: equipment }, hidden_tag_row, scarab_tag) { skip = true }
+                if !skip && ((!first && equipment && hidden_tag_row >= 0i64) || (first && kind == "MapFragment" && scarab_tag >= 0i64))
+                    && ci_row_hidden(base, row, kind, CiRowFlags { first: first, equipment: equipment }, hidden_tag_row, scarab_tag) { skip = true }
             }
             if !skip { sibling(mut titles, name, row) }
         }
@@ -751,7 +752,8 @@ fn ci_row_hidden(base: pypoe_blood.game.Table, i: i64, kind: str, flags: CiRowFl
 fn ci_item_row_skip(base: pypoe_blood.game.Table, i: i64, first: bool, kind: str,
     hidden_tag_row: i64, scarab_tag: i64, old_currency: ItemCurrency1) -> bool {
     let equipment = cs_linked_value(base, i, ["ModDomain"]) == 1i64
-    if ci_row_hidden(base, i, kind, CiRowFlags { first: first, equipment: equipment }, hidden_tag_row, scarab_tag) { return true }
+    if ((!first && equipment && hidden_tag_row >= 0i64) || (first && kind == "MapFragment" && scarab_tag >= 0i64))
+        && ci_row_hidden(base, i, kind, CiRowFlags { first: first, equipment: equipment }, hidden_tag_row, scarab_tag) { return true }
     if first && kind == "StackableCurrency" {
         match old_currency.currency.lookup(i) {
             .Some(row) => { if cs_text_values(old_currency.tables[0], row, ["Action"]) == "corrupt_relic" { return true } },

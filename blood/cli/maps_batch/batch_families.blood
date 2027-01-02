@@ -98,21 +98,22 @@ fn bf_unique_drafts() -> Vec<CmpPage> needs { std.sys.Fs } {
 }
 
 fn bf_item_body(base: pypoe_blood.game.Table, row: i64, classes: pypoe_blood.game.Table, tags: pypoe_blood.game.Table) -> str {
-    let name = cs_table_text(base, row, "Name")
-    let id = cs_table_text(base, row, "Id")
+    let br = mp_base_item_types_row(base, row)
+    let name = mp_base_item_types_name(br)
+    let id = mp_base_item_types_id(br)
     let class_ref = cs_table_int(base, row, "ItemClass")
-    let kind = if class_ref >= 0i64 && class_ref < classes.count { cs_table_text(classes, class_ref, "Id") } else { "" }
+    let kind = if class_ref >= 0i64 && class_ref < classes.count { mp_item_classes_id(mp_item_classes_row(classes, class_ref)) } else { "" }
     let body = "{{Item\n"
     bf_unique_put(mut body, "name", name)
     bf_unique_put(mut body, "class_id", kind)
     bf_unique_put(mut body, "rarity_id", "normal")
     let inherits = cs_table_int(base, row, "InheritsFrom")
     if inherits >= 0i64 && inherits < base.count && inherits != row {
-        bf_unique_put(mut body, "base_item_id", cs_table_text(base, inherits, "Id"))
+        bf_unique_put(mut body, "base_item_id", mp_base_item_types_id(mp_base_item_types_row(base, inherits)))
     }
     bf_unique_put(mut body, "metadata_id", id)
-    let sx = cs_table_int(base, row, "Width")
-    let sy = cs_table_int(base, row, "Height")
+    let sx = mp_base_item_types_width(br)
+    let sy = mp_base_item_types_height(br)
     if sx > 0i64 { bf_unique_put(mut body, "size_x", "${sx}") }
     if sy > 0i64 { bf_unique_put(mut body, "size_y", "${sy}") }
     let list = (base.list(row, base.column("Tags")).0)
@@ -122,11 +123,11 @@ fn bf_item_body(base: pypoe_blood.game.Table, row: i64, classes: pypoe_blood.gam
         let tr = list.integer(i)
         if tr >= 0i64 && tr < tags.count {
             if tag_text.len() > 0u64 { tag_text.push(", ") }
-            tag_text.push(cs_table_text(tags, tr, "Id"))
+            tag_text.push(mp_tags_id(mp_tags_row(tags, tr)))
         }
     }
     bf_unique_put(mut body, "tags", tag_text)
-    let drop = cs_table_int(base, row, "DropLevel")
+    let drop = mp_base_item_types_drop_level(br)
     if drop > 0i64 { bf_unique_put(mut body, "drop_level", "${drop}") }
     body.push("}}")
     body
@@ -157,11 +158,12 @@ fn bf_map_pages(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<
     let tags = cs_cache_load_optional(mut cache, "Tags")
     if base.count == 0i64 || classes.count == 0i64 { return drafts }
     for row in 0i64..base.count {
+        let br = mp_base_item_types_row(base, row)
         let class_ref = cs_table_int(base, row, "ItemClass")
         if class_ref < 0i64 || class_ref >= classes.count { continue }
-        if cs_table_text(classes, class_ref, "Id") != "Map" { continue }
-        let name = cs_table_text(base, row, "Name")
-        if cs_table_text(base, row, "Id").len() == 0u64 || name.len() == 0u64 { continue }
+        if mp_item_classes_id(mp_item_classes_row(classes, class_ref)) != "Map" { continue }
+        let name = mp_base_item_types_name(br)
+        if mp_base_item_types_id(br).len() == 0u64 || name.len() == 0u64 { continue }
         drafts.push(bf_draft(batch_title("Map:", name), bf_item_body(base, row, classes, tags), ""))
     }
     drafts
@@ -350,8 +352,9 @@ fn bf_incursion(root: str, build: str, lang: str, mut cache: TableCache) -> Vec<
     if pages.1.len() > 0u64 { return drafts }
     let page_idx: u64 = 0u64
     for row in 0i64..rooms.count {
-        let id = cs_table_text(rooms, row, "Id")
-        let name = cs_table_text(rooms, row, "Name")
+        let rr = mp_incursion_rooms_row(rooms, row)
+        let id = mp_incursion_rooms_id(rr)
+        let name = mp_incursion_rooms_name(rr)
         if id.contains("TEMPLATE") || name.len() == 0u64 { continue }
         if page_idx >= pages.0.len() { break }
         let body = pages.0[page_idx].body.clone()
@@ -367,10 +370,11 @@ fn bf_ascendancy(root: str, build: str, lang: str, mut cache: TableCache) -> Vec
     let drafts: Vec<CmpPage> = Vec.new<CmpPage>()
     let table = cs_cache_load_optional(mut cache, "Ascendancy")
     for row in 0i64..table.count {
-        if cs_table_bool(table, row, "Disabled") { continue }
-        let id = cs_table_text(table, row, "Id")
-        let name = cs_table_text(table, row, "Name")
-        let raw = cs_table_text(table, row, "FlavourText")
+        let ar = mp_ascendancy_row(table, row)
+        if mp_ascendancy_disabled(ar) { continue }
+        let id = mp_ascendancy_id(ar)
+        let name = mp_ascendancy_name(ar)
+        let raw = mp_ascendancy_flavour_text(ar)
         if id.len() == 0u64 || name.len() == 0u64 || raw.len() == 0u64 { continue }
         if name.starts_with("[DNT") || name.starts_with("[UNUSED") { continue }
         let flavour_raw = raw.trim()

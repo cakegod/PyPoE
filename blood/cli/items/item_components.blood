@@ -158,6 +158,19 @@ fn grants_remember(mut ids: Vec<str>, mut effects: Vec<i64>, id: str, effect: i6
     effects.push(effect)
 }
 
+fn grant_effect(gems: pypoe_blood.game.Table, effects: pypoe_blood.game.Table, granted: pypoe_blood.game.Table,
+    skill_row: i64, mut ids: Vec<str>, mut effect_rows: Vec<i64>) {
+    if skill_row < 0i64 || skill_row >= gems.count { return }
+    let variants = it_skill_gems_gem_effects_list(it_skill_gems_row(gems, skill_row))
+    if !variants.1 || variants.0.count == 0i64 || variants.0.missing(0i64) { return }
+    let variant = variants.0.integer(0i64)
+    if variant < 0i64 || variant >= effects.count { return }
+    let effect = it_gem_effects_granted_effect(it_gem_effects_row(effects, variant))
+    if effect < 0i64 || effect >= granted.count { return }
+    let id = it_gem_effects_id(it_gem_effects_row(granted, effect))
+    grants_remember(mut ids, mut effect_rows, id, effect)
+}
+
 /// ItemInherentSkills -> SkillGems -> GemEffects -> GrantedEffects, including
 /// implicit display modifiers and the class-scaled cap of 20 levels.
 pub fn item_grant_fields(g: ItemGrants, base: pypoe_blood.game.Table, item: i64, kind: str, mut fields: Vec<pypoe_blood.gems.GemField>) {
@@ -193,41 +206,18 @@ pub fn item_grant_fields(g: ItemGrants, base: pypoe_blood.game.Table, item: i64,
         },
         .None => {}
     }
-    for skill_row in mut_skill_rows {
-        if skill_row < 0i64 || skill_row >= gems.count { continue }
-        let variants = cs_list_values(gems, skill_row, ["GemEffects"])
-        if !variants.1 || variants.0.count == 0i64 || variants.0.missing(0i64) { continue }
-        let variant = variants.0.integer(0i64)
-        if variant < 0i64 || variant >= effects.count { continue }
-        let effect = cs_linked_value(effects, variant, ["GrantedEffect"])
-        if effect >= 0i64 && effect < granted.count {
-            grants_remember(mut ids, mut effect_rows, cs_text_values(granted, effect, ["Id"]), effect)
-        }
-    }
+    for skill_row in mut_skill_rows { grant_effect(gems, effects, granted, skill_row, mut ids, mut effect_rows) }
     if display.count == 0i64 && kind == "Spear" { grants_remember(mut ids, mut effect_rows, "SpearThrowPlayer", -1i64) }
     if display.count > 0i64 {
         let implicit = cs_list_values(base, item, ["Implicit_Mods"])
         if implicit.1 {
             for k in 0i64..implicit.0.count {
                 if implicit.0.missing(k) { continue }
-                let mod_row = implicit.0.integer(k)
-                match g.mod_rows.lookup(mod_row) {
+                match g.mod_rows.lookup(implicit.0.integer(k)) {
                     .Some(rows) => {
                         for row in rows {
                             if cs_linked_value(display, row, ["Flag0"]) == 0i64 {
-                                let skill_row = cs_linked_value(display, row, ["SkillGem"])
-                                if skill_row >= 0i64 && skill_row < gems.count {
-                                    let variants = cs_list_values(gems, skill_row, ["GemEffects"])
-                                    if variants.1 && variants.0.count > 0i64 && !variants.0.missing(0i64) {
-                                        let variant = variants.0.integer(0i64)
-                                        if variant >= 0i64 && variant < effects.count {
-                                            let effect = cs_linked_value(effects, variant, ["GrantedEffect"])
-                                            if effect >= 0i64 && effect < granted.count {
-                                                grants_remember(mut ids, mut effect_rows, cs_text_values(granted, effect, ["Id"]), effect)
-                                            }
-                                        }
-                                    }
-                                }
+                                grant_effect(gems, effects, granted, cs_linked_value(display, row, ["SkillGem"]), mut ids, mut effect_rows)
                             }
                         }
                     },

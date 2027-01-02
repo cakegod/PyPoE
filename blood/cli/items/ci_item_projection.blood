@@ -294,8 +294,10 @@ let is_quest = false
         }
     }
 if inherited.len() > 0u64 { comma(mut labels, inherited) }
-if !st.first && !st.lua { ci_add_field(mut fields, "rarity_id", "normal") }
-if !st.first && !st.lua { ci_add_field(mut fields, "metadata_id", id) }
+if !st.first && !st.lua {
+    ci_add_field(mut fields, "rarity_id", "normal")
+    ci_add_field(mut fields, "metadata_id", id)
+}
 ci_add_number(mut fields, "size_x", cs_linked_value(st.base, i, ["Width"]), 1i64)
 ci_add_number(mut fields, "size_y", cs_linked_value(st.base, i, ["Height"]), 1i64)
 if !st.first && is_quest && kind == "StackableCurrency" { ci_add_field(mut fields, "class_id", "QuestItem") }
@@ -321,7 +323,7 @@ fn ci_item_base_stats(mut st: CiItemBuild, i: i64, kind: str, help_key: str, fun
 let id = cs_text_values(st.base, i, ["Id"])
 let name = cs_text_values(st.base, i, ["Name"])
 let level = cs_linked_value(st.base, i, ["DropLevel"])
-let req_row = match st.req_rows.lookup(i) { .Some(v) => v, .None => -1i64 }
+let req_row = st.req_rows.lookup(i).unwrap_or(-1i64)
 if req_row >= 0i64 && st.req_loaded.ok {
     let t = st.req_loaded.table
     let str_req = cs_linked_value(t, req_row, ["ReqStr"])
@@ -331,9 +333,10 @@ if req_row >= 0i64 && st.req_loaded.ok {
     ci_add_number(mut fields, "required_dexterity", dex_req, 1i64)
     ci_add_number(mut fields, "required_intelligence", int_req, 1i64)
 }
-let armour_row = match st.armour_rows.lookup(i) { .Some(v) => v, .None => -1i64 }
+let armour_row = st.armour_rows.lookup(i).unwrap_or(-1i64)
 let has_components = armour_row >= 0i64 || st.weapon_rows.contains(i) || st.shield_rows.contains(i) || st.flask_rows.contains(i) || req_row >= 0i64
-if has_components || (!st.first && (kind == "Amulet" || kind == "Ring" || kind == "Belt" || kind == "Quiver" || kind == "Wand" || kind == "Staff" || kind == "TrapTool" || kind == "Sceptre")) {
+let req_classes: Vec<str> = ["Amulet", "Ring", "Belt", "Quiver", "Wand", "Staff", "TrapTool", "Sceptre"]
+if has_components || (!st.first && req_classes.contains(kind.clone())) {
     ci_add_number(mut fields, "required_level", level, 1i64)
 }
 if armour_row >= 0i64 && st.armour_loaded.ok {
@@ -351,13 +354,13 @@ if armour_row >= 0i64 && st.armour_loaded.ok {
     let ms = cs_linked_value(t, armour_row, ["IncreasedMovementSpeed"])
     ci_add_number(mut fields, "movement_speed", ms, if st.first { 1i64 } else { 100i64 })
 }
-let shield_row = match st.shield_rows.lookup(i) { .Some(v) => v, .None => -1i64 }
+let shield_row = st.shield_rows.lookup(i).unwrap_or(-1i64)
 if shield_row >= 0i64 && st.shield_loaded.ok {
     let t = st.shield_loaded.table
     let block = cs_linked_value(t, shield_row, ["Block"])
     ci_add_number(mut fields, "block", block, 1i64)
 }
-let weapon_row = match st.weapon_rows.lookup(i) { .Some(v) => v, .None => -1i64 }
+let weapon_row = st.weapon_rows.lookup(i).unwrap_or(-1i64)
 if weapon_row >= 0i64 && st.weapon_loaded.ok {
     let t = st.weapon_loaded.table
     let speed = ci_weapon_number(t, weapon_row, 2i64)
@@ -383,7 +386,7 @@ if weapon_row >= 0i64 && st.weapon_loaded.ok {
     }
     if !st.lua { ci_add_number(mut fields, "weapon_range", reach, 10i64) }
 }
-let flask_row = match st.flask_rows.lookup(i) { .Some(v) => v, .None => -1i64 }
+let flask_row = st.flask_rows.lookup(i).unwrap_or(-1i64)
 if flask_row >= 0i64 && st.flasks_loaded.ok {
     let t = st.flasks_loaded.table
     let duration = cs_linked_value(t, flask_row, ["RecoveryTime"])

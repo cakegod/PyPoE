@@ -9,8 +9,9 @@ pub fn cmb_map_catalogue_page(series: pypoe_blood.game.Table) -> ModulePage {
     for i in 0i64..series.count {
         begin_row(mut list)
         raw_field(mut list, "ordinal", "${i + 1i64}")
-        string_field(mut list, "id", cs_table_text(series, i, "Id"))
-        string_field(mut list, "name", cs_table_text(series, i, "Name"))
+        let sr = mp_map_series_row(series, i)
+        string_field(mut list, "id", mp_map_series_id(sr))
+        string_field(mut list, "name", mp_map_series_name(sr))
         end_row(mut list)
     }
     close_rows(mut list)
@@ -40,21 +41,22 @@ pub fn cmb_map_series_page(
         if cs_table_int(maps, i, "MapGeneration") != gen { continue }
         let row = cs_table_ref(maps, i, "BaseItemTypesKey")
         if row < 0i64 { continue }
-        let item_id = cs_table_text(base, row, "Id")
+        let br = mp_base_item_types_row(base, row)
+        let item_id = mp_base_item_types_id(br)
         if item_id == "Metadata/Items/Maps/MapAtlasShapersRealm" || item_id == "Metadata/Items/Maps/MapWorldsShapersRealm" { continue }
-        let label = cs_table_text(base, row, "Name")
+        let label = mp_base_item_types_name(br)
         if names.len() > 0u64 && !wanted.lookup(label.clone()).is_some() { continue }
         let tier = if gen == 4i64 {
             pypoe_blood.maps.map_series_tier(tiers, tier_rows, i, tier_col, item_id)
         } else {
-            cs_table_int(maps, i, "Tier")
+            mp_maps_tier(mp_maps_row(maps, i))
         }
         if tier <= 0i64 { continue }
         let level = pypoe_blood.maps.map_item_level(tier)
         let area_row = cs_table_ref(maps, i, "Regular_WorldAreasKey")
         let unique_row = cs_table_ref(maps, i, "Unique_WorldAreasKey")
-        let area = if area_row >= 0i64 { cs_table_text(areas, area_row, "Id") } else { "" }
-        let unique = if unique_row >= 0i64 { cs_table_text(areas, unique_row, "Id") } else { "" }
+        let area = if area_row >= 0i64 { mp_world_areas_id(mp_world_areas_row(areas, area_row)) } else { "" }
+        let unique = if unique_row >= 0i64 { mp_world_areas_id(mp_world_areas_row(areas, unique_row)) } else { "" }
         begin_row(mut list)
         string_field(mut list, "id", item_id)
         string_field(mut list, "name", pypoe_blood.maps.map_label(item_id, label))
@@ -73,7 +75,7 @@ pub fn cmb_map_series_page(
         for name in names.clone() {
             let found = false
             for item in items.clone() {
-                let real_name = cs_table_text(base, item.base, "Name")
+                let real_name = mp_base_item_types_name(mp_base_item_types_row(base, item.base))
                 if real_name == name { found = true }
             }
             if !found { fail cmb_fail("Unknown map item '$name' for series $series_name.") }
@@ -92,38 +94,39 @@ pub fn cmb_atlas_page(refs: AtlasRefs, base: pypoe_blood.game.Table, areas: pypo
     let regions = cs_load_table(root, build, lang, 1i64, "AtlasRegions")?
     let list = rows(true)
     for i in 0i64..nodes.count {
-        let key = cs_table_text(nodes, i, "Id")
+        let nr = mp_atlas_node_row(nodes, i)
+        let key = mp_atlas_node_id(nr)
         begin_row(mut list)
         string_field(mut list, "id", key)
-        let area = cs_table_ref(nodes, i, "Area2")
-        if area >= 0i64 && area < areas.count { string_field(mut list, "area_id", cs_table_text(areas, area, "Id")) }
-        let tier = cs_table_int(nodes, i, "Tier")
+        let area = mp_atlas_node_area2(nr)
+        if area >= 0i64 && area < areas.count { string_field(mut list, "area_id", mp_world_areas_id(mp_world_areas_row(areas, area))) }
+        let tier = mp_atlas_node_tier(nr)
         if tier > 0i64 { raw_field(mut list, "tier_0", "${tier}") }
-        let conn = nodes.list(i, nodes.column("Connections"))
+        let conn = mp_atlas_node_connections_list(nr)
         if conn.1 && conn.0.count > 0i64 {
             let ids = "{"
             for j in 0i64..conn.0.count {
                 if j > 0i64 { ids.push(",\n") }
                 let row = conn.0.integer(j)
-                if row >= 0i64 && row < nodes.count { ids.push(cmb_json_quote(cs_table_text(nodes, row, "Id"))) }
+                if row >= 0i64 && row < nodes.count { ids.push(cmb_json_quote(mp_atlas_node_id(mp_atlas_node_row(nodes, row)))) }
             }
             ids.push("}")
             raw_field(mut list, "connections", ids)
         }
-        if cs_table_int(nodes, i, "NotOnAtlas") != 0i64 { raw_field(mut list, "is_off_atlas", "true") }
-        let divs = nodes.list(i, nodes.column("DivCards"))
+        if mp_atlas_node_not_on_atlas(nr) { raw_field(mut list, "is_off_atlas", "true") }
+        let divs = mp_atlas_node_div_cards_list(nr)
         if divs.1 && divs.0.count > 0i64 {
             let ids = "{"
             for j in 0i64..divs.0.count {
                 if j > 0i64 { ids.push(",\n") }
                 let row = divs.0.integer(j)
-                if row >= 0i64 && row < base.count { ids.push(cmb_json_quote(cs_table_text(base, row, "Id"))) }
+                if row >= 0i64 && row < base.count { ids.push(cmb_json_quote(mp_base_item_types_id(mp_base_item_types_row(base, row)))) }
             }
             ids.push("}")
             raw_field(mut list, "div_cards", ids)
         }
-        let reg = cs_table_ref(nodes, i, "Region")
-        if reg >= 0i64 && reg < regions.count { string_field(mut list, "region_id", cs_table_text(regions, reg, "Id")) }
+        let reg = mp_atlas_node_region(nr)
+        if reg >= 0i64 && reg < regions.count { string_field(mut list, "region_id", mp_atlas_regions_id(mp_atlas_regions_row(regions, reg))) }
         string_field(mut list, "series_id", series_id)
         end_row(mut list)
     }

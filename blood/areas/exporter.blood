@@ -169,13 +169,14 @@ fn el(mut b: str, l: bool, k: str, t: pypoe_blood.game.Table, r: i64, n: str, tg
 }
 fn hd(mut b: str, l: bool, a: pypoe_blood.game.Table, r: i64, k: str) {
     em(mut b, l, "id", k)
-    let n = tx(a, r, "Name")
+    let w = ar_world_areas_row(a, r)
+    let n = ar_world_areas_name_opt(w)
     if n.1 && n.0.len() > 0u64 { em(mut b, l, "name", n.0) }
-    let c = iv(a, r, "Act")
+    let c = ar_world_areas_act_opt(w)
     if c.1 { em(mut b, l, "act", "${c.0}") }
-    let lv = iv(a, r, "AreaLevel")
+    let lv = ar_world_areas_area_level_opt(w)
     if lv.1 && lv.0 > 0i64 { em(mut b, l, "area_level", "${lv.0}") }
-    let ml = iv(a, r, "MaxLevel")
+    let ml = ar_world_areas_max_level_opt(w)
     if ml.1 && ml.0 < 100i64 { em(mut b, l, "level_restriction_max", "${ml.0}") }
 }
 fn flags(mut b: str, l: bool, a: pypoe_blood.game.Table, r: i64, pairs: Vec<(str, str)>) {

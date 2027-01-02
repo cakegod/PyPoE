@@ -9,7 +9,7 @@ pub struct GemFile {
 }
 
 /// Load the real gem catalogue and skill tables for a client build.
-fn gr_load_gem_data(client: GemBuild, inspect: bool) -> (pypoe_blood.gems.GemData, bool, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn gr_load_gem_data(client: GemBuild, inspect: bool) -> (pypoe_blood.gems.GemData, bool, str) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let err = ""
     let (data, ok) = pypoe_blood.gems.gem_load_client(client.root, client.build, client.lang, mut err, inspect)
     (data, ok, err)
@@ -124,7 +124,7 @@ fn gr_project_variant(mut batch: GemBatch, data: pypoe_blood.gems.SkillData, pic
 }
 
 /// Project the full gem catalogue into compact records and findings.
-priv fn project_catalogue(mut batch: GemBatch, client: GemBuild, keep_drafts: bool, debug: bool) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+priv fn project_catalogue(mut batch: GemBatch, client: GemBuild, keep_drafts: bool, debug: bool) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let _ = keep_drafts
     let _ = debug
     let (data, loaded, load_err) = gr_load_gem_data(client, false)
@@ -220,7 +220,7 @@ pub fn gem_jobs(batch: GemBatch, mut jobs: Vec<GemFile>) -> i64 {
 @derive(Copy)
 pub struct GemExportAllOptions { pub quiet: bool = false, pub debug: bool = false }
 
-pub fn export_all_gems(client: GemBuild, mut target: str, files: Vec<GemFile>, options: GemExportAllOptions) -> (i64, str) needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+pub fn export_all_gems(client: GemBuild, mut target: str, files: Vec<GemFile>, options: GemExportAllOptions) -> (i64, str) needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let batch = GemBatch {}
     if !options.quiet { std.sys.Stdio.eprintln("Building gems and checking client values…") }
     let err = project_catalogue(mut batch, client, true, options.debug)
@@ -230,25 +230,25 @@ pub fn export_all_gems(client: GemBuild, mut target: str, files: Vec<GemFile>, o
     let _ = files
     let mut_report = ""
     gem_report(mut mut_report, batch, client, "")
-    let target_ok = try { std.sys.Fs.make_dir_all(target)?; true } catch { std.sys.IoError { .. } => false }
-    if !target_ok { return (1i64, "Cannot create output directory: ${target}") }
+    let pages: Vec<pypoe_blood.publish.PublishPage> = Vec.new<pypoe_blood.publish.PublishPage>()
     let i: u64 = 0u64
     while i < jobs.len() {
         let job = jobs[i]
         let row = batch.records[job.row.to_u64()].clone()
         if row.body.len() > 0u64 {
             let name = gem_filename(row.name.clone(), job.ordinal, row.status == "review")
-            let path = "${target}/${name}"
-            let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
-            if exists { return (1i64, "${path} already exists. Choose a new destination.") }
-            let wrote = cs_write_file(path, "${row.body}\n")
-            if !wrote { return (1i64, "Cannot write ${path}") }
+            pages.push(pypoe_blood.publish.PublishPage { label: name, body: "${row.body}\n" })
         }
         i += 1u64
     }
-    let manifest = "${target}/gems.json"
-    let wrote_manifest = cs_write_file(manifest, mut_report)
-    if !wrote_manifest { return (1i64, "Cannot write ${manifest}") }
+    let plan = pypoe_blood.publish.PublishPlan {
+        pages: pages,
+        manifest_label: "gems.json",
+        manifest_body: mut_report.clone(),
+        count: jobs.len().to_i64(),
+    }
+    let published = pypoe_blood.publish.publish_pages(plan, target, .GemReview)
+    if !published.ok { return (1i64, published.error) }
     let code: i64 = if batch_total(batch, "error") > 0i64 || jobs.len() == 0u64 { 1i64 } else { 0i64 }
     if held > 0i64 { std.sys.Stdio.eprintln("Review needed: ${count_text(held)} of ${count_text(jobs.len().to_i64())} gem drafts. Check ${target}/gems.json for details.") }
     if !options.quiet { std.sys.Stdio.eprintln("Saved ${count_text(jobs.len().to_i64())} gem drafts in ${target}. Check gems.json before publishing.") }
@@ -256,7 +256,7 @@ pub fn export_all_gems(client: GemBuild, mut target: str, files: Vec<GemFile>, o
     (code, mut_report)
 }
 
-pub fn gem_export(client: GemBuild, query: str, effect: str, quiet: bool) -> (i64, str) needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec } {
+pub fn gem_export(client: GemBuild, query: str, effect: str, quiet: bool) -> (i64, str) needs { std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let _ = quiet
     let (data, loaded, load_err) = gr_load_gem_data(client, false)
     if !loaded { return (1i64, load_err) }

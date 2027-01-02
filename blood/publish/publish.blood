@@ -1,0 +1,147 @@
+// Shared projection/publish skeleton. Callers collect and render pages, then
+// pass a typed contract that owns the destination, overwrite and error rules.
+// The skeleton writes each file atomically and reports one outcome.
+namespace pypoe_blood.publish
+
+pub struct PublishPage {
+    pub label: str = ""
+    pub body: str = ""
+}
+
+pub struct PublishPlan {
+    pub pages: Vec<PublishPage> = Vec.new<PublishPage>()
+    pub manifest_label: str = ""
+    pub manifest_body: str = ""
+    pub count: i64 = 0i64
+}
+
+/// Typed overwrite/error policy for a publish batch.
+@derive(Copy)
+pub enum PublishContract {
+    /// Table export: stdout or one fresh file; existing targets and write
+    /// failures use the table exporter error contract.
+    TableExport,
+    /// Gem review export: directory may already exist, body files must be new,
+    /// and the manifest file may be replaced.
+    GemReview,
+}
+
+pub struct PublishOutcome {
+    pub ok: bool = false
+    pub error: str = ""
+    pub count: i64 = 0i64
+}
+
+fn publish_failed(message: str) -> PublishOutcome {
+    PublishOutcome { ok: false, error: message.clone(), count: 0i64 }
+}
+
+fn publish_ok(count: i64) -> PublishOutcome {
+    PublishOutcome { ok: true, error: "", count: count }
+}
+
+fn write_atomic_text(path: str, body: str) -> bool needs { std.sys.Fs } {
+    let bytes = std.bytes.of_str(body)
+    try {
+        std.sys.Fs.write_atomic(path, bytes.view_of())?
+        true
+    } catch {
+        std.sys.IoError { .. } => false,
+    }
+}
+
+fn exists_safe(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
+}
+
+fn combined_table_body(pages: Vec<PublishPage>) -> str {
+    let body = ""
+    for i in 0u64..pages.len() {
+        if i > 0u64 { body.push("\n") }
+        body.push(pages[i].body.clone())
+    }
+    body
+}
+
+fn publish_table_output(plan: PublishPlan, target: str) -> PublishOutcome needs { std.sys.Fs, std.sys.Stdio } {
+    if plan.pages.len() == 0u64 { return publish_failed("No tables found. Check the selected game and data directory.") }
+    let body = combined_table_body(plan.pages)
+    if target == "-" {
+        let wrote = try { std.sys.Stdio.write_out(std.bytes.of_str(body).view_of())?; true } catch {
+            std.sys.IoError { .. } => false,
+        }
+        if !wrote { return publish_failed("Could not publish $target") }
+        return publish_ok(plan.count)
+    }
+    if exists_safe(target) { return publish_failed("Could not publish $target") }
+    let parent = pypoe_blood.source.parent_path(target)
+    if parent.len() > 0u64 && parent != "." && parent != "/" {
+        if !exists_safe(parent) {
+            let made = try { std.sys.Fs.make_dir_all(parent)?; true } catch {
+                std.sys.IoError { .. } => false,
+            }
+            if !made { return publish_failed("Cannot stage table output.") }
+        }
+    }
+    if !write_atomic_text(target, body) { return publish_failed("Could not publish $target") }
+    publish_ok(plan.count)
+}
+
+fn publish_gem_review(plan: PublishPlan, target: str) -> PublishOutcome needs { std.sys.Fs } {
+    let made = try { std.sys.Fs.make_dir_all(target)?; true } catch {
+        std.sys.IoError { .. } => false,
+    }
+    if !made { return publish_failed("Cannot create output directory: ${target}") }
+    let count: i64 = 0i64
+    for page in plan.pages {
+        if page.body.len() == 0u64 { continue }
+        let path = "${target}/${page.label}"
+        if exists_safe(path) { return publish_failed("${path} already exists. Choose a new destination.") }
+        if !write_atomic_text(path, page.body) { return publish_failed("Cannot write ${path}") }
+        count += 1i64
+    }
+    if plan.manifest_label.len() > 0u64 {
+        let manifest = "${target}/${plan.manifest_label}"
+        if !write_atomic_text(manifest, plan.manifest_body) {
+            return publish_failed("Cannot write ${manifest}")
+        }
+    }
+    publish_ok(count)
+}
+
+/// Collect/render/write/report entry for text plans. Contract owns the
+/// differences between the table exporter and the gem review export.
+pub fn publish_pages(plan: PublishPlan, target: str, contract: PublishContract) -> PublishOutcome needs { std.sys.Fs, std.sys.Stdio } {
+    match contract {
+        .TableExport => publish_table_output(plan, target),
+        .GemReview => publish_gem_review(plan, target),
+    }
+}
+
+/// Table Parquet export renders files directly into the TableIo atomic stage.
+/// The shared skeleton owns stage start, render handoff, commit and reporting;
+/// the callback only draws Parquet files and returns the first error message.
+pub fn publish_prepared_stage(
+    contract: PublishContract,
+    target: str,
+    directory: bool,
+    render: (str) -> str,
+) -> PublishOutcome needs { pypoe_blood.tables.TableIo } {
+    let _ = contract
+    let target_bytes = std.bytes.of_str(target)
+    let kind: i32 = if directory { 1i32 } else { 0i32 }
+    if pypoe_blood.tables.TableIo.begin(target_bytes.view_of(), kind) == 0 {
+        return publish_failed("Cannot stage table output.")
+    }
+    let stage_buf = Vec.filled(4096u64, 0u8)
+    let stage_len = pypoe_blood.tables.TableIo.staging_path(mut stage_buf.view_of_mut())
+    let stage = if stage_len > 0i64 {
+        std.text.from_utf8_slice(stage_buf.view_of()[0u64..stage_len.to_u64()]) ?? ""
+    } else { "" }
+    let error = render(stage)
+    if error.len() > 0u64 { return publish_failed(error) }
+    if pypoe_blood.tables.TableIo.finish() == 0 {
+        return publish_failed("Could not publish ${target}")
+    }
+    publish_ok(0i64)
+}

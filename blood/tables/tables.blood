@@ -245,7 +245,7 @@ fn table_choices(specs: Vec<pypoe_blood.game.TableSpec>) -> Vec<Choice> {
     choices
 }
 
-fn catalog_specs(game_id: i64, build: str) -> Vec<pypoe_blood.game.TableSpec> needs { std.sys.Fs } fails { TableError } {
+fn catalog_specs(game_id: i64, build: str) -> Vec<pypoe_blood.game.TableSpec> needs { pypoe_blood.game.SchemaStore, std.sys.Fs } fails { TableError } {
     try {
         pypoe_blood.game.catalog(game_id, build)?
     } catch {
@@ -262,7 +262,7 @@ fn default_build() -> str needs { std.sys.Fs } fails { TableError } {
     }
 }
 
-pub fn find_names(opts: TableOptions, patch: str, args: Vec<str>) -> Vec<str> needs { std.sys.Fs } fails { TableError } {
+pub fn find_names(opts: TableOptions, patch: str, args: Vec<str>) -> Vec<str> needs { pypoe_blood.game.SchemaStore, std.sys.Fs } fails { TableError } {
     if patch.len() > 0u64 && !build_number(patch) {
         fail TableError.Failure { message: "Invalid patch version." }
     }
@@ -431,7 +431,7 @@ fn request_index(root: str, requests: [Request], game_id: i64, language: str) ->
     idx
 }
 
-pub fn export_data(opts: TableOptions, request: TableExportRequest) -> ExportData needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { TableError } {
+pub fn export_data(opts: TableOptions, request: TableExportRequest) -> ExportData needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } fails { TableError } {
     let specs = catalog_specs(opts.game_id, request.build)?
     export_data_with_specs(opts, request, specs)?
 }
@@ -562,9 +562,10 @@ fn write_parquet(table: pypoe_blood.game.Table, name: str) needs { ParquetCodec 
                     if ParquetCodec.event(ev_list.view_of(), i.to_i64(), empty.view_of(), 0i64, 0.0) != 1 {
                         fail TableError.Failure { message: "Could not write Parquet data." }
                     }
-                    cell_pair.0
+                    pypoe_blood.game.Cells { data: cell_pair.0.data, kind: cell_pair.0.kind, count: cell_pair.0.count, size: cell_pair.0.size, word: cell_pair.0.word }
                 } else {
-                    table.cells(row, c)
+                    let single = table.cells(row, c)
+                    pypoe_blood.game.Cells { data: single.data, kind: single.kind, count: single.count, size: single.size, word: single.word }
                 }
                 for j in 0..cells.count {
                     if cells.kind == pypoe_blood.game.Kind.Text {
@@ -630,7 +631,7 @@ pub struct TableCommandRequest {
     pub quiet: bool = false,
 }
 
-pub fn export_command(opts: TableOptions, request: TableCommandRequest) -> i64 needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, ParquetCodec, TableIo } fails { TableError } {
+pub fn export_command(opts: TableOptions, request: TableCommandRequest) -> i64 needs { pypoe_blood.game.SchemaStore, std.sys.Fs, std.sys.Stdio, pypoe_blood.storage.StorageCodec, ParquetCodec, TableIo } fails { TableError } {
     let args = request.args.clone()
     let every = request.every
     let root = request.root.clone()
@@ -670,44 +671,51 @@ pub fn export_command(opts: TableOptions, request: TableCommandRequest) -> i64 n
             }
         }
     }
-    if TableIo.begin(target_bytes.view_of(), directory) == 0 {
-        fail TableError.Failure { message: "Cannot stage table output." }
-    }
     if !folder {
         let data = export_data_with_specs(opts, TableExportRequest { args: args.clone(), every: every, root: root.clone(), language: language.clone(), build: build.clone(), folder: false }, specs)?
-        if TableIo.emit(data.bytes.view_of()) == 0 {
-            fail TableError.Failure { message: "Could not publish $target" }
+        let count = data.count
+        let body = try { std.text.from_utf8(data.bytes)? } catch {
+            std.Malformed { .. } => fail TableError.Failure { message: "Could not publish ${target}" }
         }
-        if TableIo.finish() == 0 {
-            fail TableError.Failure { message: "Could not publish $target" }
-        }
-        return data.count
+        let pages: Vec<pypoe_blood.publish.PublishPage> = Vec.new<pypoe_blood.publish.PublishPage>()
+        pages.push(pypoe_blood.publish.PublishPage { label: "tables.json", body: body })
+        let plan = pypoe_blood.publish.PublishPlan { pages: pages, count: count }
+        let outcome = pypoe_blood.publish.publish_pages(plan, target, .TableExport)
+        if !outcome.ok { fail TableError.Failure { message: outcome.error } }
+        return count
     }
     let idx = request_index(root, requests.view_of(), opts.game_id, language)?
     let count: i64 = 0i64
-    for req in requests {
-        let candidates = pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true)
-        let found = for path in candidates {
-            let loaded = pypoe_blood.storage.load(root, path, idx)
-            let data = loaded.0
-            if !loaded.1 { continue }
-            let word = if path.ends_with(".dat") { 4i64 } else { 8i64 }
-            let columns = columns_for(req.spec, word)?
-            let table = pypoe_blood.game.open_dat(data.view_of(), columns, word)
-            if table.width == 0i64 {
-                fail TableError.Failure { message: "Cannot decode $path: unexpected DAT layout." }
+    let outcome = pypoe_blood.publish.publish_prepared_stage(.TableExport, target.clone(), true, |stage: str| -> str {
+        let _ = stage
+        try {
+            for req in requests.clone() {
+                let candidates = pypoe_blood.game.candidates(req.spec.name, req.path, opts.game_id, language, true)
+                let found = for path in candidates {
+                    let loaded = pypoe_blood.storage.load(root, path, idx)
+                    let data = loaded.0
+                    if !loaded.1 { continue }
+                    let word = if path.ends_with(".dat") { 4i64 } else { 8i64 }
+                    let columns = columns_for(req.spec, word)?
+                    let table = pypoe_blood.game.open_dat(data.view_of(), columns, word)
+                    if table.width == 0i64 {
+                        fail TableError.Failure { message: "Cannot decode $path: unexpected DAT layout." }
+                    }
+                    write_parquet(table, req.spec.name)?
+                    count = count + 1i64
+                    break true
+                } else { false }
+                if !found && !every { table_not_found(req, opts, root, language)? }
             }
-            write_parquet(table, req.spec.name)?
-            count = count + 1i64
-            break true
-        } else { false }
-        if !found && !every { table_not_found(req, opts, root, language)? }
-    }
-    if count == 0i64 {
-        fail TableError.Failure { message: "No tables found in $root. Check the selected game and data directory." }
-    }
-    if TableIo.finish() == 0 {
-        fail TableError.Failure { message: "Could not publish $target" }
-    }
+            if count == 0i64 {
+                fail TableError.Failure { message: "No tables found in $root. Check the selected game and data directory." }
+            }
+            ""
+        } catch {
+            TableError.Failure { message } => message,
+            TableError.Usage { route, message } => message,
+        }
+    })
+    if !outcome.ok { fail TableError.Failure { message: outcome.error } }
     count
 }

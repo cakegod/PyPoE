@@ -29,7 +29,7 @@ test "refined patch and sha boundaries agree with validators" {
 }
 
 test "refined patch drives the pinned index boundary" {
-    provide { std.sys.MemFs } {
+    provide { std.sys.MemFs , pypoe_blood.game.SchemaStore.Live } {
         let payload = std.bytes.of_str("test")
         std.sys.Fs.make_dir_all("/root/Bundles2")?
         std.sys.Fs.write("/root/Bundles2/_.index.bin", payload)?

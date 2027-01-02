@@ -1,7 +1,7 @@
 namespace pypoe_blood.cli
 
 test "standalone clients are found with default schema paths" {
-    provide { std.sys.MemFs } {
+    provide { std.sys.MemFs , pypoe_blood.game.SchemaStore.Live } {
         std.sys.Fs.create_dir("/root")?
         std.sys.Fs.write("/root/Content.ggpk", Vec.filled(0u64, 0u8))?
         assert pypoe_blood.source.poe1_installation("/root", "", "", 1i64) == "/root"
@@ -13,7 +13,7 @@ test "standalone clients are found with default schema paths" {
 }
 
 test "bundle index validates installs and distributor flags select sources" {
-    provide { std.sys.MemFs } {
+    provide { std.sys.MemFs , pypoe_blood.game.SchemaStore.Live } {
         std.sys.Fs.create_dir("/bundle")?
         std.sys.Fs.create_dir("/bundle/Bundles2")?
         std.sys.Fs.write("/bundle/Bundles2/_.index.bin", Vec.filled(0u64, 0u8))?

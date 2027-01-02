@@ -9,7 +9,7 @@ fn cli_fnv(data: [u8]) -> u64 {
 }
 
 test "cli exports fixture byte-identical to Python" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.tables.ParquetCodec, pypoe_blood.tables.TableIo } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.tables.ParquetCodec, pypoe_blood.tables.TableIo , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("bloodport")?
         let names: Vec<str> = [
             "default", "compact", "virtual", "objects_record", "objects_compact", "objects_ascii", "all",
@@ -66,7 +66,7 @@ test "cli exports fixture byte-identical to Python" {
 }
 
 test "cli find and export exit codes" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.tables.ParquetCodec, pypoe_blood.tables.TableIo } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.tables.ParquetCodec, pypoe_blood.tables.TableIo , pypoe_blood.game.SchemaStore.Live } {
         assert run_table(["pypoe", "--offline", "table", "find", "itemclasses.dat", "--game", "1"])? == 0i64
         assert run_table(["pypoe", "--offline", "table", "find", "IndexableMonsterMods"])? == 0i64
         assert run_table(["pypoe", "--offline", "table", "find", "IndexableMonsterMods", "--patch", "0.5.5.10"])? == 0i64

@@ -11,7 +11,7 @@ fn csd_test_put(root: str, name: str, text: str) -> bool needs { std.sys.Fs } {
 }
 
 test "CSD rendering translates mod and passive stat rolls" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-csd-render")?
         let root = td.path().clone()
         let source = "description\n1 local_fire_damage_+%\n1\n# \"{0}% increased Fire Damage\"\n"
@@ -28,7 +28,7 @@ test "CSD rendering translates mod and passive stat rolls" {
 }
 
 test "CSD quality rendering emits text, breakpoints and stat pairs" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-csd-quality")?
         let root = td.path().clone()
         let source = "description\n1 fire_damage_+%\n1\n# \"Deals {0} damage\"\n"
@@ -56,7 +56,7 @@ test "CSD quality rendering emits text, breakpoints and stat pairs" {
 }
 
 test "stat renderer caches CSD context and renders alternate files by index" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-csd-reuse")?
         let root = td.path().clone()
         let first = "description\n1 fire_damage_+%\n1\n# \"{0}% fire first\"\n"
@@ -80,7 +80,7 @@ test "stat renderer caches CSD context and renders alternate files by index" {
 }
 
 test "stat renderer reports assumed zero inputs only outside standalone mode" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-csd-assumed")?
         let root = td.path().clone()
         let source = "description\n2 stat_a stat_b\n1\n# # \"{0} and {1}\"\n"
@@ -108,7 +108,7 @@ test "stat renderer reports assumed zero inputs only outside standalone mode" {
 
 
 test "monster stat renderer treats complete flag as embedded mode and suppresses assumed zero issues" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-csd-monster-complete")?
         let root = td.path().clone()
         let source = "description\n2 stat_a stat_b\n1\n# # \"{0} and {1}\"\n"

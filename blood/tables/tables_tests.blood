@@ -16,7 +16,7 @@ priv fn tbl_export_error(
     language: str,
     build: str,
     folder: bool,
-) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+) -> str needs { pypoe_blood.game.SchemaStore, std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     try {
         let _ = export_data(opts, TableExportRequest { args: args.clone(), every: every, root: root.clone(), language: language.clone(), build: build.clone(), folder: folder })?
         ""
@@ -26,7 +26,7 @@ priv fn tbl_export_error(
     }
 }
 
-fn tbl_find_error(opts: TableOptions, patch: str, args: Vec<str>) -> str needs { std.sys.Fs } {
+fn tbl_find_error(opts: TableOptions, patch: str, args: Vec<str>) -> str needs { pypoe_blood.game.SchemaStore, std.sys.Fs } {
     try {
         let names = find_names(opts, patch, args)?
         "ok|${names.len()}"
@@ -37,7 +37,7 @@ fn tbl_find_error(opts: TableOptions, patch: str, args: Vec<str>) -> str needs {
 }
 
 test "fixture exports match Python oracle bytes" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let root = "../tests/fixtures/minimal_data"
         let cases: Vec<(TableOptions, u64, u64)> = [
             (TableOptions { game_id: 1i64 }, 95008u64, 0xe2be950400050471u64),
@@ -74,7 +74,7 @@ test "fixture exports match Python oracle bytes" {
 }
 
 test "table find matches reference contracts" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let poe1 = TableOptions { game_id: 1i64 }
         let one = find_names(poe1, "", ["itemclasses.dat"])?
         assert one.len() == 1u64
@@ -98,7 +98,7 @@ test "table find matches reference contracts" {
 }
 
 test "selection errors match reference" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let poe1 = TableOptions { game_id: 1i64 }
         let root = "../tests/fixtures/minimal_data"
         let missing = tbl_export_error(poe1, ["ItemClasses.dat"], false, "/tmp/definitely_missing_blood_root", "English", "", false)
@@ -127,7 +127,7 @@ test "selection errors match reference" {
 }
 
 test "language resolution matches reference" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let root = "../tests/fixtures/minimal_data"
         assert table_language("", root, 1i64)? == "English"
         assert table_language("French", root, 1i64)? == "French"
@@ -144,7 +144,7 @@ test "language resolution matches reference" {
 }
 
 test "export option validation matches reference" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let root = "../tests/fixtures/minimal_data"
         let poe1 = TableOptions { game_id: 1i64 }
         assert tbl_export_error(poe1, [], false, root, "English", "", false) == "usage|table export|Give one or more table names, or use --all"
@@ -216,7 +216,7 @@ fn tbl_build_ggpk(payload: [u8]) -> Vec<u8> {
 }
 
 test "table export reads GGPK archive records" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let source = std.sys.Fs.read("../tests/fixtures/minimal_data/Data/ItemClasses.datc64")?
         let td = std.test.TempDir.with_prefix("bloodggpk")?
         defer std.test.TempDir.close_quiet(move td)
@@ -230,7 +230,7 @@ test "table export reads GGPK archive records" {
 }
 
 test "parquet export writes reference-identical Arrow ZSTD file" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, ParquetCodec, TableIo } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, ParquetCodec, TableIo , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("bloodparquet")?
         defer std.test.TempDir.close_quiet(move td)
         let target = "${std.test.TempDir.path(td)}/out"
@@ -247,7 +247,7 @@ test "parquet export writes reference-identical Arrow ZSTD file" {
 }
 
 test "table export rejects shadowing game data" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, ParquetCodec, TableIo } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, ParquetCodec, TableIo , pypoe_blood.game.SchemaStore.Live } {
         let error = try {
             let _ = export_command(
                 TableOptions { game_id: 1i64 },
@@ -288,7 +288,7 @@ fn tbl_bundle(mut out: Vec<u8>, data: [u8], stored: bool) {
 }
 
 test "table export reads real bundle index and bundle chunks" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let source = std.sys.Fs.read("../tests/fixtures/minimal_data/Data/ItemClasses.datc64")?
         let td = std.test.TempDir.with_prefix("bloodbundle")?
         defer std.test.TempDir.close_quiet(move td)

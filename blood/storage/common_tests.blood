@@ -3,7 +3,7 @@
 namespace pypoe_blood.storage
 
 test "extract_tree rejects unsafe node names before writing" {
-    provide { std.sys.MemFs } {
+    provide { std.sys.MemFs , pypoe_blood.game.SchemaStore.Live } {
         let names = ["../escape", "dir/file", "dir\\file", ".", "..", ""]
         for name in names {
             let entry = ExtractEntry { path: "safe.txt", data: std.bytes.of_str("payload"), is_file: true }
@@ -22,7 +22,7 @@ test "extract_tree rejects unsafe node names before writing" {
 }
 
 test "extract_tree rejects an absolute root and writes a safe tree" {
-    provide { std.sys.MemFs } {
+    provide { std.sys.MemFs , pypoe_blood.game.SchemaStore.Live } {
         let entry = ExtractEntry { path: "file.txt", data: std.bytes.of_str("payload"), is_file: true }
         let entries: Vec<ExtractEntry> = [entry]
         let error = extract_tree("/out", "/escape", entries)

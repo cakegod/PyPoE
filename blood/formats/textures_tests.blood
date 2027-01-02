@@ -20,7 +20,7 @@ fn tx_header() -> Vec<u8> {
 }
 
 test "textures reject invalid DDS headers and dimensions" {
-    provide { TextureCodec } {
+    provide { TextureCodec  } {
         let t = Texture {}
         assert decode_dds(mut t, []) == "Invalid DDS header"
         let raw = tx_header()
@@ -37,7 +37,7 @@ test "textures reject invalid DDS headers and dimensions" {
 }
 
 test "textures decode uncompressed DX10 R8G8 pixels into RGBA" {
-    provide { TextureCodec } {
+    provide { TextureCodec  } {
         let raw = tx_header()
         raw[148u64] = 1u8
         raw[149u64] = 2u8
@@ -49,7 +49,7 @@ test "textures decode uncompressed DX10 R8G8 pixels into RGBA" {
 }
 
 test "textures reject truncated compressed DDS blocks before calling the codec" {
-    provide { TextureCodec } {
+    provide { TextureCodec  } {
         let full = tx_header()
         full[128u64] = 71u8
         full[12u64] = 4u8

@@ -40,7 +40,7 @@ fn sb_empty() -> Vec<u8> {
 }
 
 test "builder materializes languages and empty tables without losing bytes" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("bloodreleasebin")?
         let root = td.path().clone()
         let language = sb_languages()
@@ -123,7 +123,7 @@ test "indexed table discovery keeps canonical candidate paths and preference ord
 }
 
 test "catalog outcome index rejects duplicate outcomes and resets" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("bloodreleaseoutcome")?
         let cat = Catalog {}
         let none: Vec<str> = []

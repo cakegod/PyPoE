@@ -18,7 +18,7 @@ fn gx_desc_render(nodes: [Tag], i: i64, mut out: str) {
 }
 
 test "description fixture table matches reference" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let raw = std.sys.Fs.read("../tests/fixtures/descriptions.tsv")?
         let text = std.text.from_utf8_lossy(raw.view_of())
         let rows = text.split("\n")

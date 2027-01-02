@@ -1,7 +1,7 @@
 namespace pypoe_blood.object_stats
 
 test "object stats effective inherited scalars" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let raw: Vec<u8> = []
         let body = "version 2\nextends \"base\"\nStats\n{\nsame = 7\nzero = 0\nfloat = -1.25\nsame = 8\ntruth = true\nfalsehood = false\nzero_float = 0.0\ntext = word\n}\n"
         pypoe_blood.keyvalues.encode_utf16le(body, mut raw, true)
@@ -18,7 +18,7 @@ test "object stats effective inherited scalars" {
 }
 
 test "object stats missing parent reports error" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let raw: Vec<u8> = []
         pypoe_blood.keyvalues.encode_utf16le("version 2\nextends \"base\"\nStats\n{\nsame = 7\n}\n", mut raw, true)
         let file = pypoe_blood.keyvalues.KvFile {}

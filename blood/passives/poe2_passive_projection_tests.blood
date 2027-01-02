@@ -2,7 +2,7 @@ namespace pypoe_blood.passives
 
 
 test "genesis graph is reported and only league graphs may be missing" {
-    provide { std.sys.MemFs, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.MemFs, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let ok = try {
             std.sys.Fs.create_dir("/g")?;
             std.sys.Fs.write("/g/BrequelTree.psg", pl_tiny_graph([]))?;
@@ -26,7 +26,7 @@ test "genesis graph is reported and only league graphs may be missing" {
 }
 
 test "passive graph index succeeds when only skeleton graphs exist" {
-    provide { std.sys.MemFs, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.MemFs, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let ok = try {
             std.sys.Fs.create_dir("/g2")?;
             std.sys.Fs.write("/g2/BrequelTree.psg", pl_tiny_graph([]))?;

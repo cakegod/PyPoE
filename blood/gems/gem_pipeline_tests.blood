@@ -1,7 +1,7 @@
 // Real gem table plan, catalogue loading and CLI export contracts.
 namespace pypoe_blood.gems
 
-fn gpt_build_fixture(root: str) -> bool needs { std.sys.Fs } {
+fn gpt_build_fixture(root: str) -> bool needs { pypoe_blood.game.SchemaStore, std.sys.Fs } {
     let p = "1.0.0.5.2"
     let classes: Vec<Vec<(str, pypoe_blood.cli.TestDatValue)>> = [[("Id", pypoe_blood.cli.TestDatValue.Str("Active Skill Gem"))]]
     let base: Vec<Vec<(str, pypoe_blood.cli.TestDatValue)>> = [[
@@ -109,7 +109,7 @@ fn gpt_build_fixture(root: str) -> bool needs { std.sys.Fs } {
             pypoe_blood.formats.encode_utf16le("description\n1 base_fire_damage\n1\n# \"Deals {0} Fire Damage\"\n", false))
 }
 
-fn gpt_project(root: str, patch: str) -> (pypoe_blood.cli.GemBuild, SkillPage) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn gpt_project(root: str, patch: str) -> (pypoe_blood.cli.GemBuild, SkillPage) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let mut_err = ""
     let (data, ok) = gem_load_client(root, patch, "English", mut mut_err, false)
     assert ok
@@ -150,7 +150,7 @@ test "gem table specs, candidates and lookup" {
 }
 
 test "gem catalogue loads tables and gem export produces a real draft" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-gem-pipeline")?
         let root = td.path().clone()
         assert gpt_build_fixture(root)
@@ -201,7 +201,7 @@ test "gem catalogue loads tables and gem export produces a real draft" {
 }
 
 test "gem routes execute real catalogue checks, exports and inspection" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-gem-routes")?
         let root = td.path().clone()
         assert gpt_build_fixture(root)
@@ -245,7 +245,7 @@ test "gem catalogue duplicate suffix logic qualifies shared names" {
 }
 
 test "gem catalogue reports missing required tables" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-gem-missing")?
         let root = td.path().clone()
         let err = ""
@@ -258,7 +258,7 @@ test "gem catalogue reports missing required tables" {
 }
 
 test "gem find uses real catalogue names and config language" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-gem-find")?
         let root = td.path().clone()
         assert gpt_build_fixture(root)
@@ -285,7 +285,7 @@ test "gem find uses real catalogue names and config language" {
 }
 
 test "gem package writes drafts, manifest and decoded artwork" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-gem-package")?
         let root = td.path().clone()
         assert gpt_build_fixture(root)
@@ -346,7 +346,7 @@ test "gem package writes drafts, manifest and decoded artwork" {
 }
 
 test "gem projection renders CSD stat sections and quality text" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-gem-projection-csd")?
         let root = td.path().clone()
         assert gpt_build_fixture(root)
@@ -384,7 +384,7 @@ test "gem projection renders CSD stat sections and quality text" {
 }
 
 test "gem command resolution maps minion actions and source archive" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-gem-commands")?
         let root = td.path().clone()
         assert gpt_build_fixture(root)
@@ -473,7 +473,7 @@ test "gem command resolution maps minion actions and source archive" {
 }
 
 test "support item level uses uncut support ladder class" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
     let p = "1.0.0.5.2"
     let classes: Vec<Vec<(str, pypoe_blood.cli.TestDatValue)>> = [
         [("Id", pypoe_blood.cli.TestDatValue.Str("UncutSkillGemStackable"))],
@@ -497,7 +497,7 @@ test "support item level uses uncut support ladder class" {
 }
 
 test "support header fields read family, flavour, multiplier and levels" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
     let p = "1.0.0.5.2"
     let classes: Vec<Vec<(str, pypoe_blood.cli.TestDatValue)>> = [
         [("Id", pypoe_blood.cli.TestDatValue.Str("Support Skill Gem"))],
@@ -539,7 +539,7 @@ test "support header fields read family, flavour, multiplier and levels" {
 }
 
 test "uncut gem header fields and inherited tags render from client strings and IT chain" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-gem-uncut-header")?
         let root = td.path().clone()
         let p = "1.0.0.5.2"
@@ -589,7 +589,7 @@ test "uncut gem header fields and inherited tags render from client strings and 
 }
 
 test "regular gem header emits GemTags names from GemEffects references" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-gem-tags")?
         let root = td.path().clone()
         assert gpt_build_fixture(root)
@@ -613,7 +613,7 @@ test "regular gem header emits GemTags names from GemEffects references" {
 }
 
 test "advanced quality falls back to gem_stat_descriptions.csd when skill file lacks the stat" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-gem-quality-fallback")?
         let root = td.path().clone()
         assert gpt_build_fixture(root)

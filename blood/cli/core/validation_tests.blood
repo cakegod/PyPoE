@@ -2,7 +2,7 @@
 namespace pypoe_blood.cli
 
 test "validation accepts preference values case-insensitively and rejects unknown choices" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let prefs = preferences()
         let language = prefs[0u64]
         assert normalized(language, "french") == ("French", true)
@@ -37,7 +37,7 @@ test "validation writes preferred keys with comments and preserves other keys" {
 }
 
 test "validation command metadata exposes table options and root children" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let index = load_index()?
         let root = command_info(index, "pypoe")?
         assert command_word(root.children, "config")

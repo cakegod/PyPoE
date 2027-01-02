@@ -55,7 +55,7 @@ test "dat scalar layout decodes signed, unsigned, float and flag cells" {
 }
 
 test "dat ItemClasses fixture matches row count, width and identities" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let raw = std.sys.Fs.read("../tests/fixtures/minimal_data/Data/ItemClasses.datc64")?
         let layout = pypoe_blood.game.schema(1i64, "", "ItemClasses", 8i64)?
         let table = pypoe_blood.game.open_dat(raw.view_of(), layout, 8i64)

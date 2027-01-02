@@ -129,7 +129,7 @@ test "dat pointer layouts" {
 }
 
 test "dat minimal ItemClasses fixture" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let raw = std.sys.Fs.read("../tests/fixtures/minimal_data/Data/ItemClasses.datc64")?
         let fields = schema(1i64, "", "ItemClasses", 8i64)?
         let table = open_dat(raw, fields, 8i64)
@@ -268,7 +268,7 @@ test "dat language and requirement oracle" {
 }
 
 test "dat catalog and schema data" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let specs = catalog(1i64, "")?
         assert specs.len() == 999u64
         let found: TableSpec = TableSpec { name: "", header: -1i64, description: "" }

@@ -69,7 +69,7 @@ fn ct_rejection_stage(args: Vec<str>, index: CommandIndex) -> (bool, str, i64) n
 }
 
 test "route help metadata matches route cases for every documented command" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.game.SchemaStore.Live } {
         let index = load_index()?
         let cases = ct_read_fixture("../tests/fixtures/route-cases.tsv")?
         let routes: i64 = 0i64
@@ -100,7 +100,7 @@ test "route help metadata matches route cases for every documented command" {
 }
 
 test "direct help and --help parse to the same documented route" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.game.SchemaStore.Live } {
         let index = load_index()?
         let cases = ct_read_fixture("../tests/fixtures/route-cases.tsv")?
         let routes: i64 = 0i64
@@ -125,7 +125,7 @@ test "direct help and --help parse to the same documented route" {
 }
 
 test "route metadata advertises every flags-column option from the cases fixture" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.game.SchemaStore.Live } {
         let index = load_index()?
         let cases = ct_read_fixture("../tests/fixtures/route-cases.tsv")?
         let checked: i64 = 0i64
@@ -155,7 +155,7 @@ test "route metadata advertises every flags-column option from the cases fixture
 }
 
 test "invalid choices and secret-bearing flags are rejected without leaking values" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.game.SchemaStore.Live } {
         let index = load_index()?
         for route in ["advanced", "data", "poe2wiki", "dat", "fetch", "export", "gem-review", "settings", "setup", "update"] {
             let args: Vec<str> = ["pypoe", route.clone(), "--help"]
@@ -199,7 +199,7 @@ test "invalid choices and secret-bearing flags are rejected without leaking valu
 }
 
 test "rejection fixture rows stop before dispatch with exit code 2" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let index = load_index()?
         let rows = ct_read_fixture("../tests/fixtures/rejections.tsv")?
         let total: i64 = 0i64
@@ -227,7 +227,7 @@ test "rejection fixture rows stop before dispatch with exit code 2" {
 }
 
 test "rows option consumes two values and item export rejects it" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.game.SchemaStore.Live } {
         let index = load_index()?
         let parsed = rl_parse_command(["pypoe", "mod", "export", "--rows", "0", "5"], index)
         assert parsed.0 == 0i64

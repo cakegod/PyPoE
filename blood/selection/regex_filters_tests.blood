@@ -5,7 +5,7 @@ namespace pypoe_blood.selection
 priv struct RegexExample { pattern: str, subject: str, expected: i32 }
 
 test "start matching matches python on common patterns" {
-    provide { SelectionRegex } {
+    provide { SelectionRegex  } {
         let examples = [
             RegexExample { pattern: "(?=Any)Any$$", subject: "Any", expected: 1 },
             RegexExample { pattern: "(?=Any)Any$$", subject: "AnyOther", expected: 0 },
@@ -45,7 +45,7 @@ test "start matching matches python on common patterns" {
 }
 
 test "regex compiles once and rejects invalid patterns" {
-    provide { SelectionRegex } {
+    provide { SelectionRegex  } {
         let ebuf = Vec.filled(512u64, 0u8)
         let err = ebuf.view_of_mut()
         let handle = compile(std.bytes.of_str("(?=Any)Any$$").view_of(), mut err)
@@ -66,7 +66,7 @@ test "regex compiles once and rejects invalid patterns" {
 }
 
 test "regex errors are not silent nonmatches" {
-    provide { SelectionRegex } {
+    provide { SelectionRegex  } {
         let ebuf = Vec.filled(512u64, 0u8)
         let err = ebuf.view_of_mut()
         let handle = compile(std.bytes.of_str("(*NO_AUTO_POSSESS)(*NO_START_OPT)(a+)+$$").view_of(), mut err)
@@ -92,7 +92,7 @@ test "regex errors are not silent nonmatches" {
 }
 
 test "extended selector accepts only the lookahead subset" {
-    provide { SelectionRegex } {
+    provide { SelectionRegex  } {
         for supported in ["(?=Any)Any$$", "^(?!Other)(?:Any|AnyOther)$$", "(?=A.)A.*", "(?=\\$$)\\$$"] {
             assert supports_lookahead(std.bytes.of_str(supported).view_of())
             let ebuf = Vec.filled(512u64, 0u8)

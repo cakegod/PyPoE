@@ -197,7 +197,7 @@ fn gem_table_file(plan: GemTablePlan, name: str, required: bool, paths: Vec<str>
     (mut_raw, mut_found)
 }
 
-fn gem_load_table(plan: GemTablePlan, mut d: GemData, i: i64, required: bool, mut err: str) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+fn gem_load_table(plan: GemTablePlan, mut d: GemData, i: i64, required: bool, mut err: str) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let table = gem_specs()[i.to_u64()].clone()
     match d.tables.lookup(table.name.clone()) {
         Option.Some(loaded) => {
@@ -221,7 +221,7 @@ fn gem_load_table(plan: GemTablePlan, mut d: GemData, i: i64, required: bool, mu
         return true
     }
     let layout_err = "Unexpected DAT layout for ${table.name}. Check --patch and the local game files."
-    let cols = try { pypoe_blood.game.schema_cached(mut d.schemas, 2i64, d.build, table.name, 8i64)? } catch {
+    let cols = try { pypoe_blood.game.schema_columns(2i64, d.build, table.name, 8i64)? } catch {
         std.sys.IoError { .. } => { err.push(layout_err); return false }
         std.Malformed { .. } => { err.push(layout_err); return false }
         pypoe_blood.game.GameError.Failure { .. } => { err.push(layout_err); return false }
@@ -235,7 +235,7 @@ fn gem_load_table(plan: GemTablePlan, mut d: GemData, i: i64, required: bool, mu
     true
 }
 
-pub fn gem_require_table(plan: GemTablePlan, mut d: GemData, name: str, mut err: str) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn gem_require_table(plan: GemTablePlan, mut d: GemData, name: str, mut err: str) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let specs = gem_specs()
     for i in 0u64..specs.len() {
         if specs[i].name == name { return gem_load_table(plan, mut d, i.to_i64(), true, mut err) }
@@ -244,7 +244,7 @@ pub fn gem_require_table(plan: GemTablePlan, mut d: GemData, name: str, mut err:
     false
 }
 
-pub fn gem_load_tables(plan: GemTablePlan, mut d: GemData, use: GemUse, mut err: str) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn gem_load_tables(plan: GemTablePlan, mut d: GemData, use: GemUse, mut err: str) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let specs = gem_specs()
     for i in 0u64..specs.len() {
         let table = specs[i].clone()
@@ -256,7 +256,7 @@ pub fn gem_load_tables(plan: GemTablePlan, mut d: GemData, use: GemUse, mut err:
 }
 
 /// Resolve the patch layout and load the gem catalogue tables.
-pub fn gem_catalogue(mut plan: GemTablePlan, mut d: GemData, mut err: str, mode: GemCatalogueMode) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn gem_catalogue(mut plan: GemTablePlan, mut d: GemData, mut err: str, mode: GemCatalogueMode) -> bool needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let inspect = mode != GemCatalogueMode.Catalogue
     let catalogue_only = mode == GemCatalogueMode.Find
     let built = gem_plan_requests(plan, d, catalogue_only)
@@ -390,7 +390,7 @@ pub fn gem_catalogue_names(d: GemData) -> Vec<str> {
 }
 
 /// Load every gem table for source inspection (all uses, optional when absent).
-pub fn gem_load_inspect(root: str, build: str, lang: str, mut err: str) -> (GemData, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn gem_load_inspect(root: str, build: str, lang: str, mut err: str) -> (GemData, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let plan = GemTablePlan {}
     let d = GemData { root: root.clone(), build: build.clone(), lang: lang.clone(),
         strings: Map.new<str, str>() }
@@ -403,7 +403,7 @@ pub fn gem_load_inspect(root: str, build: str, lang: str, mut err: str) -> (GemD
 }
 
 /// Load the catalogue, skill and support tables for an export run.
-pub fn gem_load_client(root: str, build: str, lang: str, mut err: str, inspect: bool) -> (GemData, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
+pub fn gem_load_client(root: str, build: str, lang: str, mut err: str, inspect: bool) -> (GemData, bool) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore } {
     let plan = GemTablePlan {}
     let d = GemData { root: root.clone(), build: build.clone(), lang: lang.clone(),
         strings: Map.new<str, str>() }

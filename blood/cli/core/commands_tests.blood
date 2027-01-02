@@ -3,7 +3,7 @@ namespace pypoe_blood.cli
 // (command metadata, option rules, invalid choices and unknown-option masking).
 
 test "command metadata loads the pypoe root slice" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let index = load_index()?
         let root = command_info(index, "pypoe")?
         assert root.program == "pypoe"
@@ -23,7 +23,7 @@ test "command metadata loads the pypoe root slice" {
 }
 
 test "invalid subcommand reports a typed usage error and suggestion" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let index = load_index()?
         let root = command_info(index, "pypoe")?
         let err = try {
@@ -39,7 +39,7 @@ test "invalid subcommand reports a typed usage error and suggestion" {
 }
 
 test "unknown option never echoes a password value" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let index = load_index()?
         let root = command_info(index, "pypoe")?
         let long = unknown_option(root, "--password=hunter2")
@@ -60,7 +60,7 @@ test "unknown option never echoes a password value" {
 }
 
 test "check_directory rejects stdout and regular files" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let command = Command {
             program: "pypoe table export",
             children: "", options: "", directories: "--output-dir", required: "",

@@ -27,7 +27,7 @@ fn reference_view() -> View {
 }
 
 test "embedded evidence escapes raw HTML in the inspector page" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let page = html("{\"id\":\"</script><img src=x>\"}")
         assert insp_has_text(page, "\\u003c/script>\\u003cimg src=x>")
         assert !insp_has_text(page, "<img src=x>")

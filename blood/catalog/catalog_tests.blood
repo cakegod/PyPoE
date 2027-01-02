@@ -34,7 +34,7 @@ fn catalog_read_text(path: str) -> str needs { std.sys.Fs } {
 }
 
 test "rows split shards, deduplicate ids and record unindexed rows" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("bloodrelease")?
         let root = td.path().clone()
         let none: Vec<str> = []
@@ -70,7 +70,7 @@ test "rows split shards, deduplicate ids and record unindexed rows" {
 }
 
 test "zero id is indexed and is never the blank group" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("bloodrelease")?
         let root = td.path().clone()
         let none: Vec<str> = []
@@ -91,7 +91,7 @@ test "zero id is indexed and is never the blank group" {
 }
 
 test "partial page flush keeps accumulated byte size across blocks" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("bloodreleaseflush")?
         let cat = Catalog {}
         let none: Vec<str> = []

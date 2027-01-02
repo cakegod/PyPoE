@@ -64,7 +64,7 @@ test "generation integrity round-trips and rejects truncation" {
 }
 
 test "content objects are addressed by SHA-256 and validated on read" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let root = "../.cache/knowledge-test-objects"
         clean_dir(root)
         let store = Store { root: root.clone() }
@@ -95,7 +95,7 @@ test "content objects are addressed by SHA-256 and validated on read" {
 }
 
 test "indexed assets isolate archived and missing files from loose files" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let data: Vec<u8> = []
         let archived: [u8] = "archived"
         append_file(mut data, "metadata/test.it", archived, true)

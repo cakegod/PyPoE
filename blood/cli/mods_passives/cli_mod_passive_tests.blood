@@ -85,7 +85,7 @@ fn ct_mod_tables() -> CmpModTables {
 }
 
 test "mod export emits infobox fields for wikitext and lua" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
         let request = CmpRequest {}
         request.game_id = 2i64
         request.names.push("Fire Damage")
@@ -120,7 +120,7 @@ test "mod export emits infobox fields for wikitext and lua" {
 }
 
 test "mod export selects rows and reports empty selections" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
         let rows = CmpRows {}
         rows.start = 0i64
         rows.stop = 1i64
@@ -150,7 +150,7 @@ test "mod export selects rows and reports empty selections" {
 }
 
 test "passive export emits passive pages and alternate fields" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
         let passives = ct_table(
             "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
             [
@@ -215,7 +215,7 @@ test "passive export emits passive pages and alternate fields" {
 }
 
 test "passive and mastery exports collect artwork when images are enabled" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
         let passives = ct_table(
             "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
             [[CtValue.Str("PassiveLava"), CtValue.Str("Lava Lash"), CtValue.Str(""), CtValue.Str("Art/2DArt/SkillIcons/lavalash.dds"), CtValue.Int(0), CtValue.Int(0)]],
@@ -256,7 +256,7 @@ test "passive and mastery exports collect artwork when images are enabled" {
 }
 
 test "mod/passive writer stages artwork and keeps drafts on blocked images" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-cmp-art")?
         let root = td.path().clone()
         let made = try { std.sys.Fs.make_dir_all("${root}/Art/2DArt/SkillIcons")?; true } catch { std.sys.IoError { .. } => false }
@@ -309,7 +309,7 @@ fn ct_mastery_arts() -> pypoe_blood.game.Table {
 }
 
 test "mastery export emits wikitext and lua pages and selection errors" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
         let groups = ct_mastery_groups()
         let passives = ct_mastery_passives()
         let arts = ct_mastery_arts()
@@ -351,7 +351,7 @@ test "mastery export emits wikitext and lua pages and selection errors" {
 }
 
 test "cli mod export reports missing tables and rejects unknown routes" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-cmp-cli")?
         let inv = RouteInvocation {}
         inv.program = "pypoe mod"
@@ -467,7 +467,7 @@ test "keyword export counts unmatched rules file rows" {
 }
 
 test "passive export increments skipped for rows with empty id or name" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
     let passives = ct_table(
         "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
         [
@@ -492,7 +492,7 @@ test "passive export increments skipped for rows with empty id or name" {
 
 
 test "mod export marks DNT-UNUSED pages local and keeps regular pages non-local" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
         let tables = ct_mod_tables()
         tables.mods = ct_table(
             "Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int MaxLevel:int GameMode:int Stat1:int Stat1Min:int Stat1Max:int",
@@ -525,7 +525,7 @@ test "mod export marks DNT-UNUSED pages local and keeps regular pages non-local"
 }
 
 test "mod export suppresses dummy conflict only for a complete stat set" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
         let mods = isr_table(
             "Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int MaxLevel:int GameMode:int ModType:int Stat1:int Stat1Min:int Stat1Max:int Stat2:int Stat2Min:int Stat2Max:int",
             [[IsrValue.Str("ModConflict"), IsrValue.Str("Dummy Conflict"), IsrValue.Int(1), IsrValue.Int(1), IsrValue.Int(1), IsrValue.Int(100), IsrValue.Int(1), IsrValue.Int(0), IsrValue.Int(0), IsrValue.Int(1), IsrValue.Int(1), IsrValue.Int(0), IsrValue.Int(2), IsrValue.Int(2)]],

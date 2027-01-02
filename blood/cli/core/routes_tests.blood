@@ -1,7 +1,7 @@
 namespace pypoe_blood.cli
 
 test "config commands persist, read and clear settings" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-routes-config")?
         let path = td.join("profile.conf") ?? ""
         let rc_set = run_routes(["pypoe", "config", "set", "language", "French", "--config", path.clone()])
@@ -24,7 +24,7 @@ test "config commands persist, read and clear settings" {
 }
 
 test "unique export writes lua escaping and folder drafts without overwrite" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-routes-unique")?
         let snapshot = "../pypoe/resources/poe2/poe2db_uniques.json"
         let lua_path = td.join("widowhail.lua") ?? ""
@@ -66,7 +66,7 @@ test "unique export writes lua escaping and folder drafts without overwrite" {
 }
 
 test "routes validate and dispatch without placeholder output" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         assert (run_routes(["pypoe", "gem", "export"])) == 2i64
         assert (run_routes(["pypoe", "gem", "export", "--id", "bad"])) == 2i64
         assert (run_routes(["pypoe", "wiki", "review"])) == 2i64
@@ -88,7 +88,7 @@ fn td_check_placeholder_free() needs { std.sys.Fs } {
 }
 
 test "split route modules share command help with the table forwarder" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.tables.ParquetCodec, pypoe_blood.tables.TableIo } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.tables.ParquetCodec, pypoe_blood.tables.TableIo, pypoe_blood.game.SchemaStore.Live } {
         let table_catalog = pypoe_blood.cli.load_command("pypoe table catalog")?
         assert table_catalog.text.contains("Usage: pypoe table catalog")
         let item_export = pypoe_blood.cli.load_command("pypoe item export")?

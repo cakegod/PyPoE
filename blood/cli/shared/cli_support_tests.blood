@@ -66,7 +66,7 @@ test "shared table spec lookup accepts all DAT suffixes" {
 }
 
 test "shared publish writes files, refuses overwrite and allows existing directory" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-cs-publish")?
         let pages: Vec<CsOutPage> = [
             CsOutPage { label: "one.txt", body: "first" },
@@ -104,7 +104,7 @@ test "path overlap normalizes separators, dots and sibling prefixes" {
 }
 
 test "staged artwork failure removes the staging directory and leaves no destination" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-stage")?
         let images = td.join("images") ?? ""
         let missing: Vec<CsArtwork> = [CsArtwork { path: "Art/Missing.dds", label: "Missing inventory icon.dds", mode: "" }]
@@ -121,7 +121,7 @@ test "staged artwork failure removes the staging directory and leaves no destina
 }
 
 test "shared file helpers read relative data and report unknown tables" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let (rules, ok) = cs_read_text_rel("data/field-rules.tsv")
         assert ok && rules.len() > 0u64
         let err = try { cs_load_table("/tmp/no-such-blood-root", "1.0.0.5.2", "English", 2i64, "NoSuchTable")?; "" } catch {

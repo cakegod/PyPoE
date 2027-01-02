@@ -219,7 +219,7 @@ test "numeric index and edits" {
 }
 
 test "relations and enum tables" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let a = ints(6i64, [0i64, 1i64, 0i64, 0i64, 10i64, 1i64, 1i64, 2i64, 1i64, 1i64, 20i64, 2i64, 2i64, 3i64, 3i64, 0xfefefefei64, 30i64, 3i64])
         let b = ints(1i64, [10i64, 20i64, 30i64])
         let fields = layout("ForeignKey:int ForeignKeyOffset:int ForeignKeyMismatch:int ForeignKeyNone:int ForeignKeyCellValue:int ConstTest:int", 4i64)

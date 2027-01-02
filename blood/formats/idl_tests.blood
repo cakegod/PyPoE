@@ -1,7 +1,7 @@
 namespace pypoe_blood.formats
 
 test "idl reads fixture records, sources and warnings" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let raw = std.sys.Fs.read("formats/tests/fixtures/test.idl")?
         let file = IdlFile {}
         assert parse_idl(raw, mut file)
@@ -35,7 +35,7 @@ test "same_record compares every field" {
 }
 
 test "idl writes the BOM UTF-16LE fixture" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let write_data = IdlFile {}
         write_data.records.push(IdlRecord { destination: "Art/2DArt/Test1", source: "Art/Textures/Test.dds", x1: 0i64, y1: 0i64, x2: 1i64, y2: 1i64 })
         write_data.records.push(IdlRecord { destination: "Art/2DArt/Test2", source: "Art/Textures/Test.dds", x1: 1i64, y1: 0i64, x2: 2i64, y2: 1i64 })

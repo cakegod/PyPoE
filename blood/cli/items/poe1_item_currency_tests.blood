@@ -17,7 +17,7 @@ test "poe1 currency descriptions convert LF to br and drop CR" {
 }
 
 test "poe1 currency fields require loaded relation tables" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let fields: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
         let links = pypoe_blood.game.Links {}
         let err = item1_currency_fields(ItemCurrency1 {}, links, "Currency", 0i64, mut fields)

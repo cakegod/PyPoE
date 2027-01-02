@@ -74,7 +74,7 @@ fn isr_csd(root: str, name: str, text: str) -> bool needs { std.sys.Fs } {
 }
 
 test "outcome mod rendering uses CSD descriptions and detects conflicting ranges" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-item-csd")?
         let root = td.path().clone()
         let source = "description\n1 local_fire_damage_+%\n1\n# \"{0}% increased Fire Damage\"\n"
@@ -108,7 +108,7 @@ test "outcome mod rendering uses CSD descriptions and detects conflicting ranges
 }
 
 test "soulcore stat lines use CSD translation" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-soulcore-csd")?
         let root = td.path().clone()
         let source = "description\n1 fire_damage_+%\n1\n# \"{0}% increased Fire Damage\"\n"

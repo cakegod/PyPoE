@@ -105,7 +105,7 @@ test "scale stat and stat number formatting" {
 }
 
 test "translate with the reference descriptions fixture" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let raw = std.sys.Fs.read("../tests/unit/game/formats/fixtures/Metadata/StatDescriptions/descriptions_base.txt")?
         let decoded = stat_text(raw.view_of(), false)
         assert decoded.1

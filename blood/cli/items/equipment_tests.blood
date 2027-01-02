@@ -79,7 +79,7 @@ test "invalid item filters return a typed usage error" {
 }
 
 test "definition inheritance handles missing bases and cycles" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let root = "/nonexistent-pypoe-root"
         let defs = Definitions { entries: [] }
         let tags1 = ""

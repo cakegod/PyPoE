@@ -18,8 +18,8 @@ test "passive radius replaces nearby links in tenths of a metre" {
 }
 
 test "poe2 passive artwork resolves 4k siblings" {
-    provide { std.sys.MemFs } {
-      provide { pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.MemFs , pypoe_blood.game.SchemaStore.Live } {
+      provide { pypoe_blood.storage.StorageCodec  } {
         let ok = try {
             std.sys.Fs.create_dir("/icons")?;
             std.sys.Fs.create_dir("/icons/4k")?;
@@ -41,8 +41,8 @@ test "poe2 passive artwork resolves 4k siblings" {
 }
 
 test "poe2 passive artwork reports an unreadable index" {
-    provide { std.sys.MemFs } {
-      provide { pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.MemFs , pypoe_blood.game.SchemaStore.Live } {
+      provide { pypoe_blood.storage.StorageCodec  } {
         let ok = try {
             std.sys.Fs.create_dir("/Bundles2")?;
             std.sys.Fs.write("/Bundles2/_.index.bin", [0u8, 1u8, 2u8, 3u8])?;

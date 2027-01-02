@@ -1,7 +1,7 @@
 namespace pypoe_blood.game
 
 test "english links match the reference fixtures" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let links = Links {}
         assert init_links(mut links, true)
         assert links.english("Blight Monsters and Blighted Bosses") == "[[Blight]] [[Monster|Monsters]] and Blighted [[Boss|Bosses]]"
@@ -18,7 +18,7 @@ test "english links match the reference fixtures" {
 }
 
 test "keyword semantics match reference" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let lang = Links {}
         assert init_links(mut lang, false)
         lang.terms.insert("Buff", "Buff (effect)")

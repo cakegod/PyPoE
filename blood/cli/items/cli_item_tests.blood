@@ -52,7 +52,7 @@ test "ascendancy bodies follow the wiki and lua templates" {
 }
 
 test "item and gem routes validate local data and arguments" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let inv = RouteInvocation { program: "pypoe", route: "item find" }
         assert (run_cli_item(inv)) == 1i64
         let gem_inv = RouteInvocation { program: "pypoe", route: "gem find" }
@@ -105,7 +105,7 @@ fn cit_definition(root: str, id: str, body: str) -> bool needs { std.sys.Fs } {
 }
 
 test "item export merges definition inheritance, belt implicit default and client help" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-ci-inherit")?
         let root = td.path().clone()
         let classes = td_safe(2i64, "1.0.0.5.2", "ItemClasses", [
@@ -158,7 +158,7 @@ test "item export merges definition inheritance, belt implicit default and clien
 }
 
 test "item export projects currency stack fields and map waystone fields" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-ci-components")?
         let root = td.path().clone()
         let classes = td_safe(2i64, "1.0.0.5.2", "ItemClasses", [
@@ -222,7 +222,7 @@ test "item export projects currency stack fields and map waystone fields" {
 }
 
 test "item export copies DDS artwork into images directory" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-ci-art")?
         let root = td.path().clone()
         let classes = td_safe(2i64, "1.0.0.5.2", "ItemClasses", [
@@ -268,7 +268,7 @@ test "item export copies DDS artwork into images directory" {
 }
 
 test "item export counts empty-name and missing-quest skipped rows" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-ci-skips")?
         let root = td.path().clone()
         let classes = td_safe(2i64, "1.0.0.5.2", "ItemClasses", [
@@ -340,7 +340,7 @@ test "item1_article keeps normal titles and skips missing special rows" {
 }
 
 test "item export counts item1_article skips in PoE 1 path" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-ci-poe1-article-skip")?
         let root = td.path().clone()
         let classes = td_safe(1i64, "3.30.0.9", "ItemClasses", [

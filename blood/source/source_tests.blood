@@ -146,7 +146,7 @@ test "source local path normalises and validates directories" {
 }
 
 test "source context resolves builds and schema fields from fixture data" {
-    provide { std.sys.Host, ContextStack.Live } {
+    provide { std.sys.Host, ContextStack.Live, pypoe_blood.game.SchemaStore.Live } {
         ContextStack.reset()
         let td = std.test.TempDir.with_prefix("bloodsource")?
         let base = td.path().clone()

@@ -554,7 +554,7 @@ priv fn layout_digest_for(game_id: i64, patch: str) -> str needs { std.sys.Fs } 
     selected_digest
 }
 
-pub fn resolve_specification(mut ctx: DataContext) -> str needs { std.sys.Fs } {
+pub fn resolve_specification(mut ctx: DataContext) -> str needs { pypoe_blood.game.SchemaStore, std.sys.Fs } {
     if ctx.resolved { return "" }
     let build = ""
     if ctx.game == 2i64 {
@@ -598,8 +598,8 @@ pub fn get_language(configured: str) -> str needs { ContextStack } {
     }
 }
 
-pub fn schema_fields(game_id: i64, patch: str, table: str, field: str) -> bool needs { std.sys.Fs } {
-    let columns = try { pypoe_blood.game.schema(game_id, patch, table, 8i64)? } catch {
+pub fn schema_fields(game_id: i64, patch: str, table: str, field: str) -> bool needs { pypoe_blood.game.SchemaStore } {
+    let columns = try { pypoe_blood.game.schema_columns(game_id, patch, table, 8i64)? } catch {
         std.sys.IoError { .. } => return false,
         std.Malformed { .. } => return false,
         pypoe_blood.game.GameError.Failure { .. } => return false,

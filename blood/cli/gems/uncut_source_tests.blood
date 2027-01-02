@@ -71,7 +71,7 @@ fn us_table(description: str, rows: Vec<Vec<(str, UsValue)>>) -> pypoe_blood.gam
 }
 
 test "uncut gem source archive captures base item and validates references" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
     let gem = pypoe_blood.gems.GemData {}
     let base = us_table("Id:ref|string ItemClass:ref|generic Name:ref|string DropLevel:int TagList:ref|list|ref|generic", [
         [("Id", UsValue.Str("Metadata/Gem")), ("ItemClass", UsValue.Int(0i64)),
@@ -125,7 +125,7 @@ test "uncut gem source archive captures base item and validates references" {
 }
 
 test "uncut gem archive rejects malformed related rows" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
     let gem = pypoe_blood.gems.GemData {}
     let base = us_table("Id:ref|string ItemClass:ref|generic", [
         [("Id", UsValue.Str("Metadata/Gem")), ("ItemClass", UsValue.Int(0i64))],

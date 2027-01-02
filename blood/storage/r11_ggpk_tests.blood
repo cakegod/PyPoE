@@ -90,7 +90,7 @@ fn r11_ggpk_index(payload: Vec<u8>) -> Vec<u8> {
 }
 
 test "r11 4k artwork resolves through a direct GGPK archive index" {
-    provide { std.sys.Host, StorageCodec } {
+    provide { std.sys.Host, StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("r11ggpk4k")?
         let root = td.path().clone()
         let probe = "icons/4k/present.dds"

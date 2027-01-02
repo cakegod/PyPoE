@@ -29,7 +29,7 @@ test "utf16 rejects odd length, lone surrogates and lone low halves" {
 }
 
 test "texture header validation before codec use" {
-    provide { TextureCodec } {
+    provide { TextureCodec  } {
     let t = Texture {}
     let short: [u8] = [0u8; 10]
     assert decode_dds(mut t, short) == "Invalid DDS header"
@@ -52,7 +52,7 @@ test "texture header validation before codec use" {
 }
 
 test "texture raw DX10 rgba path fills and flips channels" {
-    provide { TextureCodec } {
+    provide { TextureCodec  } {
     let dds: Vec<u8> = Vec.filled(148u64, 0u8)
     dds[0u64] = 68u8
     dds[1u64] = 68u8

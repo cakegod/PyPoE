@@ -31,7 +31,7 @@ fn check_text_item(file: KvFile, section: str, key: str, index: i64, expected: s
 }
 
 test "keyvalues read fixture with inherited sections" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let raw = fixture("formats/tests/fixtures/keyvalues.kv")
         assert raw.len() > 0u64
         let file = KvFile {}
@@ -54,7 +54,7 @@ test "keyvalues read fixture with inherited sections" {
 }
 
 test "keyvalues write matches the write fixture" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let memory = KvFile {}
         memory.version = 2
         memory.extends = ""
@@ -72,7 +72,7 @@ test "keyvalues write matches the write fixture" {
 }
 
 test "keyvalues merge appends and ordered values" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
     let parent = KvFile {}
     let child = KvFile {}
     kv_assign_int(mut parent, "Append", "key", 1, rules())
@@ -88,7 +88,7 @@ test "keyvalues merge appends and ordered values" {
 }
 
 test "keyvalues templates keep order from the extension rules" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
     for extension in [".ot", ".it"] {
         let template_rules = KvRules { extension: extension.clone() }
         let source = KvFile {}
@@ -114,7 +114,7 @@ test "keyvalues templates keep order from the extension rules" {
 }
 
 test "keyvalues reject cyclic and missing parents" {
-    provide { std.sys.MemFs } {
+    provide { std.sys.MemFs , pypoe_blood.game.SchemaStore.Live } {
         let cyclic_raw: Vec<u8> = Vec.new<u8>()
         encode_utf16le("version 2\nextends \"self\"", mut cyclic_raw, true)
         std.sys.Fs.create_dir("/tmp")?
@@ -135,7 +135,7 @@ test "keyvalues reject cyclic and missing parents" {
 }
 
 test "keyvalues effective output drops parent name" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let raw = fixture("formats/tests/fixtures/keyvalues.kv")
         let effective = KvFile {}
         assert read_kv(mut effective, raw, "formats/tests/fixtures", rules())
@@ -156,7 +156,7 @@ test "keyvalues effective output drops parent name" {
 }
 
 test "keyvalues abstract flag round trips" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
     let abstract = KvFile {}
     abstract.version = 2
     abstract.abstract = true
@@ -175,7 +175,7 @@ test "keyvalues abstract flag round trips" {
 }
 
 test "keyvalues utf16 surrogate validation and scalar parsing" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
     let raw: [u8] = [0x00u8, 0xd8u8, 0x00u8]
     let bad = ""
     assert decode_utf16(raw, mut bad) == false

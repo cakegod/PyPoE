@@ -1,7 +1,7 @@
 namespace pypoe_blood.cli
 
 test "catalog layouts are non-empty and parse for both word sizes" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let poe1 = pypoe_blood.game.catalog(1i64, "")?
         assert poe1.len() > 0u64
         let checked = false

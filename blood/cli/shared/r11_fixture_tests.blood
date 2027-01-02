@@ -65,7 +65,7 @@ fn r11_passive_tables(passives: pypoe_blood.game.Table, alternate: pypoe_blood.g
 }
 
 test "r11 passive alternate table success clears a table-backed primary miss" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
         let passives = r11_table(
             "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
             [[R11Value.Str("PrimaryOnly"), R11Value.Str("Primary Only"), R11Value.Str(""), R11Value.Str("Art/2DArt/SkillIcons/p.dds"), R11Value.Int(0), R11Value.Int(0)]],
@@ -88,7 +88,7 @@ test "r11 passive alternate table success clears a table-backed primary miss" {
     }
 }
 
-fn r11_empty_dat(table: str) -> Vec<u8> needs { std.sys.Fs } {
+fn r11_empty_dat(table: str) -> Vec<u8> needs { pypoe_blood.game.SchemaStore } {
     let cols = try { pypoe_blood.game.schema(2i64, "1.0.1.2.3", table, 8i64)? } catch {
         std.sys.IoError { .. } => Vec.new<pypoe_blood.game.Column>(),
         std.Malformed { .. } => Vec.new<pypoe_blood.game.Column>(),
@@ -102,7 +102,7 @@ fn r11_empty_dat(table: str) -> Vec<u8> needs { std.sys.Fs } {
 }
 
 test "r11 gem export reports gems.json manifest write failure" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("r11gemmanifest")?
         let root = td.path().clone()
         std.sys.Fs.make_dir_all("${root}/Data/Balance") ?? ()

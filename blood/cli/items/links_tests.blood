@@ -1,7 +1,7 @@
 namespace pypoe_blood.cli
 
 test "english links and keyword markup preserve the fixture contract" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let links = pypoe_blood.game.Links {}
         assert links.init_links(true)
         assert links.english("Blight Monsters and Blighted Bosses")
@@ -19,7 +19,7 @@ test "english links and keyword markup preserve the fixture contract" {
 }
 
 test "keyword overrides and strip modes follow reference fixture" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let lang = pypoe_blood.game.Links {}
         assert lang.init_links(false)
         lang.overrides.insert("Armour", "Armour\tArm|Limb\tArmour|Gear")

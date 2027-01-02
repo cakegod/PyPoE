@@ -68,7 +68,7 @@ fn tj_string_table(text: str) -> pypoe_blood.game.Table {
     pypoe_blood.game.open_dat(data, cols, 8i64)
 }
 
-fn tj_fixture_table() -> (pypoe_blood.game.Table, pypoe_blood.game.TableSpec) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, pypoe_blood.game.GameError } {
+fn tj_fixture_table() -> (pypoe_blood.game.Table, pypoe_blood.game.TableSpec) needs { pypoe_blood.game.SchemaStore, std.sys.Fs } fails { std.sys.IoError, std.Malformed, pypoe_blood.game.GameError } {
     let raw = std.sys.Fs.read("../tests/fixtures/minimal_data/Data/ItemClasses.datc64")?
     let fields = pypoe_blood.game.schema(1i64, "", "ItemClasses", 8i64)?
     let table = pypoe_blood.game.open_dat(raw, fields, 8i64)
@@ -81,7 +81,7 @@ fn tj_fixture_table() -> (pypoe_blood.game.Table, pypoe_blood.game.TableSpec) ne
 }
 
 test "header_pair selects compact, objects and pretty metadata" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let pretty = header_pair(7384i64, false, false)?
         assert pretty.0.starts_with("[\n            {\n                \"name\": \"Id\"")
         assert pretty.1 == "[]"
@@ -168,7 +168,7 @@ test "empty tables and multiple tables join as one array" {
 }
 
 test "fixture writer matches Python oracle bodies" {
-    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let pair = tj_fixture_table()?
         let table = pair.0
         let spec = pair.1

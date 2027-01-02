@@ -50,7 +50,7 @@ test "path helpers and HTML escaping" {
 }
 
 test "path_free uses the fs service" {
-    provide { std.sys.MemFs } {
+    provide { std.sys.MemFs , pypoe_blood.game.SchemaStore.Live } {
         assert path_free("out/report.tsv")
         assert !path_free("")
         assert !path_free("out/")

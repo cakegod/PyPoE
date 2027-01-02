@@ -1,7 +1,7 @@
 namespace pypoe_blood.cli
 
 test "command argument help masks passwords and suggests typos" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let root = load_command("pypoe")?
         let masked = unknown_option(root, "--wiki-password=private")
         match masked {
@@ -26,7 +26,7 @@ test "command argument help masks passwords and suggests typos" {
 }
 
 test "command rules, similarity and directory checks reject invalid values" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let root = load_command("pypoe")?
         assert !option_rule(root, "--no-such-option").found
         assert similarity("table", "table") == 1.0f64

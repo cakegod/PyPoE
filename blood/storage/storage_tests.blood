@@ -97,7 +97,7 @@ test "storage brotli decodes hello" {
 }
 
 test "storage extracts loose fixture" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let found = load_unindexed("../tests/fixtures/minimal_data", "Data/ItemClasses.datc64")
         assert found.present && found.readable
         assert found.data.len() == 22081u64
@@ -109,7 +109,7 @@ test "storage extracts loose fixture" {
 }
 
 test "storage reads GGPK file records and falls back to loose" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("bloodggpk")?
         let root = td.path().clone()
         let archive_data = st_build_ggpk("hello world")
@@ -133,7 +133,7 @@ test "storage reads GGPK file records and falls back to loose" {
 }
 
 test "storage extraction rejects unsafe trees before writing" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("bloodextract")?
         let base = td.path().clone()
         let bad: Vec<ExtractEntry> = [ExtractEntry { path: "a/../b", data: [], is_file: true }]
@@ -213,7 +213,7 @@ test "storage directory stream collects relevant paths" {
 }
 
 test "storage unpack decodes Ooz block and rejects bad sizes" {
-    provide { StorageCodec } {
+    provide { StorageCodec  } {
         let packed: Vec<u8> = [0x4cu8, 6u8, 97u8, 98u8, 99u8]
         let decoded = unpack(packed.view_of(), 3i64)
         assert decoded.1
@@ -228,7 +228,7 @@ test "storage unpack decodes Ooz block and rejects bad sizes" {
 }
 
 test "storage unpack decodes real Kraken RLE block and rejects corrupt streams" {
-    provide { StorageCodec } {
+    provide { StorageCodec  } {
         // Real Kraken run-length stream from tools/runtime_benchmark.py:
         // header 0x8c 0x06, RLE quantum 0x07 0xff 0xff, byte 0x41.
         // The same six bytes decode with pyooz ooz.decompress to 262144 'A's.

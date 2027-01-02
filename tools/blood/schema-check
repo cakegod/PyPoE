@@ -1,0 +1,3 @@
+#!/bin/sh
+# Verify blood/data/headers.bin and table-index.tsv against the TSV schema source.
+exec "$(CDPATH= cd -- "$(dirname "$0")" && pwd)/schema-gen" --check "$@"

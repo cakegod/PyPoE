@@ -1,0 +1,239 @@
+#!/usr/bin/env perl
+# Generate blood/data/headers.bin and refresh column_offset in table-index.tsv
+# from the TSV schema source. Use --check to verify without writing.
+use strict; use warnings; use FindBin; use File::Spec;
+my $root = File::Spec->rel2abs(File::Spec->catdir($FindBin::Bin, '..', '..'));
+my $dir = "$root/blood/data";
+my $check = 0; my $quiet = 0;
+for (@ARGV) { $check = 1 if $_ eq '--check'; $quiet = 1 if $_ eq '--quiet'; }
+sub slurp { my ($p)=@_; open my $fh,'<:raw',$p or die "schema-gen: cannot read $p: $!\n"; local $/; my $s=<$fh>; close $fh; return $s; }
+sub lines { my ($s)=@_; my @r=split /\n/, $s; pop @r if @r && $r[-1] eq ''; return @r; }
+sub die_bad { print STDERR "schema-check: $_[0]\n"; exit 1; }
+# JSON compact escaping matching Python json.dumps(ensure_ascii=False,separators=(',',':')).
+sub jstr {
+    my ($s)=@_;
+    my $o = '';
+    for my $i (0..length($s)-1) {
+        my $c = substr($s,$i,1); my $v = ord($c);
+        if ($c eq '"') { $o .= '\\"' }
+        elsif ($c eq '\\') { $o .= '\\\\' }
+        elsif ($c eq "\b") { $o .= '\\b' }
+        elsif ($c eq "\f") { $o .= '\\f' }
+        elsif ($c eq "\n") { $o .= '\\n' }
+        elsif ($c eq "\r") { $o .= '\\r' }
+        elsif ($c eq "\t") { $o .= '\\t' }
+        elsif ($v < 32) { $o .= sprintf('\\u%04x',$v) }
+        else { $o .= $c }
+    }
+    return '"' . $o . '"';
+}
+sub jval {
+    my ($v,$kind)=@_; # kind: str,int,bool,null
+    return 'null' if $kind eq 'null';
+    return $v ? 'true' : 'false' if $kind eq 'bool';
+    return $v if $kind eq 'int';
+    return jstr($v);
+}
+sub cmpver {
+    my ($a,$b)=@_; my @x=split /\./,$a; my @y=split /\./,$b; my $n=@x>@y?@x:@y;
+    for my $i (0..$n-1) { my $d=($x[$i]//0)-($y[$i]//0); return $d<=>0 if $d; }
+    return 0;
+}
+# Read schema.tsv: game, version, table, description
+my (%sbase,%sover);
+for my $line (lines(slurp("$dir/schema.tsv"))) {
+    my ($g,$v,$t,$d) = split /\t/, $line, 4;
+    die_bad("bad schema.tsv row: $line") unless defined $d;
+    if ($v eq '') { $sbase{"$g\t$t"} = $d; }
+    else { push @{$sover{"$g\t$t"}}, [$v,$d]; }
+}
+sub layout_for {
+    my ($g,$v,$t)=@_; my $d = $sbase{"$g\t$t"} // '';
+    for my $ov (@{$sover{"$g\t$t"} || []}) {
+        if ($v ne '' && cmpver($ov->[0],$v) <= 0) { $d = $ov->[1]; }
+    }
+    return $d;
+}
+# Read field-rules.tsv
+# game version table field kind key key_id enum unique file_path file_ext display_type description depends_on
+my (%exact_rules,%base_rules,%exact_seen);
+for my $line (lines(slurp("$dir/field-rules.tsv"))) {
+    my @f = split /\t/, $line, -1;
+    die_bad("field-rules.tsv expects 14 columns, got ".scalar(@f).": $line") unless @f == 14;
+    my ($g,$v,$t,$field,$kind,$key,$kid,$enum,$uniq,$fp,$fe,$dt,$desc,$dep) = @f;
+    die_bad("bad field-rules kind '$kind'") unless $kind =~ /^(field|table|alias|zip|virtual)$/;
+    my $rk = "$g\t$v\t$t";
+    $exact_seen{$rk} = 1 if $v ne '';
+    next if $kind eq 'table';
+    my $r = { field=>$field, kind=>$kind, key=>$key, key_id=>$kid, enum=>$enum, unique=>$uniq,
+              file_path=>$fp, file_ext=>$fe, display_type=>$dt, description=>$desc, depends_on=>$dep };
+    if ($v eq '') { push @{$base_rules{"$g\t$t"}}, $r; }
+    else { push @{$exact_rules{$rk}}, $r; }
+}
+sub rules_for {
+    my ($g,$v,$t)=@_; my $rk = "$g\t$v\t$t";
+    if ($v ne '' && $exact_seen{$rk}) { return $exact_rules{$rk} || []; }
+    return $base_rules{"$g\t$t"} || [];
+}
+sub layout_fields {
+    my ($desc)=@_; my @f;
+    for my $tok (split /\s+/, $desc) {
+        next if $tok eq '';
+        my $p = index($tok, ':'); die_bad("schema field missing ':': $tok") if $p < 0;
+        push @f, [substr($tok,0,$p), substr($tok,$p+1)];
+    }
+    return @f;
+}
+sub header_compact {
+    my ($g,$v,$t)=@_;
+    my $desc = layout_for($g,$v,$t);
+    my @fields = layout_fields($desc);
+    my %by = map { $_->{field} => $_ } grep { $_->{kind} eq 'field' } @{rules_for($g,$v,$t)};
+    for my $name (keys %by) {
+        die_bad("field rule $g/$v/$t.$name has no column in schema.tsv") unless grep { $_->[0] eq $name } @fields;
+    }
+    my @cols;
+    my $rowid = 0;
+    for my $f (@fields) {
+        my ($name,$type) = @$f; my $r = $by{$name};
+        my $key = $r && $r->{key} ne '' ? jstr($r->{key}) : 'null';
+        my $kid = $r && $r->{key_id} ne '' ? jstr($r->{key_id}) : 'null';
+        my $enum = $r && $r->{enum} ne '' ? jstr($r->{enum}) : 'null';
+        my $uniq = ($r && $r->{unique} eq 'true') ? 'true' : 'false';
+        my $fp = ($r && $r->{file_path} eq 'true') ? 'true' : 'false';
+        my $fe = $r && $r->{file_ext} ne '' ? jstr($r->{file_ext}) : 'null';
+        my $dt = $r && $r->{display_type} ne '' ? jstr($r->{display_type}) : '"{0}"';
+        my $descv = $r && $r->{description} ne '' ? jstr($r->{description}) : 'null';
+        push @cols, '{"name":'.jstr($name).',"rowid":'.$rowid.',"type":'.jstr($type).',"key":'.$key.',"key_id":'.$kid.',"key_offset":0,"enum":'.$enum.',"unique":'.$uniq.',"file_path":'.$fp.',"file_ext":'.$fe.',"display":null,"display_type":'.$dt.',"description":'.$descv.'}';
+        $rowid++;
+    }
+    my @virt;
+    my $vr = 0;
+    for my $r (@{rules_for($g,$v,$t)}) {
+        next if $r->{kind} eq 'field';
+        my @fs = $r->{depends_on} eq '' ? () : split /,/, $r->{depends_on};
+        push @virt, '{"name":'.jstr($r->{field}).',"rowid":'.$vr.',"fields":['.join(',',map { jstr($_) } @fs).'],"zip":'.($r->{kind} eq 'zip' ? 'true':'false').',"alias":'.($r->{kind} eq 'alias' ? 'true':'false').'}';
+        $vr++;
+    }
+    return ('['.join(',',@cols).']', '['.join(',',@virt).']');
+}
+# Read table-index.tsv
+my @ti;
+for my $line (lines(slurp("$dir/table-index.tsv"))) {
+    my @f = split /\t/, $line, -1;
+    die_bad("table-index.tsv expects 8 columns, got ".scalar(@f).": $line") unless @f == 8;
+    push @ti, \@f;
+}
+# Build unique record table in first-occurrence order over table-index rows.
+my (%rec_index, @records);
+for my $r (@ti) {
+    my ($g,$v,$t) = @$r; $t =~ s/\.dat$//;
+    my ($hs,$vs) = header_compact($g,$v,$t);
+    my $key = $hs."\0".$vs;
+    if (!exists $rec_index{$key}) {
+        $rec_index{$key} = scalar(@records);
+        push @records, [$hs,$vs];
+    }
+}
+my %pool; my @parts; my $alen = 0; my @entries;
+sub add_str {
+    my ($s) = @_;
+    return @{$pool{$s}} if exists $pool{$s};
+    my $len = length($s);
+    my $off = $alen;
+    push @parts, $s; $alen += $len;
+    $pool{$s} = [$off,$len];
+    return ($off,$len);
+}
+for my $rec (@records) {
+    my ($a,$b) = add_str($rec->[0]);
+    my ($c,$d) = add_str($rec->[1]);
+    push @entries, [$a,$b,$c,$d];
+}
+my $count = scalar(@records);
+my $head_len = 8 + 16*$count;
+my $blob = 'HPH1' . pack('V', $count);
+for my $e (@entries) { $blob .= pack('VVVV', @$e); }
+$blob .= join('', @parts);
+# Update in-memory table-index offsets in the same order.
+for my $r (@ti) {
+    my ($g,$v,$t) = @$r; $t =~ s/\.dat$//;
+    my ($hs,$vs) = header_compact($g,$v,$t);
+    my $idx = $rec_index{$hs."\0".$vs};
+    $r->[7] = 8 + 16*$idx;
+}
+my $ti_text = join("\n", map { join("\t", @$_) } @ti) . "\n";
+if ($check) {
+    my $errors = 0;
+    my $cur_h = -e "$dir/headers.bin" ? slurp("$dir/headers.bin") : '';
+    if ($cur_h ne $blob) { print STDERR "schema-check: headers.bin does not match the TSV source\n"; $errors++; }
+    my $cur_ti = slurp("$dir/table-index.tsv");
+    if ($cur_ti ne $ti_text) { print STDERR "schema-check: table-index.tsv column_offset values do not match generated records\n"; $errors++; }
+    # Verify every schema layout row (999 PoE1 + 1312 PoE2 base + 200 overrides = 2511)
+    my ($n1,$n2base,$nover) = (0,0,0);
+    for my $line (lines(slurp("$dir/schema.tsv"))) {
+        my ($g,$v,$t,$d) = split /\t/, $line, 4;
+        if ($g eq '1' && $v eq '') { $n1++; } elsif ($g eq '2' && $v eq '') { $n2base++; } else { $nover++; }
+        my @fields = layout_fields($d);
+        my ($hs,$vs) = header_compact($g,$v,$t);
+        if (!exists $rec_index{$hs."\0".$vs}) { print STDERR "schema-check: schema layout $g/$v/$t has no header record\n"; $errors++; }
+        # verify compact header columns match layout names/types
+    }
+    if ($n1 != 999 || $n2base != 1312 || $nover != 200) { print STDERR "schema-check: unexpected schema counts: PoE1=$n1 PoE2base=$n2base overrides=$nover\n"; $errors++; }
+    if ($count != 1699) { print STDERR "schema-check: expected 1699 unique header records, got $count\n"; $errors++; }
+    # validate arena records bounds and no duplicate content
+    if (substr($blob,0,4) ne 'HPH1') { print STDERR "schema-check: bad headers.bin magic\n"; $errors++; }
+    my $declared = unpack('V', substr($blob,4,4));
+    if ($declared != $count) { print STDERR "schema-check: header record count mismatch\n"; $errors++; }
+    my %seen;
+    for my $i (0..$count-1) {
+        my ($ho,$hl,$vo,$vl) = unpack('VVVV', substr($blob, 8+16*$i, 16));
+        if ($ho+$hl > $alen || $vo+$vl > $alen) { print STDERR "schema-check: record $i out of arena bounds\n"; $errors++; last; }
+        my $h = substr($blob, $head_len+$ho, $hl); my $v = substr($blob, $head_len+$vo, $vl);
+        my $k = $h."\0".$v;
+        if ($seen{$k}++) { print STDERR "schema-check: duplicate header record $i\n"; $errors++; last; }
+    }
+    # Every table-index row must point at the header record for its own layout.
+    for my $r (@ti) {
+        my ($g,$ver,$t) = @$r; $t =~ s/\.dat$//;
+        my ($hs,$vs) = header_compact($g,$ver,$t);
+        my $idx = $rec_index{$hs."\0".$vs};
+        my $wantoff = 8 + 16*$idx;
+        if ($r->[7] != $wantoff) { print STDERR "schema-check: table-index offset for $g/$ver/$t is $r->[7], expected $wantoff\n"; $errors++; last; }
+    }
+    # Reconstruct the effective game 2 catalogue per version from delta rows.
+    my %eff;
+    for my $r (grep { $_->[1] eq '' } @ti) { $eff{$r->[0]."\t".$r->[2]} = $r->[7]; }
+    my @vers = sort { cmpver($a,$b) } map { my %h; $h{$_->[1]}=1; keys %h } grep { $_->[0] eq '2' && $_->[1] ne '' } @ti;
+    for my $line (lines(slurp("$dir/schema.tsv"))) {
+        my ($g,$v,$t,$d) = split /\t/, $line, 4;
+        next unless $v eq '';
+        my $tab = "$t.dat";
+        my ($hs,$vs) = header_compact($g,$v,$t);
+        my $wantoff = 8 + 16*$rec_index{$hs."\0".$vs};
+        if (!exists $eff{"$g\t$tab"}) { print STDERR "schema-check: schema base layout $g/$t missing from table index\n"; $errors++; next; }
+        my $got = $eff{$g."\t".$tab} // '';
+        if ($got != $wantoff) { print STDERR "schema-check: table-index offset for base $g/$t is $got, expected $wantoff\n"; $errors++; }
+    }
+    my %g2base = map { $_ => $eff{"2\t$_"} } grep { /^2\t/ } keys %eff;
+    for my $v (@vers) {
+        my %cur = %g2base;
+        for my $r (grep { $_->[0] eq '2' && $_->[1] eq $v } @ti) { $cur{$r->[2]} = $r->[7]; }
+        for my $line (lines(slurp("$dir/schema.tsv"))) {
+            my ($g,$ver,$t,$d) = split /\t/, $line, 4;
+            next unless $ver eq $v;
+            my $tab = "$t.dat";
+            my ($hs,$vs) = header_compact($g,$ver,$t);
+            my $wantoff = 8 + 16*$rec_index{$hs."\0".$vs};
+            if (!exists $cur{$tab}) { print STDERR "schema-check: schema override $v $tab missing from effective table index\n"; $errors++; next; }
+            my $got = $cur{$tab} // '';
+            if ($got != $wantoff) { print STDERR "schema-check: table-index offset for $v $tab is $got, expected $wantoff\n"; $errors++; }
+        }
+    }
+    if ($errors) { print STDERR "schema-check: FAILED with $errors error(s)\n"; exit 1; }
+    print "schema-check: ok, 2511 layouts (999 PoE 1 + 1312 PoE 2 base + 200 overrides), $count unique header records, ".$alen." arena bytes\n" unless $quiet;
+    exit 0;
+}
+open my $hf,'>:raw',"$dir/headers.bin" or die "schema-gen: cannot write headers.bin: $!\n"; print $hf $blob; close $hf;
+open my $tf,'>:raw',"$dir/table-index.tsv" or die "schema-gen: cannot write table-index.tsv: $!\n"; print $tf $ti_text; close $tf;
+print "schema-gen: wrote $count unique header records, $alen arena bytes, ".scalar(@ti)." table-index rows\n" unless $quiet;

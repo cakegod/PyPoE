@@ -1,0 +1,12 @@
+#!/bin/sh
+# Count Blood source tokens with the lexer in toolkit/count_tokens.blood.
+set -eu
+root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd -P)
+cd "$root"
+files=$(git ls-files | grep -E '^blood/.*\.blood$' || true)
+if [ -z "$files" ]; then
+    printf 'no tracked blood/**/*.blood files\n' >&2
+    exit 2
+fi
+# shellcheck disable=SC2086
+exec "$root/tools/blood/blood" run blood_tools.count_tokens.main -- $files

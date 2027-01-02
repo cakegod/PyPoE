@@ -1,0 +1,169 @@
+namespace blood_tools.count_tokens
+
+// Token rules: skip whitespace, `//` line comments and nested `/* */` block
+// comments. Count identifiers/keywords, numbers (hex, float, typed suffix),
+// strings/chars/byte strings, and longest-match operators/punctuation.
+// Lines are newline bytes (the same convention as `wc -l`).
+
+struct Stats {
+    files: u64 = 0u64
+    lines: u64 = 0u64
+    tokens: u64 = 0u64
+}
+
+fn is_ws(c: u8) -> bool { c == 32u8 || c == 9u8 || c == 10u8 || c == 13u8 }
+
+fn is_alpha(c: u8) -> bool {
+    (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) || c == 95u8 || c >= 128u8
+}
+
+fn is_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
+
+fn is_ident(c: u8) -> bool { is_alpha(c) || is_digit(c) }
+
+fn at(s: str, i: u64, n: u64, lit: str) -> bool {
+    if i + n > s.len() { return false }
+    for j in 0..n {
+        if s.byte(i + j) != lit.byte(j) { return false }
+    }
+    true
+}
+
+// Longest-match operator or punctuation length at `i`.
+fn op_len(s: str, i: u64) -> u64 {
+    for lit in ["...", "..=", "<<=", ">>=", "===", "!==", "<=>", "&&=", "||="] {
+        if at(s, i, 3u64, lit) { return 3u64 }
+    }
+    for lit in ["..", "::", "->", "=>", "==", "!=", "<=", ">=", "&&", "||", "<<", ">>",
+        "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "??", "?.", "|>", "<-", "++", "--", "**"] {
+        if at(s, i, 2u64, lit) { return 2u64 }
+    }
+    1u64
+}
+
+fn skip_quoted(s: str, start: u64, quote: u8) -> u64 {
+    let n = s.len()
+    let i = start + 1u64
+    while i < n {
+        let c = s.byte(i)
+        if c == 92u8 {
+            i = i + 2u64
+            continue
+        }
+        i = i + 1u64
+        if c == quote { break }
+    }
+    i
+}
+
+fn tokenize_file(text: str) -> (u64, u64) {
+    let n = text.len()
+    let lines = 0u64
+    for k in 0..n {
+        if text.byte(k) == 10u8 { lines = lines + 1u64 }
+    }
+    let tokens = 0u64
+    let i = 0u64
+    while i < n {
+        let c = text.byte(i)
+        if is_ws(c) { i = i + 1u64; continue }
+        if c == 47u8 && i + 1u64 < n && text.byte(i + 1u64) == 47u8 {
+            i = i + 2u64
+            while i < n && text.byte(i) != 10u8 { i = i + 1u64 }
+            continue
+        }
+        if c == 47u8 && i + 1u64 < n && text.byte(i + 1u64) == 42u8 {
+            let depth = 1u64
+            i = i + 2u64
+            while i < n && depth > 0u64 {
+                if i + 1u64 < n && text.byte(i) == 47u8 && text.byte(i + 1u64) == 42u8 {
+                    depth = depth + 1u64
+                    i = i + 2u64
+                } else if i + 1u64 < n && text.byte(i) == 42u8 && text.byte(i + 1u64) == 47u8 {
+                    depth = depth - 1u64
+                    i = i + 2u64
+                } else {
+                    i = i + 1u64
+                }
+            }
+            continue
+        }
+        if (c == 98u8 || c == 66u8) && i + 1u64 < n && (text.byte(i + 1u64) == 34u8 || text.byte(i + 1u64) == 39u8) {
+            i = skip_quoted(text, i + 1u64, text.byte(i + 1u64))
+            tokens = tokens + 1u64
+            continue
+        }
+        if c == 34u8 || c == 39u8 {
+            i = skip_quoted(text, i, c)
+            tokens = tokens + 1u64
+            continue
+        }
+        if is_alpha(c) {
+            i = i + 1u64
+            while i < n && is_ident(text.byte(i)) { i = i + 1u64 }
+            tokens = tokens + 1u64
+            continue
+        }
+        if is_digit(c) {
+            i = i + 1u64
+            if c == 48u8 && i < n && (text.byte(i) == 120u8 || text.byte(i) == 88u8) {
+                i = i + 1u64
+                while i < n && is_ident(text.byte(i)) { i = i + 1u64 }
+            } else {
+                while i < n && (is_digit(text.byte(i)) || text.byte(i) == 95u8) { i = i + 1u64 }
+                if i + 1u64 < n && text.byte(i) == 46u8 && is_digit(text.byte(i + 1u64)) {
+                    i = i + 1u64
+                    while i < n && (is_digit(text.byte(i)) || text.byte(i) == 95u8) { i = i + 1u64 }
+                }
+                if i < n && (text.byte(i) == 101u8 || text.byte(i) == 69u8) {
+                    let e = i + 1u64
+                    if e < n && (text.byte(e) == 43u8 || text.byte(e) == 45u8) { e = e + 1u64 }
+                    if e < n && is_digit(text.byte(e)) {
+                        i = e + 1u64
+                        while i < n && (is_digit(text.byte(i)) || text.byte(i) == 95u8) { i = i + 1u64 }
+                    }
+                }
+                while i < n && is_ident(text.byte(i)) { i = i + 1u64 }
+            }
+            tokens = tokens + 1u64
+            continue
+        }
+        i = i + op_len(text, i)
+        tokens = tokens + 1u64
+    }
+    (lines, tokens)
+}
+
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
+    let args = std.os.args()
+    let prod = Stats {}
+    let tests = Stats {}
+    for path in args {
+        if path == "--" || path.len() == 0u64 { continue }
+        let text = std.sys.Fs.read_text(path) catch {
+            std.sys.IoError { .. } => {
+                std.sys.Stdio.eprintln("cannot read ${path}")
+                return 2u8
+            },
+            std.Malformed { .. } => {
+                std.sys.Stdio.eprintln("invalid UTF-8 in ${path}")
+                return 2u8
+            },
+        }
+        let (lines, tokens) = tokenize_file(text)
+        let is_test = path.ends_with("_tests.blood")
+        if is_test {
+            tests.files = tests.files + 1u64
+            tests.lines = tests.lines + lines
+            tests.tokens = tests.tokens + tokens
+        } else {
+            prod.files = prod.files + 1u64
+            prod.lines = prod.lines + lines
+            prod.tokens = prod.tokens + tokens
+        }
+    }
+    std.sys.Stdio.write_out("production: ${prod.files} files, ${prod.lines} lines, ${prod.tokens} tokens\n") catch { std.sys.IoError { .. } => return 1u8 }
+    std.sys.Stdio.write_out("test: ${tests.files} files, ${tests.lines} lines, ${tests.tokens} tokens\n") catch { std.sys.IoError { .. } => return 1u8 }
+    std.sys.Stdio.write_out("total: ${prod.tokens + tests.tokens} tokens\n") catch { std.sys.IoError { .. } => return 1u8 }
+    0u8
+}

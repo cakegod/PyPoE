@@ -6,10 +6,25 @@ Run these from the repository root.
 |---|---|
 | `tools/blood/setup-toolchain.sh` | Unpacks pinned Blood 0.0.30, Clang/lld 18, FFI headers/libs, Kraken codec sources and Arrow/Parquet SDKs; calls `build-ffi.sh`; writes `tools/blood/blood` and `tools/blood/clang`. |
 | `tools/blood/build-ffi.sh` | Builds `blood/ffi/lib/libpypoe_codec.a`, `libpypoe_tables.a`, `pypoe_parquet.so` and its private `arrow/` runtime from source; rebuilds stale outputs (`--force` rebuilds all) and compile-checks `dds_codec.c`/`texture_codec.c`. |
+| `tools/blood/count-tokens` | Counts production and test tokens over tracked `blood/**/*.blood` files with the real Blood lexer in `toolkit/count_tokens.blood`. |
+| `tools/blood/schema-gen` | Regenerates `blood/data/headers.bin` and `table-index.tsv` offsets from `schema.tsv`, `table-index.tsv`, and `field-rules.tsv` (Perl, no Python). |
+| `tools/blood/schema-check` | Verifies the generated header arena and table index against all 2,511 layouts; fails loudly on any mismatch or tampering. |
 | `tools/blood/check.sh` | Runs `blood check`, `blood test`, `blood lint` and `blood build --release` in `blood/`. Pass a subcommand to run only that step. |
 | `tools/blood/ci.sh` | Blood CI gate: `check`, `test`, `lint`, `build`, `golden` or `all`. |
 | `tools/blood/toolkit/` | Shared Blood tools package (`blood_tools`): golden output verifier, minimal fixture builder and helper modules. Canonical commands run package entries (`blood_tools.golden.main`). |
 | `tools/blood/toolkit/golden.blood` | Captures and verifies the stored CLI golden outputs under `blood/data/tests/golden/` (fixture and real-data cases). |
+
+## Measurement and schema verification
+
+Every report round uses the same token measurement:
+
+```sh
+tools/blood/count-tokens
+tools/blood/schema-check
+```
+
+`schema-gen` owns `blood/data/headers.bin` and the `column_offset` column of
+`blood/data/table-index.tsv`; edit only the TSV sources, then regenerate.
 
 ## Golden oracle
 

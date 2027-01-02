@@ -6,16 +6,20 @@ cd "$root"
 
 step=${1:-all}
 case "$step" in
-    check|test|lint|build|golden|parity|all) ;;
+    check|schema|test|lint|build|golden|parity|all) ;; 
     *)
-        printf 'usage: tools/blood/ci.sh [check|test|lint|build|golden|parity|all]\n' >&2
+        printf 'usage: tools/blood/ci.sh [check|schema|test|lint|build|golden|parity|all]\n' >&2
         exit 2
         ;;
 esac
 
 run_check() {
     tools/blood/blood check --all-errors
+    tools/blood/schema-check
     (cd blood && ../tools/blood/blood check --all-errors)
+}
+run_schema() {
+    tools/blood/schema-check
 }
 run_test() {
     (cd blood && ../tools/blood/blood test)
@@ -33,12 +37,14 @@ run_golden() {
 
 case "$step" in
     check) run_check ;;
+    schema) run_schema ;;
     test) run_test ;;
     lint) run_lint ;;
     build) run_build ;;
     golden|parity) run_golden ;;
     all)
         run_check
+        run_schema
         run_test
         run_lint
         run_build

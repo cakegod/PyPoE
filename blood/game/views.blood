@@ -1,8 +1,7 @@
 namespace pypoe_blood.game
 
-// Typed row views for the hot entity tables. Each view borrows a Reader and
-// keeps a Row handle; methods read named columns through that reader. Nothing
-// copies a row or a cell list.
+// Typed row views for the hot entity tables. Each view keeps a generated row
+// wrapper; fields missing from the generated manifest stay on Reader lookup.
 
 @derive(Eq)
 pub struct TextId { pub value: str }
@@ -56,47 +55,39 @@ pub struct ModStat {
     pub high: i64
 }
 
-priv fn view_column(reader: view Reader, name: str) -> i64 {
-    Reader.physical(reader, name)
-}
-
 priv fn view_int(reader: view Reader, row: Row, name: str) -> i64 {
-    let column = view_column(reader, name)
+    let column = Reader.physical(reader, name)
     if column < 0i64 { return -1i64 }
     Reader.peek_int(reader, row, column)
 }
 
-priv fn view_bool(reader: view Reader, row: Row, name: str) -> bool {
-    view_int(reader, row, name) != 0i64
-}
-
-priv fn view_text(reader: view Reader, row: Row, name: str) -> str {
-    let column = view_column(reader, name)
-    if column < 0i64 { return "" }
-    let field = reader.table.columns[column.to_u64()].clone()
-    let decoded = reader.table.text(row.index, field)
-    if decoded.1 { decoded.0 } else { "" }
+priv fn view_opt_int(pair: (i64, bool)) -> i64 {
+    if pair.1 { pair.0 } else { -1i64 }
 }
 
 //
 // BaseItemTypes -> Item
 
 @derive(Copy)
-pub struct Item { reader: view Reader, row: Row }
-
-pub fn Item.from(reader: Reader, row: Row) -> Item from { reader } {
-    Item { reader: reader, row: row }
+pub struct Item {
+    reader: view Reader
+    row: Row
+    r: GaBaseItemTypesRow
 }
 
-pub fn Item.id(item: Item) -> TextId { TextId { value: view_text(item.reader, item.row, "Id") } }
-pub fn Item.name(item: Item) -> str { view_text(item.reader, item.row, "Name") }
+pub fn Item.from(reader: Reader, row: Row) -> Item from { reader } {
+    Item { reader: reader, row: row, r: ga_base_item_types_row(reader.table, row.index) }
+}
+
+pub fn Item.id(item: Item) -> TextId { TextId { value: ga_base_item_types_id(item.r) } }
+pub fn Item.name(item: Item) -> str { ga_base_item_types_name(item.r) }
 pub fn Item.item_class(item: Item) -> RowRef { RowRef { raw: view_int(item.reader, item.row, "ItemClassesKey") } }
-pub fn Item.base_type(item: Item) -> TextId { TextId { value: view_text(item.reader, item.row, "InheritsFrom") } }
-pub fn Item.drop_level(item: Item) -> i64 { view_int(item.reader, item.row, "DropLevel") }
+pub fn Item.base_type(item: Item) -> TextId { TextId { value: ga_base_item_types_inherits_from(item.r) } }
+pub fn Item.drop_level(item: Item) -> i64 { view_opt_int(ga_base_item_types_drop_level_opt(item.r)) }
 pub fn Item.flags(item: Item) -> ItemFlags {
     ItemFlags {
-        corrupted: view_bool(item.reader, item.row, "IsCorrupted"),
-        unmodifiable: view_bool(item.reader, item.row, "Unmodifiable"),
+        corrupted: ga_base_item_types_is_corrupted(item.r),
+        unmodifiable: ga_base_item_types_unmodifiable(item.r),
     }
 }
 
@@ -104,19 +95,23 @@ pub fn Item.flags(item: Item) -> ItemFlags {
 // Mods -> Mod
 
 @derive(Copy)
-pub struct Mod { reader: view Reader, row: Row }
+pub struct Mod {
+    reader: view Reader
+    row: Row
+    r: GaModsRow
+}
 
 pub fn Mod.from(reader: Reader, row: Row) -> Mod from { reader } {
-    Mod { reader: reader, row: row }
+    Mod { reader: reader, row: row, r: ga_mods_row(reader.table, row.index) }
 }
 
-pub fn Mod.id(mod_: Mod) -> TextId { TextId { value: view_text(mod_.reader, mod_.row, "Id") } }
-pub fn Mod.name(mod_: Mod) -> str { view_text(mod_.reader, mod_.row, "Name") }
-pub fn Mod.domain(mod_: Mod) -> ModDomain { ModDomain { raw: view_int(mod_.reader, mod_.row, "Domain") } }
+pub fn Mod.id(mod_: Mod) -> TextId { TextId { value: ga_mods_id(mod_.r) } }
+pub fn Mod.name(mod_: Mod) -> str { ga_mods_name(mod_.r) }
+pub fn Mod.domain(mod_: Mod) -> ModDomain { ModDomain { raw: view_opt_int(ga_mods_domain_opt(mod_.r)) } }
 pub fn Mod.generation_type(mod_: Mod) -> ModGenerationType {
-    ModGenerationType { raw: view_int(mod_.reader, mod_.row, "GenerationType") }
+    ModGenerationType { raw: view_opt_int(ga_mods_generation_type_opt(mod_.r)) }
 }
-pub fn Mod.level(mod_: Mod) -> i64 { view_int(mod_.reader, mod_.row, "Level") }
+pub fn Mod.level(mod_: Mod) -> i64 { view_opt_int(ga_mods_level_opt(mod_.r)) }
 pub fn Mod.stats(mod_: Mod) -> Vec<ModStat> {
     let result: Vec<ModStat> = Vec.new<ModStat>()
     for slot in 1..9i64 {
@@ -134,53 +129,55 @@ pub fn Mod.stats(mod_: Mod) -> Vec<ModStat> {
 // ActiveSkills -> Gem
 
 @derive(Copy)
-pub struct Gem { reader: view Reader, row: Row }
+pub struct Gem { r: GaActiveSkillsRow }
 
 pub fn Gem.from(reader: Reader, row: Row) -> Gem from { reader } {
-    Gem { reader: reader, row: row }
+    Gem { r: ga_active_skills_row(reader.table, row.index) }
 }
 
-pub fn Gem.id(gem: Gem) -> TextId { TextId { value: view_text(gem.reader, gem.row, "Id") } }
-pub fn Gem.name(gem: Gem) -> str { view_text(gem.reader, gem.row, "DisplayedName") }
-pub fn Gem.description(gem: Gem) -> str { view_text(gem.reader, gem.row, "Description") }
+pub fn Gem.id(gem: Gem) -> TextId { TextId { value: ga_active_skills_id(gem.r) } }
+pub fn Gem.name(gem: Gem) -> str { ga_active_skills_displayed_name(gem.r) }
+pub fn Gem.description(gem: Gem) -> str { ga_active_skills_description(gem.r) }
 pub fn Gem.flags(gem: Gem) -> GemFlags {
     GemFlags {
-        gem: view_bool(gem.reader, gem.row, "IsGem"),
-        hidden_on_website: view_bool(gem.reader, gem.row, "HideOnWebsite"),
+        gem: ga_active_skills_is_gem(gem.r),
+        hidden_on_website: ga_active_skills_hide_on_website(gem.r),
     }
 }
-pub fn Gem.is_manually_cast(gem: Gem) -> bool { view_bool(gem.reader, gem.row, "IsManuallyCasted") }
+pub fn Gem.is_manually_cast(gem: Gem) -> bool { ga_active_skills_is_manually_casted(gem.r) }
 
 //
 // PassiveSkills -> Passive
 
 @derive(Copy)
-pub struct Passive { reader: view Reader, row: Row }
+pub struct Passive { r: GaPassiveSkillsRow }
 
 pub fn Passive.from(reader: Reader, row: Row) -> Passive from { reader } {
-    Passive { reader: reader, row: row }
+    Passive { r: ga_passive_skills_row(reader.table, row.index) }
 }
 
-pub fn Passive.id(passive: Passive) -> TextId { TextId { value: view_text(passive.reader, passive.row, "Id") } }
-pub fn Passive.name(passive: Passive) -> str { view_text(passive.reader, passive.row, "Name") }
-pub fn Passive.graph_id(passive: Passive) -> RowRef { RowRef { raw: view_int(passive.reader, passive.row, "PassiveSkillGraphId") } }
+pub fn Passive.id(passive: Passive) -> TextId { TextId { value: ga_passive_skills_id(passive.r) } }
+pub fn Passive.name(passive: Passive) -> str { ga_passive_skills_name(passive.r) }
+pub fn Passive.graph_id(passive: Passive) -> RowRef {
+    RowRef { raw: view_opt_int(ga_passive_skills_passive_skill_graph_id_opt(passive.r)) }
+}
 pub fn Passive.stat_values(passive: Passive) -> PassiveStats {
     PassiveStats {
         values: [
-            view_int(passive.reader, passive.row, "Stat1Value"),
-            view_int(passive.reader, passive.row, "Stat2Value"),
-            view_int(passive.reader, passive.row, "Stat3Value"),
-            view_int(passive.reader, passive.row, "Stat4Value"),
-            view_int(passive.reader, passive.row, "Stat5Value"),
+            view_opt_int(ga_passive_skills_stat1_value_opt(passive.r)),
+            view_opt_int(ga_passive_skills_stat2_value_opt(passive.r)),
+            view_opt_int(ga_passive_skills_stat3_value_opt(passive.r)),
+            view_opt_int(ga_passive_skills_stat4_value_opt(passive.r)),
+            view_opt_int(ga_passive_skills_stat5_value_opt(passive.r)),
         ],
     }
 }
 pub fn Passive.flags(passive: Passive) -> PassiveFlags {
     PassiveFlags {
-        keystone: view_bool(passive.reader, passive.row, "IsKeystone"),
-        notable: view_bool(passive.reader, passive.row, "IsNotable"),
-        jewel_socket: view_bool(passive.reader, passive.row, "IsJewelSocket"),
-        anointment_only: view_bool(passive.reader, passive.row, "IsAnointmentOnly"),
+        keystone: ga_passive_skills_is_keystone(passive.r),
+        notable: ga_passive_skills_is_notable(passive.r),
+        jewel_socket: ga_passive_skills_is_jewel_socket(passive.r),
+        anointment_only: ga_passive_skills_is_anointment_only(passive.r),
     }
 }
 
@@ -188,19 +185,23 @@ pub fn Passive.flags(passive: Passive) -> PassiveFlags {
 // Stats -> StatDescription
 
 @derive(Copy)
-pub struct StatDescription { reader: view Reader, row: Row }
-
-pub fn StatDescription.from(reader: Reader, row: Row) -> StatDescription from { reader } {
-    StatDescription { reader: reader, row: row }
+pub struct StatDescription {
+    reader: view Reader
+    row: Row
+    r: GaStatsRow
 }
 
-pub fn StatDescription.id(stat: StatDescription) -> TextId { TextId { value: view_text(stat.reader, stat.row, "Id") } }
+pub fn StatDescription.from(reader: Reader, row: Row) -> StatDescription from { reader } {
+    StatDescription { reader: reader, row: row, r: ga_stats_row(reader.table, row.index) }
+}
+
+pub fn StatDescription.id(stat: StatDescription) -> TextId { TextId { value: ga_stats_id(stat.r) } }
 pub fn StatDescription.flags(stat: StatDescription) -> StatFlags {
     StatFlags {
-        public: view_bool(stat.reader, stat.row, "IsPublic"),
-        local: view_bool(stat.reader, stat.row, "IsLocal"),
-        weapon_local: view_bool(stat.reader, stat.row, "IsWeaponLocal"),
-        virtual_field: view_bool(stat.reader, stat.row, "IsVirtual"),
+        public: ga_stats_is_public(stat.r),
+        local: ga_stats_is_local(stat.r),
+        weapon_local: ga_stats_is_weapon_local(stat.r),
+        virtual_field: ga_stats_is_virtual(stat.r),
     }
 }
 pub fn StatDescription.category(stat: StatDescription) -> RowRef { RowRef { raw: view_int(stat.reader, stat.row, "Category") } }

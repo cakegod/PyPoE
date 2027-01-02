@@ -1,0 +1,91 @@
+// Generic field read/set/list mechanics for generated row accessors.
+namespace pypoe_blood.game
+
+pub fn field_text(t: Table, row: i64, name: str) -> str {
+    let pair = field_opt_text(t, row, name)
+    if pair.1 { pair.0 } else { "" }
+}
+
+pub fn field_opt_text(t: Table, row: i64, name: str) -> (str, bool) {
+    if row < 0i64 || row >= t.count { return ("", false) }
+    let c = column(t, name)
+    if c.size == 0i64 { return ("", false) }
+    t.text(row, c)
+}
+
+pub fn field_int(t: Table, row: i64, name: str) -> i64 {
+    let pair = field_opt_int(t, row, name)
+    if pair.1 { pair.0 } else { 0i64 }
+}
+
+pub fn field_ref(t: Table, row: i64, name: str) -> i64 {
+    let pair = field_opt_int(t, row, name)
+    if pair.1 { pair.0 } else { -1i64 }
+}
+
+pub fn field_opt_int(t: Table, row: i64, name: str) -> (i64, bool) {
+    if row < 0i64 || row >= t.count { return (0i64, false) }
+    let c = column(t, name)
+    if c.size == 0i64 { return (0i64, false) }
+    let xs = cells(t, row, c)
+    if xs.count == 0i64 || xs.missing(0i64) || xs.kind == Kind.Float { return (0i64, false) }
+    (xs.integer(0i64), true)
+}
+
+pub fn field_bool(t: Table, row: i64, name: str) -> bool {
+    let pair = field_opt_int(t, row, name)
+    pair.1 && pair.0 != 0i64
+}
+
+pub fn field_float(t: Table, row: i64, name: str) -> f64 {
+    let pair = field_opt_float(t, row, name)
+    if pair.1 { pair.0 } else { 0.0 }
+}
+
+pub fn field_opt_float(t: Table, row: i64, name: str) -> (f64, bool) {
+    if row < 0i64 || row >= t.count { return (0.0, false) }
+    let c = column(t, name)
+    if c.size == 0i64 { return (0.0, false) }
+    let xs = cells(t, row, c)
+    if xs.count == 0i64 || xs.missing(0i64) { return (0.0, false) }
+    xs.number(0i64)
+}
+
+pub fn field_opt_bool(t: Table, row: i64, name: str) -> (bool, bool) {
+    let pair = field_opt_int(t, row, name)
+    (pair.1 && pair.0 != 0i64, pair.1)
+}
+
+pub fn field_list(t: Table, row: i64, name: str) -> (Cells, bool) from { t } {
+    let bad = Cells { data: [], kind: Kind.Invalid, count: 0i64, size: 0i64, word: t.word }
+    if row < 0i64 || row >= t.count { return (bad, false) }
+    let c = column(t, name)
+    if c.size == 0i64 { return (bad, false) }
+    let value = t.list(row, c)
+    if !value.1 { return (bad, false) }
+    // 0.0.30 BIR BorrowedReturn rejects returning the view field here.
+    let xs = value.0
+    (Cells { data: [], owned: xs.data.to_vec(), kind: xs.kind, count: xs.count, size: xs.size, word: xs.word }, true)
+}
+
+pub fn field_set_int(t: Table, row: i64, name: str, value: i64) -> (Table, bool) {
+    if row < 0i64 || row >= t.count { return (t.clone(), false) }
+    let c = column(t, name)
+    if c.size <= 0i64 || c.size > 4i64 || c.kind == Kind.Invalid || c.kind == Kind.Float { return (t.clone(), false) }
+    let at = 4i64 + row * t.width + c.offset
+    if at < 0i64 || at + c.size > t.data.len().to_i64() { return (t.clone(), false) }
+    let copy: Vec<u8> = Vec.new<u8>()
+    copy.push_bytes(t.data.view_of())
+    for k in 0i64..c.size {
+        let pos = at + k
+        if pos >= 0i64 && pos < copy.len().to_i64() {
+            copy[pos.to_u64()] = ((value >> (8i64 * k)) & 255i64).to_u8()
+        }
+    }
+    let out = Table { data: copy, columns: t.columns.clone(), word: t.word, count: t.count, width: t.width, base: t.base }
+    (out, true)
+}
+
+pub fn field_set_bool(t: Table, row: i64, name: str, value: bool) -> (Table, bool) {
+    field_set_int(t, row, name, if value { 1i64 } else { 0i64 })
+}

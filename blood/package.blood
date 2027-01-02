@@ -8,6 +8,7 @@ Package {
         symbols: [
             "selection_regex_*",
             "pypoe_decode_block",
+            "pypoe_headers_*",
             "pypoe_unpack_texture",
             "pypoe_save_texture_png",
             "pypoe_tables_*",

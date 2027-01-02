@@ -1,45 +1,21 @@
 namespace pypoe_blood.storage
 
-/// Header blobs are compressed with Brotli in `data/headers.bin`.
+/// Header blobs live in one shared string arena in `data/headers.bin`.
+/// Layout: "HPH1", u32 record_count, record_count * 16-byte index entries
+/// (u32 header offset, length, u32 virtual offset, length; offsets are relative
+/// to the arena start = 8 + 16 * record_count), then the arena bytes.
+/// The native store loads the file once per process and serves slices from it.
 @derive(Copy)
 pub enum HeaderError { Bad }
 
-fn headers_blob() -> Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError, HeaderError } {
-    if std.sys.Fs.exists("data/headers.bin")? {
-        return std.sys.Fs.read("data/headers.bin")?
-    }
-    if std.sys.Fs.exists("blood/data/headers.bin")? {
-        return std.sys.Fs.read("blood/data/headers.bin")?
-    }
-    fail HeaderError.Bad
-}
-
-fn u32_at(data: [u8], pos: i64) -> i64 {
-    let p = pos.to_u64()
-    data[p].to_i64()
-        | (data[p + 1u64].to_i64() << 8)
-        | (data[p + 2u64].to_i64() << 16)
-        | (data[p + 3u64].to_i64() << 24)
-}
-
-/// Decode the pre-rendered header JSON pair stored at `header` in headers.bin.
-/// The raw bytes hold eight NUL-terminated strings: compact/objects variations
-/// followed by the indented variations; `table_json` selects the pair.
-pub fn headers(header: i64) -> Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError, HeaderError } {
-    let blob = headers_blob()?
-    let total = blob.len().to_i64()
-    if header < 0i64 || header > total - 8i64 { fail HeaderError.Bad }
-    let size = u32_at(blob, header)
-    let packed = u32_at(blob, header + 4i64)
-    let start = header + 8i64
-    if size <= 0i64 || packed <= 0i64 || start > total - packed { fail HeaderError.Bad }
-    let end = start + packed
-    let source = blob[start.to_u64()..end.to_u64()]
-    let raw: Vec<u8> = try {
-        brotli.decompress(source, size.to_u64())?
-    } catch {
-        brotli.Error.Truncated | brotli.Error.InvalidStream | brotli.Error.OutputTooLarge | brotli.Error.TrailingGarbage => fail HeaderError.Bad
-    }
-    if raw.len() != size.to_u64() { fail HeaderError.Bad }
-    raw
+/// Return the single canonical compact-array header and virtual-header JSON
+/// strings for the record at `header`, separated by NUL. Catalog callers read
+/// the first NUL-terminated part as the column header array.
+pub fn headers(header: i64) -> Vec<u8> needs { StorageCodec } fails { HeaderError } {
+    let probe: Vec<u8> = []
+    let size = StorageCodec.headers_read(header, mut probe.view_of_mut())
+    if size <= 0i64 || size > 16777216i64 { fail HeaderError.Bad }
+    let out = Vec.filled(size.to_u64(), 0u8)
+    if StorageCodec.headers_read(header, mut out.view_of_mut()) != size { fail HeaderError.Bad }
+    out
 }

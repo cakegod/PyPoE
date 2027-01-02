@@ -1,6 +1,6 @@
 # Exact real game data needed for full route parity
 
-Generated from blood/data/tables.tsv and the path constants in blood/. Counts are
+Generated from blood/data/table-index.tsv and the path constants in blood/. Counts are
 per supported game build. English needs only the base table list; add the
 localized list for every non-English language you test.
 

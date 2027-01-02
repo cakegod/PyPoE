@@ -6,8 +6,66 @@ pub struct TableSpec {
     pub description: str
 }
 
+/// One row of `data/table-index.tsv`: a base table or a version delta.
+pub struct TableEntry {
+    pub game: i64
+    pub version: str
+    pub table: str
+    pub key: str
+    pub path: str
+    pub ext: str
+    pub row_width: i64
+    pub column_offset: i64
+}
+
 fn row_prefix(game_id: i64) -> str {
     "$game_id\t"
+}
+
+priv fn index_entry(line: str) -> Option<TableEntry> {
+    let f = line.split("\t")
+    if f.len() != 8u64 { return Option.None }
+    let game = parse_i(f[0].clone())
+    let width = parse_i(f[6].clone())
+    let offset = parse_i(f[7].clone())
+    if !game.1 || !width.1 || !offset.1 { return Option.None }
+    Option.Some(TableEntry {
+        game: game.0,
+        version: f[1].clone(),
+        table: f[2].clone(),
+        key: f[3].clone(),
+        path: f[4].clone(),
+        ext: f[5].clone(),
+        row_width: width.0,
+        column_offset: offset.0,
+    })
+}
+
+/// Resolve the effective catalogue for a game and patch. Base rows apply
+/// first, then every version delta at or below the patch replaces its table.
+pub fn table_index(game_id: i64, patch: str) -> Vec<TableEntry> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let source = read_data("table-index.tsv")?
+    let prefix = row_prefix(game_id)
+    let rows: Map<str, TableEntry> = Map.new<str, TableEntry>()
+    for line in source.split("\n") {
+        if line.len() < 3u64 || !line.starts_with(prefix) { continue }
+        let parsed = index_entry(line)
+        if parsed is .Some(entry) {
+            if entry.game == game_id && at_least(patch, entry.version) {
+                rows.insert(entry.table.clone(), entry)
+            }
+        }
+    }
+    let result: Vec<TableEntry> = Vec.with_capacity<TableEntry>(rows.len())
+    let names = rows.keys()
+    for name in names {
+        match rows.lookup(name) {
+            .Some(entry) => result.push(entry),
+            .None => (),
+        }
+    }
+    result.sort_by { a, b => std.text.cmp(a.table, b.table) }
+    result
 }
 
 priv fn each_layout(game_id: i64, patch: str) -> Vec<(str, str)> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
@@ -85,86 +143,46 @@ pub fn schema_cached(mut cache: SchemaCache, game_id: i64, patch: str, name: str
 }
 
 pub fn catalog(game_id: i64, patch: str) -> Vec<TableSpec> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, GameError } {
-    // Scan the catalogue files without allocating a vector for every line.
-    let source = read_data("tables.tsv")?
+    let source = read_data("table-index.tsv")?
     let prefix = row_prefix(game_id)
-    let latest: str = ""
-    let n = source.len()
-    let mut_at: u64 = 0u64
-    while mut_at < n {
-        let end = {
-            let hit = source[mut_at..].find("\n") catch { std.NotFound { .. } => n - mut_at }
-            mut_at + hit
-        }
-        let line = source[mut_at..end]
-        if line.len() >= 3u64 && line.starts_with(prefix) {
-            let p1 = 2u64
-            let t1 = line[p1..].find("\t") catch { std.NotFound { .. } => u64.MAX }
-            if t1 != u64.MAX {
-                let version = line[p1..p1 + t1]
-                if at_least(patch, version) { latest = version.clone() }
-            }
-        }
-        if end >= n { break }
-        mut_at = end + 1u64
+    let offsets: Map<str, i64> = Map.new<str, i64>()
+    for line in source.split("\n") {
+        if line.len() < 3u64 || !line.starts_with(prefix) { continue }
+        let version = split_tab_once(line[2u64..].clone())
+        if !version.2 || !at_least(patch, version.0) { continue }
+        let table = split_tab_once(version.1)
+        if !table.2 { continue }
+        let key = split_tab_once(table.1)
+        if !key.2 { continue }
+        let path = split_tab_once(key.1)
+        if !path.2 { continue }
+        let ext = split_tab_once(path.1)
+        if !ext.2 { continue }
+        let width = split_tab_once(ext.1)
+        if !width.2 { continue }
+        let offset = parse_i(width.1)
+        if offset.1 { offsets.insert(table.0.clone(), offset.0) }
     }
     let layouts: Map<str, str> = Map.new<str, str>()
-    let schema_source = read_data("schema.tsv")?
-    let sn = schema_source.len()
-    let mut_sat: u64 = 0u64
-    while mut_sat < sn {
-        let end = {
-            let hit = schema_source[mut_sat..].find("\n") catch { std.NotFound { .. } => sn - mut_sat }
-            mut_sat + hit
-        }
-        let line = schema_source[mut_sat..end]
-        if line.len() >= 3u64 && line.starts_with(prefix) {
-            let p1 = 2u64
-            let t1 = line[p1..].find("\t") catch { std.NotFound { .. } => u64.MAX }
-            if t1 != u64.MAX {
-                let version = line[p1..p1 + t1]
-                let p2 = p1 + t1 + 1u64
-                let t2 = line[p2..].find("\t") catch { std.NotFound { .. } => u64.MAX }
-                if t2 != u64.MAX && at_least(patch, version) {
-                    layouts.insert(line[p2..p2 + t2].clone(), line[p2 + t2 + 1u64..].clone())
-                }
-            }
-        }
-        if end >= sn { break }
-        mut_sat = end + 1u64
+    for pair in each_layout(game_id, patch)? {
+        layouts.insert(pair.0.clone(), pair.1.clone())
     }
-    let result: Vec<TableSpec> = []
-    let mut_tat: u64 = 0u64
-    while mut_tat < n {
-        let end = {
-            let hit = source[mut_tat..].find("\n") catch { std.NotFound { .. } => n - mut_tat }
-            mut_tat + hit
+    let names = offsets.keys()
+    names.sort()
+    let result: Vec<TableSpec> = Vec.with_capacity<TableSpec>(names.len())
+    for name in names {
+        if name.len() < 4u64 { fail GameError.Failure { message: name.clone() } }
+        let key = name[0..name.len() - 4u64]
+        let description = match layouts.lookup(key.clone()) {
+            .Some(v) => v,
+            .None => "",
         }
-        let line = source[mut_tat..end]
-        if line.len() >= 3u64 && line.starts_with(prefix) {
-            let p1 = 2u64
-            let t1 = line[p1..].find("\t") catch { std.NotFound { .. } => u64.MAX }
-            if t1 != u64.MAX {
-                let version = line[p1..p1 + t1]
-                let p2 = p1 + t1 + 1u64
-                let t2 = line[p2..].find("\t") catch { std.NotFound { .. } => u64.MAX }
-                if t2 != u64.MAX && version == latest {
-                    let name = line[p2..p2 + t2]
-                    let index = parse_i(line[p2 + t2 + 1u64..])
-                    if name.len() < 4u64 { fail GameError.Failure { message: name.clone() } }
-                    let key = name[0..name.len() - 4u64]
-                    let description = match layouts.lookup(key.clone()) {
-                        .Some(v) => v,
-                        .None => "",
-                    }
-                    if layouts.lookup(key).is_none() { fail GameError.Failure { message: name.clone() } }
-                    if !index.1 { fail GameError.Failure { message: "Invalid schema catalogue." } }
-                    result.push(TableSpec { name: name.clone(), header: index.0, description: description })
-                }
-            }
+        if layouts.lookup(key).is_none() { fail GameError.Failure { message: name.clone() } }
+        let offset = match offsets.lookup(name) {
+            .Some(v) => v,
+            .None => 0i64,
         }
-        if end >= n { break }
-        mut_tat = end + 1u64
+        result.push(TableSpec { name: name.clone(), header: offset, description: description })
     }
     result
 }
@@ -189,41 +207,31 @@ priv fn layout_digest_for(game_id: i64, patch: str) -> str needs { std.sys.Fs } 
 }
 
 priv fn schema_key(game_id: i64, patch: str, table: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
-    let source = read_data("schema-keys.tsv")?
-    let prefix = row_prefix(game_id)
-    let selected_version: str = "-"
-    let selected_key: str = "-"
-    for line in source.split("\n") {
-        if line.len() < 3 || !line.starts_with(prefix) { continue }
-        if line.byte(1u64) != 9u8 { continue }
-        let first = split_tab_once(line[2u64..].clone())
-        if !first.2 || !at_least(patch, first.0) { continue }
-        if selected_version != first.0 {
-            selected_version = first.0.clone()
-            selected_key = "-"
+    let wanted = if table.ends_with(".dat") { table.clone() } else { "${table}.dat" }
+    for entry in table_index(game_id, patch)? {
+        if entry.table == wanted {
+            if entry.key == "-" { return "" }
+            return entry.key.clone()
         }
-        let second = split_tab_once(first.1)
-        if second.2 && second.0 == table { selected_key = second.1.clone() }
     }
-    if selected_key == "-" { return "" }
-    selected_key
+    ""
 }
 
 pub fn schema_keys(game_id: i64, patch: str) -> Map<str, str> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
-    let source = read_data("schema-keys.tsv")?
+    let source = read_data("table-index.tsv")?
     let prefix = row_prefix(game_id)
     let keys: Map<str, str> = Map.new<str, str>()
-    let selected_version = "-"
     for line in source.split("\n") {
-        if line.len() < 3u64 || !line.starts_with(prefix) || line.byte(1u64) != 9u8 { continue }
-        let first = split_tab_once("${line[2u64..]}")
-        if !first.2 || !at_least(patch, first.0) { continue }
-        if selected_version != first.0 {
-            selected_version = first.0.clone()
-            keys = Map.new<str, str>()
-        }
-        let second = split_tab_once(first.1)
-        if second.2 { keys.insert(second.0.clone(), second.1.clone()) }
+        if line.len() < 3u64 || !line.starts_with(prefix) { continue }
+        let version = split_tab_once(line[2u64..].clone())
+        if !version.2 || !at_least(patch, version.0) { continue }
+        let table = split_tab_once(version.1)
+        if !table.2 { continue }
+        let key = split_tab_once(table.1)
+        if !key.2 { continue }
+        let name = table.0
+        let stem = if name.len() >= 4u64 { name[0..name.len() - 4u64].clone() } else { name.clone() }
+        keys.insert(stem, key.0.clone())
     }
     keys
 }

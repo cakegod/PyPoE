@@ -311,39 +311,201 @@ priv fn write_json_table(
     out.push_bytes(b.view_of())
 }
 
-fn split_nul(raw: Vec<u8>) -> Vec<Vec<u8>> {
-    let parts: Vec<Vec<u8>> = []
-    let current: Vec<u8> = []
-    for byte in raw {
-        if byte == 0u8 {
-            parts.push(std.mem.take(mut current))
-        } else {
-            current.push(byte)
-        }
+fn jv_member(v: std.json.Value, key: str) -> Option<std.json.Value> {
+    match v {
+        .Object { keys, values } => {
+            let i: u64 = 0u64
+            while i < keys.len() && i < values.len() {
+                if keys.get(i) == key { return .Some(values.get(i).clone()) }
+                i += 1u64
+            }
+            .None
+        },
+        _ => .None,
     }
-    parts.push(current)
-    parts
+}
+
+fn jv_name(v: std.json.Value) -> str {
+    match jv_member(v, "name") {
+        .Some(.Str { value }) => value.clone(),
+        _ => "",
+    }
+}
+
+fn put_jv_scalar(mut b: std.bytes.Bytes, v: std.json.Value) {
+    match v {
+        .Null => put_str(mut b, "null"),
+        .Bool { value } => put_str(mut b, if value { "true" } else { "false" }),
+        .Number { value } => put_str(mut b, value.text),
+        .Str { value } => put_json_string(mut b, value),
+        _ => put_str(mut b, "null"),
+    }
+}
+
+fn put_entry_compact(mut b: std.bytes.Bytes, v: std.json.Value) {
+    match v {
+        .Object { keys, values } => {
+            b.push_byte(123u8)
+            let i: u64 = 0u64
+            while i < keys.len() && i < values.len() {
+                if i > 0u64 { b.push_byte(44u8) }
+                put_json_string(mut b, keys.get(i))
+                b.push_byte(58u8)
+                let val = values.get(i).clone()
+                match val {
+                    .List { items } => {
+                        b.push_byte(91u8)
+                        let j: u64 = 0u64
+                        while j < items.len() {
+                            if j > 0u64 { b.push_byte(44u8) }
+                            let item = items.get(j).clone()
+                            put_jv_scalar(mut b, item)
+                            j += 1u64
+                        }
+                        b.push_byte(93u8)
+                    },
+                    _ => put_jv_scalar(mut b, val),
+                }
+                i += 1u64
+            }
+            b.push_byte(125u8)
+        },
+        _ => put_str(mut b, "{}"),
+    }
+}
+
+fn put_entry_pretty(mut b: std.bytes.Bytes, v: std.json.Value) {
+    match v {
+        .Object { keys, values } => {
+            b.push_byte(123u8)
+            let i: u64 = 0u64
+            while i < keys.len() && i < values.len() {
+                if i > 0u64 { b.push_byte(44u8) }
+                put_str(mut b, "\n                ")
+                put_json_string(mut b, keys.get(i))
+                put_str(mut b, ": ")
+                let val = values.get(i).clone()
+                match val {
+                    .List { items } => {
+                        put_str(mut b, "[\n")
+                        let j: u64 = 0u64
+                        while j < items.len() {
+                            if j > 0u64 { put_str(mut b, ",\n") }
+                            put_str(mut b, "                    ")
+                            let item = items.get(j).clone()
+                            put_jv_scalar(mut b, item)
+                            j += 1u64
+                        }
+                        put_str(mut b, "\n                ]")
+                    },
+                    _ => put_jv_scalar(mut b, val),
+                }
+                i += 1u64
+            }
+            put_str(mut b, "\n            }")
+        },
+        _ => put_str(mut b, "{}"),
+    }
+}
+
+@derive(Copy, Eq)
+enum HeaderStyle { Compact, Pretty, CompactObjects, PrettyObjects }
+
+fn render_header_array(root: std.json.Value, style: HeaderStyle) -> str {
+    let compact = style == HeaderStyle.Compact || style == HeaderStyle.CompactObjects
+    let objects = style == HeaderStyle.CompactObjects || style == HeaderStyle.PrettyObjects
+    let b = std.bytes.Bytes.new()
+    let items = match root {
+        .List { items } => items,
+        _ => return "[]",
+    }
+    if items.len() == 0u64 { return if objects { "{}" } else { "[]" } }
+    if objects {
+        if compact {
+            b.push_byte(123u8)
+            let i: u64 = 0u64
+            while i < items.len() {
+                if i > 0u64 { b.push_byte(44u8) }
+                let entry = items.get(i).clone()
+                put_json_string(mut b, jv_name(entry))
+                b.push_byte(58u8)
+                put_entry_compact(mut b, entry)
+                i += 1u64
+            }
+            b.push_byte(125u8)
+        } else {
+            put_str(mut b, "{\n")
+            let i: u64 = 0u64
+            while i < items.len() {
+                if i > 0u64 { put_str(mut b, ",\n") }
+                put_str(mut b, "            ")
+                let entry = items.get(i).clone()
+                put_json_string(mut b, jv_name(entry))
+                put_str(mut b, ": ")
+                put_entry_pretty(mut b, entry)
+                i += 1u64
+            }
+            put_str(mut b, "\n        }")
+        }
+    } else if compact {
+        let out = std.bytes.Bytes.new()
+        out.push_byte(91u8)
+        let i: u64 = 0u64
+        while i < items.len() {
+            if i > 0u64 { out.push_byte(44u8) }
+            let entry = items.get(i).clone()
+            put_entry_compact(mut out, entry)
+            i += 1u64
+        }
+        out.push_byte(93u8)
+        return std.text.from_utf8(out.into_vec()) ?? "[]"
+    } else {
+        put_str(mut b, "[\n")
+        let i: u64 = 0u64
+        while i < items.len() {
+            if i > 0u64 { put_str(mut b, ",\n") }
+            put_str(mut b, "            ")
+            let entry = items.get(i).clone()
+            put_entry_pretty(mut b, entry)
+            i += 1u64
+        }
+        put_str(mut b, "\n        ]")
+    }
+    std.text.from_utf8(b.into_vec()) ?? "[]"
+}
+
+fn parse_header_json(bytes: [u8]) -> std.json.Value fails { TableJsonError } {
+    let value = try { std.json.decode_value_bytes(bytes, 64u64)? } catch {
+        std.json.Bad { .. } => fail TableJsonError.Failure { message: "Cannot read column metadata." }
+    }
+    value
 }
 
 /// Decode the real or virtual header JSON string for a table's header offset.
-priv fn header_pair(header: i64, compact: bool, objects: bool) -> (str, str) needs { std.sys.Fs } fails { TableJsonError } {
+priv fn header_pair(header: i64, compact: bool, objects: bool) -> (str, str) needs { pypoe_blood.storage.StorageCodec } fails { TableJsonError } {
     let raw = try {
         pypoe_blood.storage.headers(header)?
     } catch {
-        _ => fail TableJsonError.Failure { message: "Cannot read column metadata." }
+        pypoe_blood.storage.HeaderError.Bad => fail TableJsonError.Failure { message: "Cannot read column metadata." }
     }
-    let parts = split_nul(raw)
-    let offset: u64 = (if compact { 0u64 } else { 4u64 }) + (if objects { 2u64 } else { 0u64 })
-    if parts.len() < offset + 2u64 {
-        fail TableJsonError.Failure { message: "Cannot read column metadata." }
+    let nul = raw.len()
+    for i in 0..raw.len() { if raw[i] == 0u8 { nul = i; break } }
+    if nul >= raw.len() { fail TableJsonError.Failure { message: "Cannot read column metadata." } }
+    let hbytes = raw[0u64..nul].to_vec()
+    let vbytes = raw[nul + 1u64..].to_vec()
+    if compact && !objects {
+        let header_text = std.text.from_utf8_slice(hbytes) catch {
+            _ => fail TableJsonError.Failure { message: "Cannot read column metadata." }
+        }
+        let virtual_text = std.text.from_utf8_slice(vbytes) catch {
+            _ => fail TableJsonError.Failure { message: "Cannot read column metadata." }
+        }
+        return (header_text, virtual_text)
     }
-    let header_text = std.text.from_utf8_slice(parts[offset].view_of()) catch {
-        _ => fail TableJsonError.Failure { message: "Cannot read column metadata." }
-    }
-    let virtual_text = std.text.from_utf8_slice(parts[offset + 1u64].view_of()) catch {
-        _ => fail TableJsonError.Failure { message: "Cannot read column metadata." }
-    }
-    (header_text, virtual_text)
+    let style = if compact && objects { HeaderStyle.CompactObjects } else if compact { HeaderStyle.Compact } else if objects { HeaderStyle.PrettyObjects } else { HeaderStyle.Pretty }
+    let hroot = parse_header_json(hbytes)?
+    let vroot = parse_header_json(vbytes)?
+    (render_header_array(hroot, style), render_header_array(vroot, style))
 }
 
 /// Write a table using its bundled header metadata.
@@ -353,7 +515,7 @@ priv fn write_json_to(
     spec: pypoe_blood.game.TableSpec,
     opts: JsonOptions,
     first: bool,
-) -> () needs { std.sys.Fs } fails { TableJsonError } {
+) -> () needs { pypoe_blood.storage.StorageCodec } fails { TableJsonError } {
     let pair = header_pair(spec.header, opts.compact, opts.objects)?
     let length = if table.count == 0i64 { 0i64 } else { table.width }
     write_json_table(mut out, table, spec.name, pair.0, pair.1, length, opts, first)?

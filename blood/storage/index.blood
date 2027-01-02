@@ -3,6 +3,7 @@ namespace pypoe_blood.storage
 /// Real Ooz/Kraken + Brotli block codec linked from libpypoe_codec.a.
 pub extern service StorageCodec {
     fn decode_block(src: [u8], mut dst: [u8], brotli: i32) -> i32 = "pypoe_decode_block"
+    fn headers_read(header: i64, mut out: [u8]) -> i64 = "pypoe_headers_read"
 }
 
 /// Decode exactly `n` bytes with the native codec (mode 0 = Ooz, 1 = Brotli).

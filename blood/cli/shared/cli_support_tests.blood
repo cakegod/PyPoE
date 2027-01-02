@@ -122,7 +122,7 @@ test "staged artwork failure removes the staging directory and leaves no destina
 
 test "shared file helpers read relative data and report unknown tables" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
-        let (rules, ok) = cs_read_text_rel("data/schema-rules.tsv")
+        let (rules, ok) = cs_read_text_rel("data/field-rules.tsv")
         assert ok && rules.len() > 0u64
         let err = try { cs_load_table("/tmp/no-such-blood-root", "1.0.0.5.2", "English", 2i64, "NoSuchTable")?; "" } catch {
             CliError.Failure { message } => message

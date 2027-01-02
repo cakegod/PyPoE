@@ -81,17 +81,17 @@ fn tj_fixture_table() -> (pypoe_blood.game.Table, pypoe_blood.game.TableSpec) ne
 }
 
 test "header_pair selects compact, objects and pretty metadata" {
-    provide { std.sys.Host } {
-        let pretty = header_pair(304963i64, false, false)?
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
+        let pretty = header_pair(7384i64, false, false)?
         assert pretty.0.starts_with("[\n            {\n                \"name\": \"Id\"")
         assert pretty.1 == "[]"
-        let compact = header_pair(304963i64, true, false)?
+        let compact = header_pair(7384i64, true, false)?
         assert compact.0.starts_with("[{\"name\":\"Id\"")
         assert compact.1 == "[]"
-        let objects_pretty = header_pair(304963i64, false, true)?
+        let objects_pretty = header_pair(7384i64, false, true)?
         assert objects_pretty.0.starts_with("{\n            \"Id\": {\n                \"name\": \"Id\"")
         assert objects_pretty.1 == "{}"
-        let objects_compact = header_pair(304963i64, true, true)?
+        let objects_compact = header_pair(7384i64, true, true)?
         assert objects_compact.0.starts_with("{\"Id\":{\"name\":\"Id\"")
         assert objects_compact.1 == "{}"
     }
@@ -168,7 +168,7 @@ test "empty tables and multiple tables join as one array" {
 }
 
 test "fixture writer matches Python oracle bodies" {
-    provide { std.sys.Host } {
+    provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let pair = tj_fixture_table()?
         let table = pair.0
         let spec = pair.1

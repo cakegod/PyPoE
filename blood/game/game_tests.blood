@@ -278,7 +278,7 @@ test "dat catalog and schema data" {
             }
         }
         assert found.name == "ItemClasses.dat"
-        assert found.header == 304963i64
+        assert found.header == 7384i64
         assert found.description.starts_with("Id:ref|string Name:ref|string")
         assert schema_key(1i64, "", "ItemClasses")? == "Id"
         assert schema_key(1i64, "", "NoSuchTable")? == ""

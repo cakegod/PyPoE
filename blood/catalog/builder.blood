@@ -373,7 +373,7 @@ fn is_empty_marker(raw: [u8]) -> bool {
     true
 }
 
-fn add_table(input: BuildInput, mut cat: Catalog, entry: TableFile, raw: Vec<u8>, name: str, mut row: JsonObj, mut ds: Dataset, keys: Map<str, str>) -> str needs { std.sys.Fs } {
+fn add_table(input: BuildInput, mut cat: Catalog, entry: TableFile, raw: Vec<u8>, name: str, mut row: JsonObj, mut ds: Dataset, keys: Map<str, str>) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     json_prop_string(mut row, "sha256", catalog_digest_bytes(raw.view_of()))
     let failure = ""
     if entry.known {
@@ -418,10 +418,9 @@ fn hdr_string(v: std.json.Value, key: str) -> str {
     }
 }
 
-fn header_links(header: i64, fields: Vec<str>, mut links: Vec<ColumnLink>) -> bool needs { std.sys.Fs } {
+fn header_links(header: i64, fields: Vec<str>, mut links: Vec<ColumnLink>) -> bool needs { pypoe_blood.storage.StorageCodec } {
     if header < 0i64 { return true }
     let bytes = try { pypoe_blood.storage.headers(header)? } catch {
-        std.sys.IoError { .. } => return false,
         pypoe_blood.storage.HeaderError.Bad => return false,
     }
     let nul: u64 = bytes.len()
@@ -459,7 +458,7 @@ fn header_links(header: i64, fields: Vec<str>, mut links: Vec<ColumnLink>) -> bo
     }
 }
 
-fn add_known_table(mut cat: Catalog, name: str, raw: Vec<u8>, entry: TableFile, input: BuildInput, mut row: JsonObj, mut ds: Dataset, keys: Map<str, str>) -> str needs { std.sys.Fs } {
+fn add_known_table(mut cat: Catalog, name: str, raw: Vec<u8>, entry: TableFile, input: BuildInput, mut row: JsonObj, mut ds: Dataset, keys: Map<str, str>) -> str needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     let word: i64 = if entry.path.ends_with(".datc64") || entry.path.ends_with(".dat64") { 8i64 } else { 4i64 }
     let columns = if entry.description.len() > 0u64 {
         pypoe_blood.game.layout(entry.description, word, name) catch {

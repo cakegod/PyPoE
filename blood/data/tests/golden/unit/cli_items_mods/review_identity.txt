@@ -1,0 +1,4 @@
+Item identity requires exactly one explicit game metadata ID
+Item identity requires exactly one explicit game metadata ID
+Metadata/Items/Currency/CurrencyRerollRare
+

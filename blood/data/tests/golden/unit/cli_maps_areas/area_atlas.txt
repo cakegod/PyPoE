@@ -1,0 +1,9 @@
+{{Area
+|id                               = TestArea
+}}
+====
+{{Area
+|id                               = TestArea
+|flavour_text                     = A remembered place
+}}
+====

@@ -34,37 +34,44 @@ fn pg_root_sample(root_count: i64, edge_count: i64, curve: u32) -> Vec<u8> {
 }
 
 test "passive graph rejects oversized root lists and nonzero curvature" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let warnings: Vec<str> = Vec.new<str>()
     let too_many = pg_root_sample(1001i64, 0i64, 0u32)
     let no_graph = parse_passive_graph(too_many[0u64..9u64], mut warnings)
-    assert no_graph.1 == "root_length is unrealistically large at 1001"
+    g_probe = "${g_probe}${(no_graph.1 == "root_length is unrealistically large at 1001")}\n"
     let bad_root = pg_root_sample(1i64, 0i64, 1u32)
     let no_root = parse_passive_graph(bad_root, mut warnings)
-    assert no_root.1 == "Unknown extra value 1 set for root passive 12 at offset 9"
+    g_probe = "${g_probe}${(no_root.1 == "Unknown extra value 1 set for root passive 12 at offset 9")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "passive_graph_contract/01.txt")
+    }
 }
 
 test "passive graph accepts a complete sample and rejects every prefix" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let warnings: Vec<str> = Vec.new<str>()
     let bytes = pg_root_sample(1i64, 1i64, 0u32)
     let good = parse_passive_graph(bytes.clone(), mut warnings)
-    assert good.1 == ""
-    assert good.0.group_count == 2u32
-    assert good.0.roots.len() == 8u64
+    g_probe = "${g_probe}${(good.1 == "")}\n${(good.0.group_count == 2u32)}\n${(good.0.roots.len() == 8u64)}\n"
     for end in 0u64..bytes.len() {
         let cut = bytes[0u64..end].to_vec()
         let partial = parse_passive_graph(cut, mut warnings)
-        assert partial.1.len() > 0u64
-        assert partial.0.group_count == 0u32
+        g_probe = "${g_probe}${(partial.1.len() > 0u64)}\n${(partial.0.group_count == 0u32)}\n"
+    }
+        pypoe_blood.test.expect_golden(g_probe, "passive_graph_contract/02.txt")
     }
 }
 
 test "passive graph stops storing edges after the 1000 edge limit" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let warnings: Vec<str> = Vec.new<str>()
     let bytes = pg_root_sample(1i64, 1001i64, 0u32)
     let nodes: Vec<PassiveNode> = Vec.new<PassiveNode>()
     let graph = visit_passive_graph(bytes, mut warnings, { _id, _group => () }, { _id, node => nodes.push(node.clone()) })
-    assert graph.1 == ""
-    assert nodes.len() == 2u64
-    assert nodes[0u64].edges.len() == 0u64
-    assert warnings.len() == 1u64
+    g_probe = "${g_probe}${(graph.1 == "")}\n${(nodes.len() == 2u64)}\n${(nodes[0u64].edges.len() == 0u64)}\n${(warnings.len() == 1u64)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "passive_graph_contract/03.txt")
+    }
 }
+

@@ -1,0 +1,11 @@
+true
+false
+true
+false
+true
+true
+Legacy of Mjölner
+Key_ Value
+12.34
+5
+true

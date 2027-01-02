@@ -1,49 +1,29 @@
 namespace pypoe_blood.profiling
 
 test "draft indexing, fields and source column names" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let a = "{{Item\n|name = Ring\n|metadata_id = Metadata/Items/A\n}}"
     let b = "{{Item\n|name = Ring\n|metadata_id = Metadata/Items/B\n}}"
     let d = ItemDrafts {}
-    assert d.index_items("${a}\n\n${b}\n", "item")
-    assert d.ids.len() == 2u64
-    assert d.ids[1u64] == "Metadata/Items/B"
-    assert d.page(d.ids[0u64]).unwrap_or("") == a
+    g_probe = "${g_probe}${(d.index_items("${a}\n\n${b}\n", "item"))}\n${(d.ids.len() == 2u64)}\n${(d.ids[1u64] == "Metadata/Items/B")}\n${(d.page(d.ids[0u64]).unwrap_or("") == a)}\n"
     let bad = ItemDrafts {}
-    assert !bad.index_items("", "item")
-    assert !bad.index_items("{{Item\n|name = Ring\n}}", "item")
-    assert !bad.index_items("${a}\n\n${a}", "item")
-    assert source_column("mod", "stat1_min") == "Stat1Min"
-    assert source_column("passive", "stat2_value") == "Stat2Value"
-    assert source_column("item", "required_strength") == "ReqStr"
-    assert source_column("gem", "cast_time") == "CastTime"
-    assert source_column("mod", "stat_text").len() == 0u64
-    assert source_column("passive", "connections").len() == 0u64
-    assert tree_field("connections")
-    assert tree_field("tree1_connections")
-    assert tree_field("tree12_id")
-    assert !tree_field("tree_id")
-    assert !tree_field("tree1_icon")
-    assert !tree_field("stat_text")
+    g_probe = "${g_probe}${(!bad.index_items("", "item"))}\n${(!bad.index_items("{{Item\n|name = Ring\n}}", "item"))}\n${(!bad.index_items("${a}\n\n${a}", "item"))}\n${(source_column("mod", "stat1_min") == "Stat1Min")}\n${(source_column("passive", "stat2_value") == "Stat2Value")}\n${(source_column("item", "required_strength") == "ReqStr")}\n${(source_column("gem", "cast_time") == "CastTime")}\n${(source_column("mod", "stat_text").len() == 0u64)}\n${(source_column("passive", "connections").len() == 0u64)}\n${(tree_field("connections"))}\n${(tree_field("tree1_connections"))}\n${(tree_field("tree12_id"))}\n${(!tree_field("tree_id"))}\n${(!tree_field("tree1_icon"))}\n${(!tree_field("stat_text"))}\n"
     let x = DraftFields {}
     let y = DraftFields {}
-    assert x.parse_fields("{{Mod\n|stat_text = Old\n|stat1_min = 5\n|stat1_max = 8\n}}")
-    assert y.parse_fields("{{Mod\n|stat_text = New\n|stat1_min = 7\n|stat1_max = 8\n}}")
-    assert stat_text_input(x, y, "stat1_min")
-    assert !stat_text_input(x, y, "stat1_max")
-    assert !stat_text_input(x, y, "name")
-    assert !stat_text_input(x, x, "stat1_min")
+    g_probe = "${g_probe}${(x.parse_fields("{{Mod\n|stat_text = Old\n|stat1_min = 5\n|stat1_max = 8\n}}"))}\n${(y.parse_fields("{{Mod\n|stat_text = New\n|stat1_min = 7\n|stat1_max = 8\n}}"))}\n${(stat_text_input(x, y, "stat1_min"))}\n${(!stat_text_input(x, y, "stat1_max"))}\n${(!stat_text_input(x, y, "name"))}\n${(!stat_text_input(x, x, "stat1_min"))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "item_diff/01.txt")
+    }
 }
 
 test "draft field parsing rejects duplicates and maps stat columns" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let f = DraftFields {}
-    assert f.parse_fields("{{Mod\n|stat_text = X\n|stat1_min = 1\n}}")
-    assert f.contains("stat_text") && f.get("stat1_min") == Option.Some("1")
-    assert !f.parse_fields("{{Mod\n|stat1_min = 1\n|stat1_min = 2\n}}")
+    g_probe = "${g_probe}${(f.parse_fields("{{Mod\n|stat_text = X\n|stat1_min = 1\n}}"))}\n${(f.contains("stat_text") && f.get("stat1_min") == Option.Some("1"))}\n${(!f.parse_fields("{{Mod\n|stat1_min = 1\n|stat1_min = 2\n}}"))}\n"
     let g = DraftFields {}
-    assert !g.parse_fields("no template")
-    assert source_column("mod", "stat1_max") == "Stat1Max"
-    assert source_column("mod", "stat12_value") == "Stat12Value"
-    assert source_column("gem", "cast_time") == "CastTime"
-    assert source_column("mod", "cast_time") == ""
-    assert tree_field("tree9_connections") && !tree_field("tree1")
+    g_probe = "${g_probe}${(!g.parse_fields("no template"))}\n${(source_column("mod", "stat1_max") == "Stat1Max")}\n${(source_column("mod", "stat12_value") == "Stat12Value")}\n${(source_column("gem", "cast_time") == "CastTime")}\n${(source_column("mod", "cast_time") == "")}\n${(tree_field("tree9_connections") && !tree_field("tree1"))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "item_diff/02.txt")
+    }
 }
+

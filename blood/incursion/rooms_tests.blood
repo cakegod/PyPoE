@@ -2,22 +2,25 @@ namespace pypoe_blood.incursion
 
 
 test "incursion titles" {
-    assert incursion_title("English", "QueensChambersII", "Royal Room") == "Royal Room (tier 2)"
-    assert incursion_title("French", "QueensChambersII", "Salle") == "Salle"
-    assert incursion_title("English", "UnknownIII", "Other") == "Other"
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(incursion_title("English", "QueensChambersII", "Royal Room") == "Royal Room (tier 2)")}\n${(incursion_title("French", "QueensChambersII", "Salle") == "Salle")}\n${(incursion_title("English", "UnknownIII", "Other") == "Other")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "rooms/01.txt")
+    }
 }
 
 test "incursion titles cover every tier and empty room tables return cleanly" {
-    assert incursion_title("English", "QueensChambersI", "Room") == "Room (tier 1)"
-    assert incursion_title("English", "QueensChambersIII", "Room") == "Room (tier 3)"
-    assert incursion_title("English", "QueensChambersIV", "Room") == "Room"
-    assert incursion_title("German", "QueensChambersI", "Raum") == "Raum"
-    assert incursion_title("English", "Other", "") == ""
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(incursion_title("English", "QueensChambersI", "Room") == "Room (tier 1)")}\n${(incursion_title("English", "QueensChambersIII", "Room") == "Room (tier 3)")}\n${(incursion_title("English", "QueensChambersIV", "Room") == "Room")}\n${(incursion_title("German", "QueensChambersI", "Raum") == "Raum")}\n${(incursion_title("English", "Other", "") == "")}\n"
     let empty = pypoe_blood.gems.gem_table_empty()
     let extracted = incursion_room_rows(empty, empty, empty, empty)
-    assert extracted.0.len() == 0u64
+    g_probe = "${g_probe}${(extracted.0.len() == 0u64)}\n"
     match extracted.1 {
-        Option.Some(_) => assert false
+        Option.Some(_) => g_probe = "${g_probe}${(false)}\n"
         Option.None => ()
     }
+        pypoe_blood.test.expect_golden(g_probe, "rooms/02.txt")
+    }
 }
+

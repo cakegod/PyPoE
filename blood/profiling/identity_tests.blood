@@ -1,29 +1,24 @@
 namespace pypoe_blood.profiling
 
 test "blind identity scoring and anchor reliability" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let known = [2i32, 3, 0, -1, 1]
     let guess = [2i32, 0, -1, 3, 1]
     let result = agreement(known, guess)
-    assert result.retained == 4i64
-    assert result.predicted == 4i64
-    assert result.correct == 2i64
-    assert result.moved == 4i64
-    assert result.recovered == 2i64
-    assert !usable(3i64, 5i64)
-    assert usable(4i64, 5i64)
-    assert !usable(1i64, 1i64)
+    g_probe = "${g_probe}${(result.retained == 4i64)}\n${(result.predicted == 4i64)}\n${(result.correct == 2i64)}\n${(result.moved == 4i64)}\n${(result.recovered == 2i64)}\n${(!usable(3i64, 5i64))}\n${(usable(4i64, 5i64))}\n${(!usable(1i64, 1i64))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "identity/01.txt")
+    }
 }
 
 test "agreement boundaries handle negative known entries and shorter guesses" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let none = agreement([-1i32, -1, -1], [-1, 0, -1])
-    assert none.retained == 0i64
-    assert none.predicted == 1i64
-    assert none.correct == 0i64
+    g_probe = "${g_probe}${(none.retained == 0i64)}\n${(none.predicted == 1i64)}\n${(none.correct == 0i64)}\n"
     let truncated = agreement([0i32, 1, 2, 3], [0, 1])
-    assert truncated.retained == 2i64
-    assert truncated.predicted == 2i64
-    assert truncated.correct == 2i64
-    assert !usable(3i64, 4i64)
-    assert !usable(100i64, 126i64)
-    assert usable(100i64, 125i64)
+    g_probe = "${g_probe}${(truncated.retained == 2i64)}\n${(truncated.predicted == 2i64)}\n${(truncated.correct == 2i64)}\n${(!usable(3i64, 4i64))}\n${(!usable(100i64, 126i64))}\n${(usable(100i64, 125i64))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "identity/02.txt")
+    }
 }
+

@@ -38,6 +38,7 @@ fn tbl_find_error(opts: TableOptions, patch: str, args: Vec<str>) -> str needs {
 
 test "fixture exports match Python oracle bytes" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let root = "../tests/fixtures/minimal_data"
         let cases: Vec<(TableOptions, u64, u64)> = [
             (TableOptions { game_id: 1i64 }, 95008u64, 0xe2be950400050471u64),
@@ -55,61 +56,53 @@ test "fixture exports match Python oracle bytes" {
         ]
         for entry in cases {
             let data = export_data(entry.0, TableExportRequest { args: ["ItemClasses"], every: false, root: root.clone(), language: "English", build: "", folder: false })?
-            assert data.count == 1i64
-            assert data.bytes.len() == entry.1
-            assert tbl_fnv(data.bytes.view_of()) == entry.2
+            g_probe = "${g_probe}${(data.count == 1i64)}\n${(data.bytes.len() == entry.1)}\n${(tbl_fnv(data.bytes.view_of()) == entry.2)}\n"
         }
         let explicit = export_data(
             TableOptions { game_id: 1i64 },
             TableExportRequest { args: ["Data\\ItemClasses.datc64"], every: false, root: root.clone(), language: "English", build: "", folder: false },
         )?
-        assert explicit.bytes.len() == 95008u64
-        assert tbl_fnv(explicit.bytes.view_of()) == 0xe2be950400050471u64
+        g_probe = "${g_probe}${(explicit.bytes.len() == 95008u64)}\n${(tbl_fnv(explicit.bytes.view_of()) == 0xe2be950400050471u64)}\n"
         let french = export_data(
             TableOptions { game_id: 1i64 },
             TableExportRequest { args: ["ItemClasses"], every: false, root: root.clone(), language: "French", build: "", folder: false },
         )?
-        assert tbl_fnv(french.bytes.view_of()) == 0xe2be950400050471u64
+        g_probe = "${g_probe}${(tbl_fnv(french.bytes.view_of()) == 0xe2be950400050471u64)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "tables/01.txt")
     }
 }
 
 test "table find matches reference contracts" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let poe1 = TableOptions { game_id: 1i64 }
         let one = find_names(poe1, "", ["itemclasses.dat"])?
-        assert one.len() == 1u64
-        assert one[0u64] == "ItemClasses.dat"
+        g_probe = "${g_probe}${(one.len() == 1u64)}\n${(one[0u64] == "ItemClasses.dat")}\n"
         let short = find_names(poe1, "", ["ItemClasses"])?
-        assert short.len() == 1u64
-        assert short[0u64] == "ItemClasses.dat"
+        g_probe = "${g_probe}${(short.len() == 1u64)}\n${(short[0u64] == "ItemClasses.dat")}\n"
         let current = find_names(TableOptions {}, "", ["IndexableMonsterMods"])?
-        assert current.len() == 1u64
-        assert current[0u64] == "IndexableMonsterMods.dat"
+        g_probe = "${g_probe}${(current.len() == 1u64)}\n${(current[0u64] == "IndexableMonsterMods.dat")}\n"
         let old = find_names(TableOptions {}, "0.5.5.10", ["IndexableMonsterMods"])?
-        assert old.len() == 0u64
+        g_probe = "${g_probe}${(old.len() == 0u64)}\n"
         let every = find_names(TableOptions {}, "", [])?
-        assert every.len() == 1398u64
-        assert every.contains("ItemClasses.dat")
-        assert every.contains("IndexableMonsterMods.dat")
-        assert tbl_find_error(poe1, "0.5.5.10", []) == "usage|table find|Table names vary by patch only for PoE 2."
-        assert tbl_find_error(poe1, "", ["a", "b"]) == "usage|table find|Quote a name or search phrase as one argument."
-        assert tbl_find_error(poe1, "abc", []) == "failure|Invalid patch version."
+        g_probe = "${g_probe}${(every.len() == 1398u64)}\n${(every.contains("ItemClasses.dat"))}\n${(every.contains("IndexableMonsterMods.dat"))}\n${(tbl_find_error(poe1, "0.5.5.10", []) == "usage|table find|Table names vary by patch only for PoE 2.")}\n${(tbl_find_error(poe1, "", ["a", "b"]) == "usage|table find|Quote a name or search phrase as one argument.")}\n${(tbl_find_error(poe1, "abc", []) == "failure|Invalid patch version.")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "tables/02.txt")
     }
 }
 
 test "selection errors match reference" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let poe1 = TableOptions { game_id: 1i64 }
         let root = "../tests/fixtures/minimal_data"
         let missing = tbl_export_error(poe1, ["ItemClasses.dat"], false, "/tmp/definitely_missing_blood_root", "English", "", false)
-        assert missing == "failure|Table \"ItemClasses.dat\" not found. Looked for: Data/ItemClasses.datc64, Data/ItemClasses.dat64, Data/ItemClasses.dat. (root: /tmp/definitely_missing_blood_root)"
+        g_probe = "${g_probe}${(missing == "failure|Table \"ItemClasses.dat\" not found. Looked for: Data/ItemClasses.datc64, Data/ItemClasses.dat64, Data/ItemClasses.dat. (root: /tmp/definitely_missing_blood_root)")}\n"
         let partial = tbl_export_error(poe1, ["Data/ItemClasses.dat"], false, root, "English", "", false)
-        assert partial == "failure|Table \"Data/ItemClasses.dat\" not found. Looked for: Data/ItemClasses.dat. (root: ../tests/fixtures/minimal_data)"
+        g_probe = "${g_probe}${(partial == "failure|Table \"Data/ItemClasses.dat\" not found. Looked for: Data/ItemClasses.dat. (root: ../tests/fixtures/minimal_data)")}\n"
         let unknown = tbl_export_error(poe1, ["NoSuchThing"], false, root, "English", "", false)
-        assert unknown.starts_with("failure|Table(s) not in the specification: NoSuchThing.")
-        assert unknown.ends_with("Run 'pypoe table find' to see available names.")
+        g_probe = "${g_probe}${(unknown.starts_with("failure|Table(s) not in the specification: NoSuchThing."))}\n${(unknown.ends_with("Run 'pypoe table find' to see available names."))}\n"
         let invalid = tbl_export_error(poe1, ["..\\foo"], false, root, "English", "", false)
-        assert invalid == "failure|Invalid table path: ../foo"
+        g_probe = "${g_probe}${(invalid == "failure|Invalid table path: ../foo")}\n"
         let conflict = tbl_export_error(
             poe1,
             ["Data/A/ItemClasses", "Data/B/ItemClasses"],
@@ -119,19 +112,18 @@ test "selection errors match reference" {
             "",
             false,
         )
-        assert conflict == "failure|Conflicting paths for ItemClasses.dat: 'Data/A/ItemClasses' and 'Data/B/ItemClasses'. Export them separately to different files or directories."
+        g_probe = "${g_probe}${(conflict == "failure|Conflicting paths for ItemClasses.dat: 'Data/A/ItemClasses' and 'Data/B/ItemClasses'. Export them separately to different files or directories.")}\n"
         let dedup = export_data(poe1, TableExportRequest { args: ["ItemClasses", "ItemClasses"], every: false, root: root, language: "English", build: "", folder: false })?
-        assert dedup.count == 1i64
-        assert tbl_fnv(dedup.bytes.view_of()) == 0xe2be950400050471u64
+        g_probe = "${g_probe}${(dedup.count == 1i64)}\n${(tbl_fnv(dedup.bytes.view_of()) == 0xe2be950400050471u64)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "tables/03.txt")
     }
 }
 
 test "language resolution matches reference" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let root = "../tests/fixtures/minimal_data"
-        assert table_language("", root, 1i64)? == "English"
-        assert table_language("French", root, 1i64)? == "French"
-        assert table_language("french", root, 1i64)? == "French"
+        g_probe = "${g_probe}${(table_language("", root, 1i64)? == "English")}\n${(table_language("French", root, 1i64)? == "French")}\n${(table_language("french", root, 1i64)? == "French")}\n"
         let bad = try {
             let _ = table_language("Klingon", root, 1i64)?
             ""
@@ -139,98 +131,40 @@ test "language resolution matches reference" {
             TableError.Usage { .. } => "usage",
             TableError.Failure { message } => message
         }
-        assert bad == "Invalid language 'Klingon'. Choose from English, French, German, Portuguese, Russian, Spanish, Thai, Simplified Chinese, Traditional Chinese, Korean, Japanese."
+        g_probe = "${g_probe}${(bad == "Invalid language 'Klingon'. Choose from English, French, German, Portuguese, Russian, Spanish, Thai, Simplified Chinese, Traditional Chinese, Korean, Japanese.")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "tables/04.txt")
     }
 }
 
 test "export option validation matches reference" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let root = "../tests/fixtures/minimal_data"
         let poe1 = TableOptions { game_id: 1i64 }
-        assert tbl_export_error(poe1, [], false, root, "English", "", false) == "usage|table export|Give one or more table names, or use --all"
-        assert tbl_export_error(poe1, ["ItemClasses"], true, root, "English", "", false) == "usage|table export|Give one or more table names, or use --all"
+        g_probe = "${g_probe}${(tbl_export_error(poe1, [], false, root, "English", "", false) == "usage|table export|Give one or more table names, or use --all")}\n${(tbl_export_error(poe1, ["ItemClasses"], true, root, "English", "", false) == "usage|table export|Give one or more table names, or use --all")}\n"
         let parquet_json = TableOptions { game_id: 1i64, parquet: true, objects: true }
-        assert tbl_export_error(parquet_json, ["ItemClasses"], false, root, "English", "", true) == "usage|table export|JSON output options cannot be used with Parquet"
+        g_probe = "${g_probe}${(tbl_export_error(parquet_json, ["ItemClasses"], false, root, "English", "", true) == "usage|table export|JSON output options cannot be used with Parquet")}\n"
         let parquet_stdout = TableOptions { game_id: 1i64, parquet: true }
-        assert tbl_export_error(parquet_stdout, ["ItemClasses"], false, root, "English", "", false) == "usage|table export|Use --output-dir for Parquet and --output for JSON"
-        assert tbl_export_error(parquet_stdout, ["ItemClasses"], false, root, "English", "", true) == "usage|table export|Parquet export requires a target directory"
-        assert tbl_export_error(poe1, ["ItemClasses"], false, root, "English", "not-a-build", false) == "failure|Invalid patch version."
+        g_probe = "${g_probe}${(tbl_export_error(parquet_stdout, ["ItemClasses"], false, root, "English", "", false) == "usage|table export|Use --output-dir for Parquet and --output for JSON")}\n${(tbl_export_error(parquet_stdout, ["ItemClasses"], false, root, "English", "", true) == "usage|table export|Parquet export requires a target directory")}\n${(tbl_export_error(poe1, ["ItemClasses"], false, root, "English", "not-a-build", false) == "failure|Invalid patch version.")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "tables/05.txt")
     }
 }
-
-fn tbl_push_u32(mut out: Vec<u8>, value: u32) { out.push_u32_le(value) }
-fn tbl_push_u64(mut out: Vec<u8>, value: u64) { out.push_u64_le(value) }
-fn tbl_patch_u32(mut out: Vec<u8>, at: u64, value: u32) { out.put_u32_le(at, value) }
-fn tbl_name(mut out: Vec<u8>, at: u64, name: str, units: u64) {
-    for i in 0u64..units {
-        let c: u32 = if i < name.len() { name.byte(i).to_u32() } else { 0u32 }
-        out.put_u32_le(at + i * 4u64, c)
-    }
-}
-
-/// Minimal GGPK v4 with Data/ItemClasses.datc64 and a PAYLOAD.
-fn tbl_build_ggpk(payload: [u8]) -> Vec<u8> {
-    let width: u64 = 4u64
-    let bytes: Vec<u8> = []
-    tbl_push_u32(mut bytes, 28u32)
-    bytes.push_str("GGPK")
-    tbl_push_u32(mut bytes, 4u32)
-    tbl_push_u64(mut bytes, 28u64)
-    let root_at: u64 = 28u64
-    let root_units: u64 = 5u64
-    let root_len: u64 = 48u64 + root_units * width + 12u64
-    let data_at: u64 = root_at + root_len
-    bytes.resize_u8(root_at + 48u64 + root_units * width, 0u8)
-    tbl_patch_u32(mut bytes, root_at, root_len.to_u32())
-    bytes.put_u32_le(root_at + 4u64, 0x52494450u32)
-    tbl_patch_u32(mut bytes, root_at + 8u64, root_units.to_u32())
-    tbl_patch_u32(mut bytes, root_at + 12u64, 1u32)
-    tbl_name(mut bytes, root_at + 48u64, "Data", root_units)
-    tbl_push_u32(mut bytes, 0u32)
-    tbl_push_u64(mut bytes, data_at)
-    let data_units: u64 = 5u64
-    let data_len: u64 = 48u64 + data_units * width + 12u64
-    let file_at: u64 = data_at + data_len
-    assert bytes.len() == data_at
-    bytes.resize_u8(data_at + 48u64 + data_units * width, 0u8)
-    tbl_patch_u32(mut bytes, data_at, data_len.to_u32())
-    bytes.put_u32_le(data_at + 4u64, 0x52494450u32)
-    tbl_patch_u32(mut bytes, data_at + 8u64, data_units.to_u32())
-    tbl_patch_u32(mut bytes, data_at + 12u64, 1u32)
-    tbl_name(mut bytes, data_at + 48u64, "Data", data_units)
-    tbl_push_u32(mut bytes, 0u32)
-    tbl_push_u64(mut bytes, file_at)
-    let file_units: u64 = 19u64
-    let file_fixed: u64 = 44u64
-    let name_bytes: u64 = file_units * width
-    let data_at_file: u64 = file_at + file_fixed + name_bytes
-    assert bytes.len() == file_at
-    bytes.resize_u8(file_at + file_fixed + name_bytes, 0u8)
-    tbl_patch_u32(mut bytes, file_at, (file_fixed + name_bytes + payload.len()).to_u32())
-    bytes.put_u32_le(file_at + 4u64, 0x454c4946u32)
-    tbl_patch_u32(mut bytes, file_at + 8u64, file_units.to_u32())
-    tbl_name(mut bytes, file_at + file_fixed, "ItemClasses.datc64", file_units)
-    bytes.push_bytes(payload)
-    assert bytes.len() == data_at_file + payload.len()
-    bytes
-}
-
 test "table export reads GGPK archive records" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
-        let source = std.sys.Fs.read("../tests/fixtures/minimal_data/Data/ItemClasses.datc64")?
+        let g_probe = ""
         let td = std.test.TempDir.with_prefix("bloodggpk")?
         defer std.test.TempDir.close_quiet(move td)
         let root = std.test.TempDir.path(td).clone()
-        std.sys.Fs.write("${root}/Content.ggpk", tbl_build_ggpk(source.view_of())) ?? ()
+        std.sys.Fs.write("${root}/Content.ggpk", pypoe_blood.test.fixture_bytes("core_formats/tables_ggpk.bin")) ?? ()
         let data = export_data(TableOptions { game_id: 1i64 }, TableExportRequest { args: ["ItemClasses"], every: false, root: root.clone(), language: "English", build: "", folder: false })?
-        assert data.count == 1i64
-        assert data.bytes.len() == 95008u64
-        assert tbl_fnv(data.bytes.view_of()) == 0xe2be950400050471u64
+        g_probe = "${g_probe}${(data.count == 1i64)}\n${(data.bytes.len() == 95008u64)}\n${(tbl_fnv(data.bytes.view_of()) == 0xe2be950400050471u64)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "tables/06.txt")
     }
 }
 
 test "parquet export writes reference-identical Arrow ZSTD file" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, ParquetCodec, TableIo , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let td = std.test.TempDir.with_prefix("bloodparquet")?
         defer std.test.TempDir.close_quiet(move td)
         let target = "${std.test.TempDir.path(td)}/out"
@@ -238,16 +172,16 @@ test "parquet export writes reference-identical Arrow ZSTD file" {
             TableOptions { game_id: 1i64, parquet: true },
             TableCommandRequest { args: ["ItemClasses"], every: false, root: "../tests/fixtures/minimal_data", language: "English", build: "", target: target.clone(), folder: true, quiet: true },
         )?
-        assert count == 1i64
+        g_probe = "${g_probe}${(count == 1i64)}\n"
         let file = std.sys.Fs.read("${target}/ItemClasses.parquet")?
-        assert file.len() == 10443u64
-        assert tbl_fnv(file.view_of()) == 0xfa466a36e391cc09u64
-        assert file[0u64] == 80u8 && file[1u64] == 65u8 && file[2u64] == 82u8 && file[3u64] == 49u8
+        g_probe = "${g_probe}${(file.len() == 10443u64)}\n${(tbl_fnv(file.view_of()) == 0xfa466a36e391cc09u64)}\n${(file[0u64] == 80u8 && file[1u64] == 65u8 && file[2u64] == 82u8 && file[3u64] == 49u8)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "tables/07.txt")
     }
 }
 
 test "table export rejects shadowing game data" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, ParquetCodec, TableIo , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let error = try {
             let _ = export_command(
                 TableOptions { game_id: 1i64 },
@@ -258,65 +192,24 @@ test "table export rejects shadowing game data" {
             TableError.Usage { route, message } => "usage|$route|$message",
             TableError.Failure { message } => "failure|$message"
         }
-        assert error == "failure|Output would shadow game data at Data/ItemClasses.datc64. Choose a separate destination."
+        g_probe = "${g_probe}${(error == "failure|Output would shadow game data at Data/ItemClasses.datc64. Choose a separate destination.")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "tables/08.txt")
     }
 }
 
-fn tbl_put(mut out: Vec<u8>, value: i64) { out.push_u32_le(value.to_u32()) }
-
-fn tbl_bundle(mut out: Vec<u8>, data: [u8], stored: bool) {
-    let count = (data.len() + 255u64) / 256u64
-    let prefix: u64 = if stored { 2u64 } else { 0u64 }
-    let packed = data.len() + prefix * count
-    for v in [data.len().to_i64(), packed.to_i64(), (48i64 + 4i64 * count.to_i64()),
-              8i64, 0i64, data.len().to_i64(), 0i64, packed.to_i64(), 0i64,
-              count.to_i64(), 256i64] {
-        tbl_put(mut out, v)
-    }
-    for _ in 0..16u64 { out.push(0u8) }
-    for i in 0..count {
-        let remain = data.len() - i * 256u64
-        let n = if remain < 256u64 { remain } else { 256u64 }
-        tbl_put(mut out, (n + prefix).to_i64())
-    }
-    for i in 0..count {
-        if stored { out.push(0x4cu8); out.push(6u8) }
-        let from = i * 256u64
-        let to = if from + 256u64 < data.len() { from + 256u64 } else { data.len() }
-        out.push_bytes(data[from..to])
-    }
-}
 
 test "table export reads real bundle index and bundle chunks" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
-        let source = std.sys.Fs.read("../tests/fixtures/minimal_data/Data/ItemClasses.datc64")?
+        let g_probe = ""
         let td = std.test.TempDir.with_prefix("bloodbundle")?
         defer std.test.TempDir.close_quiet(move td)
         let root = std.test.TempDir.path(td).clone()
         std.sys.Fs.make_dir_all("${root}/Bundles2") ?? ()
-        let hash = pypoe_blood.storage.key("Data/ItemClasses.datc64", 0u64)
-        let index: Vec<u8> = []
-        tbl_put(mut index, 1i64)
-        tbl_put(mut index, 4i64)
-        index.push_bytes([116u8, 101u8, 115u8, 116u8]) // "test"
-        tbl_put(mut index, 0i64)
-        tbl_put(mut index, 1i64)
-        index.push_u64_le(hash)
-        tbl_put(mut index, 0i64)
-        tbl_put(mut index, 0i64)
-        tbl_put(mut index, source.len().to_i64())
-        tbl_put(mut index, 1i64)
-        index.push_u64_le(0u64)
-        for _ in 0..64u64 { index.push(0u8) }
-        let wrapped: Vec<u8> = []
-        tbl_bundle(mut wrapped, index.view_of(), true)
-        let bundle_bytes: Vec<u8> = []
-        tbl_bundle(mut bundle_bytes, source.view_of(), true)
-        std.sys.Fs.write("${root}/Bundles2/_.index.bin", wrapped) ?? ()
-        std.sys.Fs.write("${root}/Bundles2/test.bundle.bin", bundle_bytes) ?? ()
+        std.sys.Fs.write("${root}/Bundles2/_.index.bin", pypoe_blood.test.fixture_bytes("core_formats/tables_bundle_index.bin")) ?? ()
+        std.sys.Fs.write("${root}/Bundles2/test.bundle.bin", pypoe_blood.test.fixture_bytes("core_formats/tables_bundle_payload.bin")) ?? ()
         let data = export_data(TableOptions { game_id: 1i64 }, TableExportRequest { args: ["ItemClasses"], every: false, root: root.clone(), language: "English", build: "", folder: false })?
-        assert data.count == 1i64
-        assert data.bytes.len() == 95008u64
-        assert tbl_fnv(data.bytes.view_of()) == 0xe2be950400050471u64
+        g_probe = "${g_probe}${(data.count == 1i64)}\n${(data.bytes.len() == 95008u64)}\n${(tbl_fnv(data.bytes.view_of()) == 0xe2be950400050471u64)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "tables/09.txt")
     }
 }
+

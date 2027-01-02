@@ -1,24 +1,23 @@
 namespace pypoe_blood.profiling
 
 test "blind recovery and reciprocal evidence" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let rows = [10i64, 10i64, 10i64, 9i64, 0i64, -1i64]
     let observations = [Example { source: 0, column: 0, target: 1, local: false, low: 0, high: 9, distinct: 8, malformed: 0 },
                          Example { source: 0, column: 1, target: 1, local: false, low: 0, high: 9, distinct: 7, malformed: 0 }]
     let prior = train(rows.len().to_i64(), observations, 0i64)
     let guess = predict(rows, prior, 0i64, false, 0i64, 9i64, 8i64)
-    assert guess.candidates == 2i64
-    assert guess.tightest == -1i64
-    assert !guess.accept
-    assert guess.top[0u64].score == guess.top[1u64].score
+    g_probe = "${g_probe}${(guess.candidates == 2i64)}\n${(guess.tightest == -1i64)}\n${(!guess.accept)}\n${(guess.top[0u64].score == guess.top[1u64].score)}\n"
     let local = predict(rows, prior, 0i64, true, 0i64, 9i64, 1i64)
-    assert local.candidates == 1i64
-    assert local.top[0u64].id == 0i64
-    assert local.accept
-    assert predict(rows, prior, 0i64, false, 0i64, 10i64, 2i64).candidates == 0i64
-    assert predict(rows, prior, 0i64, false, -1i64, 2i64, 2i64).candidates == 0i64
+    g_probe = "${g_probe}${(local.candidates == 1i64)}\n${(local.top[0u64].id == 0i64)}\n${(local.accept)}\n${(predict(rows, prior, 0i64, false, 0i64, 10i64, 2i64).candidates == 0i64)}\n${(predict(rows, prior, 0i64, false, -1i64, 2i64, 2i64).candidates == 0i64)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "recovery/01.txt")
+    }
 }
 
 test "recovery metrics skip malformed samples and track tested cases" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let rows = [10i64, 10i64, 10i64, 9i64, 0i64, -1i64]
     let observations = [Example { source: 0, column: 0, target: 1, local: false, low: 0, high: 9, distinct: 8, malformed: 0 },
                          Example { source: 0, column: 1, target: 1, local: false, low: 0, high: 9, distinct: 7, malformed: 0 }]
@@ -26,11 +25,12 @@ test "recovery metrics skip malformed samples and track tested cases" {
     let guess = predict(rows, prior, 0i64, false, 0i64, 9i64, 8i64)
     let m = Metrics {}
     m.record(Example { source: 0, column: 0, target: 1, local: false, low: 0, high: 9, distinct: 0, malformed: 0 }, guess)
-    assert m.skipped == 1i64 && m.tested == 0i64
+    g_probe = "${g_probe}${(m.skipped == 1i64 && m.tested == 0i64)}\n"
     m.record(Example { source: 0, column: 0, target: 1, local: false, low: 0, high: 7, distinct: 4, malformed: 1 }, guess)
-    assert m.skipped == 2i64 && m.tested == 0i64
+    g_probe = "${g_probe}${(m.skipped == 2i64 && m.tested == 0i64)}\n"
     m.record(Example { source: 0, column: 0, target: 0, local: false, low: 0, high: 9, distinct: 8, malformed: 0 }, guess)
-    assert m.tested == 1i64
-    assert m.accepted == 0i64
-    assert !guess.hit(-1i64, 1i64)
+    g_probe = "${g_probe}${(m.tested == 1i64)}\n${(m.accepted == 0i64)}\n${(!guess.hit(-1i64, 1i64))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "recovery/02.txt")
+    }
 }
+

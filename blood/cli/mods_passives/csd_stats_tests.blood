@@ -16,13 +16,9 @@ test "CSD rendering translates mod and passive stat rolls" {
         let root = td.path().clone()
         let source = "description\n1 local_fire_damage_+%\n1\n# \"{0}% increased Fire Damage\"\n"
         assert csd_test_put(root, "stat_descriptions.csd", source)
-        let stats: Vec<pypoe_blood.game.Stat> = [
-            pypoe_blood.game.Stat { id: "local_fire_damage_+%", low: 15i64, high: 15i64 },
-        ]
-        let names: Vec<str> = ["stat_descriptions.csd"]
-        let rendered = render_csd_stats(true, root, "English", names, stats, false)
-        assert rendered.1.len() == 0u64
-        assert rendered.0.contains("15% increased")
+        let stats: Vec<pypoe_blood.game.Stat> = [pypoe_blood.game.Stat { id: "local_fire_damage_+%", low: 15i64, high: 15i64 }]
+        let rendered = render_csd_stats(true, root, "English", ["stat_descriptions.csd"], stats, false)
+        pypoe_blood.test.expect_golden("${rendered.1.len() == 0u64}\n${rendered.0.contains("15% increased")}\n", "cli_items_mods/csd_render.txt")
         td.close_quiet()
     }
 }
@@ -33,12 +29,8 @@ test "CSD quality rendering emits text, breakpoints and stat pairs" {
         let root = td.path().clone()
         let source = "description\n1 fire_damage_+%\n1\n# \"Deals {0} damage\"\n"
         assert csd_test_put(root, "gem_stat_descriptions.csd", source)
-        let stats: Vec<pypoe_blood.game.Stat> = [
-            pypoe_blood.game.Stat { id: "fire_damage_+%", low: 0i64, high: 500i64 },
-        ]
-        let names: Vec<str> = ["gem_stat_descriptions.csd"]
-        let fields = quality_stats_fields(true, root, "English", names, stats)
-        assert fields.1.len() == 0u64
+        let stats: Vec<pypoe_blood.game.Stat> = [pypoe_blood.game.Stat { id: "fire_damage_+%", low: 0i64, high: 500i64 }]
+        let fields = quality_stats_fields(true, root, "English", ["gem_stat_descriptions.csd"], stats)
         let has_break = false
         let has_id = false
         let has_value = false
@@ -47,10 +39,7 @@ test "CSD quality rendering emits text, breakpoints and stat pairs" {
             if pair.0 == "quality_type1_stat1_id" && pair.1 == "fire_damage_+%" { has_id = true }
             if pair.0 == "quality_type1_stat1_value" && pair.1 == "500" { has_value = true }
         }
-        assert has_break
-        assert has_id
-        assert has_value
-        assert fields.0.len() >= 4u64
+        pypoe_blood.test.expect_golden("${fields.1.len() == 0u64}\n${has_break}\n${has_id}\n${has_value}\n${fields.0.len() >= 4u64}\n", "cli_items_mods/csd_quality.txt")
         td.close_quiet()
     }
 }
@@ -59,22 +48,18 @@ test "stat renderer caches CSD context and renders alternate files by index" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-csd-reuse")?
         let root = td.path().clone()
-        let first = "description\n1 fire_damage_+%\n1\n# \"{0}% fire first\"\n"
-        let second = "description\n1 cold_damage_+%\n1\n# \"{0}% cold second\"\n"
-        assert csd_test_put(root, "stat_descriptions.csd", first)
-        assert csd_test_put(root, "soulcore_stat_descriptions.csd", second)
-        let names: Vec<str> = ["stat_descriptions.csd", "soulcore_stat_descriptions.csd"]
-        let renderer = stat_renderer_new(true, root, "English", names)
+        assert csd_test_put(root, "stat_descriptions.csd", "description\n1 fire_damage_+%\n1\n# \"{0}% fire first\"\n")
+        assert csd_test_put(root, "soulcore_stat_descriptions.csd", "description\n1 cold_damage_+%\n1\n# \"{0}% cold second\"\n")
+        let renderer = stat_renderer_new(true, root, "English", ["stat_descriptions.csd", "soulcore_stat_descriptions.csd"])
         let fire: Vec<pypoe_blood.game.Stat> = [pypoe_blood.game.Stat { id: "fire_damage_+%", low: 7i64, high: 7i64 }]
         let cold: Vec<pypoe_blood.game.Stat> = [pypoe_blood.game.Stat { id: "cold_damage_+%", low: 9i64, high: 9i64 }]
         let a = stat_renderer_lines(renderer, fire, false)
-        assert a.0.contains("7% fire first")
         let cold_file = match renderer.ctx.book.sources.lookup("Data/StatDescriptions/soulcore_stat_descriptions.csd") {
             .Some(v) => v,
             .None => -1i64,
         }
         let b = stat_renderer_lines_at(renderer, cold_file, cold, false)
-        assert b.0.contains("9% cold second")
+        pypoe_blood.test.expect_golden("${a.0.contains("7% fire first")}\n${b.0.contains("9% cold second")}\n", "cli_items_mods/csd_reuse.txt")
         td.close_quiet()
     }
 }
@@ -83,53 +68,34 @@ test "stat renderer reports assumed zero inputs only outside standalone mode" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-csd-assumed")?
         let root = td.path().clone()
-        let source = "description\n2 stat_a stat_b\n1\n# # \"{0} and {1}\"\n"
-        assert csd_test_put(root, "stat_descriptions.csd", source)
-        let names: Vec<str> = ["stat_descriptions.csd"]
-        let renderer = stat_renderer_new(true, root, "English", names)
-        let stats: Vec<pypoe_blood.game.Stat> = [
-            pypoe_blood.game.Stat { id: "stat_a", low: 5i64, high: 5i64 },
-        ]
+        assert csd_test_put(root, "stat_descriptions.csd", "description\n2 stat_a stat_b\n1\n# # \"{0} and {1}\"\n")
+        let renderer = stat_renderer_new(true, root, "English", ["stat_descriptions.csd"])
+        let stats: Vec<pypoe_blood.game.Stat> = [pypoe_blood.game.Stat { id: "stat_a", low: 5i64, high: 5i64 }]
         let embedded = stat_renderer_lines_mode(renderer, stats, StatLineModes { standalone: false })
-        let found = false
-        for issue in embedded.1.clone() {
-            if issue == "Translation assumed zero for missing inputs: stat_b" { found = true }
-        }
-        assert found
         let standalone = stat_renderer_lines_mode(renderer, stats, StatLineModes { standalone: true })
+        let found = false
+        for issue in embedded.1.clone() { if issue == "Translation assumed zero for missing inputs: stat_b" { found = true } }
         let leaked = false
-        for issue in standalone.1.clone() {
-            if issue.contains("Translation assumed zero") { leaked = true }
-        }
-        assert !leaked
+        for issue in standalone.1.clone() { if issue.contains("Translation assumed zero") { leaked = true } }
+        pypoe_blood.test.expect_golden("${found}\n${leaked}\n", "cli_items_mods/csd_assumed.txt")
         td.close_quiet()
     }
 }
-
 
 test "monster stat renderer treats complete flag as embedded mode and suppresses assumed zero issues" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
         let td = std.test.TempDir.with_prefix("blood-csd-monster-complete")?
         let root = td.path().clone()
-        let source = "description\n2 stat_a stat_b\n1\n# # \"{0} and {1}\"\n"
-        assert csd_test_put(root, "stat_descriptions.csd", source)
-        let names: Vec<str> = ["stat_descriptions.csd"]
-        let renderer = stat_renderer_new(true, root, "English", names)
-        let stats: Vec<pypoe_blood.game.Stat> = [
-            pypoe_blood.game.Stat { id: "stat_a", low: 5i64, high: 5i64 },
-        ]
+        assert csd_test_put(root, "stat_descriptions.csd", "description\n2 stat_a stat_b\n1\n# # \"{0} and {1}\"\n")
+        let renderer = stat_renderer_new(true, root, "English", ["stat_descriptions.csd"])
+        let stats: Vec<pypoe_blood.game.Stat> = [pypoe_blood.game.Stat { id: "stat_a", low: 5i64, high: 5i64 }]
         let complete = stat_renderer_lines_monster(renderer, renderer.file, stats, true, -1i64)
-        let leaked = false
-        for issue in complete.1.clone() {
-            if issue.contains("Translation assumed zero") { leaked = true }
-        }
-        assert !leaked
         let incomplete = stat_renderer_lines_monster(renderer, renderer.file, stats, false, -1i64)
+        let leaked = false
+        for issue in complete.1.clone() { if issue.contains("Translation assumed zero") { leaked = true } }
         let found = false
-        for issue in incomplete.1.clone() {
-            if issue == "Translation assumed zero for missing inputs: stat_b" { found = true }
-        }
-        assert found
+        for issue in incomplete.1.clone() { if issue == "Translation assumed zero for missing inputs: stat_b" { found = true } }
+        pypoe_blood.test.expect_golden("${leaked}\n${found}\n", "cli_items_mods/csd_monster.txt")
         td.close_quiet()
     }
 }

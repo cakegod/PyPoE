@@ -1,44 +1,32 @@
 namespace pypoe_blood.profiling
 
 test "display rule oracle, ranges and availability" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let out: Vec<u8> = Vec.new<u8>()
-    assert oracle(mut out, "{0}%", "negate 1", -10i64, -5i64, false)
+    g_probe = "${g_probe}${(oracle(mut out, "{0}%", "negate 1", -10i64, -5i64, false))}\n"
     let a = std.text.from_utf8_slice(out.view_of()) ?? ""
-    assert a == "(10-5)%"
+    g_probe = "${g_probe}${(a == "(10-5)%")}\n"
     out.clear()
-    assert oracle(mut out, "{0}%", "divide_by_one_hundred 1", -152i64, -200i64, false)
+    g_probe = "${g_probe}${(oracle(mut out, "{0}%", "divide_by_one_hundred 1", -152i64, -200i64, false))}\n"
     let b = std.text.from_utf8_slice(out.view_of()) ?? ""
-    assert b == "-(1.52-2)%"
+    g_probe = "${g_probe}${(b == "-(1.52-2)%")}\n"
     out.clear()
-    assert damage_range(mut out, "Deals {0} to {1} Fire Damage", [16i64, 24i64], [266i64, 399i64])
+    g_probe = "${g_probe}${(damage_range(mut out, "Deals {0} to {1} Fire Damage", [16i64, 24i64], [266i64, 399i64]))}\n"
     let c = std.text.from_utf8_slice(out.view_of()) ?? ""
-    assert c == "Deals (16-266) to (24-399) Fire Damage"
-    assert quality_title("{{sl|Load Ice Shards|name=Ice Shards}}") == "Load Ice Shards"
-    assert quality_title("{{sl|Arc}}") == "Arc"
-    assert quality_target(0i64, 7i64, [9i64, 12i64]) == 7i64
-    assert quality_target(2i64, 7i64, [9i64, 12i64]) == 12i64
-    assert quality_target(3i64, 7i64, [9i64, 12i64]) == -1i64
-    assert availability(AvailabilityFlags { restricted: false, verified: true }, 5i64, 2i64) == "crafting+passive"
-    assert availability(AvailabilityFlags { restricted: true, verified: true }, 5i64, 2i64) == "internal"
+    g_probe = "${g_probe}${(c == "Deals (16-266) to (24-399) Fire Damage")}\n${(quality_title("{{sl|Load Ice Shards|name=Ice Shards}}") == "Load Ice Shards")}\n${(quality_title("{{sl|Arc}}") == "Arc")}\n${(quality_target(0i64, 7i64, [9i64, 12i64]) == 7i64)}\n${(quality_target(2i64, 7i64, [9i64, 12i64]) == 12i64)}\n${(quality_target(3i64, 7i64, [9i64, 12i64]) == -1i64)}\n${(availability(AvailabilityFlags { restricted: false, verified: true }, 5i64, 2i64) == "crafting+passive")}\n${(availability(AvailabilityFlags { restricted: true, verified: true }, 5i64, 2i64) == "internal")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "semantic/01.txt")
+    }
 }
 
 test "semantic oracle handles per-minute quality and invalid inputs" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let out: Vec<u8> = Vec.new<u8>()
-    assert oracle(mut out, "{0}%", "per_minute_to_per_second 1", 60i64, 60i64, false)
-    assert (std.text.from_utf8_slice(out.view_of()) ?? "") == "1.0%"
+    g_probe = "${g_probe}${(oracle(mut out, "{0}%", "per_minute_to_per_second 1", 60i64, 60i64, false))}\n${((std.text.from_utf8_slice(out.view_of()) ?? "") == "1.0%")}\n"
     out.clear()
-    assert oracle(mut out, "{0}%", "none", 1i64, 2i64, true)
-    assert (std.text.from_utf8_slice(out.view_of()) ?? "") == "(0-1500)%"
-    assert !oracle(mut out, "{1}", "negate 1", 1i64, 2i64, false)
-    assert !damage_range(mut out, "Other {0} {1}", [1i64, 2i64], [3i64, 4i64])
-    assert !damage_range(mut out, "Deals {0} to {1} Fire Damage", [1i64], [3i64, 4i64])
-    assert quality_title("{{sl|A|B}}") == "A"
-    assert quality_title("{{x|A}}") == ""
-    assert visible_quality("Fire — Cold") == "fire - cold"
-    assert availability(AvailabilityFlags { restricted: false, verified: false }, 0i64, 0i64) == "unresolved"
-    assert availability(AvailabilityFlags { restricted: false, verified: true }, 5i64, 0i64) == "crafting"
-    assert availability(AvailabilityFlags { restricted: false, verified: true }, 0i64, 2i64) == "passive"
-    assert renamed_ammo("Galvanic Shards", "ShockburstShardsAmmoPlayer")
-    assert !renamed_ammo("Galvanic Shards", "Other")
-    assert !renamed_ammo("Other", "ShockburstShardsAmmoPlayer")
+    g_probe = "${g_probe}${(oracle(mut out, "{0}%", "none", 1i64, 2i64, true))}\n${((std.text.from_utf8_slice(out.view_of()) ?? "") == "(0-1500)%")}\n${(!oracle(mut out, "{1}", "negate 1", 1i64, 2i64, false))}\n${(!damage_range(mut out, "Other {0} {1}", [1i64, 2i64], [3i64, 4i64]))}\n${(!damage_range(mut out, "Deals {0} to {1} Fire Damage", [1i64], [3i64, 4i64]))}\n${(quality_title("{{sl|A|B}}") == "A")}\n${(quality_title("{{x|A}}") == "")}\n${(visible_quality("Fire — Cold") == "fire - cold")}\n${(availability(AvailabilityFlags { restricted: false, verified: false }, 0i64, 0i64) == "unresolved")}\n${(availability(AvailabilityFlags { restricted: false, verified: true }, 5i64, 0i64) == "crafting")}\n${(availability(AvailabilityFlags { restricted: false, verified: true }, 0i64, 2i64) == "passive")}\n${(renamed_ammo("Galvanic Shards", "ShockburstShardsAmmoPlayer"))}\n${(!renamed_ammo("Galvanic Shards", "Other"))}\n${(!renamed_ammo("Other", "ShockburstShardsAmmoPlayer"))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "semantic/02.txt")
+    }
 }
+

@@ -1,43 +1,47 @@
 namespace pypoe_blood.monsters
 
+fn m_try_parse(game: str, kind: str, rows: Vec<str>) -> (MonsterRowsRequest, bool) {
+    try { (monster_parse_rows(game, kind, rows.view_of())?, true) } catch {
+        MonsterError.InvalidFormat { .. } => (MonsterRowsRequest {}, false),
+        MonsterError.InvalidGame { .. } => (MonsterRowsRequest {}, false),
+        MonsterError.SelectionSize { .. } => (MonsterRowsRequest {}, false),
+        MonsterError.InvalidRow { .. } => (MonsterRowsRequest {}, false),
+        MonsterError.RowOutOfRange { .. } => (MonsterRowsRequest {}, false),
+        MonsterError.MissingId { .. } => (MonsterRowsRequest {}, false),
+        MonsterError.MissingField { .. } => (MonsterRowsRequest {}, false),
+        MonsterError.InvalidRelation { .. } => (MonsterRowsRequest {}, false),
+        MonsterError.InvalidMultiplier { .. } => (MonsterRowsRequest {}, false),
+    }
+}
+
 // contract test covers the pure request validation and row selection here.
 test "worker validation accepts both games and rejects malformed requests" {
-    let first = try { monster_parse_rows("1", "template", ["1", "2"])? } catch { _ => { assert false; MonsterRowsRequest {} } }
-    assert first.game_id == 1i64 && !first.lua && first.rows.len() == 2u64
-    let second = try { monster_parse_rows("2", "lua", ["0"])? } catch { _ => { assert false; MonsterRowsRequest {} } }
-    assert second.game_id == 2i64 && second.lua && second.rows[0] == 0i64
+    provide { std.sys.Host } {
+        let g_probe = ""
+    let (first, ok1) = m_try_parse("1", "template", ["1", "2"])
+    g_probe = "${g_probe}${(ok1 && first.game_id == 1i64 && !first.lua && first.rows.len() == 2u64)}\n"
+    let (second, ok2) = m_try_parse("2", "lua", ["0"])
+    g_probe = "${g_probe}${(ok2 && second.game_id == 2i64 && second.lua && second.rows[0] == 0i64)}\n"
     let rejected = 0i64
     for suffix in ["1|template|-1", "2|template|oops", "1|template", "2|xml|0", "0|template|0"] {
         let parts = suffix.split("|")
-        let game = parts[0]
-        let kind = parts[1]
         let rows: Vec<str> = []
         if parts.len() > 2u64 { rows.push(parts[2].clone()) }
-        try {
-            let _ = monster_parse_rows(game, kind, rows.view_of())?
-        } catch {
-            MonsterError.InvalidFormat { .. } => rejected = rejected + 1i64, MonsterError.InvalidGame { .. } => rejected = rejected + 1i64, MonsterError.SelectionSize { .. } => rejected = rejected + 1i64, MonsterError.InvalidRow { .. } => rejected = rejected + 1i64, MonsterError.RowOutOfRange { .. } => rejected = rejected + 1i64, MonsterError.MissingId { .. } => rejected = rejected + 1i64, MonsterError.MissingField { .. } => rejected = rejected + 1i64, MonsterError.InvalidRelation { .. } => rejected = rejected + 1i64, MonsterError.InvalidMultiplier { .. } => rejected = rejected + 1i64
-        }
+        let (_, accepted) = m_try_parse(parts[0], parts[1], rows)
+        if !accepted { rejected = rejected + 1i64 }
     }
-    assert rejected == 5i64
+    g_probe = "${g_probe}${(rejected == 5i64)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "monster_rows_worker/01.txt")
+    }
 }
 
 test "worker validation accepts ordered rows and rejects empty input" {
-    let ordered = try { monster_parse_rows("1", "lua", ["0", "3", "1"])? } catch { _ => { assert false; MonsterRowsRequest {} } }
-    assert ordered.rows.len() == 3u64 && ordered.rows[1] == 3i64 && ordered.lua
-    let rejected_empty = try {
-        let _ = monster_parse_rows("2", "template", [])?
-        false
-    } catch {
-        MonsterError.SelectionSize { .. } => true,
-        MonsterError.InvalidFormat { .. } => false,
-        MonsterError.InvalidGame { .. } => false,
-        MonsterError.InvalidRow { .. } => false,
-        MonsterError.RowOutOfRange { .. } => false,
-        MonsterError.MissingId { .. } => false,
-        MonsterError.MissingField { .. } => false,
-        MonsterError.InvalidRelation { .. } => false,
-        MonsterError.InvalidMultiplier { .. } => false,
+    provide { std.sys.Host } {
+        let g_probe = ""
+    let (ordered, ok3) = m_try_parse("1", "lua", ["0", "3", "1"])
+    g_probe = "${g_probe}${(ok3 && ordered.rows.len() == 3u64 && ordered.rows[1] == 3i64 && ordered.lua)}\n"
+    let (_, empty_ok) = m_try_parse("2", "template", Vec.new<str>())
+    g_probe = "${g_probe}${(!empty_ok)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "monster_rows_worker/02.txt")
     }
-    assert rejected_empty
 }

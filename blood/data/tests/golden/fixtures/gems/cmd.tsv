@@ -1,0 +1,7 @@
+Stats	cmd/Stats.dat
+MinionType	cmd/MinionType.dat
+MonsterVarieties	cmd/MonsterVarieties.dat
+GemEffects	cmd/GemEffects.dat
+GrantedEffects	cmd/GrantedEffects.dat
+ActiveSkills	cmd/ActiveSkills.dat
+GrantedEffectStatSets	cmd/GrantedEffectStatSets.dat

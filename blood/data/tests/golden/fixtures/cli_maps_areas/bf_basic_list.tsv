@@ -1,0 +1,6 @@
+BaseItemTypes	cli_maps_areas/bf_base.bin
+ItemClasses	cli_maps_areas/bf_classes.bin
+Mods	cli_maps_areas/bf_mods.bin
+Stats	cli_maps_areas/bf_stats.bin
+PassiveSkills	cli_maps_areas/bf_passives.bin
+Ascendancy	cli_maps_areas/bf_ascendancy.bin

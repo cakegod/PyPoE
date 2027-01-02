@@ -20,42 +20,47 @@ fn tx_header() -> Vec<u8> {
 }
 
 test "textures reject invalid DDS headers and dimensions" {
-    provide { TextureCodec  } {
+    provide { std.sys.Host, TextureCodec  } {
+        let g_probe = ""
         let t = Texture {}
-        assert decode_dds(mut t, []) == "Invalid DDS header"
+        g_probe = "${g_probe}${(decode_dds(mut t, []) == "Invalid DDS header")}\n"
         let raw = tx_header()
         raw[0u64] = 88u8
-        assert decode_dds(mut t, raw) == "Invalid DDS header"
+        g_probe = "${g_probe}${(decode_dds(mut t, raw) == "Invalid DDS header")}\n"
         let zero = tx_header()
         zero[16u64] = 0u8
-        assert decode_dds(mut t, zero) == "Invalid DDS dimensions"
+        g_probe = "${g_probe}${(decode_dds(mut t, zero) == "Invalid DDS dimensions")}\n"
         let full = tx_header()
         let short = full[0u64..140u64].to_vec()
         short[128u64] = 71u8
-        assert decode_dds(mut t, short) == "Incomplete DDS DX10 header"
+        g_probe = "${g_probe}${(decode_dds(mut t, short) == "Incomplete DDS DX10 header")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "textures/01.txt")
     }
 }
 
 test "textures decode uncompressed DX10 R8G8 pixels into RGBA" {
-    provide { TextureCodec  } {
+    provide { std.sys.Host, TextureCodec  } {
+        let g_probe = ""
         let raw = tx_header()
         raw[148u64] = 1u8
         raw[149u64] = 2u8
         let t = Texture {}
-        assert decode_dds(mut t, raw) == ""
-        assert t.w == 1i64 && t.h == 1i64
-        assert t.rgba == [1u8, 2u8, 0u8, 255u8]
+        g_probe = "${g_probe}${(decode_dds(mut t, raw) == "")}\n${(t.w == 1i64 && t.h == 1i64)}\n${(t.rgba == [1u8, 2u8, 0u8, 255u8])}\n"
+        pypoe_blood.test.expect_golden(g_probe, "textures/02.txt")
     }
 }
 
 test "textures reject truncated compressed DDS blocks before calling the codec" {
-    provide { TextureCodec  } {
+    provide { std.sys.Host, TextureCodec  } {
+        let g_probe = ""
         let full = tx_header()
         full[128u64] = 71u8
         full[12u64] = 4u8
         full[16u64] = 4u8
         let raw = full[0u64..152u64].to_vec()
         let t = Texture {}
-        assert decode_dds(mut t, raw) == "Incomplete DDS pixel data"
+        g_probe = "${g_probe}${(decode_dds(mut t, raw) == "Incomplete DDS pixel data")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "textures/03.txt")
     }
 }
+

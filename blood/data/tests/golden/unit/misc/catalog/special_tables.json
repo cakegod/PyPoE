@@ -1,0 +1,42 @@
+{
+  "languages": {
+    "path": "Data/Balance/languages.dat",
+    "sha256": "93642e956b7f5e1268fb3587f87968740eac268f1f3c4dc088ecb3fc3a4073b8",
+    "layout": "languages",
+    "fields": [
+      "Id",
+      "Name",
+      "NativeName",
+      "Locale",
+      "ShortCode",
+      "Unknown0",
+      "Unknown1",
+      "Unknown2"
+    ],
+    "name": "languages",
+    "digest": "4b7e05e0132e24cf9a15b6c4d12ed77c4376672fe37508ddfde81a7afa6adab8",
+    "count": 2,
+    "key": "Id",
+    "build": "1.0.0.4.3",
+    "status": "ready"
+  },
+  "Empty": {
+    "path": "Empty.dat",
+    "sha256": "dcee8ef773abb4496aab2c0d8b33b72e66440e0ec922b96d779f87a5c4514505",
+    "layout": "empty",
+    "fields": [],
+    "name": "Empty",
+    "digest": "c5c12d8088187f5b6d4a1503628312f0e1aaf4364580357036954540a1c2d126",
+    "count": 0,
+    "key": "",
+    "build": "1.0.0.4.3",
+    "status": "ready"
+  },
+  "Unknown": {
+    "path": "Data/Balance/Unknown.dat64",
+    "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "size": 3,
+    "status": "unknown",
+    "reason": "_UnknownLayoutError: "
+  }
+}

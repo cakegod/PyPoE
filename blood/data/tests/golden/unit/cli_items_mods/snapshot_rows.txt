@@ -1,0 +1,4 @@
+snapshot.json: unique item 1: 
+true
+false
+snapshot.json: unique item 1: Object missing required field `base_item`

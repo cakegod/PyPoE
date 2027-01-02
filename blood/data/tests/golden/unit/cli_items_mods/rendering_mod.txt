@@ -1,0 +1,5 @@
+15% increased Fire Damage
+
+-15% increased Fire Damage
+true
+true

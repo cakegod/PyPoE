@@ -10,19 +10,18 @@ priv fn pi_dest_error(path: str, output: str, images_exists: bool, output_exists
 }
 
 test "no icon validates destinations before writing drafts" {
-    assert pi_dest_error("occupied", "-", true, false) == "already exists"
-    assert pi_dest_error("draft.wiki/images", "draft.wiki", false, false) == "separate"
-    assert pi_dest_error("aliased/images", "aliased", false, true) == "separate"
-    assert pi_dest_error("aliased/images", "aliased", false, false) == "separate"
-    assert pi_dest_error("fresh", "-", false, false) == ""
-    assert pi_dest_error("fresh", "draft.wiki", false, false) == ""
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(pi_dest_error("occupied", "-", true, false) == "already exists")}\n${(pi_dest_error("draft.wiki/images", "draft.wiki", false, false) == "separate")}\n${(pi_dest_error("aliased/images", "aliased", false, true) == "separate")}\n${(pi_dest_error("aliased/images", "aliased", false, false) == "separate")}\n${(pi_dest_error("fresh", "-", false, false) == "")}\n${(pi_dest_error("fresh", "draft.wiki", false, false) == "")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "image_destinations/01.txt")
+    }
 }
 
 test "destination normalization catches parent and dot segments" {
-    assert pi_dest_error("draft.wiki/./images", "draft.wiki", false, false) == "separate"
-    assert pi_dest_error("draft/../other/images", "other", false, false) == "separate"
-    assert pi_dest_error("fresh/../images", "fresh", false, false) == ""
-    assert pi_dest_error("fresh", "fresh/deeper", false, false) == "separate"
-    assert pi_dest_error("fresh", "fresh", false, false) == "separate"
-    assert pi_dest_error("fresh", "-", true, false) == "already exists"
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(pi_dest_error("draft.wiki/./images", "draft.wiki", false, false) == "separate")}\n${(pi_dest_error("draft/../other/images", "other", false, false) == "separate")}\n${(pi_dest_error("fresh/../images", "fresh", false, false) == "")}\n${(pi_dest_error("fresh", "fresh/deeper", false, false) == "separate")}\n${(pi_dest_error("fresh", "fresh", false, false) == "separate")}\n${(pi_dest_error("fresh", "-", true, false) == "already exists")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "image_destinations/02.txt")
+    }
 }
+

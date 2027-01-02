@@ -1,0 +1,6 @@
+2
+static_cost_amounts=50
+static_cost_types=100
+0
+3
+static_cost_multiplier=1

@@ -1,0 +1,27 @@
+{{Item
+|name = Test Orb
+|class_id = StackableCurrency
+|rarity_id = normal
+|metadata_id = Metadata/Items/Currency/TestOrb
+|size_x = 1
+|size_y = 1
+|tags = 
+|drop_level = 1
+|description = A stack of [[Test|currency]].
+|help_text = Right click this item then left click a martial weapon to apply it.
+|stack_size = 20
+|stack_size_currency_tab = 5000
+}}
+
+{{Item
+|name = Test Map
+|class_id = Map
+|rarity_id = normal
+|metadata_id = Metadata/Items/Maps/TestMap
+|size_x = 1
+|size_y = 1
+|tags = 
+|drop_level = 68
+|map_area_level = 68
+|map_tier = 5
+}}

@@ -1,0 +1,845 @@
+pypoe start	true	Usage: pypoe start [OPTIONS] [{unique,item,gem}] [TEXT]
+
+Choose a PoE 2 unique item, base item or gem. Save a local draft or print it.
+Nothing is published.
+
+Arguments:
+  {unique,item,gem}  Skip the first question and start with this resource
+  TEXT               Name or part of a name
+
+Options:
+  --data-dir DIR     Read a game folder or downloaded build
+  --patch BUILD      Select a cached build or specify the layout of local PoE
+                     2 files
+
+Examples:
+  pypoe start
+  pypoe start unique hail
+  pypoe start gem "Ice Nova"
+	0	true	pypoe start
+pypoe build download	true	Usage: pypoe build download [OPTIONS]
+
+Download missing or damaged game files
+
+Options:
+  --game {1,2}     Game (default: 2)
+  --patch BUILD    Exact build (default: PoE 2 1.0.0.5.2, PoE 1 3.30.0.9)
+  --cache-dir DIR  Cache parent (default: .cache/pypoe2 or .cache/pypoe)
+  --table NAME     Limit to this table (repeatable)
+  --latest         Look up the live build; fail if unavailable
+  --force          Download again
+
+Example:
+  pypoe build download --patch 1.0.0.5.2 --table ItemClasses
+	0	true	pypoe build download
+pypoe build verify	true	Usage: pypoe build verify [OPTIONS]
+
+Check local files without downloading anything
+
+Options:
+  --game {1,2}     Game (default: 2)
+  --patch BUILD    Exact build (default: PoE 2 1.0.0.5.2, PoE 1 3.30.0.9)
+  --cache-dir DIR  Cache parent (default: .cache/pypoe2 or .cache/pypoe)
+  --table NAME     Limit to this table (repeatable)
+
+Example:
+  pypoe build verify --patch 1.0.0.5.2 --table ItemClasses
+	0	true	pypoe build verify
+pypoe table find	true	Usage: pypoe table find [OPTIONS] [TEXT]
+
+Search the bundled schema. Omit the query to list every name. Quote a phrase
+as one argument.
+
+Arguments:
+  TEXT           Part of a name
+
+Options:
+  --patch BUILD  Choose the bundled layout for this PoE 2 build
+  --game {1,2}   Game (default: 2)
+
+Example:
+  pypoe table find Item
+	0	true	pypoe table find
+pypoe unique find	true	Usage: pypoe unique find [OPTIONS] [TEXT]
+
+Search current names and aliases in the unique item snapshot. Omit the query
+to list every name. Quote a phrase as one argument.
+
+Arguments:
+  TEXT                  Part of a name
+
+Options:
+  --unique-snapshot FILE
+                        Read this local PoE2DB JSON snapshot instead of the
+                        included copy
+
+Example:
+  pypoe unique find hail
+	0	true	pypoe unique find
+pypoe item find	true	Usage: pypoe item find [OPTIONS] [TEXT]
+
+Search local PoE 2 game data. Omit the query to list every name. Quote a
+phrase as one argument.
+
+Arguments:
+  TEXT             Part of a name
+
+Options:
+  --data-dir DIR   Read a game folder or downloaded build
+  --patch BUILD    Select a cached build or specify the layout of local PoE 2
+                   files
+  --language NAME  PoE 2 only: override the saved language. With --data-dir,
+                   skip the default profile.
+
+Example:
+  pypoe item find bow
+	0	true	pypoe item find
+pypoe gem find	true	Usage: pypoe gem find [OPTIONS] [TEXT]
+
+Search local PoE 2 game data. Omit the query to list every name. Quote a
+phrase as one argument.
+
+Arguments:
+  TEXT             Part of a name
+
+Options:
+  --data-dir DIR   Read a game folder or downloaded build
+  --patch BUILD    Select a cached build or specify the layout of local PoE 2
+                   files
+  --language NAME  PoE 2 only: override the saved language. With --data-dir,
+                   skip the default profile.
+
+Example:
+  pypoe gem find ice
+	0	true	pypoe gem find
+pypoe item export	true	Usage: pypoe item export [OPTIONS] [NAME ...]
+
+Base items. Choose names or one selection method.
+
+Arguments:
+  NAME                  Exact in-game names (quote names with spaces)
+
+Options:
+  --language NAME       PoE 2 only: override the saved language. With
+                        --data-dir, skip the default profile.
+  --game {1,2}          Game (default: 2)
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build or specify the layout of local
+                        PoE 2 files
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+
+Selection:
+  --id ID               Exact game ID (repeatable)
+  --rows START STOP     Row range: START included, STOP excluded
+  --all                 Select all rows
+  --filter-id REGEX     Filter by game ID (regular expression)
+  --exclude-gems        Exclude skill and support gems
+  --filter-name REGEX   Filter by name (regular expression)
+  --class NAME          Filter by item class name
+  --class-id ID         Filter by item class ID
+  --no-english-file-links
+                        Omit English image links in localized output
+
+Output:
+  --format {wikitext,lua}
+                        Output format (default: wikitext)
+  --images-dir DIR      Extract images into a new directory
+  --image-format FORMAT
+                        Image type or md5sum (default: dds)
+
+Examples:
+  pypoe item export "Crude Bow"
+  pypoe item export --filter-name ".*Bow$" --output-dir bows
+	0	true	pypoe item export
+pypoe skill export	true	Usage: pypoe skill export [OPTIONS] [NAME ...]
+
+Skills and granted effects. Choose names or one selection method.
+
+Arguments:
+  NAME                  Exact in-game names (quote names with spaces)
+
+Options:
+  --game {1,2}          Game (default: 2)
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build or specify the layout of local
+                        PoE 2 files
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+
+Selection:
+  --id ID               Exact game ID (repeatable)
+  --rows START STOP     Row range: START included, STOP excluded
+  --all                 Select all rows
+  --gem NAME            Select a PoE 1 gem by name (repeatable); for PoE 2 use
+                        gem export
+
+Output:
+  --format {wikitext,lua}
+                        Output format (default: wikitext)
+  --images-dir DIR      Extract images into a new directory
+  --image-format FORMAT
+                        Image type or md5sum (default: dds)
+
+Example:
+  pypoe skill export --rows 0 5
+	0	true	pypoe skill export
+pypoe mod export	true	Usage: pypoe mod export [OPTIONS] [NAME ...]
+
+Modifiers. Choose names or one selection method.
+
+Arguments:
+  NAME                  Exact in-game names (quote names with spaces)
+
+Options:
+  --language NAME       PoE 2 only: override the saved language. With
+                        --data-dir, skip the default profile.
+  --game {1,2}          Game (default: 2)
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build or specify the layout of local
+                        PoE 2 files
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+
+Selection:
+  --id ID               Exact game ID (repeatable)
+  --rows START STOP     Row range: START included, STOP excluded
+  --all                 Select all rows
+  --filter-id REGEX     Filter by game ID (regular expression)
+  --domain DOMAIN       Mod group, e.g. item or tablet
+  --generation-type GENERATION_TYPE
+                        Type, e.g. prefix or suffix
+  --game-mode GAME_MODE
+                        PoE 1 only, e.g. ruthless
+
+Output:
+  --format {wikitext,lua}
+                        Output format (default: wikitext)
+
+Example:
+  pypoe mod export --rows 0 5
+	0	true	pypoe mod export
+pypoe passive export	true	Usage: pypoe passive export [OPTIONS] [NAME ...]
+
+Passive skills. Choose names or one selection method.
+
+Arguments:
+  NAME                  Exact in-game names (quote names with spaces)
+
+Options:
+  --language NAME       PoE 2 only: override the saved language. With
+                        --data-dir, skip the default profile.
+  --game {1,2}          Game (default: 2)
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build or specify the layout of local
+                        PoE 2 files
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+
+Selection:
+  --id ID               Exact game ID (repeatable)
+  --rows START STOP     Row range: START included, STOP excluded
+  --all                 Select all rows
+  --filter-id REGEX     Filter by game ID (regular expression)
+  --alternate           Only alternate passives (PoE 2 --all includes both
+                        trees)
+
+Output:
+  --format {wikitext,lua}
+                        Output format (default: wikitext)
+  --images-dir DIR      Extract images into a new directory
+  --image-format FORMAT
+                        Image type or md5sum (default: dds)
+
+Example:
+  pypoe passive export --rows 0 5
+	0	true	pypoe passive export
+pypoe area export	true	Usage: pypoe area export [OPTIONS] [NAME ...]
+
+Areas. Choose names or one selection method.
+
+Arguments:
+  NAME                  Exact in-game names (quote names with spaces)
+
+Options:
+  --language NAME       PoE 2 only: override the saved language. With
+                        --data-dir, skip the default profile.
+  --game {1,2}          Game (default: 2)
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build or specify the layout of local
+                        PoE 2 files
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+
+Selection:
+  --id ID               Exact game ID (repeatable)
+  --rows START STOP     Row range: START included, STOP excluded
+  --all                 Select all rows
+  --filter-id REGEX     Filter by game ID (regular expression)
+
+Output:
+  --format {wikitext,lua}
+                        Output format (default: wikitext)
+
+Example:
+  pypoe area export --rows 0 5
+	0	true	pypoe area export
+pypoe monster export	true	Usage: pypoe monster export [OPTIONS] [NAME ...]
+
+Monsters. Choose names or one selection method.
+
+Arguments:
+  NAME                  Exact in-game names (quote names with spaces)
+
+Options:
+  --game {1,2}          Game (default: 2)
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build or specify the layout of local
+                        PoE 2 files
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+
+Selection:
+  --id ID               Exact game ID (repeatable)
+  --rows START STOP     Row range: START included, STOP excluded
+  --all                 Select all rows
+  --filter-id REGEX     Filter by game ID (regular expression)
+
+Output:
+  --format {wikitext,lua}
+                        Output format (default: wikitext)
+
+Example:
+  pypoe monster export --rows 0 5
+	0	true	pypoe monster export
+pypoe ascendancy export	true	Usage: pypoe ascendancy export [OPTIONS] [NAME ...]
+
+Ascendancies (PoE 2). Choose names or one selection method.
+
+Arguments:
+  NAME                  Exact in-game names (quote names with spaces)
+
+Options:
+  --language NAME       PoE 2 only: override the saved language. With
+                        --data-dir, skip the default profile.
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build or specify the layout of local
+                        PoE 2 files
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+
+Selection:
+  --id ID               Exact game ID (repeatable)
+  --rows START STOP     Row range: START included, STOP excluded
+  --all                 Select all rows
+
+Output:
+  --format {wikitext,lua}
+                        Output format (default: wikitext)
+  --images-dir DIR      Extract images into a new directory
+  --image-format FORMAT
+                        Image type or md5sum (default: dds)
+
+Example:
+  pypoe ascendancy export --rows 0 5
+	0	true	pypoe ascendancy export
+pypoe mastery export	true	Usage: pypoe mastery export [OPTIONS] [NAME ...]
+
+Passive masteries (PoE 1). Choose names or one selection method.
+
+Arguments:
+  NAME                  Exact in-game names (quote names with spaces)
+
+Options:
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+
+Selection:
+  --id ID               Exact game ID (repeatable)
+  --rows START STOP     Row range: START included, STOP excluded
+  --all                 Select all rows
+  --filter-id REGEX     Filter by game ID (regular expression)
+
+Output:
+  --format {wikitext,lua}
+                        Output format (default: wikitext)
+  --images-dir DIR      Extract images into a new directory
+  --image-format FORMAT
+                        Image type or md5sum (default: dds)
+
+Example:
+  pypoe mastery export --rows 0 5
+	0	true	pypoe mastery export
+pypoe incursion export	true	Usage: pypoe incursion export [OPTIONS] [NAME ...]
+
+Incursion rooms (PoE 1). Choose names or one selection method.
+
+Arguments:
+  NAME                  Exact in-game names (quote names with spaces)
+
+Options:
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+
+Selection:
+  --id ID               Exact game ID (repeatable)
+  --rows START STOP     Row range: START included, STOP excluded
+  --all                 Select all rows
+
+Output:
+  --format {wikitext,lua}
+                        Output format (default: wikitext)
+  --images-dir DIR      Extract images into a new directory
+  --image-format FORMAT
+                        Image type or md5sum (default: dds)
+
+Example:
+  pypoe incursion export --rows 0 5
+	0	true	pypoe incursion export
+pypoe module export	true	Usage: pypoe module export [OPTIONS] MODULE
+
+Both games: minimap, monster, ot, packs
+PoE 2: gemtags, keywords, tags
+PoE 1: bestiary, blight, crafting-bench, delve, harvest, heist, mercenaries,
+pantheon, synthesis
+
+Arguments:
+  MODULE                Wiki module to render
+
+Options:
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+  --game {1,2}          Game (default: 2)
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build or specify the layout of local
+                        PoE 2 files
+  --language NAME       PoE 2 only: override the saved language. With
+                        --data-dir, skip the default profile.
+
+Output:
+  --images-dir DIR      Extract images into a new directory
+  --image-format FORMAT
+                        Image type or md5sum (default: dds)
+
+Examples:
+  pypoe module export -o tags.lua tags
+  pypoe module export --output-dir keywords keywords
+	0	true	pypoe module export
+pypoe map export	true	Usage: pypoe map export [OPTIONS] [NAME ...]
+
+Export PoE 1 map items by name or with --all. Use --kind atlas for atlas nodes
+or --kind series for the complete series catalogue.
+
+Arguments:
+  NAME                  Exact map names
+
+Options:
+  --all                 Export every map item
+  --kind {item,series,atlas}
+                        What to export (default: item)
+  --series NAME         Select a series by name (items or atlas only)
+  --series-id ID        Select a series by ID (items or atlas only)
+  --no-english-file-links
+                        Omit English image links in localized output
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build
+
+Output:
+  --format {wikitext,lua}
+                        Output format (default: wikitext)
+  --images-dir DIR      Extract images into a new directory
+  --image-format FORMAT
+                        Image type or md5sum (default: dds)
+
+Examples:
+  pypoe map export --kind series
+  pypoe map export --all --series Mirage
+  pypoe map export --kind atlas --series-id Necropolis
+	0	true	pypoe map export
+pypoe unique export	true	Usage: pypoe unique export [OPTIONS] (NAME [NAME ...] | --all)
+
+Export the included PoE2DB snapshot or a local JSON file. Existing files are
+never replaced.
+
+Arguments:
+  NAME                  Exact name or known alias
+
+Options:
+  --all                 Select every unique in the snapshot
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+  --unique-snapshot FILE
+                        Read this local PoE2DB JSON snapshot instead of the
+                        included copy
+
+Output:
+  --format {wikitext,lua}
+                        Output format (default: wikitext)
+
+Examples:
+  pypoe unique export -o Widowhail.wiki Widowhail
+  pypoe unique export --output-dir drafts "Vow of Naoma" Agnar
+	0	true	pypoe unique export
+pypoe table export	true	Usage: pypoe table export [OPTIONS] (TABLE [TABLE ...] | --all)
+
+Give one or more table names or use --all. Find names with pypoe table find.
+JSON prints or uses --output FILE. Parquet requires --output-dir DIR.
+
+Arguments:
+  TABLE                 Table names or exact client paths (one path per table)
+
+Options:
+  --all                 Export all known tables in the build. Missing indexed
+                        bundles stop the export.
+  --format {json,parquet}
+                        Output format (default: JSON)
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --output-dir DIR      Write separate files in a new directory
+  --language NAME       Override the saved language
+  --game {1,2}          Game (default: 2)
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build or specify the layout of local
+                        PoE 2 files
+
+JSON only:
+  --objects             Label each value with its column name
+  --compact             Save space by removing indentation and line breaks
+  --virtual-fields      Include virtual field headers
+  --record-length       Include DAT record lengths
+  --ascii               Escape non-ASCII characters
+
+Examples:
+  pypoe table export -o items.json ItemClasses
+  pypoe table export --format parquet --output-dir tables ItemClasses
+	0	true	pypoe table export
+pypoe table catalog	true	Usage: pypoe table catalog [OPTIONS] --output-dir DIR
+
+Save the PoE 2 game table catalog and Lua modules in a new folder.
+
+Options:
+  --data-dir DIR    Read a game folder or downloaded build
+  --patch BUILD     Select a cached build or specify the layout of local PoE 2
+                    files
+  --output-dir DIR  New folder for the catalog and modules
+
+Example:
+  pypoe table catalog --offline --patch 1.0.0.5.2 --output-dir catalog
+	0	true	pypoe table catalog
+pypoe batch export	true	Usage: pypoe batch export [OPTIONS]
+
+Render wiki pages locally. PoE 1 includes gems. For PoE 2 gems, use gem export
+--all.
+
+Options:
+  --game {1,2}          Game (default: 2)
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build or specify the layout of local
+                        PoE 2 files
+  --wiki-titles WIKI_TITLES
+                        JSON title snapshot for new/existing counts
+  --fail-fast           Stop at the first builder or render failure
+  --output-dir DIR      Write pages and a manifest here (default: summary
+                        only)
+
+Example:
+  pypoe batch export --output-dir pages
+	0	true	pypoe batch export
+pypoe gem check	true	Usage: pypoe gem check [OPTIONS]
+
+Check every gem against game data
+
+Options:
+  --data-dir DIR        Read a game folder or downloaded build
+  --patch BUILD         Select a cached build or specify the layout of local
+                        PoE 2 files
+  -o, --output FILE     Write one new file (default: stdout; - also means
+                        stdout)
+  --format {summary,json}
+                        Output format (default: summary)
+  --baseline REPORT.json
+                        Compare with a previous error-free gem audit
+  --fail-on-change      Exit nonzero on any difference from --baseline
+
+Example:
+  pypoe gem check --format json -o audit.json
+	0	true	pypoe gem check
+pypoe gem inspect	true	Usage: pypoe gem inspect [OPTIONS] (NAME | --id ID)
+
+Read raw game records as JSON
+
+Arguments:
+  NAME                One exact gem name (quote spaces)
+
+Options:
+  --id ID             Exact base metadata ID
+  --data-dir DIR      Read a game folder or downloaded build
+  --patch BUILD       Select a cached build or specify the layout of local PoE
+                      2 files
+  -o, --output FILE   Write one new file (default: stdout; - also means
+                      stdout)
+  --language NAME     PoE 2 only: override the saved language. With
+                      --data-dir, skip the default profile.
+  --article FILE      Unmodified UTF-8 article wikitext
+  --base-revision ID  Wiki revision of the article snapshot
+
+Example:
+  pypoe gem inspect "Ice Nova"
+	0	true	pypoe gem inspect
+pypoe gem export	true	Usage: pypoe gem export [OPTIONS] (NAME | --id ID | --all)
+
+Make a gem infobox or save all gem drafts
+
+Arguments:
+  NAME               One exact gem name (quote spaces)
+
+Options:
+  --id ID            Exact base metadata ID
+  --all              Save all gem drafts and checks in --output-dir
+  --data-dir DIR     Read a game folder or downloaded build
+  --patch BUILD      Select a cached build or specify the layout of local PoE
+                     2 files
+  --effect ID        Select one exact granted-effect ID (default: all matching
+                     variants)
+  -o, --output FILE  Write one new file (default: stdout; - also means stdout)
+  --output-dir DIR   Write separate files in a new directory
+  --language NAME    PoE 2 only: override the saved language. With --data-dir,
+                     skip the default profile.
+
+Examples:
+  pypoe gem export -o ice.wiki "Ice Nova"
+  pypoe gem export --all --output-dir gems
+	0	true	pypoe gem export
+pypoe gem package	true	Usage: pypoe gem package [OPTIONS] (NAME | --id ID) --output-dir DIR
+
+Save an infobox and artwork in a new directory
+
+Arguments:
+  NAME              One exact gem name (quote spaces)
+
+Options:
+  --id ID           Exact base metadata ID
+  --data-dir DIR    Read a game folder or downloaded build
+  --patch BUILD     Select a cached build or specify the layout of local PoE 2
+                    files
+  --effect ID       Select one exact granted-effect ID (default: all matching
+                    variants)
+  --output-dir DIR  Save wikitext and art in a new directory
+  --language NAME   PoE 2 only: override the saved language. With --data-dir,
+                    skip the default profile.
+  --allow-download  Download missing artwork bundles from the matching game
+                    CDN
+
+Example:
+  pypoe gem package --output-dir ice "Ice Nova"
+	0	true	pypoe gem package
+pypoe wiki login	true	Usage: pypoe wiki login [OPTIONS]
+
+Save a Bot Password in the OS keyring for interactive publishing. This login
+is separate from the TUI account.
+
+Options:
+  --forget      Delete the saved publishing login
+  --game {1,2}  Game (default: 2)
+	0	true	pypoe wiki login
+pypoe wiki compare	true	Usage: pypoe wiki compare [OPTIONS] (--live | --wiki-snapshot FILE)
+
+Compare a pinned English build with live pages or an offline audit. Review the
+saved run before publishing.
+
+Options:
+  --live                Read current revisions from the wiki
+  --wiki-snapshot FILE  Read a saved wiki audit offline
+  --login-reader        Use PYPOE_READ_USER and PYPOE_READ_PASSWORD
+                        (PYPOE1_READ_USER and PYPOE1_READ_PASSWORD for PoE 1)
+  --cache-file FILE     Reuse previously downloaded wiki revisions after
+                        checking their IDs
+  --patch BUILD         Exact build (default: PoE 2 1.0.0.5.2, PoE 1 3.30.0.9)
+  --data-dir DIR        Use this local game directory
+  --discovery {smart,quick,exhaustive}
+                        Live item discovery. Quick can miss renamed or
+                        duplicate pages
+  --seed-dump FILE      Seed the revision cache with a trusted site XML dump
+  --state-dir DIR       Reports, approvals and journal (default:
+                        .cache/pypoe2/releases)
+  --topic TOPIC         Choose one or more topics: gem, item, mod, implicit,
+                        passive, area, ascendancy, unique, module, artwork,
+                        data, todo, skill, monster, mastery, incursion, map,
+                        map-series, atlas
+  --all                 All standard topics (default)
+  --series-id ID        PoE 1 map series for --topic map or atlas (default:
+                        latest)
+  --create              Include missing pages as creation-only proposals
+  --allow-download      Download missing artwork bundles for this build
+  --module GROUP        Limit --topic module to named Lua groups (repeatable)
+  --page TITLE          Compare specific wiki pages (repeatable)
+  --field FIELD         Limit an existing Item page to selected fields
+                        (repeatable)
+  --draft FILE          Check artwork in a draft file, a folder of .wiki or
+                        exported .txt drafts, or unheld JSONL (repeatable)
+  --mapping FILE        Read PNG names and Art/...dds paths from JSON
+                        (repeatable)
+  --check-existing      Compare existing image pixels for manual review
+  --marks FILE          Recheck saved article or Lua page marks
+  --marks-sha256 HASH   Digest of the saved marks
+  --game {1,2}          Game (default: 2)
+  --run-id NAME         New report folder name (default: automatic)
+
+Examples:
+  pypoe wiki compare --game 1 --topic mod --live
+  pypoe wiki compare --topic item --page "Crude Bow" --live
+  pypoe wiki compare --topic implicit --create --live
+	0	true	pypoe wiki compare
+pypoe wiki review	true	Usage: pypoe wiki review [OPTIONS] RUN
+
+Review local changes. Approval saves a file and prints the exact publish
+command. This step never writes to the wiki.
+
+Arguments:
+  RUN                   Comparison directory
+
+Options:
+  --diff                Show all changes in detail
+  --page TITLE          Inspect one page or File: name
+  --approve TITLE       Approve this exact title (repeatable)
+  --approve-all         Approve all eligible changes in this run
+  --approve-marks FILE  Approve saved marks from this run
+  --icon NAME           Choose a shared inventory PNG name (repeatable)
+
+Examples:
+  pypoe wiki review RUN --page "Crude Bow"
+  pypoe wiki review RUN --approve "Crude Bow"
+  pypoe wiki review RUN --approve-all
+	0	true	pypoe wiki review
+pypoe wiki publish	true	Usage: pypoe wiki publish [OPTIONS] APPROVAL --sha256 HASH
+
+Regenerate every approved change. Stop if anything changed or verification
+fails. Retry the same approval to resume.
+
+Arguments:
+  APPROVAL        File saved by wiki review
+
+Options:
+  --sha256 HASH   Exact approval digest printed by wiki review
+  --limit N       Maximum writes, including PNGs (default: approved selection)
+  --batch-size N  Verify every N saves (1-50, default: 25)
+  --no-input      Use environment credentials without prompting
+  --run-id NAME   New report folder name (default: automatic)
+	0	true	pypoe wiki publish
+pypoe wiki verify	true	Usage: pypoe wiki verify [OPTIONS] RUN
+
+Verify the attempted writes for an approval without saving any wiki changes.
+
+Arguments:
+  RUN             Publishing directory
+
+Options:
+  --login-reader  Use PYPOE_READ_USER and PYPOE_READ_PASSWORD
+                  (PYPOE1_READ_USER and PYPOE1_READ_PASSWORD for PoE 1)
+  --run-id NAME   New report folder name (default: automatic)
+
+Example:
+  pypoe wiki verify RUN
+	0	true	pypoe wiki verify
+pypoe wiki audit	true	Usage: pypoe wiki audit [OPTIONS] (--live | --wiki-snapshot FILE)
+
+Read live wiki content or a saved snapshot. No game installation required.
+
+Options:
+  --live                Read current revisions from the wiki
+  --wiki-snapshot FILE  Read a saved wiki audit offline
+  --login-reader        Use PYPOE_READ_USER and PYPOE_READ_PASSWORD
+                        (PYPOE1_READ_USER and PYPOE1_READ_PASSWORD for PoE 1)
+  --cache-file FILE     Reuse previously downloaded wiki revisions after
+                        checking their IDs
+  --output-dir DIR      Empty report directory (default: poe2wiki-audit or
+                        poewiki-audit)
+  --game {1,2}          Game (default: 2)
+
+Example:
+  pypoe wiki audit --live --output-dir audit
+	0	true	pypoe wiki audit
+pypoe site export	true	Usage: pypoe site export [OPTIONS]
+
+Save the PoE2Wiki reader kit. Never publishes.
+
+Options:
+  --output-dir DIR  Empty destination directory (default: poe2wiki-site)
+  --live            Include diffs against live wiki revisions
+
+Example:
+  pypoe site export --output-dir site
+	0	true	pypoe site export
+pypoe config show	true	Usage: pypoe config show
+
+Show each preference, its source and the settings file location.
+
+Example:
+  pypoe config show
+	0	true	pypoe config show
+pypoe config get	true	Usage: pypoe config get KEY
+
+Print the value of one setting
+
+Arguments:
+  KEY  language, poe2_data_dir, ggpk_path, distributor, theme, icons,
+       artwork_bundles, game, recent, build1, build2
+
+Example:
+  pypoe config get language
+	0	true	pypoe config get
+pypoe config set	true	Usage: pypoe config set KEY VALUE
+
+Save a setting
+
+Arguments:
+  KEY    language, poe2_data_dir, ggpk_path, distributor, theme, icons,
+         artwork_bundles, game, recent, build1, build2
+  VALUE  New value
+
+Example:
+  pypoe config set language French
+
+Accepted values:
+  language: English, French, German, Portuguese, Russian, Spanish, Thai,
+    Simplified Chinese, Traditional Chinese, Korean, Japanese
+  poe2_data_dir: Existing folder
+  ggpk_path: Existing folder
+  distributor: GGG, STEAM, GARENA, INTERNATIONAL, ALL
+  theme: wraeclast, contrast
+  icons: nerd, unicode, minimal
+  artwork_bundles: local, download
+  game: 1, 2
+  recent: Free text
+  build1: Free text
+  build2: Free text
+	0	true	pypoe config set
+pypoe config unset	true	Usage: pypoe config unset KEY
+
+Restore the default for one setting
+
+Arguments:
+  KEY  language, poe2_data_dir, ggpk_path, distributor, theme, icons,
+       artwork_bundles, game, recent, build1, build2
+
+Example:
+  pypoe config unset language
+	0	true	pypoe config unset

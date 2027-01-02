@@ -1,57 +1,22 @@
 namespace pypoe_blood.cli
 
-pub fn ra_put_u16(mut out: Vec<u8>, value: i64) {
-    out.push((value & 0xffi64).to_u8())
-    out.push(((value >> 8i64) & 0xffi64).to_u8())
-}
-
-pub fn ra_put_u32(mut out: Vec<u8>, value: u32) {
-    out.push((value & 0xffu32).to_u8())
-    out.push(((value >> 8u32) & 0xffu32).to_u8())
-    out.push(((value >> 16u32) & 0xffu32).to_u8())
-    out.push(((value >> 24u32) & 0xffu32).to_u8())
-}
-
-pub fn ra_put_i32(mut out: Vec<u8>, value: i64) {
-    let unsigned = if value < 0i64 { value + 0x100000000i64 } else { value }
-    ra_put_u32(mut out, unsigned.to_u32())
-}
-
-pub fn ra_put_u64(mut out: Vec<u8>, value: u64) {
-    for i in 0u64..8u64 {
-        out.push(((value >> (i * 8u64)) & 0xffu64).to_u8())
-    }
-}
-
-pub fn ra_put_i64(mut out: Vec<u8>, value: i64) {
-    let unsigned = if value < 0i64 { (value + 0x7fffffffffffffffi64).to_u64() + 1u64 + 0x8000000000000000u64 } else { value.to_u64() }
-    ra_put_u64(mut out, unsigned)
-}
-
-pub fn ra_pointer(mut out: Vec<u8>, word: i64, value: i64) {
-    if word == 4i64 { ra_put_u32(mut out, value.to_u32()) } else { ra_put_i64(mut out, value) }
-}
-
 test "dat scalar layout decodes signed, unsigned, float and flag cells" {
-    let checked = pypoe_blood.game.checked_layout("A:byte B:ubyte C:short D:ushort E:int F:uint G:float H:bool", 8i64, "")
-    assert checked.1 == ""
-    let scalars = checked.0
-    let sample: Vec<u8> = Vec.new<u8>()
-    ra_put_u32(mut sample, 1u32)
-    for _ in 0i64..14i64 { sample.push(255u8) }
-    ra_put_u32(mut sample, 0x3fc00000u32)
-    sample.push(1u8)
-    for _ in 0i64..8i64 { sample.push(0xbbu8) }
-    let table = pypoe_blood.game.open_dat(sample.view_of(), scalars, 8i64)
-    let expected: Vec<i64> = [-1i64, 255i64, -1i64, 65535i64, -1i64, 4294967295i64]
-    for i in 0u64..6u64 {
-        let cell = pypoe_blood.game.cells(table, 0i64, scalars[i])
-        assert cell.integer(0i64) == expected[i]
-        assert cell.missing(0i64) == (i == 5u64)
+    provide { std.sys.Host } {
+        let checked = pypoe_blood.game.checked_layout("A:byte B:ubyte C:short D:ushort E:int F:uint G:float H:bool", 8i64, "")
+        assert checked.1 == ""
+        let scalars = checked.0
+        let sample = pypoe_blood.test.fixture_bytes("cli_core/dat_scalar_w8.dat")
+        let table = pypoe_blood.game.open_dat(sample.view_of(), scalars, 8i64)
+        let expected: Vec<i64> = [-1i64, 255i64, -1i64, 65535i64, -1i64, 4294967295i64]
+        for i in 0u64..6u64 {
+            let cell = pypoe_blood.game.cells(table, 0i64, scalars[i])
+            assert cell.integer(0i64) == expected[i]
+            assert cell.missing(0i64) == (i == 5u64)
+        }
+        let value = pypoe_blood.game.number(table.cells(0i64, scalars[6u64]), 0i64)
+        assert value.1 && value.0 == 1.5f64
+        assert table.cells(0i64, scalars[7u64]).integer(0i64) == 1i64
     }
-    let value = pypoe_blood.game.number(table.cells(0i64, scalars[6u64]), 0i64)
-    assert value.1 && value.0 == 1.5f64
-    assert table.cells(0i64, scalars[7u64]).integer(0i64) == 1i64
 }
 
 test "dat ItemClasses fixture matches row count, width and identities" {

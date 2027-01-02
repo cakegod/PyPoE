@@ -1,0 +1,8 @@
+ItemClasses	suphead/ItemClasses.dat
+BaseItemTypes	suphead/BaseItemTypes.dat
+SkillGems	suphead/SkillGems.dat
+GrantedEffectsPerLevel	suphead/GrantedEffectsPerLevel.dat
+SupportGems	suphead/SupportGems.dat
+SupportGemFamily	suphead/SupportGemFamily.dat
+FlavourText	suphead/FlavourText.dat
+UncutGemTiers	suphead/UncutGemTiers.dat

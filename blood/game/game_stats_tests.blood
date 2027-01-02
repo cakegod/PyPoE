@@ -82,7 +82,6 @@ test "render stat quantifiers match reference translation tests" {
     let coloured = gx_render("<enchanted>{{{0}%% increased Pack size}}\\n{1:+d}", "", [7i64, 9i64])
     assert coloured.1 && coloured.0 == "<enchanted>{{7% increased Pack size}}\n+9"
     assert !accepts("!2|5", 4i64) && accepts("!2|5", 6i64)
-    assert !accepts("!2|5", 4i64) && accepts("!2|5", 6i64)
 }
 
 test "render stat progression and correlated rolls" {

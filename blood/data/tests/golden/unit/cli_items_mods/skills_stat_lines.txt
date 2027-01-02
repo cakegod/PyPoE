@@ -1,0 +1,9 @@
+Metadata/StatDescriptions/base.csd
+Data/StatDescriptions/base.csd
+plain
+Visible
+<broken
+AB
+A<<ExpedRuneBad Icon>> B
+one<br>two<br>three
+true

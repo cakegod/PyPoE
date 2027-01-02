@@ -1,31 +1,33 @@
 namespace pypoe_blood.profiling
 
 test "support facts and matrix gates" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let rows = "Gem:J\tprimary\tSkill:J\nSkill:J\tActiveSkillTypes 1\tMechanic:Hit\nSkill:J\tIsSupport\t=true\nSkill:J\tWieldableClasses\tWeaponClass:Bow\n"
     let graph = Graph {}
     let s = Snapshot { graph }
-    assert s.load_facts(rows)
-    assert has_type(s, "Skill:J", "ActiveSkillTypes", "Mechanic:Hit")
+    g_probe = "${g_probe}${(s.load_facts(rows))}\n${(has_type(s, "Skill:J", "ActiveSkillTypes", "Mechanic:Hit"))}\n"
     let m = SupportMatrix {}
     m.build_matrix(s)
-    assert m.supports.len() == 1u64
-    assert m.active.len() == 1u64
-    assert m.cells.len() == 1u64
+    g_probe = "${g_probe}${(m.supports.len() == 1u64)}\n${(m.active.len() == 1u64)}\n${(m.cells.len() == 1u64)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "support_gates/01.txt")
+    }
 }
 
 test "support matrix builds a cell per support and active pair" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let rows = "Gem:J\tprimary\tSkill:J\nSkill:J\tActiveSkillTypes 1\tMechanic:Hit\nGem:A\tprimary\tSkill:A\nSkill:A\tIsSupport\t=true\nSkill:A\tAllowedActiveSkillTypes 1\tMechanic:Hit\nGem:B\tprimary\tSkill:B\nSkill:B\tIsSupport\t=true\nSkill:B\tExcludedActiveSkillTypes 1\tMechanic:Hit\n"
     let graph = Graph {}
     let s = Snapshot { graph }
-    assert s.load_facts(rows)
+    g_probe = "${g_probe}${(s.load_facts(rows))}\n"
     let m = SupportMatrix {}
     m.build_matrix(s)
-    assert m.supports.len() == 2u64
-    assert m.active.len() == 3u64
-    assert m.cells.len() == 6u64
+    g_probe = "${g_probe}${(m.supports.len() == 2u64)}\n${(m.active.len() == 3u64)}\n${(m.cells.len() == 6u64)}\n"
     let c = SupportContexts {}
     c.index_contexts(s)
-    assert c.codes.len() == 6u64
-    assert c.code_at(0i64, 0i64) == c.codes[0u64]
-    assert c.code_at(-1i64, 0i64) == 63u8
+    g_probe = "${g_probe}${(c.codes.len() == 6u64)}\n${(c.code_at(0i64, 0i64) == c.codes[0u64])}\n${(c.code_at(-1i64, 0i64) == 63u8)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "support_gates/02.txt")
+    }
 }
+

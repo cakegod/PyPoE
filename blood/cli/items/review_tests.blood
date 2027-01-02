@@ -2,28 +2,27 @@
 namespace pypoe_blood.cli
 
 test "review rejects missing, malformed and conflicting metadata identities" {
+    provide { std.sys.Host } {
     let empty: Map<str, str> = Map.new<str, str>()
     let (_, err) = item_identity(empty, "")
-    assert err == "Item identity requires exactly one explicit game metadata ID"
     let bad: Map<str, str> = Map.new<str, str>()
     bad.insert("metadata_id", "not-a-metadata-id")
     let (_, bad_err) = item_identity(bad, "")
-    assert bad_err == "Item identity requires exactly one explicit game metadata ID"
     let good: Map<str, str> = Map.new<str, str>()
     good.insert("metadata_id", "Metadata/Items/Currency/CurrencyRerollRare")
     let (id, ok) = item_identity(good, "")
-    assert id == "Metadata/Items/Currency/CurrencyRerollRare" && ok == ""
+    pypoe_blood.test.expect_golden("${err}\n${bad_err}\n${id}\n${ok}\n", "cli_items_mods/review_identity.txt")
+    }
 }
 
 test "gem capabilities mark tables and identity fields as owned but not editable" {
+    provide { std.sys.Host } {
     let table = gem_capabilities("gem_levels")
-    assert !table.editable && table.owned && !table.stat_text
     let identity = gem_capabilities("gem_effect_id")
-    assert !identity.editable && identity.owned && !identity.progression
     let name = gem_capabilities("gem_min_level")
-    assert name.editable && name.owned && name.progression
     let stat = gem_capabilities("stat_text")
-    assert stat.editable && stat.owned && stat.stat_text
     let unknown = gem_capabilities("custom_editor_field")
-    assert !unknown.editable && !unknown.owned && !unknown.progression
+    let out = "${!table.editable && table.owned && !table.stat_text}\n${!identity.editable && identity.owned && !identity.progression}\n${name.editable && name.owned && name.progression}\n${stat.editable && stat.owned && stat.stat_text}\n${!unknown.editable && !unknown.owned && !unknown.progression}\n"
+    pypoe_blood.test.expect_golden(out, "cli_items_mods/review_caps.txt")
+    }
 }

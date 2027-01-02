@@ -5,7 +5,8 @@ namespace pypoe_blood.selection
 priv struct RegexExample { pattern: str, subject: str, expected: i32 }
 
 test "start matching matches python on common patterns" {
-    provide { SelectionRegex  } {
+    provide { std.sys.Host, SelectionRegex  } {
+        let g_probe = ""
         let examples = [
             RegexExample { pattern: "(?=Any)Any$$", subject: "Any", expected: 1 },
             RegexExample { pattern: "(?=Any)Any$$", subject: "AnyOther", expected: 0 },
@@ -33,83 +34,80 @@ test "start matching matches python on common patterns" {
             let ebuf = Vec.filled(512u64, 0u8)
             let err = ebuf.view_of_mut()
             let handle = compile(std.bytes.of_str(example.pattern).view_of(), mut err)
-            assert handle != 0u64
+            g_probe = "${g_probe}${(handle != 0u64)}\n"
             if handle != 0u64 {
                 let result = match_start(handle, std.bytes.of_str(example.subject).view_of(), mut err)
-                assert result == example.expected
-                assert ebuf[0] == 0u8
+                g_probe = "${g_probe}${(result == example.expected)}\n${(ebuf[0] == 0u8)}\n"
             }
             close(handle)
         }
+        pypoe_blood.test.expect_golden(g_probe, "regex_filters/01.txt")
     }
 }
 
 test "regex compiles once and rejects invalid patterns" {
-    provide { SelectionRegex  } {
+    provide { std.sys.Host, SelectionRegex  } {
+        let g_probe = ""
         let ebuf = Vec.filled(512u64, 0u8)
         let err = ebuf.view_of_mut()
         let handle = compile(std.bytes.of_str("(?=Any)Any$$").view_of(), mut err)
-        assert handle != 0u64
-        assert match_start(handle, std.bytes.of_str("Any").view_of(), mut err) == 1
-        assert match_start(handle, std.bytes.of_str("Another").view_of(), mut err) == 0
-        assert match_start(handle, std.bytes.of_str("Any").view_of(), mut err) == 1
+        g_probe = "${g_probe}${(handle != 0u64)}\n${(match_start(handle, std.bytes.of_str("Any").view_of(), mut err) == 1)}\n${(match_start(handle, std.bytes.of_str("Another").view_of(), mut err) == 0)}\n${(match_start(handle, std.bytes.of_str("Any").view_of(), mut err) == 1)}\n"
         close(handle)
         for invalid in ["(", "[", "\\C"] {
             let e2 = Vec.filled(512u64, 0u8)
             let err2 = e2.view_of_mut()
             let rejected = compile(std.bytes.of_str(invalid).view_of(), mut err2)
-            assert rejected == 0u64
-            assert e2[0] != 0u8
+            g_probe = "${g_probe}${(rejected == 0u64)}\n${(e2[0] != 0u8)}\n"
             close(rejected)
         }
+        pypoe_blood.test.expect_golden(g_probe, "regex_filters/02.txt")
     }
 }
 
 test "regex errors are not silent nonmatches" {
-    provide { SelectionRegex  } {
+    provide { std.sys.Host, SelectionRegex  } {
+        let g_probe = ""
         let ebuf = Vec.filled(512u64, 0u8)
         let err = ebuf.view_of_mut()
         let handle = compile(std.bytes.of_str("(*NO_AUTO_POSSESS)(*NO_START_OPT)(a+)+$$").view_of(), mut err)
-        assert handle != 0u64
-        assert match_start(handle, std.bytes.of_str("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!").view_of(), mut err) == -1
-        assert ebuf[0] != 0u8
+        g_probe = "${g_probe}${(handle != 0u64)}\n${(match_start(handle, std.bytes.of_str("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!").view_of(), mut err) == -1)}\n${(ebuf[0] != 0u8)}\n"
         let e2 = Vec.filled(512u64, 0u8)
         let err2 = e2.view_of_mut()
         let invalid_utf8: [u8] = [255u8]
-        assert match_start(handle, invalid_utf8, mut err2) == -1
-        assert e2[0] != 0u8
+        g_probe = "${g_probe}${(match_start(handle, invalid_utf8, mut err2) == -1)}\n${(e2[0] != 0u8)}\n"
         let e3 = Vec.filled(512u64, 0u8)
         let err3 = e3.view_of_mut()
         let oversized: Vec<u8> = Vec.filled(8193u64, 97u8)
-        assert compile(oversized.view_of(), mut err3) == 0u64
-        assert e3[0] != 0u8
+        g_probe = "${g_probe}${(compile(oversized.view_of(), mut err3) == 0u64)}\n${(e3[0] != 0u8)}\n"
         let e4 = Vec.filled(512u64, 0u8)
         let err4 = e4.view_of_mut()
-        assert match_start(0u64, std.bytes.of_str("Any").view_of(), mut err4) == -1
-        assert e4[0] != 0u8
+        g_probe = "${g_probe}${(match_start(0u64, std.bytes.of_str("Any").view_of(), mut err4) == -1)}\n${(e4[0] != 0u8)}\n"
         close(handle)
+        pypoe_blood.test.expect_golden(g_probe, "regex_filters/03.txt")
     }
 }
 
 test "extended selector accepts only the lookahead subset" {
-    provide { SelectionRegex  } {
+    provide { std.sys.Host, SelectionRegex  } {
+        let g_probe = ""
         for supported in ["(?=Any)Any$$", "^(?!Other)(?:Any|AnyOther)$$", "(?=A.)A.*", "(?=\\$$)\\$$"] {
-            assert supports_lookahead(std.bytes.of_str(supported).view_of())
+            g_probe = "${g_probe}${(supports_lookahead(std.bytes.of_str(supported).view_of()))}\n"
             let ebuf = Vec.filled(512u64, 0u8)
             let err = ebuf.view_of_mut()
             let handle = compile(std.bytes.of_str(supported).view_of(), mut err)
-            assert handle != 0u64
+            g_probe = "${g_probe}${(handle != 0u64)}\n"
             close(handle)
         }
         for rejected in ["Any$$", "(?=A)(*ACCEPT)", "(?=Any)\\K", "(?=Any)\\w+", "(?i)(?=Any)Any", "(?=A)(?<name>A)", "(?=A)(?<=A)", "(?=A)[AB]", "(?=A)A{2}", "(?=é)é", "\\(?=A)"] {
-            assert !supports_lookahead(std.bytes.of_str(rejected).view_of())
+            g_probe = "${g_probe}${(!supports_lookahead(std.bytes.of_str(rejected).view_of()))}\n"
         }
-        assert supports_lookahead(std.bytes.of_str("(?=Any").view_of())
+        g_probe = "${g_probe}${(supports_lookahead(std.bytes.of_str("(?=Any").view_of()))}\n"
         let ebuf = Vec.filled(512u64, 0u8)
         let err = ebuf.view_of_mut()
         let invalid = compile(std.bytes.of_str("(?=Any").view_of(), mut err)
-        assert invalid == 0u64
-        assert ebuf[0] != 0u8
+        g_probe = "${g_probe}${(invalid == 0u64)}\n${(ebuf[0] != 0u8)}\n"
         close(invalid)
+        pypoe_blood.test.expect_golden(g_probe, "regex_filters/04.txt")
     }
 }
+

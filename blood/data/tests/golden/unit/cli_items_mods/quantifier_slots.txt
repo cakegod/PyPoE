@@ -1,0 +1,6 @@
+
+fire_damage divide_by_one_thousand 2
+1
+0
+&lt;random item class&gt;
+Mismatched stat range lengths

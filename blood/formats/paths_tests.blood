@@ -1,46 +1,38 @@
 namespace pypoe_blood.formats
 
 test "windows separators resolve like client paths" {
-    assert table_key("Data\\Balance\\Foo.datc64") == "Foo.dat"
-    assert table_key("Data/Foo.dat64") == "Foo.dat"
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(table_key("Data\\Balance\\Foo.datc64") == "Foo.dat")}\n${(table_key("Data/Foo.dat64") == "Foo.dat")}\n"
     let one = table_candidates("Data\\Foo.dat64", 2i64, "", -1i64)
-    assert one.len() == 1u64
-    assert one[0u64] == "Data/Foo.dat64"
+    g_probe = "${g_probe}${(one.len() == 1u64)}\n${(one[0u64] == "Data/Foo.dat64")}\n"
     let two = table_candidates("Data\\Balance\\Foo.datc64", 2i64, "", -1i64)
-    assert two.len() == 1u64
-    assert two[0u64] == "Data/Balance/Foo.datc64"
+    g_probe = "${g_probe}${(two.len() == 1u64)}\n${(two[0u64] == "Data/Balance/Foo.datc64")}\n"
     let tried: Vec<str> = Vec.new<str>()
     let found = find_table("Data\\Foo.dat64", 2i64, "", -1i64, mut tried, { path => path.len() > 0u64 })
-    assert found == "Data/Foo.dat64"
-    assert tried.len() == 1u64
-    assert tried[0u64] == "Data/Foo.dat64"
+    g_probe = "${g_probe}${(found == "Data/Foo.dat64")}\n${(tried.len() == 1u64)}\n${(tried[0u64] == "Data/Foo.dat64")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "paths/01.txt")
+    }
 }
 
 test "candidate order and localization match the client" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let defaults = table_candidates("ItemClasses.dat", 2i64, "", -1i64)
-    assert defaults.len() == 6u64
-    assert defaults[0u64] == "Data/Balance/ItemClasses.datc64"
-    assert defaults[1u64] == "Data/Balance/ItemClasses.dat64"
-    assert defaults[2u64] == "Data/Balance/ItemClasses.dat"
-    assert defaults[3u64] == "Data/ItemClasses.datc64"
-    assert defaults[4u64] == "Data/ItemClasses.dat64"
-    assert defaults[5u64] == "Data/ItemClasses.dat"
+    g_probe = "${g_probe}${(defaults.len() == 6u64)}\n${(defaults[0u64] == "Data/Balance/ItemClasses.datc64")}\n${(defaults[1u64] == "Data/Balance/ItemClasses.dat64")}\n${(defaults[2u64] == "Data/Balance/ItemClasses.dat")}\n${(defaults[3u64] == "Data/ItemClasses.datc64")}\n${(defaults[4u64] == "Data/ItemClasses.dat64")}\n${(defaults[5u64] == "Data/ItemClasses.dat")}\n"
     let poe1 = table_candidates("ItemClasses.dat64", 1i64, "", -1i64)
-    assert poe1.len() == 2u64
-    assert poe1[0u64] == "Data/ItemClasses.datc64"
-    assert poe1[1u64] == "Data/ItemClasses.dat64"
+    g_probe = "${g_probe}${(poe1.len() == 2u64)}\n${(poe1[0u64] == "Data/ItemClasses.datc64")}\n${(poe1[1u64] == "Data/ItemClasses.dat64")}\n"
     let french = table_candidates("ItemClasses.dat", 2i64, "French", -1i64)
-    assert french.len() == 12u64
-    assert french[0u64] == "Data/Balance/French/ItemClasses.datc64"
-    assert french[6u64] == "Data/Balance/ItemClasses.datc64"
+    g_probe = "${g_probe}${(french.len() == 12u64)}\n${(french[0u64] == "Data/Balance/French/ItemClasses.datc64")}\n${(french[6u64] == "Data/Balance/ItemClasses.datc64")}\n"
     let exact = table_candidates("Data/Foo.dat64", 2i64, "", -1i64)
-    assert exact.len() == 1u64
-    assert exact[0u64] == "Data/Foo.dat64"
-    assert table_is_64bit("Data/Foo.datc64")
-    assert !table_is_64bit("Data/Foo.dat")
+    g_probe = "${g_probe}${(exact.len() == 1u64)}\n${(exact[0u64] == "Data/Foo.dat64")}\n${(table_is_64bit("Data/Foo.datc64"))}\n${(!table_is_64bit("Data/Foo.dat"))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "paths/02.txt")
+    }
 }
 
 test "exact paths never fall back to a bare name" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
     let state: u64 = 1u64
     for _sample in 0u64..500u64 {
@@ -66,29 +58,28 @@ test "exact paths never fall back to a bare name" {
         windows.push_bytes(b".datc64")
         let cs = std.text.from_utf8_slice(client) ?? ""
         let ws = std.text.from_utf8_slice(windows) ?? ""
-        assert table_key(cs) == table_key(ws)
+        g_probe = "${g_probe}${(table_key(cs) == table_key(ws))}\n"
         let one = table_candidates(ws, 1i64, "", -1i64)
         let two = table_candidates(cs, 1i64, "", -1i64)
-        assert one.len() == 1u64
-        assert two.len() == 1u64
-        assert one[0u64] == cs
-        assert two[0u64] == cs
+        g_probe = "${g_probe}${(one.len() == 1u64)}\n${(two.len() == 1u64)}\n${(one[0u64] == cs)}\n${(two[0u64] == cs)}\n"
+    }
+        pypoe_blood.test.expect_golden(g_probe, "paths/03.txt")
     }
 }
 
 test "unlocalized fallback and localized corruption match reference" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     for suffix in [".dat", ".dat64", ".datc64"] {
         let path = "Data/Balance/TestSpec${suffix}"
         let tried: Vec<str> = Vec.new<str>()
         let found = find_table("TestSpec.dat", 2i64, "French", -1i64, mut tried, { p => p == path })
-        assert found == path
-        assert tried[0u64] == "Data/Balance/French/TestSpec.datc64"
+        g_probe = "${g_probe}${(found == path)}\n${(tried[0u64] == "Data/Balance/French/TestSpec.datc64")}\n"
         let word: i64 = if table_is_64bit(path) { 8i64 } else { 4i64 }
         let columns = pypoe_blood.game.checked_layout("Value:int", word, "").0
         let raw = [1u8, 0u8, 0u8, 0u8, 42u8, 0u8, 0u8, 0u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8]
         let table = pypoe_blood.game.open_dat(raw, columns, word)
-        assert table.count == 1i64
-        assert table.cells(0i64, columns[0u64].clone()).integer(0i64) == 42i64
+        g_probe = "${g_probe}${(table.count == 1i64)}\n${(table.cells(0i64, columns[0u64].clone()).integer(0i64) == 42i64)}\n"
     }
     let columns = pypoe_blood.game.checked_layout("Value:int", 8i64, "").0
     let empty: Vec<u8> = [0u8, 0u8, 0u8, 0u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8, 187u8]
@@ -99,13 +90,12 @@ test "unlocalized fallback and localized corruption match reference" {
         let data: Vec<u8> = if found == "Data/French/TestSpec.datc64" { corrupt.clone() } else { empty.clone() }
         let table = pypoe_blood.game.open_dat(data.view_of(), columns, 8i64)
         if lang == "French" {
-            assert found == "Data/French/TestSpec.datc64"
-            assert table.base == 0i64
+            g_probe = "${g_probe}${(found == "Data/French/TestSpec.datc64")}\n${(table.base == 0i64)}\n"
         } else {
-            assert table_key(found) == "TestSpec.dat"
-            assert table.count == 0i64
-            assert table.data.len() == 12u64
-            assert table.base == 4i64
+            g_probe = "${g_probe}${(table_key(found) == "TestSpec.dat")}\n${(table.count == 0i64)}\n${(table.data.len() == 12u64)}\n${(table.base == 4i64)}\n"
         }
     }
+        pypoe_blood.test.expect_golden(g_probe, "paths/04.txt")
+    }
 }
+

@@ -32,13 +32,11 @@ fn check_text_item(file: KvFile, section: str, key: str, index: i64, expected: s
 
 test "keyvalues read fixture with inherited sections" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let raw = fixture("formats/tests/fixtures/keyvalues.kv")
-        assert raw.len() > 0u64
+        g_probe = "${g_probe}${(raw.len() > 0u64)}\n"
         let file = KvFile {}
-        assert read_kv(mut file, raw, "formats/tests/fixtures", rules())
-        assert file.version == 2
-        assert file.extends == "keyvalues_base"
-        assert !file.abstract
+        g_probe = "${g_probe}${(read_kv(mut file, raw, "formats/tests/fixtures", rules()))}\n${(file.version == 2)}\n${(file.extends == "keyvalues_base")}\n${(!file.abstract)}\n"
         check_int_items(file, "Append", "key", [1, 2, 3])
         check_int(file, "Override", "key", 42)
         check_int(file, "Override", "warning", 42)
@@ -50,11 +48,13 @@ test "keyvalues read fixture with inherited sections" {
         check_int(file, "Extra", "key_%", 42)
         check_int(file, "Extra", "key_inherited", 1337)
         check_int_items(file, "Hash", "key", [1, 2, 3])
+        pypoe_blood.test.expect_golden(g_probe, "keyvalues/01.txt")
     }
 }
 
 test "keyvalues write matches the write fixture" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let memory = KvFile {}
         memory.version = 2
         memory.extends = ""
@@ -63,11 +63,11 @@ test "keyvalues write matches the write fixture" {
         let written: Vec<u8> = Vec.new<u8>()
         write_kv(memory, mut written)
         let reread = KvFile {}
-        assert read_kv(mut reread, written, "", rules())
+        g_probe = "${g_probe}${(read_kv(mut reread, written, "", rules()))}\n"
         let raw = fixture("formats/tests/fixtures/keyvalues_write.kv")
         let expected = KvFile {}
-        assert read_kv(mut expected, raw, "", rules())
-        assert kv_equal(reread, expected)
+        g_probe = "${g_probe}${(read_kv(mut expected, raw, "", rules()))}\n${(kv_equal(reread, expected))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "keyvalues/02.txt")
     }
 }
 
@@ -89,6 +89,7 @@ test "keyvalues merge appends and ordered values" {
 
 test "keyvalues templates keep order from the extension rules" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
     for extension in [".ot", ".it"] {
         let template_rules = KvRules { extension: extension.clone() }
         let source = KvFile {}
@@ -101,15 +102,14 @@ test "keyvalues templates keep order from the extension rules" {
         let bytes: Vec<u8> = Vec.new<u8>()
         write_kv(source, mut bytes)
         let result = KvFile {}
-        assert read_kv(mut result, bytes, "", template_rules)
+        g_probe = "${g_probe}${(read_kv(mut result, bytes, "", template_rules))}\n"
         check_text_item(result, "Base", "tag", 0, "b")
         check_text_item(result, "Base", "tag", 1, "a")
-        assert kv_count(result, "Base", "tag") == 2
+        g_probe = "${g_probe}${(kv_count(result, "Base", "tag") == 2)}\n"
         let active = kv_scalar(result, "Unknown", "active")
-        assert active.kind == .KvBool
-        assert !active.flag
-        assert kv_equal(source, result)
+        g_probe = "${g_probe}${(active.kind == .KvBool)}\n${(!active.flag)}\n${(kv_equal(source, result))}\n"
     }
+        pypoe_blood.test.expect_golden(g_probe, "keyvalues/04.txt")
     }
 }
 
@@ -136,27 +136,25 @@ test "keyvalues reject cyclic and missing parents" {
 
 test "keyvalues effective output drops parent name" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let raw = fixture("formats/tests/fixtures/keyvalues.kv")
         let effective = KvFile {}
-        assert read_kv(mut effective, raw, "formats/tests/fixtures", rules())
-        assert effective.extends == "keyvalues_base"
+        g_probe = "${g_probe}${(read_kv(mut effective, raw, "formats/tests/fixtures", rules()))}\n${(effective.extends == "keyvalues_base")}\n"
         check_int_items(effective, "Append", "key", [1, 2, 3])
         let output: Vec<u8> = Vec.new<u8>()
         write_kv(effective, mut output)
         let decoded = ""
-        assert decode_utf16(output, mut decoded)
-        assert decoded.starts_with("version 2\nextends \"nothing\"")
-        assert !decoded.contains("keyvalues_base")
+        g_probe = "${g_probe}${(decode_utf16(output, mut decoded))}\n${(decoded.starts_with("version 2\nextends \"nothing\""))}\n${(!decoded.contains("keyvalues_base"))}\n"
         let result = KvFile {}
-        assert read_kv(mut result, output, "formats/tests/fixtures", rules())
-        assert result.extends.is_empty()
-        assert kv_equal(result, effective)
+        g_probe = "${g_probe}${(read_kv(mut result, output, "formats/tests/fixtures", rules()))}\n${(result.extends.is_empty())}\n${(kv_equal(result, effective))}\n"
         check_int_items(result, "Append", "key", [1, 2, 3])
+        pypoe_blood.test.expect_golden(g_probe, "keyvalues/06.txt")
     }
 }
 
 test "keyvalues abstract flag round trips" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
     let abstract = KvFile {}
     abstract.version = 2
     abstract.abstract = true
@@ -164,43 +162,35 @@ test "keyvalues abstract flag round trips" {
     let bytes: Vec<u8> = Vec.new<u8>()
     write_kv(abstract, mut bytes)
     let text = ""
-    assert decode_utf16(bytes, mut text)
-    assert text.starts_with("version 2\nabstract\nextends \"nothing\"")
+    g_probe = "${g_probe}${(decode_utf16(bytes, mut text))}\n${(text.starts_with("version 2\nabstract\nextends \"nothing\""))}\n"
     let read = KvFile {}
-    assert read_kv(mut read, bytes, "", rules())
-    assert read.abstract
-    assert read.extends.is_empty()
-    assert kv_equal(read, abstract)
+    g_probe = "${g_probe}${(read_kv(mut read, bytes, "", rules()))}\n${(read.abstract)}\n${(read.extends.is_empty())}\n${(kv_equal(read, abstract))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "keyvalues/07.txt")
     }
 }
 
 test "keyvalues utf16 surrogate validation and scalar parsing" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
     let raw: [u8] = [0x00u8, 0xd8u8, 0x00u8]
     let bad = ""
-    assert decode_utf16(raw, mut bad) == false
+    g_probe = "${g_probe}${(decode_utf16(raw, mut bad) == false)}\n"
     let odd: [u8] = [0x76u8, 0x00u8, 0x65u8]
     let out = ""
-    assert decode_utf16(odd, mut out) == false
+    g_probe = "${g_probe}${(decode_utf16(odd, mut out) == false)}\n"
     let round: Vec<u8> = Vec.new<u8>()
     encode_utf16le("A😀", mut round, true)
     let decoded = ""
-    assert decode_utf16(round, mut decoded)
-    assert decoded == "A😀"
+    g_probe = "${g_probe}${(decode_utf16(round, mut decoded))}\n${(decoded == "A😀")}\n"
     let floats: Vec<u8> = Vec.new<u8>()
     encode_utf16le("version 2\nextends \"nothing\"\nS\n{\na = 1.5\nb = true\nc = text\n}\n", mut floats, false)
     let file = KvFile {}
-    assert read_kv(mut file, floats, "", rules())
-    assert kv_scalar(file, "S", "a").kind == .KvFloat
-    assert kv_scalar(file, "S", "a").float_value == 1.5
-    assert kv_scalar(file, "S", "b").kind == .KvBool
-    assert kv_scalar(file, "S", "b").flag
-    assert kv_scalar(file, "S", "c").text == "text"
+    g_probe = "${g_probe}${(read_kv(mut file, floats, "", rules()))}\n${(kv_scalar(file, "S", "a").kind == .KvFloat)}\n${(kv_scalar(file, "S", "a").float_value == 1.5)}\n${(kv_scalar(file, "S", "b").kind == .KvBool)}\n${(kv_scalar(file, "S", "b").flag)}\n${(kv_scalar(file, "S", "c").text == "text")}\n"
     let written: Vec<u8> = Vec.new<u8>()
     write_kv(file, mut written)
     let written_text = ""
-    assert decode_utf16(written, mut written_text)
-    assert written_text.contains("a = \"1.5\"")
-    assert written_text.contains("b = \"true\"")
+    g_probe = "${g_probe}${(decode_utf16(written, mut written_text))}\n${(written_text.contains("a = \"1.5\""))}\n${(written_text.contains("b = \"true\""))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "keyvalues/08.txt")
     }
 }
+

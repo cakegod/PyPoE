@@ -1,0 +1,16 @@
+true
+passive_hash
+0
+&lt;random Passive Skill&gt;
+true
+1
+0
+false
+65535
+-1
+65534
+0
+3
+-1
+Medium
+true

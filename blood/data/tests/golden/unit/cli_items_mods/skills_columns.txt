@@ -1,0 +1,7 @@
+19
+cost_amounts
+critical_strike_chance
+critical_strike_chance
+ManaReservationFlat
+static_
+level3_

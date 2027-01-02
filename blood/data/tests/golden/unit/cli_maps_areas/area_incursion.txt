@@ -1,0 +1,17 @@
+|1|incursion_room_QueensChambersI.txt|{{Incursion room
+|id                      = QueensChambersI
+|name                    = Royal Room
+|description             = Line1<br />Line2
+|flavour_text            = Flavour
+|tier                    = 0
+|icon                    = Palace
+|modifier_ids            = 
+}}||incursion_room_QueensChambersI.lua|return {
+    ["id"] = "QueensChambersI",
+    ["name"] = "Royal Room",
+    ["description"] = "Line1<br />Line2",
+    ["flavour_text"] = "Flavour",
+    ["tier"] = "0",
+    ["icon"] = "Palace",
+    ["modifier_ids"] = "",
+}

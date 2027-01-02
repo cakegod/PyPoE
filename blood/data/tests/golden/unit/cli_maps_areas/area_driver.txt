@@ -1,0 +1,4 @@
+1|G1_1|{{Area
+|id                               = G1_1
+|name                             = The Coast
+}}|area_G1_1.txt|area_G1_1 - review.txt|true

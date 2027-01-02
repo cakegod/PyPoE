@@ -1,0 +1,13 @@
+map_series.lua
+Module:Atlas/map series
+local data = {	{
+		ordinal = 1, 
+		id = "Map", 
+		name = "Standard", 
+	},
+	{
+		ordinal = 2, 
+		id = "Map2", 
+		name = "Hard Mode", 
+	}}
+return data

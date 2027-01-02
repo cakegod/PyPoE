@@ -5,82 +5,36 @@ fn ct_passive_ok(o: PassiveOutcome) -> bool {
     match o { .Ok => true, .NoMatch => false, .Usage { .. } => false, .Failure { .. } => false }
 }
 
-enum CtValue {
-    Int(i64)
-    Str(str)
+fn ct_open(description: str, name: str) -> pypoe_blood.game.Table needs { std.sys.Fs, std.test.Asserts } {
+    let cols = pypoe_blood.game.layout(description, 8i64, "ct") ?? []
+    pypoe_blood.game.open_dat(pypoe_blood.test.fixture_bytes("cli_items_mods/${name}"), cols, 8i64)
 }
 
-/// Build a synthetic DAT table from its text layout. Supports integer columns
-/// and `ref|string` text columns, enough for the row contracts below.
-fn ct_table(description: str, rows: Vec<Vec<CtValue>>) -> pypoe_blood.game.Table {
-    let cols = pypoe_blood.game.layout(description, 8i64, "ct") ?? []
-    let mut_width: i64 = 0i64
-    for col in cols.clone() {
-        let end = col.offset + col.size
-        if end > mut_width { mut_width = end }
-    }
-    let count = rows.len().to_i64()
-    let data: Vec<u8> = Vec.new<u8>()
-    td_w(mut data, count, 4i64)
-    let tail: Vec<u8> = Vec.new<u8>()
-    for row in rows.clone() {
-        let row_start = data.len()
-        for _i in 0i64..mut_width { data.push(0u8) }
-        for ci in 0u64..cols.len() {
-            if ci >= row.len() { continue }
-            let col = cols[ci]
-            let at = row_start + col.offset.to_u64()
-            match row[ci] {
-                CtValue.Int(v) => {
-                    let size = if col.size > 8i64 { 8i64 } else { col.size }
-                    td_put(mut data, at, v.to_u64(), size)
-                }
-                CtValue.Str(text) => {
-                    let pointer = 8u64 + tail.len()
-                    td_put(mut data, at, pointer, 8i64)
-                    tail.push_bytes(pypoe_blood.formats.encode_utf16le(text, false).view_of())
-                    for _z in 0i64..4i64 { tail.push(0u8) }
-                }
-            }
-        }
-    }
-    for _i in 0u64..8u64 { data.push(0xbbu8) }
-    data.push_bytes(tail.view_of())
-    for _i in 0u64..4u64 { data.push(0u8) }
-    pypoe_blood.game.open_dat(data.view_of(), cols, 8i64)
+fn ct_isr(description: str, name: str) -> pypoe_blood.game.Table needs { std.sys.Fs, std.test.Asserts } {
+    let cols = pypoe_blood.game.layout(description, 8i64, "isr") ?? []
+    pypoe_blood.game.open_dat(pypoe_blood.test.fixture_bytes("cli_items_mods/${name}"), cols, 8i64)
 }
 
 fn ct_empty() -> pypoe_blood.game.Table {
     pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 }
 }
 
-fn ct_mod_tables() -> CmpModTables {
-    let mods = ct_table(
-        "Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int MaxLevel:int GameMode:int Stat1:int Stat1Min:int Stat1Max:int",
-        [
-            [CtValue.Str("ModFire"), CtValue.Str("Fire Damage"), CtValue.Int(1), CtValue.Int(1), CtValue.Int(1), CtValue.Int(100), CtValue.Int(1), CtValue.Int(0), CtValue.Int(10), CtValue.Int(20)],
-            [CtValue.Str("ModCold"), CtValue.Str("Cold Damage"), CtValue.Int(2), CtValue.Int(2), CtValue.Int(0), CtValue.Int(100), CtValue.Int(1), CtValue.Int(-1), CtValue.Int(0), CtValue.Int(0)],
-        ],
-    )
-    let stats = ct_table("Id:ref|string", [[CtValue.Str("fire_damage")]])
+fn ct_mod_tables() -> CmpModTables needs { std.sys.Fs, std.test.Asserts } {
     CmpModTables {
-        mods: mods,
-        stats: stats,
-        types: ct_empty(),
-        families: ct_empty(),
-        tags: ct_empty(),
-        levels: ct_empty(),
-        effects: ct_empty(),
-        buff_templates: ct_empty(),
-        buff_definitions: ct_empty(),
-        strings: ct_empty(),
-        keywords: ct_empty(),
-        extra: ct_empty(),
-        sell_prices: ct_empty(),
-        character_skill_display_mods: ct_empty(),
-        mod_granted_skills: ct_empty(),
-        skill_gems: ct_empty(),
-        gem_effects: ct_empty(),
+        mods: ct_open("Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int MaxLevel:int GameMode:int Stat1:int Stat1Min:int Stat1Max:int", "cmp_mods_fire_cold.dat"),
+        stats: ct_open("Id:ref|string", "cmp_stats_fire_damage.dat"),
+        types: ct_empty(), families: ct_empty(), tags: ct_empty(), levels: ct_empty(), effects: ct_empty(),
+        buff_templates: ct_empty(), buff_definitions: ct_empty(), strings: ct_empty(), keywords: ct_empty(),
+        extra: ct_empty(), sell_prices: ct_empty(), character_skill_display_mods: ct_empty(),
+        mod_granted_skills: ct_empty(), skill_gems: ct_empty(), gem_effects: ct_empty(),
+    }
+}
+
+fn ct_passive_tables(passives: pypoe_blood.game.Table, alternate: pypoe_blood.game.Table) -> CmpPassiveTables {
+    CmpPassiveTables {
+        passives: passives.clone(), alternate: alternate.clone(), graphs: ct_empty(), stats: ct_empty(), alternate_trees: ct_empty(),
+        ascendancies: ct_empty(), atlas_subtrees: ct_empty(), skill_gems: ct_empty(), gem_effects: ct_empty(),
+        granted_effects: ct_empty(), buff_templates: ct_empty(), buff_definitions: ct_empty(), client_strings: ct_empty(), base_item_types: ct_empty(),
     }
 }
 
@@ -95,14 +49,7 @@ test "mod export emits infobox fields for wikitext and lua" {
         assert out.pages.len() == 1u64
         let page = out.pages[0u64].clone()
         assert page.label == "mod_ModFire.txt"
-        assert page.body.starts_with("{{Mod")
-        assert page.body.contains("|id                               = ModFire")
-        assert page.body.contains("|domain                           = 1")
-        assert page.body.contains("|generation_type                  = 1")
-        assert page.body.contains("|stat1_id                         = fire_damage")
-        assert page.body.contains("|stat1_min                        = 10")
-        assert page.body.contains("|stat1_max                        = 20")
-        assert page.body.ends_with("\n}}")
+        pypoe_blood.test.expect_golden(page.body, "cli_items_mods/cmp_mod_wiki.txt")
         let lua = CmpRequest {}
         lua.game_id = 2i64
         lua.lua = true
@@ -113,9 +60,7 @@ test "mod export emits infobox fields for wikitext and lua" {
         assert lua_out.pages.len() == 1u64
         let lua_page = lua_out.pages[0u64].clone()
         assert lua_page.label == "mod_ModCold.lua"
-        assert lua_page.body.starts_with("return {\n")
-        assert lua_page.body.contains("[\"id\"] = \"ModCold\"")
-        assert lua_page.body.ends_with("}")
+        pypoe_blood.test.expect_golden(lua_page.body, "cli_items_mods/cmp_mod_lua.txt")
     }
 }
 
@@ -151,85 +96,49 @@ test "mod export selects rows and reports empty selections" {
 
 test "passive export emits passive pages and alternate fields" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
-        let passives = ct_table(
-            "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
-            [
-                [CtValue.Str("PassiveLava"), CtValue.Str("Lava Lash"), CtValue.Str("Line one\nLine two"), CtValue.Str("Art/2DArt/SkillIcons/lavalash.dds"), CtValue.Int(0), CtValue.Int(0)],
-                [CtValue.Str("PassiveKeystone"), CtValue.Str("Chaos Inoculation"), CtValue.Str(""), CtValue.Str("Art/2DArt/SkillIcons/ci.dds"), CtValue.Int(1), CtValue.Int(0)],
-            ],
-        )
+        let passives = ct_open("Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int", "cmp_passives_lava_ci.dat")
         let request = CmpRequest {}
         request.game_id = 2i64
         request.names.push("Lava Lash")
-        let tables = CmpPassiveTables {
-            passives: passives.clone(),
-            alternate: ct_empty(),
-            graphs: ct_empty(),
-            stats: ct_empty(),
-            alternate_trees: ct_empty(),
-            ascendancies: ct_empty(), atlas_subtrees: ct_empty(), skill_gems: ct_empty(), gem_effects: ct_empty(),
-            granted_effects: ct_empty(), buff_templates: ct_empty(), buff_definitions: ct_empty(), client_strings: ct_empty(), base_item_types: ct_empty(),
-        }
+        let tables = ct_passive_tables(passives, ct_empty())
         let out = CmpDrafts {}
         let error = passive_export_tables("", false, request, CmpRows {}, tables, mut out)
         assert ct_passive_ok(error)
         assert out.pages.len() == 1u64
         let page = out.pages[0u64].clone()
         assert page.label == "passive_skill_PassiveLava.txt"
-        assert page.body.starts_with("{{Passive skill")
-        assert page.body.contains("|id") && page.body.contains("= PassiveLava")
-        assert page.body.contains("|flavour_text") && page.body.contains("= Line one<br>Line two")
-        assert page.body.contains("|icon") && page.body.contains("= lavalash")
+        pypoe_blood.test.expect_golden(page.body, "cli_items_mods/cmp_passive_wiki.txt")
         let key = CmpRequest {}
         key.game_id = 2i64
         key.names.push("Chaos Inoculation")
         let key_out = CmpDrafts {}
         let key_error = passive_export_tables("", false, key, CmpRows {}, tables, mut key_out)
         assert ct_passive_ok(key_error)
-        assert key_out.pages[0u64].body.contains("|is_keystone") && key_out.pages[0u64].body.contains("= True")
-        let alt_table = ct_table(
-            "Id:ref|string Name:ref|string DDSIcon:ref|string AlternateTreeVersion:int RandomMin:int RandomMax:int",
-            [[CtValue.Str("AltNode"), CtValue.Str("Timeless Node"), CtValue.Str("Art/2DArt/SkillIcons/alt.dds"), CtValue.Int(-1), CtValue.Int(1), CtValue.Int(2)]],
-        )
+        pypoe_blood.test.expect_golden(key_out.pages[0u64].body, "cli_items_mods/cmp_passive_keystone.txt")
+        let alt_table = ct_open("Id:ref|string Name:ref|string DDSIcon:ref|string AlternateTreeVersion:int RandomMin:int RandomMax:int", "cmp_alt_node.dat")
         let alt_request = CmpRequest {}
         alt_request.game_id = 2i64
         alt_request.alternate = true
         alt_request.lua = true
-        let alt_tables = CmpPassiveTables {
-            passives: passives,
-            alternate: alt_table,
-            graphs: ct_empty(),
-            stats: ct_empty(),
-            alternate_trees: ct_empty(),
-            ascendancies: ct_empty(), atlas_subtrees: ct_empty(), skill_gems: ct_empty(), gem_effects: ct_empty(),
-            granted_effects: ct_empty(), buff_templates: ct_empty(), buff_definitions: ct_empty(), client_strings: ct_empty(), base_item_types: ct_empty(),
-        }
+        let alt_tables = ct_passive_tables(passives, alt_table)
         let alt_out = CmpDrafts {}
         let alt_error = passive_export_tables("", false, alt_request, CmpRows { alternate: true }, alt_tables, mut alt_out)
         assert ct_passive_ok(alt_error)
         assert alt_out.pages.len() == 1u64
         assert alt_out.pages[0u64].label == "passive_skill_AltNode.lua"
-        assert alt_out.pages[0u64].body.contains("[\"random_stats_min\"] = \"1\"")
-        assert alt_out.pages[0u64].body.contains("[\"random_stats_max\"] = \"2\"")
+        pypoe_blood.test.expect_golden(alt_out.pages[0u64].body, "cli_items_mods/cmp_passive_lua.txt")
     }
 }
 
 test "passive and mastery exports collect artwork when images are enabled" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
-        let passives = ct_table(
-            "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
-            [[CtValue.Str("PassiveLava"), CtValue.Str("Lava Lash"), CtValue.Str(""), CtValue.Str("Art/2DArt/SkillIcons/lavalash.dds"), CtValue.Int(0), CtValue.Int(0)]],
-        )
+        let passives = ct_open("Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int", "cmp_passives_lava.dat")
         let request = CmpRequest {}
         request.game_id = 2i64
         request.names.push("Lava Lash")
         request.images = true
         request.images_dir = "/tmp/blood-passive-art"
-        let tables = CmpPassiveTables {
-            passives: passives, alternate: ct_empty(), graphs: ct_empty(), stats: ct_empty(), alternate_trees: ct_empty(),
-            ascendancies: ct_empty(), atlas_subtrees: ct_empty(), skill_gems: ct_empty(), gem_effects: ct_empty(),
-            granted_effects: ct_empty(), buff_templates: ct_empty(), buff_definitions: ct_empty(), client_strings: ct_empty(), base_item_types: ct_empty(),
-        }
+        let tables = ct_passive_tables(passives, ct_empty())
         let out = CmpDrafts {}
         let error = passive_export_tables("", false, request, CmpRows {}, tables, mut out)
         assert ct_passive_ok(error)
@@ -239,8 +148,8 @@ test "passive and mastery exports collect artwork when images are enabled" {
         let groups = ct_mastery_groups()
         let mp = ct_mastery_passives()
         let arts = ct_mastery_arts()
-        let effects = ct_table("Id:ref|string", [[CtValue.Str("EffectFire")]])
-        let stats = ct_table("Id:ref|string", [[CtValue.Str("fire_damage")]])
+        let effects = ct_open("Id:ref|string", "cmp_effect_fire.dat")
+        let stats = ct_open("Id:ref|string", "cmp_stat_fire_damage.dat")
         let mreq = CmpRequest {}
         mreq.game_id = 1i64
         mreq.ids.push("fire_mastery")
@@ -287,25 +196,16 @@ test "mod/passive writer stages artwork and keeps drafts on blocked images" {
     }
 }
 
-fn ct_mastery_groups() -> pypoe_blood.game.Table {
-    ct_table(
-        "Id:ref|string MasteryEffects:ref|list|int Art:int",
-        [[CtValue.Str("fire_mastery"), CtValue.Int(0), CtValue.Int(0)]],
-    )
+fn ct_mastery_groups() -> pypoe_blood.game.Table needs { std.sys.Fs, std.test.Asserts } {
+    ct_open("Id:ref|string MasteryEffects:ref|list|int Art:int", "cmp_mastery_groups.dat")
 }
 
-fn ct_mastery_passives() -> pypoe_blood.game.Table {
-    ct_table(
-        "Id:ref|string Name:ref|string MasteryGroup:int",
-        [[CtValue.Str("PassiveFireMastery"), CtValue.Str("Fire Mastery"), CtValue.Int(0)]],
-    )
+fn ct_mastery_passives() -> pypoe_blood.game.Table needs { std.sys.Fs, std.test.Asserts } {
+    ct_open("Id:ref|string Name:ref|string MasteryGroup:int", "cmp_mastery_passives.dat")
 }
 
-fn ct_mastery_arts() -> pypoe_blood.game.Table {
-    ct_table(
-        "Id:ref|string InactiveIcon:ref|string",
-        [[CtValue.Str("ArtFire"), CtValue.Str("Art/2DArt/Mastery/fire.dds")]],
-    )
+fn ct_mastery_arts() -> pypoe_blood.game.Table needs { std.sys.Fs, std.test.Asserts } {
+    ct_open("Id:ref|string InactiveIcon:ref|string", "cmp_mastery_arts.dat")
 }
 
 test "mastery export emits wikitext and lua pages and selection errors" {
@@ -313,8 +213,8 @@ test "mastery export emits wikitext and lua pages and selection errors" {
         let groups = ct_mastery_groups()
         let passives = ct_mastery_passives()
         let arts = ct_mastery_arts()
-        let effects = ct_table("Id:ref|string", [[CtValue.Str("EffectFire")]])
-        let stats = ct_table("Id:ref|string", [[CtValue.Str("fire_damage")]])
+        let effects = ct_open("Id:ref|string", "cmp_effect_fire.dat")
+        let stats = ct_open("Id:ref|string", "cmp_stat_fire_damage.dat")
         let request = CmpRequest {}
         request.game_id = 1i64
         request.ids.push("fire_mastery")
@@ -324,11 +224,7 @@ test "mastery export emits wikitext and lua pages and selection errors" {
         assert out.pages.len() == 1u64
         let page = out.pages[0u64].clone()
         assert page.label == "mastery_fire_mastery.txt"
-        assert page.body.starts_with("{{Mastery")
-        assert page.body.contains("|id") && page.body.contains("= fire_mastery")
-        assert page.body.contains("|name") && page.body.contains("= Fire Mastery")
-        assert page.body.contains("|icon") && page.body.contains("= fire")
-        assert page.body.ends_with("}}")
+        pypoe_blood.test.expect_golden(page.body, "cli_items_mods/cmp_mastery_wiki.txt")
         let lua = CmpRequest {}
         lua.game_id = 1i64
         lua.lua = true
@@ -337,9 +233,7 @@ test "mastery export emits wikitext and lua pages and selection errors" {
         let lua_error = mastery_export_tables(groups, passives, arts, effects, stats, lua, mut lua_out)
         assert lua_error == ""
         assert lua_out.pages[0u64].label == "mastery_fire_mastery.lua"
-        assert lua_out.pages[0u64].body.starts_with("return {\n")
-        assert lua_out.pages[0u64].body.contains("[\"id\"] = \"fire_mastery\"")
-        assert lua_out.pages[0u64].body.ends_with("}")
+        pypoe_blood.test.expect_golden(lua_out.pages[0u64].body, "cli_items_mods/cmp_mastery_lua.txt")
         let missing = CmpRequest {}
         missing.game_id = 1i64
         missing.names.push("No Mastery")
@@ -385,42 +279,26 @@ test "mod issue helper joins reasons and keeps empty reasons out" {
 }
 
 test "passive replacements honor class overrides, disabled owners and variants" {
+    provide { std.sys.Host } {
     let tables: Vec<pypoe_blood.game.Table> = Vec.new<pypoe_blood.game.Table>()
     for _i in 0u64..19u64 { tables.push(ct_empty()) }
-    tables[0u64] = ct_table("Id:ref|string Name:ref|string VariantType:int", [
-        [CtValue.Str("anchor_a"), CtValue.Str("Anchor A"), CtValue.Int(7)],
-        [CtValue.Str("dest_a"), CtValue.Str("Dest A"), CtValue.Int(0)],
-        [CtValue.Str("anchor_b"), CtValue.Str("Anchor B"), CtValue.Int(9)],
-        [CtValue.Str("dest_b"), CtValue.Str("Dest B"), CtValue.Int(0)],
-        [CtValue.Str("variant_dest"), CtValue.Str("Variant Dest"), CtValue.Int(0)],
-    ])
-    tables[15u64] = ct_table("Id:ref|string", [[CtValue.Str("Templar")]])
-    tables[4u64] = ct_table("Id:ref|string Disabled:int", [
-        [CtValue.Str("AscOn"), CtValue.Int(0)],
-        [CtValue.Str("AscOff"), CtValue.Int(1)],
-    ])
-    tables[16u64] = ct_table("SkillToOverride:int Override:int CharacterToOverrideFor:int", [
-        [CtValue.Int(0), CtValue.Int(1), CtValue.Int(0)],
-    ])
-    tables[17u64] = ct_table("SkillToOverride:int Override:int AscendancyToOverrideFor:int", [
-        [CtValue.Int(2), CtValue.Int(3), CtValue.Int(1)],
-    ])
-    tables[18u64] = ct_table("Variant:int Type:int", [
-        [CtValue.Int(4), CtValue.Int(7)],
-        [CtValue.Int(3), CtValue.Int(5)],
-    ])
+    tables[0u64] = ct_open("Id:ref|string Name:ref|string VariantType:int", "cmp_rep_passives.dat")
+    tables[15u64] = ct_open("Id:ref|string", "cmp_rep_classes.dat")
+    tables[4u64] = ct_open("Id:ref|string Disabled:int", "cmp_rep_ascendancies.dat")
+    tables[16u64] = ct_open("SkillToOverride:int Override:int CharacterToOverrideFor:int", "cmp_rep_characters.dat")
+    tables[17u64] = ct_open("SkillToOverride:int Override:int AscendancyToOverrideFor:int", "cmp_rep_asc_skills.dat")
+    tables[18u64] = ct_open("Variant:int Type:int", "cmp_rep_variants.dat")
     let present: Vec<bool> = [true, false, true, false, false]
     let result = pypoe_blood.passives.passive_replacements(tables, present)
     assert result.len() == 5u64
     assert !result[0u64] && result[1u64] && !result[2u64] && !result[3u64] && result[4u64]
+    }
 }
 
 test "hidden passive links are sorted and joined with one comma space" {
-    let passives = ct_table("Id:ref|string Name:ref|string", [
-        [CtValue.Str("hidden_b"), CtValue.Str("[DNT] B")],
-        [CtValue.Str("hidden_a"), CtValue.Str("[DNT] A")],
-    ])
-    let graphs = ct_table("Id:ref|string", [[CtValue.Str("TreeOne")]])
+    provide { std.sys.Host } {
+    let passives = ct_open("Id:ref|string Name:ref|string", "cmp_hidden_passives.dat")
+    let graphs = ct_open("Id:ref|string", "cmp_hidden_graphs.dat")
     let edges: Vec<pypoe_blood.passives.PassiveEdge> = [
         pypoe_blood.passives.PassiveEdge { tree: 0i64, target: 0i64 },
         pypoe_blood.passives.PassiveEdge { tree: 0i64, target: 1i64 },
@@ -428,15 +306,12 @@ test "hidden passive links are sorted and joined with one comma space" {
     let order: Vec<i64> = [0i64, 1i64]
     let links = pypoe_blood.passives.passive2_tree_links(passives, graphs, edges, order)
     assert links.issue == "Linked to hidden passive hidden_a, hidden_b"
+    }
 }
 
 test "area2 status separates exportable, reasoned and silent skips" {
-    let areas = ct_table("Id:ref|string Name:ref|string", [
-        [CtValue.Str("TestArea"), CtValue.Str("Test Area")],
-        [CtValue.Str("HiddenReason"), CtValue.Str("Locked Area")],
-        [CtValue.Str("BadArea"), CtValue.Str("")],
-        [CtValue.Str("DntArea"), CtValue.Str("[DNT] Hidden")],
-    ])
+    provide { std.sys.Host } {
+    let areas = ct_open("Id:ref|string Name:ref|string", "cmp_areas.dat")
     let playable: Vec<bool> = [true, false, false, false]
     let ok = pypoe_blood.areas.area2_status(areas, playable, 0i64)
     assert ok.0 == 0i64
@@ -446,14 +321,12 @@ test "area2 status separates exportable, reasoned and silent skips" {
     assert missing.0 == 1i64 && missing.1 == "BadArea" && missing.2 == "Missing area ID or name"
     let silent = pypoe_blood.areas.area2_status(areas, playable, 3i64)
     assert silent.0 == 2i64
+    }
 }
 
 test "keyword export counts unmatched rules file rows" {
     provide { std.sys.Host } {
-        let table = ct_table("Id:ref|string Term:ref|string Definition:ref|string", [
-            [CtValue.Str("Abyssalify"), CtValue.Str("Abyssalify"), CtValue.Str("Test definition")],
-            [CtValue.Str("NoSuchKeywordForTest"), CtValue.Str("No Such Keyword"), CtValue.Str("Test definition")],
-        ])
+        let table = ct_open("Id:ref|string Term:ref|string Definition:ref|string", "cmp_keywords.dat")
         let ids: Vec<(str, i64)> = [("Abyssalify", 0i64), ("NoSuchKeywordForTest", 1i64)]
         let result = keyword_rules(ids, table)?
         assert result.0.len() == 1u64
@@ -468,19 +341,8 @@ test "keyword export counts unmatched rules file rows" {
 
 test "passive export increments skipped for rows with empty id or name" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
-    let passives = ct_table(
-        "Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int",
-        [
-            [CtValue.Str("PassiveGood"), CtValue.Str("Good Node"), CtValue.Str(""), CtValue.Str("Art/icon.dds"), CtValue.Int(0), CtValue.Int(0)],
-            [CtValue.Str(""), CtValue.Str(""), CtValue.Str(""), CtValue.Str(""), CtValue.Int(0), CtValue.Int(0)],
-        ],
-    )
-    let tables = CmpPassiveTables {
-        passives: passives,
-        alternate: ct_empty(), graphs: ct_empty(), stats: ct_empty(), alternate_trees: ct_empty(),
-        ascendancies: ct_empty(), atlas_subtrees: ct_empty(), skill_gems: ct_empty(), gem_effects: ct_empty(),
-        granted_effects: ct_empty(), buff_templates: ct_empty(), buff_definitions: ct_empty(), client_strings: ct_empty(), base_item_types: ct_empty(),
-    }
+    let passives = ct_open("Id:ref|string Name:ref|string FlavourText:ref|string Icon_DDSFile:ref|string IsKeystone:int Stat1Value:int", "cmp_passives_skip.dat")
+    let tables = ct_passive_tables(passives, ct_empty())
     let request = CmpRequest { game_id: 2i64, every: true }
     let out = CmpDrafts {}
     let error = passive_export_tables("", false, request, CmpRows {}, tables, mut out)
@@ -494,14 +356,7 @@ test "passive export increments skipped for rows with empty id or name" {
 test "mod export marks DNT-UNUSED pages local and keeps regular pages non-local" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
         let tables = ct_mod_tables()
-        tables.mods = ct_table(
-            "Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int MaxLevel:int GameMode:int Stat1:int Stat1Min:int Stat1Max:int",
-            [
-                [CtValue.Str("ModUnused"), CtValue.Str("Old Fire [DNT-UNUSED]"), CtValue.Int(1), CtValue.Int(1), CtValue.Int(1), CtValue.Int(100), CtValue.Int(1), CtValue.Int(0), CtValue.Int(10), CtValue.Int(20)],
-                [CtValue.Str("ModLive"), CtValue.Str("Live Fire"), CtValue.Int(1), CtValue.Int(1), CtValue.Int(1), CtValue.Int(100), CtValue.Int(1), CtValue.Int(0), CtValue.Int(10), CtValue.Int(20)],
-                [CtValue.Str("ModDnt"), CtValue.Str("Hidden Fire [DNT]"), CtValue.Int(1), CtValue.Int(1), CtValue.Int(1), CtValue.Int(100), CtValue.Int(1), CtValue.Int(0), CtValue.Int(10), CtValue.Int(20)],
-            ],
-        )
+        tables.mods = ct_open("Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int MaxLevel:int GameMode:int Stat1:int Stat1Min:int Stat1Max:int", "cmp_mods_dnt.dat")
         let request = CmpRequest {}
         request.game_id = 2i64
         let out = CmpDrafts {}
@@ -526,15 +381,12 @@ test "mod export marks DNT-UNUSED pages local and keeps regular pages non-local"
 
 test "mod export suppresses dummy conflict only for a complete stat set" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, pypoe_blood.game.SchemaStore.Live } {
-        let mods = isr_table(
-            "Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int MaxLevel:int GameMode:int ModType:int Stat1:int Stat1Min:int Stat1Max:int Stat2:int Stat2Min:int Stat2Max:int",
-            [[IsrValue.Str("ModConflict"), IsrValue.Str("Dummy Conflict"), IsrValue.Int(1), IsrValue.Int(1), IsrValue.Int(1), IsrValue.Int(100), IsrValue.Int(1), IsrValue.Int(0), IsrValue.Int(0), IsrValue.Int(1), IsrValue.Int(1), IsrValue.Int(0), IsrValue.Int(2), IsrValue.Int(2)]],
-        )
-        let stats = isr_table("Id:ref|string", [[IsrValue.Str("dummy_stat_display_nothing")]])
+        let mods = ct_isr("Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int MaxLevel:int GameMode:int ModType:int Stat1:int Stat1Min:int Stat1Max:int Stat2:int Stat2Min:int Stat2Max:int", "cmp_conflict_mods.dat")
+        let stats = ct_isr("Id:ref|string", "cmp_conflict_stats.dat")
         let complete_tables = ct_mod_tables()
         complete_tables.mods = mods.clone()
         complete_tables.stats = stats.clone()
-        complete_tables.types = isr_table("Name:ref|string Stat:ref|list|int", [[IsrValue.Str("Dummy Type"), IsrValue.List([0i64, 0i64])]])
+        complete_tables.types = ct_isr("Name:ref|string Stat:ref|list|int", "cmp_conflict_types.dat")
         let complete_request = CmpRequest {}
         complete_request.game_id = 2i64
         complete_request.ids.push("ModConflict")

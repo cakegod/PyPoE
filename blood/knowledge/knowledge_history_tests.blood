@@ -2,25 +2,28 @@ namespace pypoe_blood.knowledge
 
 
 test "patch ordering is strict and game-scoped" {
-    assert later(2i64, "1.0.0.5.3", 2i64, "1.0.1.2.2")
-    assert !later(1i64, "1.0.0.5.3", 2i64, "1.0.1.2.2")
-    assert !later(2i64, "1.0.1.2.2", 2i64, "1.0.0.5.3")
-    assert !later(2i64, "1.0.1.2.2", 2i64, "1.0.1.2.2")
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(later(2i64, "1.0.0.5.3", 2i64, "1.0.1.2.2"))}\n${(!later(1i64, "1.0.0.5.3", 2i64, "1.0.1.2.2"))}\n${(!later(2i64, "1.0.1.2.2", 2i64, "1.0.0.5.3"))}\n${(!later(2i64, "1.0.1.2.2", 2i64, "1.0.1.2.2"))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "knowledge_history/01.txt")
+    }
 }
 
 test "coverage findings rank invalid and minority columns first" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let report = "coverage\tItem\t1\tUnknown7\tnone\t\t101\t1\t0\t0\t0\t-1\t-1\t0\tint\t1\t101\ncoverage\tItem\t2\tKeys2\tunbound\t\t30\t1\t0\t0\t0\t-1\t-1\t0\tref|out\t10\t4\ncoverage\tItem\t3\tId\tnone\t\t101\t0\t0\t0\t0\t-1\t-1\t0\tref|string\t101\t1\n"
     let findings = triage(report)
-    assert findings.len() == 2u64
-    assert findings[0].name == "Keys2"
-    assert findings[0].minority == 26i64
-    assert findings[1].reason == "unknown_name"
+    g_probe = "${g_probe}${(findings.len() == 2u64)}\n${(findings[0].name == "Keys2")}\n${(findings[0].minority == 26i64)}\n${(findings[1].reason == "unknown_name")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "knowledge_history/02.txt")
+    }
 }
 
 test "resource inventory classifies indexed asset kinds" {
-    assert resource("metadata/items/test.it") == "template"
-    assert resource("metadata/tree.psg") == "tree"
-    assert resource("data/statdescriptions/test.csd") == "description"
-    assert resource("data/balance/test.datc64") == "dat"
-    assert resource("data/balance/test.other") == "other"
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(resource("metadata/items/test.it") == "template")}\n${(resource("metadata/tree.psg") == "tree")}\n${(resource("data/statdescriptions/test.csd") == "description")}\n${(resource("data/balance/test.datc64") == "dat")}\n${(resource("data/balance/test.other") == "other")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "knowledge_history/03.txt")
+    }
 }
+

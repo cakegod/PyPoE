@@ -2,16 +2,19 @@ namespace pypoe_blood.incursion
 
 
 test "room icon stem only removes the leading client folder" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let prefix = "Art/2DArt/UIImages/InGame/Incursion/Rooms/"
-    assert room_icon("${prefix}Palace") == "Palace"
-    assert room_icon("${prefix}Sub/Room.dds") == "Sub/Room.dds"
-    assert room_icon("custom/Palace") == "custom/Palace"
-    assert room_icon(prefix) == ""
+    g_probe = "${g_probe}${(room_icon("${prefix}Palace") == "Palace")}\n${(room_icon("${prefix}Sub/Room.dds") == "Sub/Room.dds")}\n${(room_icon("custom/Palace") == "custom/Palace")}\n${(room_icon(prefix) == "")}\n"
     let suffix = "prefix/${prefix}Palace"
-    assert room_icon(suffix) == suffix
+    g_probe = "${g_probe}${(room_icon(suffix) == suffix)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "atlas/01.txt")
+    }
 }
 
 test "room image preserves python origin row stride and alpha" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let image = pypoe_blood.formats.Texture { w: 4i64, h: 3i64 }
     for y in 0..3i64 {
         for x in 0..4i64 {
@@ -23,28 +26,22 @@ test "room image preserves python origin row stride and alpha" {
     }
     let rect = pypoe_blood.formats.IdlRecord { destination: "", source: "", x1: 1i64, y1: 1i64, x2: 3i64, y2: 3i64 }
     let out = pypoe_blood.formats.Texture {}
-    assert room_image(image, rect, mut out) == ""
-    assert out.w == 2i64
-    assert out.h == 2i64
+    g_probe = "${g_probe}${(room_image(image, rect, mut out) == "")}\n${(out.w == 2i64)}\n${(out.h == 2i64)}\n"
     let expected: [u8] = [1u8, 1u8, 11u8, 220u8, 2u8, 1u8, 12u8, 190u8, 1u8, 2u8, 21u8, 215u8, 2u8, 2u8, 22u8, 185u8]
-    assert out.rgba.view_of() == expected
-    let invalid = [
-        pypoe_blood.formats.IdlRecord { destination: "", source: "", x1: -1i64, y1: 0i64, x2: 1i64, y2: 1i64 },
-        pypoe_blood.formats.IdlRecord { destination: "", source: "", x1: 0i64, y1: 0i64, x2: 0i64, y2: 1i64 },
-        pypoe_blood.formats.IdlRecord { destination: "", source: "", x1: 1i64, y1: 1i64, x2: 2i64, y2: 1i64 },
-        pypoe_blood.formats.IdlRecord { destination: "", source: "", x1: 1i64, y1: 1i64, x2: 5i64, y2: 2i64 },
-        pypoe_blood.formats.IdlRecord { destination: "", source: "", x1: 0i64, y1: 1i64, x2: 1i64, y2: 4i64 },
-    ]
-    for bad in invalid {
-        assert room_image(image, bad, mut out).contains("outside")
-        assert out.rgba.view_of() == expected
+    g_probe = "${g_probe}${(out.rgba.view_of() == expected)}\n"
+    for bounds in [(-1i64, 0i64, 1i64, 1i64), (0i64, 0i64, 0i64, 1i64), (1i64, 1i64, 2i64, 1i64), (1i64, 1i64, 5i64, 2i64), (0i64, 1i64, 1i64, 4i64)] {
+        let bad = pypoe_blood.formats.IdlRecord { destination: "", source: "", x1: bounds.0, y1: bounds.1, x2: bounds.2, y2: bounds.3 }
+        g_probe = "${g_probe}${(room_image(image, bad, mut out).contains("outside"))}\n${(out.rgba.view_of() == expected)}\n"
     }
     image.h = 4i64
-    assert room_image(image, rect, mut out).contains("Invalid")
-    assert out.rgba.view_of() == expected
+    g_probe = "${g_probe}${(room_image(image, rect, mut out).contains("Invalid"))}\n${(out.rgba.view_of() == expected)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "atlas/02.txt")
+    }
 }
 
 test "python room review fixture rectangle" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let image = pypoe_blood.formats.Texture { w: 18i64, h: 30i64 }
     for _ in 0..18u64 * 30u64 * 4u64 { image.rgba.push(0u8) }
     for y in 0..14i64 {
@@ -56,13 +53,11 @@ test "python room review fixture rectangle" {
     }
     let palace = pypoe_blood.formats.IdlRecord { destination: "Palace", source: "Art/Atlas.dds", x1: 1i64, y1: 2i64, x2: 12i64, y2: 16i64 }
     let out = pypoe_blood.formats.Texture {}
-    assert room_image(image, palace, mut out) == ""
-    assert out.w == 11i64
-    assert out.h == 14i64
+    g_probe = "${g_probe}${(room_image(image, palace, mut out) == "")}\n${(out.w == 11i64)}\n${(out.h == 14i64)}\n"
     for i in 0u64..11u64 * 14u64 {
-        assert out.rgba[i * 4u64] == 255u8
-        assert out.rgba[i * 4u64 + 1u64] == 0u8
-        assert out.rgba[i * 4u64 + 2u64] == 0u8
-        assert out.rgba[i * 4u64 + 3u64] == 255u8
+        g_probe = "${g_probe}${(out.rgba[i * 4u64] == 255u8 && out.rgba[i * 4u64 + 1u64] == 0u8)}\n${(out.rgba[i * 4u64 + 2u64] == 0u8 && out.rgba[i * 4u64 + 3u64] == 255u8)}\n"
+    }
+        pypoe_blood.test.expect_golden(g_probe, "atlas/03.txt")
     }
 }
+

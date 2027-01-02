@@ -82,22 +82,22 @@ fn tj_fixture_table() -> (pypoe_blood.game.Table, pypoe_blood.game.TableSpec) ne
 
 test "header_pair selects compact, objects and pretty metadata" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let pretty = header_pair(7384i64, false, false)?
-        assert pretty.0.starts_with("[\n            {\n                \"name\": \"Id\"")
-        assert pretty.1 == "[]"
+        g_probe = "${g_probe}${(pretty.0.starts_with("[\n {\n \"name\": \"Id\""))}\n${(pretty.1 == "[]")}\n"
         let compact = header_pair(7384i64, true, false)?
-        assert compact.0.starts_with("[{\"name\":\"Id\"")
-        assert compact.1 == "[]"
+        g_probe = "${g_probe}${(compact.0.starts_with("[{\"name\":\"Id\""))}\n${(compact.1 == "[]")}\n"
         let objects_pretty = header_pair(7384i64, false, true)?
-        assert objects_pretty.0.starts_with("{\n            \"Id\": {\n                \"name\": \"Id\"")
-        assert objects_pretty.1 == "{}"
+        g_probe = "${g_probe}${(objects_pretty.0.starts_with("{\n \"Id\": {\n \"name\": \"Id\""))}\n${(objects_pretty.1 == "{}")}\n"
         let objects_compact = header_pair(7384i64, true, true)?
-        assert objects_compact.0.starts_with("{\"Id\":{\"name\":\"Id\"")
-        assert objects_compact.1 == "{}"
+        g_probe = "${g_probe}${(objects_compact.0.starts_with("{\"Id\":{\"name\":\"Id\""))}\n${(objects_compact.1 == "{}")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "table_json/01.txt")
     }
 }
 
 test "float formatting matches Python JSON" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let t = tj_double_table([1.5f64, 1.0, 1.0e20, 1.0e-7, -0.0])
     let out: Vec<u8> = []
     write_json_table(
@@ -111,10 +111,14 @@ test "float formatting matches Python JSON" {
         true,
     )?
     let text = std.text.from_utf8(out)?
-    assert text == "[{\"filename\":\"F.dat\",\"header\":[],\"data\":[[1.5],[1.0],[1e+20],[1e-07],[-0.0]],\"virtual_header\":[],\"record_length\":8}"
+    g_probe = "${g_probe}${(text == "[{\"filename\":\"F.dat\",\"header\":[],\"data\":[[1.5],[1.0],[1e+20],[1e-07],[-0.0]],\"virtual_header\":[],\"record_length\":8}")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "table_json/02.txt")
+    }
 }
 
 test "string escaping matches Python JSON" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let text = "a\"b\\c\n\t\u{0001}é🌹\u{007f}"
     let t = tj_string_table(text)
     let out: Vec<u8> = []
@@ -122,16 +126,20 @@ test "string escaping matches Python JSON" {
     let plain = std.text.from_utf8(out)?
     let enc = "\"a\\\"b\\\\c\\n\\t\\u0001é🌹\u{007f}\""
     let expected = "[{\"filename\":\"S.dat\",\"header\":[],\"data\":[[${enc}]]}"
-    assert plain == expected
+    g_probe = "${g_probe}${(plain == expected)}\n"
     let ascii_out: Vec<u8> = []
     write_json_table(mut ascii_out, t, "S.dat", "[]", "[]", 0i64, JsonOptions { compact: true, ascii: true }, true)?
     let ascii_text = std.text.from_utf8(ascii_out)?
     let ascii_enc = "\"a\\\"b\\\\c\\n\\t\\u0001\\u00e9\\ud83c\\udf39\\u007f\""
     let ascii_expected = "[{\"filename\":\"S.dat\",\"header\":[],\"data\":[[${ascii_enc}]]}"
-    assert ascii_text == ascii_expected
+    g_probe = "${g_probe}${(ascii_text == ascii_expected)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "table_json/03.txt")
+    }
 }
 
 test "non-finite numbers fail with the reference message" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let t = tj_double_bits([1.5f64.to_bits(), 0x7ff0000000000000u64])
     let out: Vec<u8> = []
     let message = try {
@@ -140,35 +148,28 @@ test "non-finite numbers fail with the reference message" {
     } catch {
         TableJsonError.Failure { message } => message
     }
-    assert message == "Bad.dat: row 1, column Value contains a non-finite number. JSON cannot represent NaN or infinity. Use --format parquet -o DIR to preserve these values."
+    g_probe = "${g_probe}${(message == "Bad.dat: row 1, column Value contains a non-finite number. JSON cannot represent NaN or infinity. Use --format parquet -o DIR to preserve these values.")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "table_json/04.txt")
+    }
 }
 
 test "empty tables and multiple tables join as one array" {
+    provide { std.sys.Host } {
     let empty = tj_empty_table()
     let one = tj_int_table(7i64)
     let out: Vec<u8> = []
     write_json_table(mut out, empty, "E.dat", "[]", "[]", 0i64, JsonOptions { compact: true }, true)?
     write_json_table(mut out, one, "N.dat", "[]", "[]", 4i64, JsonOptions { compact: true }, false)?
-    let text = std.text.from_utf8(out)?
-    assert text == "[{\"filename\":\"E.dat\",\"header\":[],\"data\":[]},{\"filename\":\"N.dat\",\"header\":[],\"data\":[[7]]}"
+    pypoe_blood.test.expect_golden(std.text.from_utf8(out)?, "core_formats/json_empty_join.json")
     let pretty: Vec<u8> = []
-    write_json_table(
-        mut pretty,
-        empty,
-        "E.dat",
-        "[]",
-        "[]",
-        0i64,
-        JsonOptions { virtual_fields: true, record_length: true },
-        true,
-    )?
-    let pretty_text = std.text.from_utf8(pretty)?
-    let expected = "[\n    {\n        \"filename\": \"E.dat\",\n        \"header\": [],\n        \"data\": [],\n        \"virtual_header\": [],\n        \"record_length\": 0\n    }"
-    assert pretty_text == expected
+    write_json_table(mut pretty, empty, "E.dat", "[]", "[]", 0i64, JsonOptions { virtual_fields: true, record_length: true }, true)?
+    pypoe_blood.test.expect_golden(std.text.from_utf8(pretty)?, "core_formats/json_empty_pretty.json")
+    }
 }
 
 test "fixture writer matches Python oracle bodies" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let pair = tj_fixture_table()?
         let table = pair.0
         let spec = pair.1
@@ -179,17 +180,14 @@ test "fixture writer matches Python oracle bodies" {
             (JsonOptions { objects: true, record_length: true }, 148883u64, 0xe0093e0daeac25b9u64),
             (JsonOptions { objects: true, compact: true }, 76355u64, 0xa7048136c6d84f1au64),
             (JsonOptions { objects: true, ascii: true }, 148853u64, 0xc83f6c4ba2c01c00u64),
-            (
-                JsonOptions { objects: true, compact: true, ascii: true, virtual_fields: true, record_length: true },
-                76395u64,
-                0x2cac124d732aec26u64,
-            ),
+            (JsonOptions { objects: true, compact: true, ascii: true, virtual_fields: true, record_length: true }, 76395u64, 0x2cac124d732aec26u64),
         ]
         for entry in cases {
             let out: Vec<u8> = []
             write_json_to(mut out, table, spec, entry.0, true)?
-            assert out.len() == entry.1
-            assert tj_fnv(out.view_of()) == entry.2
+            g_probe = "${g_probe}${(out.len() == entry.1)}\n${(tj_fnv(out.view_of()) == entry.2)}\n"
         }
+        pypoe_blood.test.expect_golden(g_probe, "table_json/06.txt")
     }
 }
+

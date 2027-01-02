@@ -1,0 +1,22 @@
+lua_module_tags.lua|Game/tags
+local data = {
+	fire = {
+		name = 'Fire',
+	},
+	cold = {},
+}
+return data
+===
+lua_module_gem_tags.lua|Game/gem_tags
+local data = {}
+data.tags = {
+	['Metadata/Items/Gems/SkillGemFireball'] = {
+		id = 1,
+		tag = 'Fireball',
+	},
+}
+data.lookup = {
+	Fireball = 'Metadata/Items/Gems/SkillGemFireball',
+}
+return data
+===

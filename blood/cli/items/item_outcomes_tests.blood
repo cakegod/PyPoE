@@ -1,24 +1,21 @@
 namespace pypoe_blood.cli
 
 test "jewel outcome pairs group only when both slots match even for diamond" {
+    provide { std.sys.Host } {
     let same: Vec<i64> = [1i64, -1i64, 1i64, -1i64, 1i64, -1i64, 1i64, -1i64]
     let last_missing: Vec<i64> = [1i64, -1i64, 1i64, -1i64, 1i64, -1i64, -1i64, -1i64]
     let other_slot: Vec<i64> = [1i64, 2i64, 1i64, 2i64, 2i64, 1i64, 1i64, 2i64]
-    assert outcome_pair_groups(same) == 1i64
-    assert outcome_pair_groups(last_missing) == 4i64
-    assert outcome_pair_groups(other_slot) == 4i64
-    assert outcome_has_primary(1i64, same) && !outcome_has_primary(5i64, last_missing)
+    let out = "${outcome_pair_groups(same)}\n${outcome_pair_groups(last_missing)}\n${outcome_pair_groups(other_slot)}\n${outcome_has_primary(1i64, same) && !outcome_has_primary(5i64, last_missing)}\n"
+    pypoe_blood.test.expect_golden(out, "cli_items_mods/outcomes_pairs.txt")
+    }
 }
 
 test "outcome grouping handles empty wrong size and negative slots" {
+    provide { std.sys.Host } {
     let empty: Vec<i64> = Vec.new<i64>()
-    assert outcome_pair_groups(empty) == 0i64
-    assert !outcome_has_primary(0i64, empty)
     let one: Vec<i64> = [1i64, -1i64]
-    assert outcome_pair_groups(one) == 0i64
-    assert outcome_has_primary(1i64, one)
-    assert !outcome_has_primary(2i64, one)
     let none: Vec<i64> = [-1i64, -1i64, -1i64, -1i64, -1i64, -1i64, -1i64, -1i64]
-    assert outcome_pair_groups(none) == 1i64
-    assert !outcome_has_primary(1i64, none)
+    let out = "${outcome_pair_groups(empty)}\n${outcome_has_primary(0i64, empty)}\n${outcome_pair_groups(one)}\n${outcome_has_primary(1i64, one)}\n${outcome_has_primary(2i64, one)}\n${outcome_pair_groups(none)}\n${outcome_has_primary(1i64, none)}\n"
+    pypoe_blood.test.expect_golden(out, "cli_items_mods/outcomes_empty.txt")
+    }
 }

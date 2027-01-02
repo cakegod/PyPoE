@@ -1,0 +1,6 @@
+2
+help_text
+{{Item
+|name = Test
+|help_text = [[Target{{!}}new]]
+}}

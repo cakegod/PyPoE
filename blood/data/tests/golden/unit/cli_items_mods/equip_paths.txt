@@ -1,0 +1,7 @@
+Data/BaseItemTypes.datc64
+Data/French/BaseItemTypes.datc64
+Data/Balance/Mods.datc64
+Data/Balance/German/Mods.datc64
+Data/Balance/X.datc64
+one, two, three
+a, b

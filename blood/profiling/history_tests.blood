@@ -1,25 +1,28 @@
 namespace pypoe_blood.profiling
 
 test "movement evidence cutoffs" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let moves = [Move { before: 0, after: 3 }, Move { before: 1, after: 2 }, Move { before: 2, after: 1 }]
     let rows = [4i64, 4, 4]
     let ends = [0i64, 4, 8]
     let mapping = [3i32, 2, 1, 0, 0, 1, 2, 3]
     let winner = movement(rows, ends, mapping, moves, 0i64, 3i64)
-    assert winner.id == 1i64
-    assert winner.support == 3i64
-    assert winner.accept
-    assert !movement(rows, ends, mapping, [Move { before: 0, after: 3 }, Move { before: 1, after: 2 }], 0i64, 3i64).accept
+    g_probe = "${g_probe}${(winner.id == 1i64)}\n${(winner.support == 3i64)}\n${(winner.accept)}\n${(!movement(rows, ends, mapping, [Move { before: 0, after: 3 }, Move { before: 1, after: 2 }], 0i64, 3i64).accept)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "history/01.txt")
+    }
 }
 
 test "agreement handles missing entries and usable thresholds" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let full = agreement([0i32, 1, 2], [0, 1, 2])
-    assert full.retained == 3i64 && full.predicted == 3i64 && full.correct == 3i64
-    assert full.moved == 0i64 && full.recovered == 0i64
+    g_probe = "${g_probe}${(full.retained == 3i64 && full.predicted == 3i64 && full.correct == 3i64)}\n${(full.moved == 0i64 && full.recovered == 0i64)}\n"
     let missing = agreement([-1i32, -1], [0, 1])
-    assert missing.retained == 0i64 && missing.predicted == 2i64 && missing.correct == 0i64
+    g_probe = "${g_probe}${(missing.retained == 0i64 && missing.predicted == 2i64 && missing.correct == 0i64)}\n"
     let short = agreement([0i32, 1, 2], [0])
-    assert short.retained == 1i64 && short.predicted == 1i64 && short.correct == 1i64
-    assert usable(3i64, 3i64) && usable(4i64, 5i64) && usable(100i64, 125i64)
-    assert !usable(2i64, 2i64) && !usable(3i64, 4i64) && !usable(100i64, 126i64)
+    g_probe = "${g_probe}${(short.retained == 1i64 && short.predicted == 1i64 && short.correct == 1i64)}\n${(usable(3i64, 3i64) && usable(4i64, 5i64) && usable(100i64, 125i64))}\n${(!usable(2i64, 2i64) && !usable(3i64, 4i64) && !usable(100i64, 126i64))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "history/02.txt")
+    }
 }
+

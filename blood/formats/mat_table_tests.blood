@@ -1,27 +1,6 @@
 namespace pypoe_blood.formats
 
 
-priv fn mt_sample() -> Vec<u8> {
-    let raw: Vec<u8> = Vec.new<u8>()
-    raw.push_u32_le(2u32)
-    raw.push_u32_le(2u32)
-    raw.push_u64_le(0u64)
-    raw.push_u64_le(0u64)
-    raw.push_u64_le(1u64)
-    raw.push_u64_le(0xffffffffffffffffu64)
-    raw.push_u32_le(2u32)
-    raw.push_u64_le(5u64)
-    raw.push_u32_le(0u32)
-    raw.push_u16_le(0u16)
-    raw.push_u64_le(0xffffffffffffffffu64)
-    raw.push_u32_le(0u32)
-    raw.push_u16_le(2u16)
-    raw.push_u32_le(2u32)
-    raw.push_u16_le(0u16)
-    raw.push_u16_le(65535u16)
-    raw
-}
-
 priv fn mt_expect_error(raw: [u8], message: str) {
     let table = MatTable {}
     assert !parse_mat_table(raw, mut table)
@@ -29,34 +8,26 @@ priv fn mt_expect_error(raw: [u8], message: str) {
 }
 
 test "mat table parses pairs and spans from the fixture" {
-    let raw = mt_sample()
+    provide { std.sys.Host } {
+        let g_probe = ""
+    let raw = pypoe_blood.test.fixture_bytes("core_formats/mat_sample.bin")
     let table = MatTable {}
-    assert parse_mat_table(raw, mut table)
-    assert table.records.len() == 4u64
+    g_probe = "${g_probe}${(parse_mat_table(raw, mut table))}\n${(table.records.len() == 4u64)}\n"
     let r0 = table.records[0u64]
-    assert r0.kind == MatKind.Pair
-    assert r0.key == 0u64
-    assert r0.value == 0u64
+    g_probe = "${g_probe}${(r0.kind == MatKind.Pair)}\n${(r0.key == 0u64)}\n${(r0.value == 0u64)}\n"
     let r1 = table.records[1u64]
-    assert r1.kind == MatKind.Pair
-    assert r1.key == 1u64
-    assert r1.value == 0xffffffffffffffffu64
+    g_probe = "${g_probe}${(r1.kind == MatKind.Pair)}\n${(r1.key == 1u64)}\n${(r1.value == 0xffffffffffffffffu64)}\n"
     let r2 = table.records[2u64]
-    assert r2.kind == MatKind.Span
-    assert r2.key == 5u64
-    assert r2.start == 0u64
-    assert r2.count == 0i64
+    g_probe = "${g_probe}${(r2.kind == MatKind.Span)}\n${(r2.key == 5u64)}\n${(r2.start == 0u64)}\n${(r2.count == 0i64)}\n"
     let r3 = table.records[3u64]
-    assert r3.kind == MatKind.Span
-    assert r3.key == 0xffffffffffffffffu64
-    assert r3.start == 0u64
-    assert r3.count == 2i64
-    assert table.words[r3.first.to_u64()] == 0u16
-    assert table.words[r3.first.to_u64() + 1u64] == 65535u16
+    g_probe = "${g_probe}${(r3.kind == MatKind.Span)}\n${(r3.key == 0xffffffffffffffffu64)}\n${(r3.start == 0u64)}\n${(r3.count == 2i64)}\n${(table.words[r3.first.to_u64()] == 0u16)}\n${(table.words[r3.first.to_u64() + 1u64] == 65535u16)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "mat_table/01.txt")
+    }
 }
 
 test "mat table rejects every truncation, trailing bytes and bad fields" {
-    let raw = mt_sample()
+    provide { std.sys.Host } {
+    let raw = pypoe_blood.test.fixture_bytes("core_formats/mat_sample.bin")
     for size in 0u64..raw.len() {
         let cut: Vec<u8> = Vec.new<u8>()
         cut.push_bytes(raw[0u64..size])
@@ -90,9 +61,12 @@ test "mat table rejects every truncation, trailing bytes and bad fields" {
         let messages = ["layout", "pair keys", "span keys", "span", "Unreferenced", "Invalid"]
         mt_expect_error(mutated, messages[test_case.to_u64()])
     }
+    }
 }
 
 test "mat table handles mixed span sizes" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let sizes: [i64; 5] = [1, 0, 7, 65535, 2]
     let spans: Vec<u8> = Vec.new<u8>()
     let words: Vec<u8> = Vec.new<u8>()
@@ -121,18 +95,17 @@ test "mat table handles mixed span sizes" {
     mixed.push_u32_le(total.to_u32())
     mixed.push_bytes(words)
     let parsed = MatTable {}
-    assert parse_mat_table(mixed, mut parsed)
-    assert parsed.records.len() == 5u64
+    g_probe = "${g_probe}${(parse_mat_table(mixed, mut parsed))}\n${(parsed.records.len() == 5u64)}\n"
     for i in 0u64..5u64 {
         let size = sizes[i]
         let r = parsed.records[i]
-        assert r.kind == MatKind.Span
-        assert r.key == i
-        assert r.start == expected_starts[i].to_u64()
-        assert r.count == size
+        g_probe = "${g_probe}${(r.kind == MatKind.Span)}\n${(r.key == i)}\n${(r.start == expected_starts[i].to_u64())}\n${(r.count == size)}\n"
         for w in 0i64..size {
             let expected = ((w * 2i64) % 256i64) + ((w * 2i64 + 1i64) % 256i64) * 256i64
-            assert parsed.words[(r.first + w).to_u64()] == expected.to_u16()
+            g_probe = "${g_probe}${(parsed.words[(r.first + w).to_u64()] == expected.to_u16())}\n"
         }
     }
+        pypoe_blood.test.expect_golden(g_probe, "mat_table/03.txt")
+    }
 }
+

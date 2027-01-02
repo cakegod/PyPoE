@@ -1,38 +1,46 @@
 namespace pypoe_blood.formats
 
 test "utf16 round trip covers ascii, bmp and astral scalars" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let text = "abc \u{00e9} \u{20ac} \u{1f600}\n"
     let raw = encode_utf16le(text, true)
-    assert raw.len() == 2u64 + 2u64 * 11u64
+    g_probe = "${g_probe}${(raw.len() == 2u64 + 2u64 * 11u64)}\n"
     let (decoded, ok) = decode_utf16(raw)
-    assert ok
-    assert decoded == text
+    g_probe = "${g_probe}${(ok)}\n${(decoded == text)}\n"
     let plain = encode_utf16le("hi", false)
     let (back, good) = decode_utf16(plain)
-    assert good && back == "hi"
+    g_probe = "${g_probe}${(good && back == "hi")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "formats/01.txt")
+    }
 }
 
 test "utf16 rejects odd length, lone surrogates and lone low halves" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let odd: [u8] = [1u8, 0u8, 2u8]
-    assert !(decode_utf16(odd).1)
+    g_probe = "${g_probe}${(!(decode_utf16(odd).1))}\n"
     let high: [u8] = [0x00u8, 0xd8u8]
-    assert !(decode_utf16(high).1)
+    g_probe = "${g_probe}${(!(decode_utf16(high).1))}\n"
     let low: [u8] = [0x00u8, 0xdcu8]
-    assert !(decode_utf16(low).1)
+    g_probe = "${g_probe}${(!(decode_utf16(low).1))}\n"
     let pair: [u8] = [0x00u8, 0xd8u8, 0x00u8, 0xdcu8]
     let (astral, pair_ok) = decode_utf16(pair)
-    assert pair_ok && astral.len() == 4u64
+    g_probe = "${g_probe}${(pair_ok && astral.len() == 4u64)}\n"
     let big_high: [u8] = [0xfeu8, 0xffu8, 0xd8u8, 0x00u8, 0x00u8, 0x41u8]
-    assert !(decode_utf16(big_high).1)
+    g_probe = "${g_probe}${(!(decode_utf16(big_high).1))}\n"
     let (empty, valid) = decode_utf16(Vec.new<u8>())
-    assert valid && empty == ""
+    g_probe = "${g_probe}${(valid && empty == "")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "formats/02.txt")
+    }
 }
 
 test "texture header validation before codec use" {
-    provide { TextureCodec  } {
+    provide { std.sys.Host, TextureCodec  } {
+        let g_probe = ""
     let t = Texture {}
     let short: [u8] = [0u8; 10]
-    assert decode_dds(mut t, short) == "Invalid DDS header"
+    g_probe = "${g_probe}${(decode_dds(mut t, short) == "Invalid DDS header")}\n"
     let header: Vec<u8> = Vec.filled(128u64, 0u8)
     header[0u64] = 68u8
     header[1u64] = 68u8
@@ -40,19 +48,21 @@ test "texture header validation before codec use" {
     header[3u64] = 32u8
     header.put_u32_le(4u64, 124u32)
     header.put_u32_le(76u64, 32u32)
-    assert decode_dds(mut t, header.view_of()) == "Invalid DDS dimensions"
+    g_probe = "${g_probe}${(decode_dds(mut t, header.view_of()) == "Invalid DDS dimensions")}\n"
     header.put_u32_le(12u64, 2u32)
     header.put_u32_le(16u64, 2u32)
     header[84u64] = 68u8
     header[85u64] = 88u8
     header[86u64] = 84u8
     header[87u64] = 49u8
-    assert decode_dds(mut t, header.view_of()) == "Incomplete DDS pixel data"
+    g_probe = "${g_probe}${(decode_dds(mut t, header.view_of()) == "Incomplete DDS pixel data")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "formats/03.txt")
     }
 }
 
 test "texture raw DX10 rgba path fills and flips channels" {
-    provide { TextureCodec  } {
+    provide { std.sys.Host, TextureCodec  } {
+        let g_probe = ""
     let dds: Vec<u8> = Vec.filled(148u64, 0u8)
     dds[0u64] = 68u8
     dds[1u64] = 68u8
@@ -77,10 +87,8 @@ test "texture raw DX10 rgba path fills and flips channels" {
     dds.push(8u8)
     let t = Texture {}
     let error = decode_dds(mut t, dds.view_of())
-    assert error == ""
-    assert t.w == 2i64 && t.h == 1i64
-    assert t.rgba.len() == 8u64
-    assert t.rgba[0u64] == 3u8 && t.rgba[1u64] == 2u8 && t.rgba[2u64] == 1u8 && t.rgba[3u64] == 4u8
-    assert t.rgba[4u64] == 7u8 && t.rgba[5u64] == 6u8 && t.rgba[6u64] == 5u8 && t.rgba[7u64] == 8u8
+    g_probe = "${g_probe}${(error == "")}\n${(t.w == 2i64 && t.h == 1i64)}\n${(t.rgba.len() == 8u64)}\n${(t.rgba[0u64] == 3u8 && t.rgba[1u64] == 2u8 && t.rgba[2u64] == 1u8 && t.rgba[3u64] == 4u8)}\n${(t.rgba[4u64] == 7u8 && t.rgba[5u64] == 6u8 && t.rgba[6u64] == 5u8 && t.rgba[7u64] == 8u8)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "formats/04.txt")
     }
 }
+

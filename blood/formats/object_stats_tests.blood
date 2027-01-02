@@ -2,33 +2,36 @@ namespace pypoe_blood.object_stats
 
 test "object stats effective inherited scalars" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let raw: Vec<u8> = []
         let body = "version 2\nextends \"base\"\nStats\n{\nsame = 7\nzero = 0\nfloat = -1.25\nsame = 8\ntruth = true\nfalsehood = false\nzero_float = 0.0\ntext = word\n}\n"
         pypoe_blood.keyvalues.encode_utf16le(body, mut raw, true)
         let file = pypoe_blood.keyvalues.KvFile {}
         let ok = read_object_stats(mut file, raw.view_of(), "formats/tests/fixtures/ot")
-        assert ok
+        g_probe = "${g_probe}${(ok)}\n"
         let stats = object_stats(file)
-        assert stats.len() == 4u64
-        assert stats[0].0 == "same" && stats[0].1.int_value == 8i64
-        assert stats[1].0 == "float" && stats[1].1.float_value == -1.25
-        assert stats[2].0 == "parent" && stats[2].1.int_value == -15i64
-        assert stats[3].0 == "parent_float" && stats[3].1.float_value == 0.125
+        g_probe = "${g_probe}${(stats.len() == 4u64)}\n${(stats[0].0 == "same" && stats[0].1.int_value == 8i64)}\n${(stats[1].0 == "float" && stats[1].1.float_value == -1.25)}\n${(stats[2].0 == "parent" && stats[2].1.int_value == -15i64)}\n${(stats[3].0 == "parent_float" && stats[3].1.float_value == 0.125)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "object_stats/01.txt")
     }
 }
 
 test "object stats missing parent reports error" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let raw: Vec<u8> = []
         pypoe_blood.keyvalues.encode_utf16le("version 2\nextends \"base\"\nStats\n{\nsame = 7\n}\n", mut raw, true)
         let file = pypoe_blood.keyvalues.KvFile {}
-        assert !read_object_stats(mut file, raw.view_of(), "formats/tests/fixtures/missing")
-        assert file.error.contains("Cannot read parent base.ot")
-        assert object_stats(file).len() == 0u64
+        g_probe = "${g_probe}${(!read_object_stats(mut file, raw.view_of(), "formats/tests/fixtures/missing"))}\n${(file.error.contains("Cannot read parent base.ot"))}\n${(object_stats(file).len() == 0u64)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "object_stats/02.txt")
     }
 }
 
 test "object stats empty file and missing section" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let file = pypoe_blood.keyvalues.KvFile {}
-    assert object_stats(file).len() == 0u64
+    g_probe = "${g_probe}${(object_stats(file).len() == 0u64)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "object_stats/03.txt")
+    }
 }
+

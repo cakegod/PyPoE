@@ -7,28 +7,29 @@ fn ax_points(values: Vec<(i64, i64)>) -> Vec<Skill1Point> {
     out
 }
 
+fn ax_levels(values: Vec<Skill1Level>) -> str {
+    let out = ""
+    for value in values { out = "${out}${value.number}:${value.effect}:${value.stats}\n" }
+    out
+}
+
 test "skill1 axes join effect and stat-set levels as a union" {
-    let effect: Vec<(i64, i64)> = [(1i64, 0i64), (3i64, 2i64)]
-    let stats: Vec<(i64, i64)> = [(1i64, 10i64), (2i64, 11i64), (4i64, 13i64)]
-    let joined = skill1_join(ax_points(effect), ax_points(stats))
-    assert joined.1
-    assert joined.0.len() == 4u64
-    assert joined.0[0u64] == Skill1Level { number: 1i64, effect: 0i64, stats: 10i64 }
-    assert joined.0[1u64] == Skill1Level { number: 2i64, effect: 0i64, stats: 11i64 }
-    assert joined.0[2u64] == Skill1Level { number: 3i64, effect: 2i64, stats: 11i64 }
-    assert joined.0[3u64] == Skill1Level { number: 4i64, effect: 2i64, stats: 13i64 }
+    provide { std.sys.Host } {
+        let effect: Vec<(i64, i64)> = [(1i64, 0i64), (3i64, 2i64)]
+        let stats: Vec<(i64, i64)> = [(1i64, 10i64), (2i64, 11i64), (4i64, 13i64)]
+        let joined = skill1_join(ax_points(effect), ax_points(stats))
+        pypoe_blood.test.expect_golden("${joined.1}\n${joined.0.len()}\n${ax_levels(joined.0)}", "cli_items_mods/axes_join.txt")
+    }
 }
 
 test "skill1 axes reject empty, duplicate or mismatched starts" {
-    let empty: Vec<Skill1Point> = Vec.new<Skill1Point>()
-    let one: Vec<(i64, i64)> = [(1i64, 0i64)]
-    let two: Vec<(i64, i64)> = [(2i64, 0i64)]
-    assert !skill1_join(ax_points(one), empty).1
-    assert !skill1_join(ax_points(one), ax_points(two)).1
-    let dup: Vec<(i64, i64)> = [(1i64, 0i64), (1i64, 1i64)]
-    assert !skill1_join(ax_points(dup), empty).1
-    let unsorted: Vec<(i64, i64)> = [(2i64, 0i64), (1i64, 1i64)]
-    assert !skill1_join(ax_points(unsorted), ax_points(one)).1
-    assert skill1_prefix(0i64) == "static_"
-    assert skill1_prefix(3i64) == "level3_"
+    provide { std.sys.Host } {
+        let empty: Vec<Skill1Point> = Vec.new<Skill1Point>()
+        let one: Vec<(i64, i64)> = [(1i64, 0i64)]
+        let two: Vec<(i64, i64)> = [(2i64, 0i64)]
+        let dup: Vec<(i64, i64)> = [(1i64, 0i64), (1i64, 1i64)]
+        let unsorted: Vec<(i64, i64)> = [(2i64, 0i64), (1i64, 1i64)]
+        let out = "${skill1_join(ax_points(one), empty).1}\n${skill1_join(ax_points(one), ax_points(two)).1}\n${skill1_join(ax_points(dup), empty).1}\n${skill1_join(ax_points(unsorted), ax_points(one)).1}\n${skill1_prefix(0i64)}\n${skill1_prefix(3i64)}\n"
+        pypoe_blood.test.expect_golden(out, "cli_items_mods/axes_reject.txt")
+    }
 }

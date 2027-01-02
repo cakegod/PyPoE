@@ -2,22 +2,24 @@ namespace pypoe_blood.maps
 
 
 test "harbinger labels keep the localized name and fallback tier" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let labels = ["Low Tier", "Mid Tier", "High Tier", "Max Tier"]
     let suffixes = ["Low", "Mid", "High", "Uber"]
     for i in 0..4u64 {
         let id = "Metadata/Items/Maps/MapWorldsHarbinger${suffixes[i]}"
-        assert map_label(id, "Carte Harbinger") == "Carte Harbinger (${labels[i]})"
+        g_probe = "${g_probe}${(map_label(id, "Carte Harbinger") == "Carte Harbinger (${labels[i]})")}\n"
     }
-    assert map_label("Metadata/Items/Maps/MapWorldsBeach", "Plage") == "Plage"
+    g_probe = "${g_probe}${(map_label("Metadata/Items/Maps/MapWorldsBeach", "Plage") == "Plage")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "map_labels/01.txt")
+    }
 }
 
 test "precomposed map icons and non-harbinger labels stay stable" {
-    assert precomposed("Metadata/Items/Maps/MapWorldsSynthesisedWorld")
-    assert precomposed("MapKeyVaalTemple")
-    assert precomposed("MapAtlasHarbingerLow")
-    assert !precomposed("Metadata/Items/Maps/MapWorldsBeach")
-    assert map_icon("Metadata/Items/Maps/MapWorldsHarbingerUber", "Carte Harbinger", "Series") == "Carte Harbinger (Max Tier)"
-    assert map_icon("Metadata/Items/Maps/MapWorldsBeach", "Beach", "Series") == "Beach (Series)"
-    assert map_label("Metadata/Items/Maps/MapWorldsHarbinger", "Plain") == "Plain"
-    assert map_label("HarbingerLow", "French") == "French (Low Tier)"
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(precomposed("Metadata/Items/Maps/MapWorldsSynthesisedWorld"))}\n${(precomposed("MapKeyVaalTemple"))}\n${(precomposed("MapAtlasHarbingerLow"))}\n${(!precomposed("Metadata/Items/Maps/MapWorldsBeach"))}\n${(map_icon("Metadata/Items/Maps/MapWorldsHarbingerUber", "Carte Harbinger", "Series") == "Carte Harbinger (Max Tier)")}\n${(map_icon("Metadata/Items/Maps/MapWorldsBeach", "Beach", "Series") == "Beach (Series)")}\n${(map_label("Metadata/Items/Maps/MapWorldsHarbinger", "Plain") == "Plain")}\n${(map_label("HarbingerLow", "French") == "French (Low Tier)")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "map_labels/02.txt")
+    }
 }
+

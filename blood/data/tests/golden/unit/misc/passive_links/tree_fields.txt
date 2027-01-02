@@ -1,0 +1,5 @@
+tree1_id=Default
+tree1_connections=Visible,Only
+tree2_id=Atlas
+tree2_connections=Only,Visible
+connections=Visible,Only

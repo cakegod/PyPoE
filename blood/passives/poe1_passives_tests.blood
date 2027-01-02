@@ -2,19 +2,20 @@ namespace pypoe_blood.passives
 
 
 test "passive stat slots reject disagreeing duplicate ids" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let stats: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()
-    assert passive1_stat(mut stats, pypoe_blood.game.Stat { id: "base_life", low: 10i64, high: 10i64 })
-    assert passive1_stat(mut stats, pypoe_blood.game.Stat { id: "base_life", low: 10i64, high: 10i64 })
-    assert stats.len() == 1u64
-    assert !passive1_stat(mut stats, pypoe_blood.game.Stat { id: "base_life", low: 10i64, high: 20i64 })
-    assert !passive1_stat(mut stats, pypoe_blood.game.Stat { id: "", low: 1i64, high: 1i64 })
-    assert stats.len() == 1u64
+    g_probe = "${g_probe}${(passive1_stat(mut stats, pypoe_blood.game.Stat { id: "base_life", low: 10i64, high: 10i64 }))}\n${(passive1_stat(mut stats, pypoe_blood.game.Stat { id: "base_life", low: 10i64, high: 10i64 }))}\n${(stats.len() == 1u64)}\n${(!passive1_stat(mut stats, pypoe_blood.game.Stat { id: "base_life", low: 10i64, high: 20i64 }))}\n${(!passive1_stat(mut stats, pypoe_blood.game.Stat { id: "", low: 1i64, high: 1i64 }))}\n${(stats.len() == 1u64)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "poe1_passives/01.txt")
+    }
 }
 
 test "passive radius replaces nearby links in tenths of a metre" {
-    assert passive1_radius("Enemies [[Nearby]] take 10% more damage", 35i64) == "Enemies {{Radius||3.5m}} take 10% more damage"
-    assert passive1_radius("[[Nearby|Nearby Allies]] gain 5", 20i64) == "{{Radius|Nearby Allies|2.0m}} gain 5"
-    assert passive1_radius("No link", 10i64) == "No link"
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(passive1_radius("Enemies [[Nearby]] take 10% more damage", 35i64) == "Enemies {{Radius||3.5m}} take 10% more damage")}\n${(passive1_radius("[[Nearby|Nearby Allies]] gain 5", 20i64) == "{{Radius|Nearby Allies|2.0m}} gain 5")}\n${(passive1_radius("No link", 10i64) == "No link")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "poe1_passives/02.txt")
+    }
 }
 
 test "poe2 passive artwork resolves 4k siblings" {
@@ -58,3 +59,4 @@ test "poe2 passive artwork reports an unreadable index" {
       }
     }
 }
+

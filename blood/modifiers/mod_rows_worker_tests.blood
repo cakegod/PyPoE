@@ -15,30 +15,31 @@ fn mw_parse_error(kind: str, input: Vec<str>) -> str {
 }
 
 test "explicit worker preserves order and duplicates" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let request = parse_mod_rows("template", ["7690", "0", "7690", "4153"])?
-    assert !request.lua
-    assert request.rows.len() == 4u64
-    assert request.rows[0u64] == 7690i64
-    assert request.rows[1u64] == 0i64
-    assert request.rows[2u64] == 7690i64
-    assert request.rows[3u64] == 4153i64
+    g_probe = "${g_probe}${(!request.lua)}\n${(request.rows.len() == 4u64)}\n${(request.rows[0u64] == 7690i64)}\n${(request.rows[1u64] == 0i64)}\n${(request.rows[2u64] == 7690i64)}\n${(request.rows[3u64] == 4153i64)}\n"
     let lua = parse_mod_rows("lua", ["0"])?
-    assert lua.lua
+    g_probe = "${g_probe}${(lua.lua)}\n"
     validate_mod_rows(request, 41345i64)?
     let too_high = parse_mod_rows("template", ["4154"])?
     let bound_error = try { validate_mod_rows(too_high, 4154i64)?; "" } catch {
         ModError.OutOfRange { row } => "Modifier row out of range: ${row}",
         ModError.Conflict { .. } => "unexpected", ModError.InvalidFormat { .. } => "unexpected", ModError.SelectionSize { .. } => "unexpected", ModError.InvalidRow { .. } => "unexpected",
     }
-    assert bound_error == "Modifier row out of range: 4154"
+    g_probe = "${g_probe}${(bound_error == "Modifier row out of range: 4154")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "mod_rows_worker/01.txt")
+    }
 }
 
 test "explicit worker rejects bad requests before data access" {
-    assert mw_parse_error("xml", ["0"]) == "Invalid draft format."
-    assert mw_parse_error("template", []) == "Select between 1 and 250 modifier rows."
-    assert mw_parse_error("template", ["-1"]) == "Invalid modifier row: -1"
-    assert mw_parse_error("template", ["a"]) == "Invalid modifier row: a"
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(mw_parse_error("xml", ["0"]) == "Invalid draft format.")}\n${(mw_parse_error("template", []) == "Select between 1 and 250 modifier rows.")}\n${(mw_parse_error("template", ["-1"]) == "Invalid modifier row: -1")}\n${(mw_parse_error("template", ["a"]) == "Invalid modifier row: a")}\n"
     let mut_many: Vec<str> = Vec.new<str>()
     for _i in 0u64..251u64 { mut_many.push("0") }
-    assert mw_parse_error("template", mut_many) == "Select between 1 and 250 modifier rows."
+    g_probe = "${g_probe}${(mw_parse_error("template", mut_many) == "Select between 1 and 250 modifier rows.")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "mod_rows_worker/02.txt")
+    }
 }
+

@@ -66,6 +66,10 @@ test "mod domains, codes, csd mapping and matches match reference client tests" 
     let gens2 = mod_generations(false)
     assert mod_code(gens2.view_of(), "instilled") > 0i64
     assert mod_code(gens2.view_of(), "essence") == 11i64
+    let names = mod_domains(false, "")
+    assert mod_code(names.clone(), "") == 0i64
+    assert mod_code(names.clone(), "unknown-domain") == -1i64
+    assert mod_code(names.clone(), " tablet ") > 0i64
 }
 
 test "row index builds padded unsigned list keys and rejects duplicates" {
@@ -217,6 +221,13 @@ test "passive icons strip extension and add group suffix" {
     assert passive_icon("Art/2DArt/SkillIcons/passives/Warbringer/Jade.dds") == "Jade (Warbringer)"
     assert passive_icon("Art/2DArt/SkillIcons/passives/Jade.dds") == "Jade"
     assert passive_icon("Other/Jade.dds") == "Jade"
+    let links = RowLinks {}
+    links_init(mut links, 3i64, 5i64)
+    for pair in [(2i64, 0i64), (0i64, 1i64), (2i64, 2i64), (1i64, 3i64), (0i64, 4i64)] { links_add(mut links, pair.0, pair.1) }
+    assert links_rows(links, 2i64) == [0i64, 2i64]
+    assert links_rows(links, 0i64) == [1i64, 4i64]
+    assert links_rows(links, -1i64).len() == 0u64
+    assert links_rows(links, 3i64).len() == 0u64
 }
 
 test "passive tree completes reverse edges" {

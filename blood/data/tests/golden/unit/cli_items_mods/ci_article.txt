@@ -1,0 +1,9 @@
+true
+Test Bow
+Test Bow
+false
+false
+true
+true
+Book (The Trials)
+false

@@ -1,27 +1,27 @@
 namespace pypoe_blood.cli
 
+
 test "component field replaces an inherited value in place and keeps field order" {
+    provide { std.sys.Host } {
     let fields: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
     set_item_field(mut fields, "help_text", "old")
     set_item_field(mut fields, "name", "Test")
     set_item_field(mut fields, "help_text", "[[Target|new]]")
-    assert fields.len() == 2u64
-    assert fields[0u64].key == "help_text"
-    assert pypoe_blood.gems.gem_format_fields(fields)
-        == "{{Item\n|name = Test\n|help_text = [[Target{{!}}new]]\n}}"
+    let out = "${fields.len()}\n${fields[0u64].key}\n${pypoe_blood.gems.gem_format_fields(fields)}\n"
+    pypoe_blood.test.expect_golden(out, "cli_items_mods/components_fields.txt")
+    }
 }
 
+
 test "currency kinds and component field updates stay deterministic" {
-    assert item_currency_kind("Currency")
-    assert item_currency_kind("StackableCurrency")
-    assert item_currency_kind("SoulCore")
-    assert !item_currency_kind("Ring")
-    assert !item_currency_kind("")
+    provide { std.sys.Host } {
     let fields: Vec<pypoe_blood.gems.GemField> = Vec.new<pypoe_blood.gems.GemField>()
+    let kinds = "${item_currency_kind("Currency")}\n${item_currency_kind("StackableCurrency")}\n${item_currency_kind("SoulCore")}\n${item_currency_kind("Ring")}\n${item_currency_kind("")}\n"
     set_item_field(mut fields, "name", "A")
-    assert fields.len() == 1u64 && fields[0u64].value == "A"
+    let a = "${fields.len()}:${fields[0u64].value}"
     set_item_field(mut fields, "name", "B")
-    assert fields.len() == 1u64 && fields[0u64].value == "B"
+    let b = "${fields.len()}:${fields[0u64].value}"
     set_item_field(mut fields, "help_text", "old")
-    assert fields.len() == 2u64 && fields[1u64].key == "help_text"
+    pypoe_blood.test.expect_golden("${kinds}${a}\n${b}\n${fields.len()}:${fields[1u64].key}\n", "cli_items_mods/components_currency.txt")
+    }
 }

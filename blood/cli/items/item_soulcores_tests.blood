@@ -1,5 +1,6 @@
 namespace pypoe_blood.cli
 
+
 test "item stat conditions do not override explicit flags and are idempotent" {
     let values: Vec<pypoe_blood.game.Stat> = [
         pypoe_blood.game.Stat { id: "base_number_of_crossbow_bolts", low: 3i64, high: 3i64 },
@@ -13,6 +14,7 @@ test "item stat conditions do not override explicit flags and are idempotent" {
     assert values[3u64].id == "quality_display_base_number_of_crossbow_bolts_is_gem"
     assert values[3u64].low == 0i64
 }
+
 
 test "soulcore stat helpers report mismatched and duplicate inputs" {
     let issues2 = ""

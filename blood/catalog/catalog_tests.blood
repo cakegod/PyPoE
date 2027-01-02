@@ -10,22 +10,21 @@ fn rt_float(value: f64) -> str {
 }
 
 test "catalog digest matches SHA-256 vectors" {
-    assert catalog_digest("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-    assert catalog_digest("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(catalog_digest("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")}\n${(catalog_digest("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "catalog/01.txt")
+    }
 }
 
 test "Lua literals keep bytes, nil, false and large ids exact" {
-    assert lua_u64_literal(18446744073709551615u64) == "\"18446744073709551615\""
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(lua_u64_literal(18446744073709551615u64) == "\"18446744073709551615\"")}\n"
     let cells: Vec<Cell> = [int_cell(0i64), bool_cell(false), nil_cell(), text_cell("\x00")]
-    assert lua_cells_literal(cells) == "{0,false,nil,\"\\000\"}"
-    assert lua_map_literal("quote\"", "\\x") == "{[\"quote\\\"\"]=\"\\\\x\"}"
-    assert rt_float(0.0 / 0.0) == "<not-finite>"
-    assert rt_float(1e15) == "1000000000000000.0"
-    assert rt_float(1.2e15) == "1200000000000000.0"
-    assert rt_float(1e16) == "1e+16"
-    assert rt_float(1e-5) == "1e-05"
-    assert rt_float(1e-4) == "0.0001"
-    assert rt_float(-0.0) == "-0.0"
+    g_probe = "${g_probe}${(lua_cells_literal(cells) == "{0,false,nil,\"\\000\"}")}\n${(lua_map_literal("quote\"", "\\x") == "{[\"quote\\\"\"]=\"\\\\x\"}")}\n${(rt_float(0.0 / 0.0) == "<not-finite>")}\n${(rt_float(1e15) == "1000000000000000.0")}\n${(rt_float(1.2e15) == "1200000000000000.0")}\n${(rt_float(1e16) == "1e+16")}\n${(rt_float(1e-5) == "1e-05")}\n${(rt_float(1e-4) == "0.0001")}\n${(rt_float(-0.0) == "-0.0")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "catalog/02.txt")
+    }
 }
 
 fn catalog_read_text(path: str) -> str needs { std.sys.Fs } {
@@ -35,6 +34,7 @@ fn catalog_read_text(path: str) -> str needs { std.sys.Fs } {
 
 test "rows split shards, deduplicate ids and record unindexed rows" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let td = std.test.TempDir.with_prefix("bloodrelease")?
         let root = td.path().clone()
         let none: Vec<str> = []
@@ -50,27 +50,24 @@ test "rows split shards, deduplicate ids and record unindexed rows" {
         ]
         let ds = Dataset {}
         let err = add_rows(mut cat, "Lookup", fields, types, "Id", flat, 4i64, mut ds, [])
-        assert err == ""
-        assert ds.count == 4i64
-        assert ds.name == "Lookup"
-        assert ds.key == "Id"
+        g_probe = "${g_probe}${(err == "")}\n${(ds.count == 4i64)}\n${(ds.name == "Lookup")}\n${(ds.key == "Id")}\n"
         let dup = unindexed_rows(cat, "Lookup", "dup")
-        assert dup.len() == 2u64 && dup[0] == 0i64 && dup[1] == 2i64
+        g_probe = "${g_probe}${(dup.len() == 2u64 && dup[0] == 0i64 && dup[1] == 2i64)}\n"
         let blank = unindexed_rows(cat, "Lookup", "")
-        assert blank.len() == 2u64 && blank[0] == 1i64 && blank[1] == 3i64
-        assert cat.shards.len() == 1u64
+        g_probe = "${g_probe}${(blank.len() == 2u64 && blank[0] == 1i64 && blank[1] == 3i64)}\n${(cat.shards.len() == 1u64)}\n"
         let shard = catalog_read_text(cat.shards[0u64].path)
-        assert shard.starts_with("return {[\"fields\"]={\"Id\",\"Text\"}")
-        assert shard.contains("[\"ids\"]={[\"dup\"]=0}")
+        g_probe = "${g_probe}${(shard.starts_with("return {[\"fields\"]={\"Id\",\"Text\"}"))}\n${(shard.contains("[\"ids\"]={[\"dup\"]=0}"))}\n"
         let empty = Manifest {}
         let text = manifest(cat, empty)
-        assert text.starts_with("-- PyPoE ")
+        g_probe = "${g_probe}${(text.starts_with("-- PyPoE "))}\n"
         td.close_quiet()
+        pypoe_blood.test.expect_golden(g_probe, "catalog/03.txt")
     }
 }
 
 test "zero id is indexed and is never the blank group" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let td = std.test.TempDir.with_prefix("bloodrelease")?
         let root = td.path().clone()
         let none: Vec<str> = []
@@ -80,18 +77,19 @@ test "zero id is indexed and is never the blank group" {
         let types: Vec<str> = ["int"]
         let flat: Vec<Cell> = [int_cell(0i64), nil_cell()]
         let ds = Dataset {}
-        assert add_rows(mut cat, "Numbers", fields, types, "Id", flat, -1i64, mut ds, []) == ""
+        g_probe = "${g_probe}${(add_rows(mut cat, "Numbers", fields, types, "Id", flat, -1i64, mut ds, []) == "")}\n"
         let blank = unindexed_rows(cat, "Numbers", "")
-        assert blank.len() == 1u64 && blank[0] == 1i64
-        assert unindexed_rows(cat, "Numbers", "0").len() == 0u64
+        g_probe = "${g_probe}${(blank.len() == 1u64 && blank[0] == 1i64)}\n${(unindexed_rows(cat, "Numbers", "0").len() == 0u64)}\n"
         let shard = catalog_read_text(cat.shards[0u64].path)
-        assert shard.contains("[\"ids\"]={[\"0\"]=1}")
+        g_probe = "${g_probe}${(shard.contains("[\"ids\"]={[\"0\"]=1}"))}\n"
         td.close_quiet()
+        pypoe_blood.test.expect_golden(g_probe, "catalog/04.txt")
     }
 }
 
 test "partial page flush keeps accumulated byte size across blocks" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let td = std.test.TempDir.with_prefix("bloodreleaseflush")?
         let cat = Catalog {}
         let none: Vec<str> = []
@@ -108,9 +106,9 @@ test "partial page flush keeps accumulated byte size across blocks" {
         }
         let ds = Dataset {}
         let err = add_rows(mut cat, "Flush", fields, types, "Id", flat, 4096i64, mut ds, [])
-        assert err == ""
-        assert cat.shards.len() > 2u64
-        assert ds.count == 4096i64
+        g_probe = "${g_probe}${(err == "")}\n${(cat.shards.len() > 2u64)}\n${(ds.count == 4096i64)}\n"
         td.close_quiet()
+        pypoe_blood.test.expect_golden(g_probe, "catalog/05.txt")
     }
 }
+

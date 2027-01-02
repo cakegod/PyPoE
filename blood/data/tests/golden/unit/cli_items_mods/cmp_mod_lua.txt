@@ -1,0 +1,8 @@
+return {
+    ["id"] = "ModCold",
+    ["domain"] = "2",
+    ["generation_type"] = "2",
+    ["required_level"] = "0",
+    ["name"] = "Cold Damage",
+    ["stat_text"] = "",
+}

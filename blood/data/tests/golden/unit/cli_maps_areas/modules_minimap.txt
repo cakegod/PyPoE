@@ -1,0 +1,14 @@
+lua_module_minimap_icons.lua|Module:Minimap/minimap_icons
+local data = {
+	{
+		id = 'IconTest',
+	}
+}
+return data
+===
+lua_module_minimap_icons_lookup.lua|Module:Minimap/minimap_icons_lookup
+local data = {
+	IconTest = 1,
+}
+return data
+===

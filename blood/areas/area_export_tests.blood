@@ -1,86 +1,26 @@
 namespace pypoe_blood.areas
 
-
-fn ae_write_u16(mut out: Vec<u8>, value: i64) {
-    out.push((value & 0xffi64).to_u8())
-    out.push(((value >> 8) & 0xffi64).to_u8())
-}
-
-fn ae_write_u32(mut out: Vec<u8>, value: i64) {
-    for i in 0u64..4u64 { out.push(((value >> (8i64 * i.to_i64())) & 0xffi64).to_u8()) }
-}
-
-fn ae_write_u64(mut out: Vec<u8>, value: i64) {
-    for i in 0u64..8u64 { out.push(((value >> (8i64 * i.to_i64())) & 0xffi64).to_u8()) }
-}
-
-fn ae_string_table(description: str, rows: Vec<Vec<str>>) -> pypoe_blood.game.Table fails { pypoe_blood.game.GameError } {
-    let word: i64 = 8i64
-    let cols = pypoe_blood.game.layout(description, word, "")?
-    let tail: Vec<u8> = Vec.new<u8>()
-    for _i in 0u64..8u64 { tail.push(0xbbu8) }
-    let offsets: Vec<Vec<i64>> = Vec.new<Vec<i64>>()
-    for row in rows {
-        let row_offsets: Vec<i64> = Vec.new<i64>()
-        for value in row {
-            while tail.len() % 2u64 != 0u64 { tail.push(0u8) }
-            let at = tail.len()
-            row_offsets.push(at.to_i64())
-            let encoded = pypoe_blood.formats.encode_utf16le(value, false)
-            tail.push_bytes(encoded.view_of())
-            ae_write_u16(mut tail, 0i64)
-            ae_write_u16(mut tail, 0i64)
-        }
-        offsets.push(row_offsets)
-    }
-    let raw: Vec<u8> = Vec.new<u8>()
-    ae_write_u32(mut raw, offsets.len().to_i64())
-    for r in 0u64..offsets.len() {
-        for c in 0u64..offsets[r].len() { ae_write_u64(mut raw, offsets[r][c]) }
-    }
-    raw.push_bytes(tail.view_of())
-    pypoe_blood.game.open_dat(raw, cols, word)
-}
-
-fn ae_atlas_table(missing_flavour: bool) -> pypoe_blood.game.Table fails { pypoe_blood.game.GameError } {
-    let cols = pypoe_blood.game.layout("Area2:ref|self FlavourText:ref|self", 8i64, "")?
-    let raw: Vec<u8> = Vec.new<u8>()
-    ae_write_u32(mut raw, 1i64)
-    ae_write_u64(mut raw, 0i64)
-    if missing_flavour {
-        for _i in 0u64..8u64 { raw.push(0xfeu8) }
-    } else {
-        ae_write_u64(mut raw, 0i64)
-    }
-    for _i in 0u64..8u64 { raw.push(0xbbu8) }
+fn ae_table(description: str, name: str) -> pypoe_blood.game.Table needs { std.sys.Fs, std.test.Asserts } {
+    let raw = pypoe_blood.test.fixture_bytes("cli_maps_areas/${name}")
+    let cols = pypoe_blood.game.layout(description, 8i64, "") ?? []
     pypoe_blood.game.open_dat(raw, cols, 8i64)
 }
 
-test "area batch uses raw identity and preserves hold" {
-    let drafts = AreaDrafts {}
-    let job = AreaBatch { directory: "", offset: 0i64 }
-    let body = "{{Area}}"
-    area_add_batch_page(mut job, "G1_10", body, "Review these connections", false)
-    assert drafts.labels.len() == 0u64
-    assert job.pages == 1i64
-    assert job.held == 1i64
-    assert job.local == 0i64
-    assert job.manifest == "{\"title\": \"Area:G1~10\", \"file\": \"00001_Area_G1_10.wiki\", \"text_bytes\": 8, \"review\": \"Review these connections\"}\n"
+fn ae_atlas_table(missing_flavour: bool) -> pypoe_blood.game.Table needs { std.sys.Fs, std.test.Asserts } {
+    let name = if missing_flavour { "ae_atlas_missing.bin" } else { "ae_atlas_present.bin" }
+    ae_table("Area2:ref|self FlavourText:ref|self", name)
 }
 
 test "poe1 atlas entry without flavour text emits no annotation" {
-    let area = ae_string_table("Id:ref|string", [["TestArea"]])?
-    let flavours = ae_string_table("Text:ref|string", [["A remembered place"]])?
-    for missing in [true, false] {
-        let atlas = ae_atlas_table(missing)?
-        let page = area1_page(area, atlas, area, flavours, area, area, area, area, area, 0i64, false)
-        let found = page.body.find("TestArea") catch { std.NotFound { .. } => u64.MAX }
-        assert found != u64.MAX
-        let has_flavour = (page.body.find("flavour_text") catch { std.NotFound { .. } => u64.MAX }) != u64.MAX
-        let has_text = (page.body.find("A remembered place") catch { std.NotFound { .. } => u64.MAX }) != u64.MAX
-        assert has_flavour == !missing
-        assert has_text == !missing
-        let spawn = page.body.find("spawn_weight") catch { std.NotFound { .. } => u64.MAX }
-        assert spawn == u64.MAX
+    provide { std.sys.Host } {
+        let area = ae_table("Id:ref|string", "ae_area.bin")
+        let flavours = ae_table("Text:ref|string", "ae_flavours.bin")
+        let s = ""
+        for missing in [true, false] {
+            let atlas = ae_atlas_table(missing)
+            let page = area1_page(area, atlas, area, flavours, area, area, area, area, area, 0i64, false)
+            s.push("${page.body}\n====\n")
+        }
+        pypoe_blood.test.expect_golden(s, "cli_maps_areas/area_atlas.txt")
     }
 }

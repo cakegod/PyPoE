@@ -1,0 +1,81 @@
+Area:G1~1
+
+false
+{{Area
+|id                               = G1_1
+|name                             = The Coast
+|act                              = 0
+|level_restriction_max            = 0
+|parent_area_id                   = G1_1
+}}
+====
+Royal Room (tier 1)
+
+false
+{{Incursion room
+|id                      = QueensChambersI
+|name                    = Royal Room
+|description             = Line1<br />Line2
+|flavour_text            = Flavour
+|tier                    = 1
+|modifier_ids            = 
+|architect_metadata_id   = Metadata/Monsters/Architect
+|architect_name          = Architect
+}}
+====
+Royal Room (incursion room)
+
+false
+{{Incursion room
+|id                      = QueensChambersI
+|name                    = Royal Room
+|description             = Line1<br />Line2
+|flavour_text            = Flavour
+|tier                    = 1
+|modifier_ids            = 
+|architect_metadata_id   = Metadata/Monsters/Architect
+|architect_name          = Architect
+}}
+====
+Skill:FireballPlayer
+
+false
+{{Skill
+|gem_description                         = Hurls a fiery ball
+|active_skill_name                       = Fireball
+|skill_id                                = FireballPlayer
+|cast_time                               = 1.0
+|primary_attribute                       = intelligence
+}}
+====
+Mastery:fire~mastery
+
+false
+{{Mastery
+|id                      = fire_mastery
+|name                    = Fire Mastery
+|icon                    = fire
+}}
+====
+Map:Test Map
+
+false
+{{Item
+|name = Test Map
+|class_id = Map
+|rarity_id = normal
+|metadata_id = Metadata/Items/Maps/MapTest
+|tags = 
+|drop_level = 68
+}}
+====
+Module:Game/tags
+
+false
+local data = {
+	TagFire = {
+		name = 'Fire',
+	},
+}
+return data
+====

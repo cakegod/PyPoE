@@ -1,0 +1,8 @@
+[]
+{"patch":"0.0.0","files":[],"tables":{}}
+{"patch":"0.0.0","files":{},"tables":[]}
+{"patch":"0.0.0","files":{},"tables":{},"patch":"0.0.0"}
+{"patch":"1..0","files":{},"tables":{}}
+{"patch":"0.0.0","files":{},"tables":{},"partial":true,"partial":false}
+{"patch":"0.0.0","files":{},"tables":{},"x":NaN}
+{"patch":"0.0.0","files":{"a":{"size":1,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}

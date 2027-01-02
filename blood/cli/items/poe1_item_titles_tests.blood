@@ -1,7 +1,9 @@
 // Contracts: article suffixes, name overrides and icon overrides from stable IDs.
 namespace pypoe_blood.cli
 
+
 test "poe1 item titles apply suffix pages and explicit icon overrides" {
+    provide { std.sys.Host } {
     let titles = ItemTitles {}
     titles.rules.insert("Metadata/Items/Rings/Ring12", ItemArticleRule {
         suffix: " (ruby and topaz)", display: "Two-Stone Ring", page: "-", icon: "-" })
@@ -10,24 +12,23 @@ test "poe1 item titles apply suffix pages and explicit icon overrides" {
     let display = ""
     let page = ""
     let icon = ""
-    assert article_identity(titles, "Metadata/Items/Rings/Ring12", "Two-Stone Ring", true, mut display, mut page, mut icon, true)
-    assert display == "Two-Stone Ring"
-    assert page == "Two-Stone Ring (ruby and topaz)"
-    assert icon == page
+    let ok = article_identity(titles, "Metadata/Items/Rings/Ring12", "Two-Stone Ring", true, mut display, mut page, mut icon, true)
     let display2 = ""
     let page2 = ""
     let icon2 = ""
-    assert article_identity(titles, "Metadata/Items/Gems/SkillGemArcaneCloak", "Arcane Cloak", true, mut display2, mut page2, mut icon2, true)
-    assert icon2 == "Arcane Cloak"
+    let ok2 = article_identity(titles, "Metadata/Items/Gems/SkillGemArcaneCloak", "Arcane Cloak", true, mut display2, mut page2, mut icon2, true)
+    pypoe_blood.test.expect_golden("${ok}\n${display}\n${page}\n${icon == page}\n${icon2}\n${ok2}\n", "cli_items_mods/poe1_titles.txt")
+    }
 }
 
+
 test "poe1 item titles leave unknown IDs unchanged" {
+    provide { std.sys.Host } {
     let titles = ItemTitles {}
     let display = ""
     let page = ""
     let icon = ""
-    assert !article_identity(titles, "Metadata/Items/Rings/Unknown", "Unknown Ring", true, mut display, mut page, mut icon, false)
-    assert display == "Unknown Ring"
-    assert page == "Unknown Ring"
-    assert icon == ""
+    let ok = article_identity(titles, "Metadata/Items/Rings/Unknown", "Unknown Ring", true, mut display, mut page, mut icon, false)
+    pypoe_blood.test.expect_golden("${ok}\n${display}\n${page}\n${icon}\n", "cli_items_mods/poe1_titles_unknown.txt")
+    }
 }

@@ -2,50 +2,49 @@
 namespace pypoe_blood.cli
 
 test "skill sections keep nonempty entries and join their bytes" {
-    let parts = pypoe_blood.gems.SkillSections {}
-    pypoe_blood.gems.SkillSections.add(mut parts, "name", "Fireball", false)
-    pypoe_blood.gems.SkillSections.add(mut parts, "empty", "", false)
-    pypoe_blood.gems.SkillSections.add(mut parts, "quality", "Deals more damage", true)
-    assert parts.items.len() == 2u64
-    assert parts.items[0u64].name == "name"
-    assert parts.items[0u64].text == "Fireball"
-    assert parts.bytes == "Fireball\nDeals more damage"
+    provide { std.sys.Host } {
+        let parts = pypoe_blood.gems.SkillSections {}
+        pypoe_blood.gems.SkillSections.add(mut parts, "name", "Fireball", false)
+        pypoe_blood.gems.SkillSections.add(mut parts, "empty", "", false)
+        pypoe_blood.gems.SkillSections.add(mut parts, "quality", "Deals more damage", true)
+        let out = "${parts.items.len()}\n${parts.items[0u64].name}\n${parts.items[0u64].text}\n${parts.bytes}\n"
+        pypoe_blood.test.expect_golden(out, "cli_items_mods/sections_items.txt")
+    }
 }
 
 test "section text cleans surrounding whitespace and drops blank lines" {
-    assert pypoe_blood.gems.section_text_clean("  one  \n\n\t two \n") == "one\ntwo"
-    assert pypoe_blood.gems.section_text_clean(" \n ") == ""
+    provide { std.sys.Host } {
+        let out = "${pypoe_blood.gems.section_text_clean("  one  \n\n\t two \n")}\n${pypoe_blood.gems.section_text_clean(" \n ")}\n"
+        pypoe_blood.test.expect_golden(out, "cli_items_mods/sections_clean.txt")
+    }
 }
 
 test "command action skips disabled entries and returns -1 when none is enabled" {
-    let actions: Vec<i64> = [5i64, -1i64, 8i64, 2i64]
-    let enabled: Vec<i64> = [0i64, 0i64, 1i64, 0i64, 0i64, 1i64, 0i64, 0i64, 0i64]
-    assert pypoe_blood.gems.command_action(actions, -1i64, enabled) == -1i64
-    assert pypoe_blood.gems.command_action(actions, 0i64, enabled) == 5i64
-    assert pypoe_blood.gems.command_action(actions, 1i64, enabled) == 2i64
-    assert pypoe_blood.gems.command_action(actions, 3i64, enabled) == -1i64
-    let blocked: Vec<i64> = [0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64]
-    assert pypoe_blood.gems.command_action(actions, 0i64, blocked) == -1i64
+    provide { std.sys.Host } {
+        let actions: Vec<i64> = [5i64, -1i64, 8i64, 2i64]
+        let enabled: Vec<i64> = [0i64, 0i64, 1i64, 0i64, 0i64, 1i64, 0i64, 0i64, 0i64]
+        let blocked: Vec<i64> = [0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64]
+        let out = "${pypoe_blood.gems.command_action(actions, -1i64, enabled)}\n${pypoe_blood.gems.command_action(actions, 0i64, enabled)}\n${pypoe_blood.gems.command_action(actions, 1i64, enabled)}\n${pypoe_blood.gems.command_action(actions, 3i64, [0i64, 0i64, 1i64, 0i64, 0i64, 1i64, 0i64, 0i64, 0i64])}\n${pypoe_blood.gems.command_action(actions, 0i64, blocked)}\n"
+        pypoe_blood.test.expect_golden(out, "cli_items_mods/sections_actions.txt")
+    }
 }
 
 test "action levels report absent intermediate levels as gaps" {
-    let axis = pypoe_blood.gems.gem_axis_new()
-    assert pypoe_blood.gems.gem_axis_put(mut axis, 3i64, 0i64)
-    assert pypoe_blood.gems.gem_axis_put(mut axis, 1i64, 1i64)
-    let gaps: Vec<pypoe_blood.gems.SectionGap> = Vec.new<pypoe_blood.gems.SectionGap>()
-    let levels = pypoe_blood.gems.action_levels(7i64, axis, 1i64, mut gaps)
-    assert levels.len() == 2u64
-    assert levels[0u64] == 1i64 && levels[1u64] == 3i64
-    assert gaps.len() == 1u64
-    assert gaps[0u64].level == 2i64 && gaps[0u64].owner == 7i64
+    provide { std.sys.Host } {
+        let axis = pypoe_blood.gems.gem_axis_new()
+        pypoe_blood.gems.gem_axis_put(mut axis, 3i64, 0i64)
+        pypoe_blood.gems.gem_axis_put(mut axis, 1i64, 1i64)
+        let gaps: Vec<pypoe_blood.gems.SectionGap> = Vec.new<pypoe_blood.gems.SectionGap>()
+        let levels = pypoe_blood.gems.action_levels(7i64, axis, 1i64, mut gaps)
+        let out = "${levels.len()}\n${levels[0u64]}\n${levels[1u64]}\n${gaps.len()}\n${gaps[0u64].level}\n${gaps[0u64].owner}\n"
+        pypoe_blood.test.expect_golden(out, "cli_items_mods/sections_gaps.txt")
+    }
 }
 
 test "section body expands line breaks and containment matches whole lines" {
-    let body = pypoe_blood.gems.section_body("  one<br>two  \n three ")
-    assert body == "one\ntwo\nthree"
-    assert pypoe_blood.gems.section_contains(body, "two")
-    assert pypoe_blood.gems.section_contains(body, "two\nthree")
-    assert !pypoe_blood.gems.section_contains(body, "wo")
-    assert !pypoe_blood.gems.section_contains(body, "one\ntw")
-    assert !pypoe_blood.gems.section_contains(body, "")
+    provide { std.sys.Host } {
+        let body = pypoe_blood.gems.section_body("  one<br>two  \n three ")
+        let out = "${body}\n${pypoe_blood.gems.section_contains(body, "two")}\n${pypoe_blood.gems.section_contains(body, "two\nthree")}\n${!pypoe_blood.gems.section_contains(body, "wo")}\n${!pypoe_blood.gems.section_contains(body, "one\ntw")}\n${!pypoe_blood.gems.section_contains(body, "")}\n"
+        pypoe_blood.test.expect_golden(out, "cli_items_mods/sections_body.txt")
+    }
 }

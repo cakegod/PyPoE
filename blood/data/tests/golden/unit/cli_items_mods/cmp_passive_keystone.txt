@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = PassiveKeystone
+|name                                = Chaos Inoculation
+|is_keystone                         = True
+|icon                                = ci
+|stat_text                           = 
+}}

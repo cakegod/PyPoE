@@ -1,6 +1,8 @@
 namespace pypoe_blood.profiling
 
 test "graph v2 links, ownership and dependencies" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let g = Graph {}
     g.table(2i64); g.table(0i64); g.table(2i64)
     g.relation(0i64, 2i64, 4i64)
@@ -9,21 +11,20 @@ test "graph v2 links, ownership and dependencies" {
     g.add(1, 0, 0)
     g.relation(0i64, 0i64, 3i64)
     g.add(1, 1, 0)
-    assert g.valid()
-    assert g.owner(3i64) == 2i64
+    g_probe = "${g_probe}${(g.valid())}\n${(g.owner(3i64) == 2i64)}\n"
     let out = g.each_out(0i64)
-    assert out.len() == 2u64
-    assert out[0u64].element == 2i32
-    assert out[1u64].element == 0i32
+    g_probe = "${g_probe}${(out.len() == 2u64)}\n${(out[0u64].element == 2i32)}\n${(out[1u64].element == 0i32)}\n"
     let counts = g.dependencies()
-    assert counts.len() == 3u64
-    assert counts[0u64].occurrences == 3i64
-    assert counts[0u64].sources == 2i64
+    g_probe = "${g_probe}${(counts.len() == 3u64)}\n${(counts[0u64].occurrences == 3i64)}\n${(counts[0u64].sources == 2i64)}\n"
     g.heads[3u64].incoming = -1i32
-    assert !g.valid()
+    g_probe = "${g_probe}${(!g.valid())}\n"
+        pypoe_blood.test.expect_golden(g_probe, "graph/01.txt")
+    }
 }
 
 test "graph adjacency dependencies and impact stay consistent" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let g = Graph {}
     g.table(2i64); g.table(0i64); g.table(2i64)
     g.relation(0i64, 2i64, 4i64)
@@ -32,15 +33,13 @@ test "graph adjacency dependencies and impact stay consistent" {
     g.add(1, 0, 0)
     g.relation(0i64, 0i64, 3i64)
     g.add(1, 1, 0)
-    assert g.each_out(0i64).len() == 2u64
-    assert g.each_out(1i64).len() == 2u64
-    assert g.each_in(3i64).len() == 3u64
+    g_probe = "${g_probe}${(g.each_out(0i64).len() == 2u64)}\n${(g.each_out(1i64).len() == 2u64)}\n${(g.each_in(3i64).len() == 3u64)}\n"
     let counts = g.dependencies()
-    assert counts[0u64].occurrences == 3i64
-    assert counts[1u64].occurrences == 1i64 && counts[1u64].sources == 1i64
-    assert counts[2u64].occurrences == 1i64 && counts[2u64].sources == 1i64
-    assert g.neighborhood([0i32]).len() >= 3u64
+    g_probe = "${g_probe}${(counts[0u64].occurrences == 3i64)}\n${(counts[1u64].occurrences == 1i64 && counts[1u64].sources == 1i64)}\n${(counts[2u64].occurrences == 1i64 && counts[2u64].sources == 1i64)}\n${(g.neighborhood([0i32]).len() >= 3u64)}\n"
     let scores: Vec<f64> = Vec.new<f64>()
     let diff = g.diffuse(0i32, mut scores)
-    assert diff.rounds >= 0i64 && scores.len() == g.heads.len()
+    g_probe = "${g_probe}${(diff.rounds >= 0i64 && scores.len() == g.heads.len())}\n"
+        pypoe_blood.test.expect_golden(g_probe, "graph/02.txt")
+    }
 }
+

@@ -3,6 +3,8 @@ namespace pypoe_blood.maps
 // series-title/batch rules at the pure selection layer, plus the deterministic
 // atlas node ordering and title labels used by the batch writer.
 test "map series selection titles and atlas node order" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let nodes: Vec<AtlasArea> = [
         AtlasArea { order: 2i64, id: "MapWorldsB", tier: 5i64 },
         AtlasArea { order: 1i64, id: "MapWorldsB", tier: 4i64 },
@@ -10,23 +12,24 @@ test "map series selection titles and atlas node order" {
     ]
     let out = ""
     atlas_node_rows(mut nodes, "Faridun", mut out)
-    assert out == "Faridun\tMapWorldsA\t1\nFaridun\tMapWorldsB\t4\nFaridun\tMapWorldsB\t5\n"
-    assert map_label("Metadata/Items/Maps/MapWorldsHarbingerLow", "Carte Harbinger") == "Carte Harbinger (Low Tier)"
+    g_probe = "${g_probe}${(out == "Faridun\tMapWorldsA\t1\nFaridun\tMapWorldsB\t4\nFaridun\tMapWorldsB\t5\n")}\n${(map_label("Metadata/Items/Maps/MapWorldsHarbingerLow", "Carte Harbinger") == "Carte Harbinger (Low Tier)")}\n"
     let empty: Vec<AtlasArea> = []
     let catalogue = ""
     atlas_node_rows(mut empty, "Faridun", mut catalogue)
-    assert catalogue == ""
+    g_probe = "${g_probe}${(catalogue == "")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "map_batch/01.txt")
+    }
 }
 
 test "map generation levels and empty catalogue stay stable" {
-    assert map_generation("Map") == 1i64
-    assert map_generation("Map2") == 2i64
-    assert map_generation("MapAtlas") == 3i64
-    assert map_generation("Deepwater") == 4i64
-    assert map_item_level(0i64) == 67i64
-    assert map_item_level(16i64) == 83i64
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(map_generation("Map") == 1i64)}\n${(map_generation("Map2") == 2i64)}\n${(map_generation("MapAtlas") == 3i64)}\n${(map_generation("Deepwater") == 4i64)}\n${(map_item_level(0i64) == 67i64)}\n${(map_item_level(16i64) == 83i64)}\n"
     let empty = pypoe_blood.gems.gem_table_empty()
     let out = ""
     map_series_catalogue(empty, mut out)
-    assert out.len() == 0u64
+    g_probe = "${g_probe}${(out.len() == 0u64)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "map_batch/02.txt")
+    }
 }
+

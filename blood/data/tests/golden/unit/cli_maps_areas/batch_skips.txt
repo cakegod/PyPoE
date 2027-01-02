@@ -1,0 +1,33 @@
+2|1|1
+Test Bow
+
+false
+{{Item
+|name = Test Bow
+|class_id = Bow
+|rarity_id = normal
+|metadata_id = Metadata/Items/Weapons/Bows/BowTest
+|tags = 
+|drop_level = 7
+}}
+====
+Passive Skill:passive~good
+No passive icon in the client. Passive is absent from all available client graphs. No passive description in the client
+false
+{{Passive skill
+|id                                  = passive_good
+|name                                = Good Node
+|stat_text                           = 
+}}
+====
+Area:G1~1
+
+false
+{{Area
+|id                               = G1_1
+|name                             = The Coast
+|act                              = 0
+|level_restriction_max            = 0
+|parent_area_id                   = G1_1
+}}
+====

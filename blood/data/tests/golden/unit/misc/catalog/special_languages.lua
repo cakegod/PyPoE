@@ -1,0 +1,2 @@
+return {["fields"]={"Id","Name","NativeName","Locale","ShortCode","Unknown0","Unknown1","Unknown2"},["types"]={"uint","ref|string","ref|string","ref|string","ref|string","uint","uint","uint"},["key"]="Id",["count"]=2,["links"]={},["rows"]={{0,"English","English","en-US","en",1,0,2},
+{1,"French","French","fr-FR","fr",1,0,2}},["ids"]={["0"]=1,["1"]=2}}

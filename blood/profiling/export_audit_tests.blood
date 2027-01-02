@@ -1,20 +1,18 @@
 namespace pypoe_blood.profiling
 
 test "numeric export values" {
-    assert matches_number("1.25", 1250i64, 1000i64)
-    assert matches_number("-40", -40000i64, 1000i64)
-    assert matches_cell("42", 42i64)
-    assert !matches_number("abc", 0i64, 1i64)
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(matches_number("1.25", 1250i64, 1000i64))}\n${(matches_number("-40", -40000i64, 1000i64))}\n${(matches_cell("42", 42i64))}\n${(!matches_number("abc", 0i64, 1i64))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "export_audit/01.txt")
+    }
 }
 
 test "numeric export parsing accepts signs decimals and trailing text" {
-    assert matches_number("1.5", 1500i64, 1000i64)
-    assert matches_number("-0.5", -500i64, 1000i64)
-    assert matches_number("0.05", 5i64, 100i64)
-    assert matches_number("12xp", 12i64, 1i64)
-    assert matches_cell(" 42 ", 42i64)
-    assert !matches_number("", 0i64, 1i64)
-    assert !matches_number("-", 0i64, 1i64)
-    assert !matches_cell("4.2", 42i64)
-    assert matches_number("2147483647", 2147483647i64, 1i64)
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(matches_number("1.5", 1500i64, 1000i64))}\n${(matches_number("-0.5", -500i64, 1000i64))}\n${(matches_number("0.05", 5i64, 100i64))}\n${(matches_number("12xp", 12i64, 1i64))}\n${(matches_cell(" 42 ", 42i64))}\n${(!matches_number("", 0i64, 1i64))}\n${(!matches_number("-", 0i64, 1i64))}\n${(!matches_cell("4.2", 42i64))}\n${(matches_number("2147483647", 2147483647i64, 1i64))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "export_audit/02.txt")
+    }
 }
+

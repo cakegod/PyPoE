@@ -1,0 +1,4 @@
+BaseItemTypes	cli_maps_areas/bf_skipbase.bin
+ItemClasses	cli_maps_areas/bf_skipclasses.bin
+PassiveSkills	cli_maps_areas/bf_skippassives.bin
+WorldAreas	cli_maps_areas/bf_skipareas.bin

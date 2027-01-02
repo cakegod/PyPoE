@@ -1,0 +1,80 @@
+// Shared golden-data helpers for unit and contract tests.
+namespace pypoe_blood.test
+
+fn golden_resolve(kind: str, name: str) -> str needs { std.sys.Fs } {
+    let repo = "blood/data/tests/golden/${kind}/${name}"
+    let exists = try { std.sys.Fs.exists(repo)? } catch { std.sys.IoError { .. } => false }
+    if exists { return repo }
+    let local = "data/tests/golden/${kind}/${name}"
+    let local_exists = try { std.sys.Fs.exists(local)? } catch { std.sys.IoError { .. } => false }
+    if local_exists { return local }
+    repo
+}
+
+/// Compare exact expected text loaded from blood/data/tests/golden/unit/<name>.
+/// Prints the path and first differing byte on failure.
+pub fn expect_golden(actual: str, name: str) needs { std.sys.Fs, std.test.Asserts } {
+    let canonical = "blood/data/tests/golden/unit/${name}"
+    let path = golden_resolve("unit", name)
+    let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
+    if !exists {
+        std.test.assert_msg(false, "missing golden: ${canonical}")
+        return
+    }
+    let expected = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { .. } => "<unreadable golden: ${path}>",
+        std.Malformed { .. } => "<invalid UTF-8 golden: ${path}>",
+    }
+    if expected == actual {
+        std.test.assert_msg(true, "")
+        return
+    }
+    let limit = if expected.len() < actual.len() { expected.len() } else { actual.len() }
+    let at = 0u64
+    while at < limit && expected.byte(at) == actual.byte(at) { at += 1u64 }
+    let lo = if at > 32u64 { at - 32u64 } else { 0u64 }
+    let got_hi = if at + 48u64 < actual.len() { at + 48u64 } else { actual.len() }
+    let want_hi = if at + 48u64 < expected.len() { at + 48u64 } else { expected.len() }
+    let got = std.text.from_utf8_slice(std.bytes.of_str(actual).view_of()[lo..got_hi]) ?? ""
+    let want = std.text.from_utf8_slice(std.bytes.of_str(expected).view_of()[lo..want_hi]) ?? ""
+    std.test.assert_msg(false, "golden mismatch: ${canonical} at byte ${at}\n  want: ${want}\n  got:  ${got}")
+}
+
+/// Read binary fixture data from blood/data/tests/golden/fixtures/<name>.
+pub fn fixture_bytes(name: str) -> Vec<u8> needs { std.sys.Fs, std.test.Asserts } {
+    let canonical = "blood/data/tests/golden/fixtures/${name}"
+    let path = golden_resolve("fixtures", name)
+    let exists = try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
+    if !exists {
+        std.test.assert_msg(false, "missing fixture: ${canonical}")
+        return Vec.new<u8>()
+    }
+    try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => Vec.new<u8>() }
+}
+
+fn fixture_write_file(path: str, raw: Vec<u8>) -> bool needs { std.sys.Fs } {
+    let parent = pypoe_blood.source.parent_path(path)
+    if parent.len() > 0u64 {
+        let made = try { std.sys.Fs.make_dir_all(parent)?; true } catch { std.sys.IoError { .. } => false }
+        if !made { return false }
+    }
+    try { std.sys.Fs.write(path, raw)?; true } catch { std.sys.IoError { .. } => false }
+}
+
+/// Write a golden fixture DAT into both Data and Data/Balance under root.
+pub fn fixture_table(root: str, table: str, name: str) -> bool needs { std.sys.Fs, std.test.Asserts } {
+    let raw = fixture_bytes(name)
+    if raw.len() == 0u64 { return false }
+    fixture_write_file("${root}/Data/${table}.datc64", raw) && fixture_write_file("${root}/Data/Balance/${table}.datc64", raw)
+}
+
+/// Open a golden fixture DAT as a game Table using the real schema.
+pub fn fixture_open(game: i64, patch: str, table: str, name: str) -> pypoe_blood.game.Table needs { pypoe_blood.game.SchemaStore, std.sys.Fs, std.test.Asserts } {
+    let raw = fixture_bytes(name)
+    let cols = try { pypoe_blood.game.schema(game, patch, table, 8i64)? } catch {
+        std.sys.IoError { .. } => Vec.new<pypoe_blood.game.Column>(),
+        std.Malformed { .. } => Vec.new<pypoe_blood.game.Column>(),
+        pypoe_blood.game.GameError.Failure { .. } => Vec.new<pypoe_blood.game.Column>(),
+    }
+    pypoe_blood.game.open_dat(raw, cols, 8i64)
+}

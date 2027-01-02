@@ -1,0 +1,5 @@
+return {
+    ["id"] = "fire_mastery",
+    ["name"] = "Fire Mastery",
+    ["icon"] = "fire",
+}

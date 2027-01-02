@@ -1,40 +1,35 @@
 namespace pypoe_blood.profiling
 
 test "non-render columns and tag depth helper" {
-    assert non_render_column("ActiveSkills.dat", "AiScript")
-    assert non_render_column("ActiveSkills.dat", "AIFile")
-    assert non_render_column("ItemVisualIdentity.dat", "InventorySoundEffect")
-    assert non_render_column("Stats.dat", "Category")
-    assert !non_render_column("ActiveSkills.dat", "Description")
-    assert !non_render_column("Stats.dat", "Id")
-    assert !non_render_column("Other.dat", "Category")
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(non_render_column("ActiveSkills.dat", "AiScript"))}\n${(non_render_column("ActiveSkills.dat", "AIFile"))}\n${(non_render_column("ItemVisualIdentity.dat", "InventorySoundEffect"))}\n${(non_render_column("Stats.dat", "Category"))}\n${(!non_render_column("ActiveSkills.dat", "Description"))}\n${(!non_render_column("Stats.dat", "Id"))}\n${(!non_render_column("Other.dat", "Category"))}\n"
     let g = Graph {}
     g.table(3i64)
     g.relation(0i64, 0i64, 0i64)
     g.add(0, 1, 0)
-    assert indirect_tag_only(g, [2i32, 2, 2], 0i64, 1i64)
-    assert !indirect_tag_only(g, [1i32, 0, 0], 0i64, 1i64)
+    g_probe = "${g_probe}${(indirect_tag_only(g, [2i32, 2, 2], 0i64, 1i64))}\n${(!indirect_tag_only(g, [1i32, 0, 0], 0i64, 1i64))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "render_inputs/01.txt")
+    }
 }
 
 test "non-render columns stay limited to known table and column pairs" {
-    assert non_render_column("ActiveSkills.dat", "AiScript")
-    assert non_render_column("ActiveSkills.dat", "AIFile")
-    assert non_render_column("ItemVisualIdentity.dat", "InventorySoundEffect")
-    assert non_render_column("Stats.dat", "Category")
-    assert !non_render_column("ActiveSkills.dat", "AiScriptExtra")
-    assert !non_render_column("ItemVisualIdentity.dat", "DDSFile")
-    assert !non_render_column("BaseItemTypes.dat", "Name")
-    assert !non_render_column("Stats.dat", "CategoryName")
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(non_render_column("ActiveSkills.dat", "AiScript"))}\n${(non_render_column("ActiveSkills.dat", "AIFile"))}\n${(non_render_column("ItemVisualIdentity.dat", "InventorySoundEffect"))}\n${(non_render_column("Stats.dat", "Category"))}\n${(!non_render_column("ActiveSkills.dat", "AiScriptExtra"))}\n${(!non_render_column("ItemVisualIdentity.dat", "DDSFile"))}\n${(!non_render_column("BaseItemTypes.dat", "Name"))}\n${(!non_render_column("Stats.dat", "CategoryName"))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "render_inputs/02.txt")
+    }
 }
 
 test "indirect tag check rejects out of range nodes and tags" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let g = Graph {}
     g.table(3i64)
     g.relation(0i64, 0i64, 0i64)
     g.add(0, 1, 0)
-    assert indirect_tag_only(g, [2i32, 2, 2], 0i64, 1i64)
-    assert !indirect_tag_only(g, [2i32, 2, 2], -1i64, 1i64)
-    assert !indirect_tag_only(g, [2i32, 2, 2], 99i64, 1i64)
-    assert !indirect_tag_only(g, [2i32, 2, 2], 0i64, -1i64)
-    assert !indirect_tag_only(g, [2i32, 2, 2], 0i64, 3i64)
+    g_probe = "${g_probe}${(indirect_tag_only(g, [2i32, 2, 2], 0i64, 1i64))}\n${(!indirect_tag_only(g, [2i32, 2, 2], -1i64, 1i64))}\n${(!indirect_tag_only(g, [2i32, 2, 2], 99i64, 1i64))}\n${(!indirect_tag_only(g, [2i32, 2, 2], 0i64, -1i64))}\n${(!indirect_tag_only(g, [2i32, 2, 2], 0i64, 3i64))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "render_inputs/03.txt")
+    }
 }
+

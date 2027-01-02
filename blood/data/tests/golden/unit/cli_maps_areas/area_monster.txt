@@ -1,0 +1,7 @@
+|1|monster_Metadata_Monsters_Goblin.txt|{{Monster
+|metadata_id                      = Metadata/Monsters/Goblin
+|name                             = Goblin
+}}||return {
+    ["metadata_id"] = "Metadata/Monsters/Fire",
+    ["name"] = "Fire Elemental",
+}|0|No matching drafts.

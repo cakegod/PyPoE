@@ -1,33 +1,15 @@
 namespace pypoe_blood.reader
 
-fn push_u16(mut out: Vec<u8>, value: i64) {
-    out.push((value & 0xffi64).to_u8())
-    out.push(((value >> 8i64) & 0xffi64).to_u8())
-}
-fn push_u32(mut out: Vec<u8>, value: i64) {
-    out.push((value & 0xffi64).to_u8())
-    out.push(((value >> 8i64) & 0xffi64).to_u8())
-    out.push(((value >> 16i64) & 0xffi64).to_u8())
-    out.push(((value >> 24i64) & 0xffi64).to_u8())
-}
-fn push_u64(mut out: Vec<u8>, value: i64) {
-    for i in 0..8i64 { out.push(((value >> (i * 8i64)) & 0xffi64).to_u8()) }
-}
-fn ints(columns: i64, data: [i64]) -> Vec<u8> {
-    let raw: Vec<u8> = []
-    push_u32(mut raw, data.len().to_i64() / columns)
-    for value in data { push_u32(mut raw, value) }
-    for i in 0..8 { raw.push(0xbbu8) }
-    raw
-}
+fn rd(name: str) -> Vec<u8> needs { std.sys.Fs, std.test.Asserts } { pypoe_blood.test.fixture_bytes("game/${name}") }
 fn layout(description: str, word: i64) -> Vec<pypoe_blood.game.Column> {
     pypoe_blood.game.checked_layout(description, word, "").0
 }
 
 test "aliases and reload invalidation" {
+    provide { std.sys.Host } {
     let v = layout("Value:int", 4i64)
-    let a = ints(1i64, [5i64, 5i64])
-    let b = ints(1i64, [7i64])
+    let a = rd("reader_a.bin")
+    let b = rd("reader_b.bin")
     let reader = pypoe_blood.game.Reader {}
     assert reader.load(pypoe_blood.game.open_dat(a.view_of(), v, 4i64))
     assert reader.alias("Score", "Value")
@@ -48,9 +30,11 @@ test "aliases and reload invalidation" {
     assert reader.lookup_int(7i64).only() == reader.row(0i64)
     assert reader.lookup_int(5i64).count == 0i64
     assert reader.lookup_int(7i64).only() == reader.row(0i64)
+    }
 }
 
 test "layout ownership and versioning" {
+    provide { std.sys.Host } {
     let cache = pypoe_blood.game.Layouts {}
     let id = cache.resolve("Label:ref|string", 4i64)
     assert cache.resolve("Label:ref|string", 4i64) == id
@@ -67,12 +51,14 @@ test "layout ownership and versioning" {
     assert cache.width(narrow) == 4i64
     assert cache.width(wide) == 8i64
     assert cache.first(changed) == "Description"
+    }
 }
 
 test "rows scan decode and slices" {
-    let source = ints(1i64, [10i64, 20i64, 30i64])
-    let other = ints(1i64, [5i64, 6i64, 7i64])
-    let empty = ints(1i64, [])
+    provide { std.sys.Host } {
+    let source = rd("reader_source.bin")
+    let other = rd("reader_other.bin")
+    let empty = rd("reader_empty.bin")
     let v = layout("Value:int", 4i64)
     let first = pypoe_blood.game.open_dat(source.view_of(), v, 4i64)
     let next = pypoe_blood.game.open_dat(other.view_of(), v, 4i64)
@@ -144,12 +130,14 @@ test "rows scan decode and slices" {
     assert table.table.width == 0i64
     assert table.load(pypoe_blood.game.open_dat(empty.view_of(), v, 4i64))
     assert !table.row(0i64).valid
+    }
 }
 
 test "numeric index and edits" {
-    let many = ints(1i64, [10i64, 10i64, 20i64, 10i64, 10i64])
-    let raw = ints(1i64, [10i64, 20i64, 10i64])
-    let replacement = ints(1i64, [10i64, 30i64])
+    provide { std.sys.Host } {
+    let many = rd("reader_many.bin")
+    let raw = rd("reader_raw.bin")
+    let replacement = rd("reader_replacement.bin")
     let v = layout("Value:int", 4i64)
     let table = pypoe_blood.game.Reader {}
     assert table.load(pypoe_blood.game.open_dat(raw.view_of(), v, 4i64))
@@ -195,7 +183,7 @@ test "numeric index and edits" {
     let indexes = [0i64, 1i64, 3i64, 4i64]
     for i in 0..4u64 { assert matches.at(i.to_i64()) == table.row(indexes[i]) }
     // edits
-    let edits_raw = ints(1i64, [10i64, 20i64, 30i64])
+    let edits_raw = rd("reader_edits.bin")
     let editor = pypoe_blood.game.Reader {}
     for pass in 0..2 {
         assert editor.load(pypoe_blood.game.open_dat(edits_raw.view_of(), v, 4i64))
@@ -216,12 +204,13 @@ test "numeric index and edits" {
         assert editor.peek_int(editor.row(1i64), 0i64) == 123i64
         editor.release_rows()
     }
+    }
 }
 
 test "relations and enum tables" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
-        let a = ints(6i64, [0i64, 1i64, 0i64, 0i64, 10i64, 1i64, 1i64, 2i64, 1i64, 1i64, 20i64, 2i64, 2i64, 3i64, 3i64, 0xfefefefei64, 30i64, 3i64])
-        let b = ints(1i64, [10i64, 20i64, 30i64])
+        let a = rd("reader_rel_a.bin")
+        let b = rd("reader_rel_b.bin")
         let fields = layout("ForeignKey:int ForeignKeyOffset:int ForeignKeyMismatch:int ForeignKeyNone:int ForeignKeyCellValue:int ConstTest:int", 4i64)
         let target = layout("Value:int", 4i64)
         let source = pypoe_blood.game.Reader {}
@@ -286,7 +275,8 @@ test "relations and enum tables" {
 }
 
 test "null relation order" {
-    let raw = ints(1i64, [0xfefefefei64, 0xffffffffi64, 0xfefefefei64, 7i64])
+    provide { std.sys.Host } {
+    let raw = rd("reader_null.bin")
     let fields = layout("Key:uint", 4i64)
     let reader = pypoe_blood.game.Reader {}
     assert reader.load(pypoe_blood.game.open_dat(raw.view_of(), fields, 4i64))
@@ -305,15 +295,13 @@ test "null relation order" {
     reader.ensure_index(0i64)
     assert !reader.owns_matches(missing)
     assert reader.lookup_int(0xffffffffi64).count == 1i64
+    }
 }
 
 test "list index" {
+    provide { std.sys.Host } {
     let fields = layout("Values:ref|list|uint", 8i64)
-    let raw: Vec<u8> = []
-    push_u32(mut raw, 3i64)
-    for value in [4i64, 8i64, 0i64, 0i64, 3i64, 24i64] { push_u64(mut raw, value) }
-    for i in 0..8 { raw.push(0xbbu8) }
-    for value in [17i64, 0i64, 17i64, 0i64, 17i64, 42i64, 42i64] { push_u32(mut raw, value) }
+    let raw = rd("reader_list.bin")
     for warm in [false, true] {
         let reader = pypoe_blood.game.Reader {}
         assert reader.load(pypoe_blood.game.open_dat(raw.view_of(), fields, 8i64))
@@ -359,22 +347,14 @@ test "list index" {
     assert !malformed.indexed
     assert malformed.list_keys.len() == 0u64
     assert malformed.lookup_int(17i64).count == 0i64
+    }
 }
 
 test "string index" {
+    provide { std.sys.Host } {
     for word in [4i64, 8i64] {
         let fields = layout("Kind:ubyte Id:ref|string", word)
-        let raw: Vec<u8> = []
-        push_u32(mut raw, 4i64)
-        for offset in [8i64, 20i64, 8i64, 24i64] {
-            raw.push(1u8)
-            if word == 4i64 { push_u32(mut raw, offset) } else { push_u64(mut raw, offset) }
-            for i in 0..3 { raw.push(0xaau8) }
-        }
-        for i in 0..8 { raw.push(0xbbu8) }
-        for unit in [67i64, 97i64, 102i64, 233i64, 0i64, 0i64, 0i64, 0i64, 67i64, 97i64, 102i64, 233i64, 0i64, 0i64] {
-            push_u16(mut raw, unit)
-        }
+        let raw = rd("reader_string${word}.bin")
         let checked = pypoe_blood.game.checked_dat(raw.view_of(), fields, word, true)
         let table = checked.0
         let error = checked.1
@@ -407,5 +387,6 @@ test "string index" {
         assert !reader.indexed
         assert reader.text_keys.len() == 0u64
         assert reader.lookup_text("Café").count == 0i64
+    }
     }
 }

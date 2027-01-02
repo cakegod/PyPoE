@@ -1,81 +1,63 @@
 namespace pypoe_blood.monsters
 
-
 test "monster number policy" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let one = ""
     let two = ""
     monster_number(mut one, MonsterNumberOptions { lua: false, key: "experience_multiplier", value: 0i64, scale: 100i64, omit_zero: true })?
     monster_number(mut two, MonsterNumberOptions { lua: false, key: "experience_multiplier", value: 0i64, scale: 100i64, omit_zero: false })?
-    assert one.len() == 0u64
-    assert two == "|experience_multiplier            = 0.0\n"
+    g_probe = "${g_probe}${(one.len() == 0u64)}\n${(two == "|experience_multiplier = 0.0\n")}\n"
     one = ""
     monster_number(mut one, MonsterNumberOptions { lua: true, key: "speed", value: 830i64, scale: 1000i64, omit_zero: true })?
     monster_number(mut one, MonsterNumberOptions { lua: true, key: "experience", value: 100i64, scale: 100i64, omit_zero: true })?
     monster_number(mut one, MonsterNumberOptions { lua: true, key: "damage", value: -1i64, scale: 100i64, omit_zero: true })?
-    assert one == "    [\"speed\"] = \"0.83\",\n    [\"experience\"] = \"1.0\",\n    [\"damage\"] = \"-0.01\",\n"
-    assert monster_filename("Metadata/Monsters/Test") == "Metadata_Monsters_Test"
+    g_probe = "${g_probe}${(one == " [\"speed\"] = \"0.83\",\n [\"experience\"] = \"1.0\",\n [\"damage\"] = \"-0.01\",\n")}\n${(monster_filename("Metadata/Monsters/Test") == "Metadata_Monsters_Test")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "monster_export/01.txt")
+    }
 }
 
-fn mn_u32(mut out: Vec<u8>, value: i64) {
-    for i in 0u64..4u64 { out.push(((value >> (8i64 * i.to_i64())) & 0xffi64).to_u8()) }
-}
-
-fn mn_u64(mut out: Vec<u8>, value: i64) {
-    for i in 0u64..8u64 { out.push(((value >> (8i64 * i.to_i64())) & 0xffi64).to_u8()) }
-}
-
-fn mn_sparse_table() -> pypoe_blood.game.Table fails { pypoe_blood.game.GameError } {
-    let cols = pypoe_blood.game.layout("Id:ref|string MinimumAttackDistance:int", 8i64, "")?
-    let tail: Vec<u8> = []
-    for _ in 0u64..8u64 { tail.push(0xbbu8) }
-    let at = tail.len()
-    let encoded = pypoe_blood.formats.encode_utf16le("M_A", false)
-    tail.push_bytes(encoded.view_of())
-    tail.push(0u8)
-    tail.push(0u8)
-    tail.push(0u8)
-    tail.push(0u8)
-    while tail.len() % 8u64 != 0u64 { tail.push(0u8) }
-    let raw: Vec<u8> = []
-    mn_u32(mut raw, 1i64)
-    mn_u64(mut raw, at.to_i64())
-    mn_u32(mut raw, 0i64)
-    raw.push_bytes(tail.view_of())
-    pypoe_blood.game.open_dat(raw, cols, 8i64)
+fn mn_sparse_table() -> pypoe_blood.game.Table needs { std.sys.Fs, std.test.Asserts } {
+    let raw = pypoe_blood.test.fixture_bytes("misc/monsters/sparse.dat")
+    let cols = pypoe_blood.game.layout("Id:ref|string MinimumAttackDistance:int", 8i64, "") ?? []
+    pypoe_blood.game.open_dat(raw.view_of(), cols, 8i64)
 }
 
 // A PoE 2 patch can omit columns. Unnamed varieties are still identified by
 // metadata, and the wiki title encoding must not leak into template arguments.
 test "sparse poe2 monster keeps zero distance and raw id" {
-    let primary = try { mn_sparse_table()? } catch { _ => { assert false; pypoe_blood.game.Table { data: [], columns: [], word: 8i64, count: 0i64, width: 0i64, base: 0i64 } } }
-    let tables: Vec<pypoe_blood.game.Table> = [primary.clone(), primary.clone(), primary.clone(), primary.clone(), primary.clone()]
+    provide { std.sys.Host } {
+        let g_probe = ""
+    let primary = mn_sparse_table()
+    let tables: Vec<pypoe_blood.game.Table> = [primary.clone(), primary.clone(), primary.clone(), primary.clone(), primary]
     let parsed = monster_page_body(tables, 0i64, MonsterPageFlags { first: false, lua: false })?
-    assert parsed.0 == "M_A"
-    assert parsed.1 == "monster_M_A.txt"
-    assert parsed.2.contains("|metadata_id                      = M_A\n")
-    assert parsed.2.contains("|minimum_attack_distance          = 0\n")
+    g_probe = "${g_probe}${(parsed.0 == "M_A")}\n${(parsed.1 == "monster_M_A.txt")}\n${(parsed.2.contains("|metadata_id = M_A\n"))}\n${(parsed.2.contains("|minimum_attack_distance = 0\n"))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "monster_export/02.txt")
+    }
 }
 
 test "explicit worker rows and bad requests" {
-    let ok = try { monster_parse_rows("2", "template", ["1", "2"])? } catch { _ => { assert false; MonsterRowsRequest {} } }
-    assert ok.game_id == 2i64
-    assert !ok.lua
-    assert ok.rows.len() == 2u64
-    assert ok.rows[0] == 1i64
-    let lua = try { monster_parse_rows("1", "lua", ["3"])? } catch { _ => { assert false; MonsterRowsRequest {} } }
-    assert lua.lua
-    let rejected = false
-    try { let _ = monster_parse_rows("0", "template", ["0"])? } catch { MonsterError.InvalidFormat { .. } => rejected = true, MonsterError.InvalidGame { .. } => rejected = true, MonsterError.SelectionSize { .. } => rejected = true, MonsterError.InvalidRow { .. } => rejected = true, MonsterError.RowOutOfRange { .. } => rejected = true, MonsterError.MissingId { .. } => rejected = true, MonsterError.MissingField { .. } => rejected = true, MonsterError.InvalidRelation { .. } => rejected = true, MonsterError.InvalidMultiplier { .. } => rejected = true }
-    assert rejected
-    let bad_kind = false
-    try { let _ = monster_parse_rows("1", "xml", ["1"])? } catch { MonsterError.InvalidFormat { .. } => bad_kind = true, MonsterError.InvalidGame { .. } => bad_kind = true, MonsterError.SelectionSize { .. } => bad_kind = true, MonsterError.InvalidRow { .. } => bad_kind = true, MonsterError.RowOutOfRange { .. } => bad_kind = true, MonsterError.MissingId { .. } => bad_kind = true, MonsterError.MissingField { .. } => bad_kind = true, MonsterError.InvalidRelation { .. } => bad_kind = true, MonsterError.InvalidMultiplier { .. } => bad_kind = true }
-    assert bad_kind
-    let bad_row = false
-    try { let _ = monster_parse_rows("1", "template", ["oops"])? } catch { MonsterError.InvalidFormat { .. } => bad_row = true, MonsterError.InvalidGame { .. } => bad_row = true, MonsterError.SelectionSize { .. } => bad_row = true, MonsterError.InvalidRow { .. } => bad_row = true, MonsterError.RowOutOfRange { .. } => bad_row = true, MonsterError.MissingId { .. } => bad_row = true, MonsterError.MissingField { .. } => bad_row = true, MonsterError.InvalidRelation { .. } => bad_row = true, MonsterError.InvalidMultiplier { .. } => bad_row = true }
-    assert bad_row
+    provide { std.sys.Host } {
+        let g_probe = ""
+    let (ok, ok1) = m_try_parse("2", "template", ["1", "2"])
+    g_probe = "${g_probe}${(ok1 && ok.game_id == 2i64)}\n${(ok1 && !ok.lua)}\n${(ok1 && ok.rows.len() == 2u64)}\n${(ok1 && ok.rows[0] == 1i64)}\n"
+    let (lua, ok2) = m_try_parse("1", "lua", ["3"])
+    g_probe = "${g_probe}${(ok2 && lua.lua)}\n"
+    let (_, a1) = m_try_parse("0", "template", ["0"])
+    let rejected = !a1
+    g_probe = "${g_probe}${(rejected)}\n"
+    let (_, a2) = m_try_parse("1", "xml", ["1"])
+    let bad_kind = !a2
+    g_probe = "${g_probe}${(bad_kind)}\n"
+    let (_, a3) = m_try_parse("1", "template", ["oops"])
+    let bad_row = !a3
+    g_probe = "${g_probe}${(bad_row)}\n"
     let too_many: Vec<str> = []
     for i in 0..251u64 { too_many.push("1") }
-    let bad_count = false
-    try { let _ = monster_parse_rows("1", "template", too_many.view_of())? } catch { MonsterError.InvalidFormat { .. } => bad_count = true, MonsterError.InvalidGame { .. } => bad_count = true, MonsterError.SelectionSize { .. } => bad_count = true, MonsterError.InvalidRow { .. } => bad_count = true, MonsterError.RowOutOfRange { .. } => bad_count = true, MonsterError.MissingId { .. } => bad_count = true, MonsterError.MissingField { .. } => bad_count = true, MonsterError.InvalidRelation { .. } => bad_count = true, MonsterError.InvalidMultiplier { .. } => bad_count = true }
-    assert bad_count
+    let (_, a4) = m_try_parse("1", "template", too_many)
+    let bad_count = !a4
+    g_probe = "${g_probe}${(bad_count)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "monster_export/03.txt")
+    }
 }
+

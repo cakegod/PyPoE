@@ -1,68 +1,9 @@
 // Item outcome/soulcore CSD rendering contracts.
 namespace pypoe_blood.cli
 
-fn isr_w32(mut out: Vec<u8>, v: i64) {
-    for i in 0i64..4i64 { out.push(((v >> (8i64 * i)) & 255i64).to_u8()) }
-}
-
-fn isr_put_u64(mut out: Vec<u8>, at: u64, v: u64) {
-    for i in 0u64..8u64 { out[at + i] = ((v >> (8u64 * i)) & 255u64).to_u8() }
-}
-
-enum IsrValue {
-    Int(i64)
-    Str(str)
-    List(Vec<i64>)
-}
-
-fn isr_table(description: str, rows: Vec<Vec<IsrValue>>) -> pypoe_blood.game.Table {
+fn isr_open(description: str, name: str) -> pypoe_blood.game.Table needs { std.sys.Fs, std.test.Asserts } {
     let cols = pypoe_blood.game.layout(description, 8i64, "isr") ?? []
-    let mut_width: i64 = 0i64
-    for col in cols.clone() {
-        let end = col.offset + col.size
-        if end > mut_width { mut_width = end }
-    }
-    let data: Vec<u8> = Vec.new<u8>()
-    isr_w32(mut data, rows.len().to_i64())
-    let tail: Vec<u8> = Vec.new<u8>()
-    for row in rows.clone() {
-        let row_start = data.len()
-        for _i in 0i64..mut_width { data.push(0u8) }
-        for ci in 0u64..cols.len() {
-            if ci >= row.len() { continue }
-            let col = cols[ci]
-            let at = row_start + col.offset.to_u64()
-            match row[ci] {
-                IsrValue.Int(v) => {
-                    let size = if col.size > 8i64 { 8i64 } else { col.size }
-                    for k in 0i64..size {
-                        if at + k.to_u64() < data.len() {
-                            data[at + k.to_u64()] = ((v >> (8i64 * k)) & 255i64).to_u8()
-                        }
-                    }
-                }
-                IsrValue.Str(text) => {
-                    let pointer = 8u64 + tail.len()
-                    isr_put_u64(mut data, at, pointer)
-                    tail.push_bytes(pypoe_blood.formats.encode_utf16le(text, false).view_of())
-                    for _z in 0i64..4i64 { tail.push(0u8) }
-                }
-                IsrValue.List(items) => {
-                    let count = items.len().to_i64()
-                    let pointer = 8u64 + tail.len()
-                    isr_put_u64(mut data, at, count.to_u64())
-                    isr_put_u64(mut data, at + 8u64, pointer)
-                    for value in items.clone() {
-                        for k in 0u64..8u64 { tail.push(((value.to_u64() >> (8u64 * k)) & 255u64).to_u8()) }
-                    }
-                }
-            }
-        }
-    }
-    for _i in 0i64..8i64 { data.push(0xbbu8) }
-    data.push_bytes(tail.view_of())
-    for _i in 0i64..4i64 { data.push(0u8) }
-    pypoe_blood.game.open_dat(data.view_of(), cols, 8i64)
+    pypoe_blood.game.open_dat(pypoe_blood.test.fixture_bytes("cli_items_mods/${name}"), cols, 8i64)
 }
 
 fn isr_csd(root: str, name: str, text: str) -> bool needs { std.sys.Fs } {
@@ -79,26 +20,17 @@ test "outcome mod rendering uses CSD descriptions and detects conflicting ranges
         let root = td.path().clone()
         let source = "description\n1 local_fire_damage_+%\n1\n# \"{0}% increased Fire Damage\"\n"
         assert isr_csd(root, "stat_descriptions.csd", source)
-        let stats = isr_table("Id:ref|string", [[IsrValue.Str("local_fire_damage_+%")]])
-        let mods = isr_table(
-            "Id:ref|string Stat1:int Stat1Min:int Stat1Max:int",
-            [[IsrValue.Str("ModFire"), IsrValue.Int(0i64), IsrValue.Int(15i64), IsrValue.Int(15i64)]],
-        )
+        let stats = isr_open("Id:ref|string", "isr_stats_local_fire.dat")
+        let mods = isr_open("Id:ref|string Stat1:int Stat1Min:int Stat1Max:int", "isr_mod_fire.dat")
         let issue = ""
         let text = outcome_render_mod(root, "English", mods, stats, 0i64, false, mut issue)
         assert text == "15% increased Fire Damage"
         assert issue == ""
-        let inverted = isr_table(
-            "Id:ref|string Stat1:int Stat1Min:int Stat1Max:int",
-            [[IsrValue.Str("ModInvertedFire"), IsrValue.Int(0i64), IsrValue.Int(15i64), IsrValue.Int(15i64)]],
-        )
+        let inverted = isr_open("Id:ref|string Stat1:int Stat1Min:int Stat1Max:int", "isr_mod_inverted.dat")
         let inv_issue = ""
         let inv_text = outcome_render_mod(root, "English", inverted, stats, 0i64, false, mut inv_issue)
         assert inv_text == "-15% increased Fire Damage"
-        let conflict = isr_table(
-            "Id:ref|string Stat1:int Stat1Min:int Stat1Max:int Stat2:int Stat2Min:int Stat2Max:int",
-            [[IsrValue.Str("ModDup"), IsrValue.Int(0i64), IsrValue.Int(5i64), IsrValue.Int(5i64), IsrValue.Int(0i64), IsrValue.Int(9i64), IsrValue.Int(9i64)]],
-        )
+        let conflict = isr_open("Id:ref|string Stat1:int Stat1Min:int Stat1Max:int Stat2:int Stat2Min:int Stat2Max:int", "isr_mod_dup.dat")
         let dup_issue = ""
         let dup_text = outcome_render_mod(root, "English", conflict, stats, 0i64, false, mut dup_issue)
         assert dup_text == ""
@@ -113,11 +45,8 @@ test "soulcore stat lines use CSD translation" {
         let root = td.path().clone()
         let source = "description\n1 fire_damage_+%\n1\n# \"{0}% increased Fire Damage\"\n"
         assert isr_csd(root, "stat_descriptions.csd", source)
-        let stats = isr_table("Id:ref|string", [[IsrValue.Str("fire_damage_+%")]])
-        let effects = isr_table(
-            "Stats:ref|list|int StatsValues:ref|list|int",
-            [[IsrValue.List([0i64]), IsrValue.List([12i64])]],
-        )
+        let stats = isr_open("Id:ref|string", "isr_stats_fire.dat")
+        let effects = isr_open("Stats:ref|list|int StatsValues:ref|list|int", "isr_effects_fire.dat")
         let issue = ""
         let csd_names: Vec<str> = ["stat_descriptions.csd", "soulcore_stat_descriptions.csd"]
         let renderer = stat_renderer_new(true, root, "English", csd_names)

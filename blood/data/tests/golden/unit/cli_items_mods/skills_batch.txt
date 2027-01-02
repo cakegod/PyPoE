@@ -1,0 +1,13 @@
+Item:Foo~Bar
+Item:A~~B
+Item:A~-3~B
+Item:A--B-~C
+00007_Hello World.wiki
+123456_a_b.wiki
+00001_page.wiki
+14
+items
+Template:Foo bar
+Hello world
+7
+3:0:97:99

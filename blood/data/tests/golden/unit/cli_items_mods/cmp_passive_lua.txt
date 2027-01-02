@@ -1,0 +1,7 @@
+return {
+    ["id"] = "AltNode",
+    ["name"] = "Timeless Node",
+    ["random_stats_min"] = "1",
+    ["random_stats_max"] = "2",
+    ["icon"] = "alt",
+}

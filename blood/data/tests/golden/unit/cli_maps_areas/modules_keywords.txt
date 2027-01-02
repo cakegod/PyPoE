@@ -1,0 +1,26 @@
+lua_module_keywords.lua|Module:Keyword/keywords
+local data = {
+	{
+		id = 'Hit',
+		title = 'Hit',
+		desc = 'A hit.',
+	},
+	{
+		id = 'Abyssalify',
+		title = 'Abyssalify',
+		desc = 'A corrupted modifier.',
+		default = 'Desecrated modifier',
+		links = {
+			'Desecrate'
+		},
+	}
+}
+return data
+===
+lua_module_keywords_lookup.lua|Module:Keyword/keywords_lookup
+local data = {
+	Hit = 1,
+	Abyssalify = 2,
+}
+return data
+===

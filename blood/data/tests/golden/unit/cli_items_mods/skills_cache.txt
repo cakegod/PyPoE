@@ -1,0 +1,11 @@
+.cache/pypoe2
+.cache/pypoe
+'a'"'"'b'
+plain_1.0
+'a b'
+pypoe build verify --patch 3.25.0 --game 1 --cache-dir .cache/custom --table Stats --table=-odd
+.cache/custom/3.25.0
+cache complete: /x (3 files)
+cache incomplete: /x
+Repair this build:
+  pypoe build

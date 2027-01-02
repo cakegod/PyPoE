@@ -1,0 +1,10 @@
+12
+GrantedEffects
+ItemExperiencePerLevel
+3
+static_stat_text
+level2_stat_text
+level1_stat3_id
+static_stat1_value
+stat_text
+quality_type1_breakpoints

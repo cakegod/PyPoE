@@ -1,0 +1,3 @@
+argument --filter: invalid regular expression: unclosed character class
+argument --filter-id: invalid regular expression: trailing backslash
+true

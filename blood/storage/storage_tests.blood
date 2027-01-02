@@ -1,249 +1,152 @@
 namespace pypoe_blood.storage
 
-fn st_push_u32(mut out: Vec<u8>, value: u32) {
-    out.push_u32_le(value)
-}
 
-fn st_push_u64(mut out: Vec<u8>, value: u64) {
-    out.push_u64_le(value)
-}
-
-fn st_patch_u32(mut out: Vec<u8>, at: u64, value: u32) {
-    out.put_u32_le(at, value)
-}
-
-/// Minimal two-level GGPK: root PDIR -> Data PDIR -> Foo.dat FILE -> payload.
-/// bytes, then a NUL-terminated UTF-32 name, then directory entries (12 bytes:
-/// 4 hash bytes + 8-byte child offset).
-fn st_build_ggpk(payload: str) -> Vec<u8> {
-    let width: u64 = 4u64
-    let bytes: Vec<u8> = []
-    st_push_u32(mut bytes, 28u32)
-    bytes.push_str("GGPK")
-    st_push_u32(mut bytes, 4u32) // version 4 -> UTF-32 names
-    st_push_u64(mut bytes, 28u64) // root directory offset
-    let root_at: u64 = 28u64
-    let root_units: u64 = 5u64 // "Data\0"
-    let root_len: u64 = 48u64 + root_units * width + 12u64
-    let data_at: u64 = root_at + root_len
-    // Root PDIR.
-    bytes.resize_u8(root_at + 48u64 + root_units * width, 0u8)
-    st_patch_u32(mut bytes, root_at, root_len.to_u32())
-    bytes.put_u32_le(root_at + 4u64, 0x52494450u32) // "PDIR" little-endian
-    st_patch_u32(mut bytes, root_at + 8u64, root_units.to_u32())
-    st_patch_u32(mut bytes, root_at + 12u64, 1u32)
-    st_patch_name_n(mut bytes, root_at + 48u64, "Data", root_units)
-    st_push_u32(mut bytes, 0u32) // entry hash
-    st_push_u64(mut bytes, data_at)
-    // Data PDIR.
-    let data_units: u64 = 5u64 // "Data\0"
-    let data_len: u64 = 48u64 + data_units * width + 12u64
-    let file_at: u64 = data_at + data_len
-    assert bytes.len() == data_at
-    bytes.resize_u8(data_at + 48u64 + data_units * width, 0u8)
-    st_patch_u32(mut bytes, data_at, data_len.to_u32())
-    bytes.put_u32_le(data_at + 4u64, 0x52494450u32)
-    st_patch_u32(mut bytes, data_at + 8u64, data_units.to_u32())
-    st_patch_u32(mut bytes, data_at + 12u64, 1u32)
-    st_patch_name_n(mut bytes, data_at + 48u64, "Data", data_units)
-    st_push_u32(mut bytes, 0u32)
-    st_push_u64(mut bytes, file_at)
-    // FILE record.
-    let file_units: u64 = 8u64 // "Foo.dat\0"
-    let file_fixed: u64 = 44u64
-    let name_bytes: u64 = file_units * width
-    let data_at_file: u64 = file_at + file_fixed + name_bytes
-    assert bytes.len() == file_at
-    bytes.resize_u8(file_at + file_fixed + name_bytes, 0u8)
-    st_patch_u32(mut bytes, file_at, (file_fixed + name_bytes + payload.len()).to_u32())
-    bytes.put_u32_le(file_at + 4u64, 0x454c4946u32) // "FILE" little-endian
-    st_patch_u32(mut bytes, file_at + 8u64, file_units.to_u32())
-    st_patch_name_n(mut bytes, file_at + file_fixed, "Foo.dat", file_units)
-    bytes.push_str(payload)
-    assert bytes.len() == data_at_file + payload.len()
-    bytes
-}
-
-fn st_patch_name_n(mut out: Vec<u8>, at: u64, name: str, units: u64) {
-    for i in 0u64..units {
-        let c: u32 = if i < name.len() { name.byte(i).to_u32() } else { 0u32 }
-        out.put_u32_le(at + i * 4u64, c)
+test "storage key and safe paths" {
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(key("Data/ItemClasses.datc64", 0x07e47507b4a92e53u64) == 0xa6871c8ffa4a0449u64)}\n"
+    // Current-root key must be case-insensitive over ASCII paths.
+    g_probe = "${g_probe}${(key("Data/Foo.dat", 123u64) == key("data/foo.dat", 123u64))}\n${(!safe("../bad"))}\n${(!safe("/bad"))}\n${(!safe("a/../b"))}\n${(!safe(""))}\n${(!safe("a//b"))}\n${(safe("Data/ItemClasses.datc64"))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "storage/01.txt")
     }
 }
 
-
-test "storage key and safe paths" {
-    assert key("Data/ItemClasses.datc64", 0x07e47507b4a92e53u64) == 0xa6871c8ffa4a0449u64
-    // Current-root key must be case-insensitive over ASCII paths.
-    assert key("Data/Foo.dat", 123u64) == key("data/foo.dat", 123u64)
-    assert !safe("../bad")
-    assert !safe("/bad")
-    assert !safe("a/../b")
-    assert !safe("")
-    assert !safe("a//b")
-    assert safe("Data/ItemClasses.datc64")
-}
-
 test "storage brotli decodes hello" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let encoded: Vec<u8> = [11u8, 2u8, 128u8, 104u8, 101u8, 108u8, 108u8, 111u8, 3u8]
     let decoded = brotli_decode(encoded.view_of(), 5i64)
-    assert decoded.1
-    assert decoded.0.len() == 5u64
-    assert (std.text.from_utf8(decoded.0) ?? "") == "hello"
+    g_probe = "${g_probe}${(decoded.1)}\n${(decoded.0.len() == 5u64)}\n${((std.text.from_utf8(decoded.0) ?? "") == "hello")}\n"
     let bad = brotli_decode(encoded.view_of(), 6i64)
-    assert !bad.1
+    g_probe = "${g_probe}${(!bad.1)}\n"
     let zero = brotli_decode(encoded.view_of(), 0i64)
-    assert !zero.1
+    g_probe = "${g_probe}${(!zero.1)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "storage/02.txt")
+    }
 }
 
 test "storage extracts loose fixture" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let found = load_unindexed("../tests/fixtures/minimal_data", "Data/ItemClasses.datc64")
-        assert found.present && found.readable
-        assert found.data.len() == 22081u64
+        g_probe = "${g_probe}${(found.present && found.readable)}\n${(found.data.len() == 22081u64)}\n"
         let missing = load_unindexed("../tests/fixtures/minimal_data", "../evil")
-        assert !missing.present && !missing.readable
+        g_probe = "${g_probe}${(!missing.present && !missing.readable)}\n"
         let absent = load_unindexed("../tests/fixtures/minimal_data", "Data/NotThere.dat")
-        assert !absent.present && !absent.readable
+        g_probe = "${g_probe}${(!absent.present && !absent.readable)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "storage/03.txt")
     }
 }
 
 test "storage reads GGPK file records and falls back to loose" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let td = std.test.TempDir.with_prefix("bloodggpk")?
         let root = td.path().clone()
-        let archive_data = st_build_ggpk("hello world")
+        let archive_data = pypoe_blood.test.fixture_bytes("core_formats/storage_ggpk.bin")
         std.sys.Fs.write("${root}/Content.ggpk", archive_data) ?? ()
         let hit = load_unindexed(root, "Data/Foo.dat")
-        assert hit.present && hit.readable
-        assert (std.text.from_utf8(hit.data) ?? "") == "hello world"
+        g_probe = "${g_probe}${(hit.present && hit.readable)}\n${((std.text.from_utf8(hit.data) ?? "") == "hello world")}\n"
         // Folded lookup resolves a case-insensitive path.
         let folded = load_unindexed(root, "data/foo.dat")
-        assert folded.present && folded.readable
-        assert (std.text.from_utf8(folded.data) ?? "") == "hello world"
+        g_probe = "${g_probe}${(folded.present && folded.readable)}\n${((std.text.from_utf8(folded.data) ?? "") == "hello world")}\n"
         let miss = load_unindexed(root, "Data/Nope.dat")
-        assert !miss.present && !miss.readable
+        g_probe = "${g_probe}${(!miss.present && !miss.readable)}\n"
         // A loose file appears only when the archive does not contain the file.
         std.sys.Fs.make_dir_all("${root}/Data") ?? ()
         std.sys.Fs.write("${root}/Data/Loose.dat", [1u8, 2u8, 3u8]) ?? ()
         let loose = load_unindexed(root, "Data/Loose.dat")
-        assert loose.present && loose.readable && loose.data.len() == 3u64
+        g_probe = "${g_probe}${(loose.present && loose.readable && loose.data.len() == 3u64)}\n"
         td.close_quiet()
+        pypoe_blood.test.expect_golden(g_probe, "storage/04.txt")
     }
 }
 
 test "storage extraction rejects unsafe trees before writing" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let td = std.test.TempDir.with_prefix("bloodextract")?
         let base = td.path().clone()
         let bad: Vec<ExtractEntry> = [ExtractEntry { path: "a/../b", data: [], is_file: true }]
         let err = extract_tree(base, "root", bad)
-        assert err.contains("Unsafe file system node name")
-        assert !(std.sys.Fs.exists("${base}/root") ?? true)
+        g_probe = "${g_probe}${(err.contains("Unsafe file system node name"))}\n${(!(std.sys.Fs.exists("${base}/root") ?? true))}\n"
         let bad_root: Vec<ExtractEntry> = []
         let err2 = extract_tree(base, "..", bad_root)
-        assert err2 == "Unsafe file system node name: '..'"
+        g_probe = "${g_probe}${(err2 == "Unsafe file system node name: '..'")}\n"
         let good: Vec<ExtractEntry> = [
             ExtractEntry { path: "sub/one.txt", data: [65u8, 66u8], is_file: true },
             ExtractEntry { path: "empty", data: [], is_file: false },
             ExtractEntry { path: "two.txt", data: [67u8], is_file: true },
         ]
-        assert extract_tree(base, "root", good) == ""
+        g_probe = "${g_probe}${(extract_tree(base, "root", good) == "")}\n"
         let one: Vec<u8> = std.sys.Fs.read("${base}/root/sub/one.txt") ?? []
-        assert (std.text.from_utf8(one) ?? "") == "AB"
-        assert std.sys.Fs.exists("${base}/root/empty") ?? false
+        g_probe = "${g_probe}${((std.text.from_utf8(one) ?? "") == "AB")}\n${(std.sys.Fs.exists("${base}/root/empty") ?? false)}\n"
         let two: Vec<u8> = std.sys.Fs.read("${base}/root/two.txt") ?? []
-        assert (std.text.from_utf8(two) ?? "") == "C"
+        g_probe = "${g_probe}${((std.text.from_utf8(two) ?? "") == "C")}\n"
         td.close_quiet()
+        pypoe_blood.test.expect_golden(g_probe, "storage/05.txt")
     }
 }
 
 test "storage directory stream collects relevant paths" {
-    let raw: Vec<u8> = []
-    // Defines: section 0 entries; then uses reference prefixes by code.
-    st_push_u32(mut raw, 0u32)
-    st_push_u32(mut raw, 1u32)
-    raw.push_str("data/\0")
-    st_push_u32(mut raw, 1u32)
-    raw.push_str("balance/\0")
-    st_push_u32(mut raw, 0u32)
-    st_push_u32(mut raw, 2u32)
-    raw.push_str("alpha.datc64\0")
-    st_push_u32(mut raw, 2u32)
-    raw.push_str("beta.dat64\0")
+    provide { std.sys.Host } {
+        let g_probe = ""
+    let raw: Vec<u8> = pypoe_blood.test.fixture_bytes("core_formats/storage_dir_raw.bin")
     let listing = DirectoryScan { game_id: 2i64 }
-    assert collect_directory(mut listing, raw.view_of())
-    assert listing.paths.len() == 2u64
-    assert listing.paths[0] == "data/balance/alpha.datc64"
-    assert listing.paths[1] == "data/balance/beta.dat64"
+    g_probe = "${g_probe}${(collect_directory(mut listing, raw.view_of()))}\n${(listing.paths.len() == 2u64)}\n${(listing.paths[0] == "data/balance/alpha.datc64")}\n${(listing.paths[1] == "data/balance/beta.dat64")}\n"
     // Truncated name without NUL is rejected.
-    assert (raw.pop() ?? 255u8) == 0u8
+    g_probe = "${g_probe}${((raw.pop() ?? 255u8) == 0u8)}\n"
     let bad = DirectoryScan { game_id: 2i64 }
-    assert !collect_directory(mut bad, raw.view_of())
+    g_probe = "${g_probe}${(!collect_directory(mut bad, raw.view_of()))}\n"
 
     // Items are kept only when the folder is relevant; tables-only filters retention.
-    let items: Vec<u8> = []
-    st_push_u32(mut items, 0u32)
-    st_push_u32(mut items, 1u32)
-    items.push_str("metadata/items/armour/\0")
-    st_push_u32(mut items, 0u32)
-    st_push_u32(mut items, 1u32)
-    items.push_str("body.it\0")
-    st_push_u32(mut items, 1u32)
-    items.push_str("ignore.dds\0")
+    let items: Vec<u8> = pypoe_blood.test.fixture_bytes("core_formats/storage_dir_items.bin")
     let scan = DirectoryScan { game_id: 1i64 }
-    assert collect_directory(mut scan, items.view_of())
-    assert scan.paths.len() == 1u64
-    assert scan.paths[0] == "metadata/items/armour/body.it"
+    g_probe = "${g_probe}${(collect_directory(mut scan, items.view_of()))}\n${(scan.paths.len() == 1u64)}\n${(scan.paths[0] == "metadata/items/armour/body.it")}\n"
     let tables = DirectoryScan { game_id: 2i64, tables_only: true }
-    assert collect_directory(mut tables, items.view_of())
-    assert tables.paths.len() == 0u64
-    assert tables.matched == 1i64
+    g_probe = "${g_probe}${(collect_directory(mut tables, items.view_of()))}\n${(tables.paths.len() == 0u64)}\n${(tables.matched == 1i64)}\n"
 
     // Unsafe path components are rejected, and bounds stop oversized scans.
-    let evil: Vec<u8> = []
-    st_push_u32(mut evil, 1u32)
-    evil.push_str("metadata/items/bad/../name.it\0")
+    let evil: Vec<u8> = pypoe_blood.test.fixture_bytes("core_formats/storage_dir_evil.bin")
     let check = DirectoryScan { game_id: 1i64 }
-    assert !collect_directory(mut check, evil.view_of())
+    g_probe = "${g_probe}${(!collect_directory(mut check, evil.view_of()))}\n"
     let bounded = DirectoryScan { game_id: 1i64, matched: 1048576i64 }
-    assert !collect_directory(mut bounded, items.view_of())
+    g_probe = "${g_probe}${(!collect_directory(mut bounded, items.view_of()))}\n"
     let bytes_bounded = DirectoryScan { game_id: 1i64, bytes: 134217728i64 }
-    assert !collect_directory(mut bytes_bounded, items.view_of())
+    g_probe = "${g_probe}${(!collect_directory(mut bytes_bounded, items.view_of()))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "storage/06.txt")
+    }
 }
 
 test "storage unpack decodes Ooz block and rejects bad sizes" {
-    provide { StorageCodec  } {
+    provide { std.sys.Host, StorageCodec  } {
+        let g_probe = ""
         let packed: Vec<u8> = [0x4cu8, 6u8, 97u8, 98u8, 99u8]
         let decoded = unpack(packed.view_of(), 3i64)
-        assert decoded.1
-        assert decoded.0.len() == 3u64
-        assert (std.text.from_utf8(decoded.0) ?? "") == "abc"
-        assert !unpack(packed.view_of(), 0x7fffffff).1
+        g_probe = "${g_probe}${(decoded.1)}\n${(decoded.0.len() == 3u64)}\n${((std.text.from_utf8(decoded.0) ?? "") == "abc")}\n${(!unpack(packed.view_of(), 0x7fffffff).1)}\n"
         let empty: Vec<u8> = []
-        assert !unpack(empty.view_of(), 1i64).1
+        g_probe = "${g_probe}${(!unpack(empty.view_of(), 1i64).1)}\n"
         let truncated: Vec<u8> = [0x4cu8]
-        assert !unpack(truncated.view_of(), 1i64).1
+        g_probe = "${g_probe}${(!unpack(truncated.view_of(), 1i64).1)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "storage/07.txt")
     }
 }
 
 test "storage unpack decodes real Kraken RLE block and rejects corrupt streams" {
-    provide { StorageCodec  } {
+    provide { std.sys.Host, StorageCodec  } {
+        let g_probe = ""
         // Real Kraken run-length stream from tools/runtime_benchmark.py:
         // header 0x8c 0x06, RLE quantum 0x07 0xff 0xff, byte 0x41.
         // The same six bytes decode with pyooz ooz.decompress to 262144 'A's.
         let packed: Vec<u8> = [0x8cu8, 0x06u8, 0x07u8, 0xffu8, 0xffu8, 0x41u8]
         let decoded = unpack(packed.view_of(), 262144i64)
-        assert decoded.1
-        assert decoded.0.len() == 262144u64
-        assert decoded.0[0u64] == 0x41u8
-        assert decoded.0[131072u64] == 0x41u8
-        assert decoded.0[262143u64] == 0x41u8
+        g_probe = "${g_probe}${(decoded.1)}\n${(decoded.0.len() == 262144u64)}\n${(decoded.0[0u64] == 0x41u8)}\n${(decoded.0[131072u64] == 0x41u8)}\n${(decoded.0[262143u64] == 0x41u8)}\n"
         // The compressed stream must not be accepted as stored plain bytes.
         let malformed: Vec<u8> = [0x8cu8, 0x06u8, 0x07u8, 0xffu8, 0x00u8, 0x41u8]
-        assert !unpack(malformed.view_of(), 262144i64).1
+        g_probe = "${g_probe}${(!unpack(malformed.view_of(), 262144i64).1)}\n"
         let cut: Vec<u8> = [0x8cu8, 0x06u8, 0x07u8]
-        assert !unpack(cut.view_of(), 262144i64).1
-        assert !unpack(packed.view_of(), 0i64).1
+        g_probe = "${g_probe}${(!unpack(cut.view_of(), 262144i64).1)}\n${(!unpack(packed.view_of(), 0i64).1)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "storage/08.txt")
     }
 }
+

@@ -1,63 +1,14 @@
 namespace pypoe_blood.game
 
-fn vw_u32(mut out: Vec<u8>, value: i64) {
-    for i in 0..4i64 { out.push(((value >> (i * 8i64)) & 255i64).to_u8()) }
-}
-
-fn vw_u64(mut out: Vec<u8>, value: i64) {
-    for i in 0..8i64 { out.push(((value >> (i * 8i64)) & 255i64).to_u8()) }
-}
-
-fn vw_table(description: str, word: i64, values: Vec<i64>, texts: Vec<str>) -> Table fails { GameError } {
-    let columns = layout(description, word, "")?
-    let tail: Vec<u8> = []
-    for _ in 0..8u64 { tail.push(0xbbu8) }
-    let offsets: Vec<i64> = []
-    let text_at = 0u64
-    let width: i64 = 0i64
-    for column in columns {
-        width += column.size
-        if column.kind == Kind.Text {
-            offsets.push(tail.len().to_i64())
-            let encoded = pypoe_blood.formats.encode_utf16le(texts[text_at].clone(), false)
-            tail.push_bytes(encoded.view_of())
-            for _ in 0..4u64 { tail.push(0u8) }
-            text_at += 1u64
-        } else {
-            offsets.push(0i64)
-        }
-    }
-    let row: Vec<u8> = []
-    for i in 0..columns.len() {
-        let column = columns[i].clone()
-        if column.kind == Kind.Text {
-            vw_u64(mut row, offsets[i])
-        } else if column.kind == Kind.Ref || column.kind == Kind.IntPointer {
-            let used = if word == 4i64 { 4i64 } else { 8i64 }
-            if word == 4i64 { vw_u32(mut row, values[i]) } else { vw_u64(mut row, values[i]) }
-            for _ in used..column.size { row.push(0u8) }
-        } else {
-            for b in 0..column.size {
-                row.push(((values[i] >> (b * 8i64)) & 255i64).to_u8())
-            }
-        }
-    }
-    let raw: Vec<u8> = []
-    vw_u32(mut raw, 1i64)
-    raw.push_bytes(row.view_of())
-    raw.push_bytes(tail.view_of())
-    let table = open_dat(raw, columns, word)
-    assert table.width == width
-    table
+fn vw_open(file: str, description: str) -> Table needs { std.sys.Fs, std.test.Asserts } {
+    let raw = pypoe_blood.test.fixture_bytes("game/${file}")
+    let columns = layout(description, 8i64, "") ?? Vec.new<Column>()
+    open_dat(raw, columns, 8i64)
 }
 
 test "item view reads typed fields from a borrowed reader" {
-    let table = vw_table(
-        "Id:ref|string Name:ref|string ItemClassesKey:ref|out InheritsFrom:ref|string DropLevel:int IsCorrupted:bool Unmodifiable:bool",
-        8i64,
-        [0i64, 0i64, 42i64, 0i64, 72i64, 1i64, 1i64],
-        ["Metadata/Items/Test", "Test Item", "BaseType"],
-    )?
+    provide { std.sys.Host } {
+    let table = vw_open("views_item.bin", "Id:ref|string Name:ref|string ItemClassesKey:ref|out InheritsFrom:ref|string DropLevel:int IsCorrupted:bool Unmodifiable:bool")
     let reader = Reader {}
     assert reader.load(table)
     let item = Item.from(reader, reader.row(0i64))
@@ -69,15 +20,12 @@ test "item view reads typed fields from a borrowed reader" {
     let flags = item.flags()
     assert flags.corrupted
     assert flags.unmodifiable
+    }
 }
 
 test "mod view reads domain, generation and stat slots" {
-    let table = vw_table(
-        "Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int StatsKey1:ref|out Stat1Min:int Stat1Max:int StatsKey2:ref|out Stat2Min:int Stat2Max:int",
-        8i64,
-        [0i64, 0i64, 1i64, 2i64, 68i64, 5i64, 10i64, 15i64, 7i64, 20i64, 25i64],
-        ["Str1", "Strength"],
-    )?
+    provide { std.sys.Host } {
+    let table = vw_open("views_mod.bin", "Id:ref|string Name:ref|string Domain:int GenerationType:int Level:int StatsKey1:ref|out Stat1Min:int Stat1Max:int StatsKey2:ref|out Stat2Min:int Stat2Max:int")
     let reader = Reader {}
     assert reader.load(table)
     let mod_view = Mod.from(reader, reader.row(0i64))
@@ -94,15 +42,12 @@ test "mod view reads domain, generation and stat slots" {
     assert stats[1u64].key.raw == 7i64
     assert stats[1u64].low == 20i64
     assert stats[1u64].high == 25i64
+    }
 }
 
 test "gem view reads active skill identity and flags" {
-    let table = vw_table(
-        "Id:ref|string DisplayedName:ref|string Description:ref|string IsGem:bool HideOnWebsite:bool IsManuallyCasted:bool",
-        8i64,
-        [0i64, 0i64, 0i64, 1i64, 0i64, 1i64],
-        ["Fireball", "Fireball", "Hurls a fiery ball."],
-    )?
+    provide { std.sys.Host } {
+    let table = vw_open("views_gem.bin", "Id:ref|string DisplayedName:ref|string Description:ref|string IsGem:bool HideOnWebsite:bool IsManuallyCasted:bool")
     let reader = Reader {}
     assert reader.load(table)
     let gem = Gem.from(reader, reader.row(0i64))
@@ -113,15 +58,12 @@ test "gem view reads active skill identity and flags" {
     assert flags.gem
     assert !flags.hidden_on_website
     assert gem.is_manually_cast()
+    }
 }
 
 test "passive view reads graph id, stats and kind flags" {
-    let table = vw_table(
-        "Id:ref|string Name:ref|string PassiveSkillGraphId:ushort Stat1Value:int Stat2Value:int Stat3Value:int Stat4Value:int Stat5Value:int IsKeystone:bool IsNotable:bool IsJewelSocket:bool IsAnointmentOnly:bool",
-        8i64,
-        [0i64, 0i64, 1234i64, 1i64, 2i64, 3i64, 4i64, 5i64, 0i64, 1i64, 1i64, 0i64],
-        ["keystone_x", "Test Passive"],
-    )?
+    provide { std.sys.Host } {
+    let table = vw_open("views_passive.bin", "Id:ref|string Name:ref|string PassiveSkillGraphId:ushort Stat1Value:int Stat2Value:int Stat3Value:int Stat4Value:int Stat5Value:int IsKeystone:bool IsNotable:bool IsJewelSocket:bool IsAnointmentOnly:bool")
     let reader = Reader {}
     assert reader.load(table)
     let passive = Passive.from(reader, reader.row(0i64))
@@ -136,15 +78,12 @@ test "passive view reads graph id, stats and kind flags" {
     assert flags.notable
     assert flags.jewel_socket
     assert !flags.anointment_only
+    }
 }
 
 test "stat description view reads flags and category reference" {
-    let table = vw_table(
-        "Id:ref|string IsPublic:bool IsLocal:bool IsWeaponLocal:bool IsVirtual:bool Category:ref|out",
-        8i64,
-        [0i64, 1i64, 0i64, 1i64, 0i64, 9i64],
-        ["base_stats"],
-    )?
+    provide { std.sys.Host } {
+    let table = vw_open("views_stat.bin", "Id:ref|string IsPublic:bool IsLocal:bool IsWeaponLocal:bool IsVirtual:bool Category:ref|out")
     let reader = Reader {}
     assert reader.load(table)
     let stat = StatDescription.from(reader, reader.row(0i64))
@@ -155,4 +94,5 @@ test "stat description view reads flags and category reference" {
     assert flags.weapon_local
     assert !flags.virtual_field
     assert stat.category().raw == 9i64
+    }
 }

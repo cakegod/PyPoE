@@ -1,0 +1,47 @@
+advanced:2:argument COMMAND: invalid choice: 'advanced'
+data:2:argument COMMAND: invalid choice: 'data'
+poe2wiki:2:argument COMMAND: invalid choice: 'poe2wiki'
+dat:2:argument COMMAND: invalid choice: 'dat'
+fetch:2:argument COMMAND: invalid choice: 'fetch'
+Did you mean 'pypoe batch'?
+export:2:argument COMMAND: invalid choice: 'export'
+gem-review:2:argument COMMAND: invalid choice: 'gem-review'
+settings:2:argument COMMAND: invalid choice: 'settings'
+setup:2:argument COMMAND: invalid choice: 'setup'
+update:2:argument COMMAND: invalid choice: 'update'
+pass:--wiki-password|private:2:unrecognized arguments: --wiki-password
+pass:--wiki-password=private:2:unrecognized arguments: --wiki-password
+pass:--debug|--wiki-password|private:2:unrecognized arguments: --wiki-password
+pass:--debug|--wiki-password=private:2:unrecognized arguments: --wiki-password
+pass:--config|my.conf|unique|--wiki-password|private:2:unrecognized arguments: --wiki-password
+pass:--config|my.conf|unique|--wiki-password=private:2:unrecognized arguments: --wiki-password
+pass:unique|--quiet|--wiki-password|private:2:unrecognized arguments: --wiki-password
+pass:unique|--quiet|--wiki-password=private:2:unrecognized arguments: --wiki-password
+pass:unique|export|Widowhail|--wiki-password|private:2:unrecognized arguments: --wiki-password
+pass:unique|export|Widowhail|--wiki-password=private:2:unrecognized arguments: --wiki-password
+pass:config|get|--wiki-password|private:2:unrecognized arguments: --wiki-password
+pass:config|get|--wiki-password=private:2:unrecognized arguments: --wiki-password
+pass:--wiki-password|private:2:unrecognized arguments: --wiki-password
+pass:--wiki-password=private:2:unrecognized arguments: --wiki-password
+pass:unique|--wiki-password|private:2:unrecognized arguments: --wiki-password
+pass:unique|--wiki-password=private:2:unrecognized arguments: --wiki-password
+pass:unique|export|--wiki-password|private:2:unrecognized arguments: --wiki-password
+pass:unique|export|--wiki-password=private:2:unrecognized arguments: --wiki-password
+short:-w|private:2:unrecognized arguments: -w
+short:-wprivate:2:unrecognized arguments: -w
+short:-w=private:2:unrecognized arguments: -w
+short:gem|-w|private:2:unrecognized arguments: -w
+short:gem|-wprivate:2:unrecognized arguments: -w
+short:gem|-w=private:2:unrecognized arguments: -w
+short:gem|-w|private:2:unrecognized arguments: -w
+short:gem|-wprivate:2:unrecognized arguments: -w
+short:gem|-w=private:2:unrecognized arguments: -w
+short:module|export|-w|private:2:unrecognized arguments: -w
+short:module|export|-wprivate:2:unrecognized arguments: -w
+short:module|export|-w=private:2:unrecognized arguments: -w
+flag:--wiki:2:unrecognized arguments: --wiki
+flag:--wiki-password:2:unrecognized arguments: --wiki-password
+flag:--wiki-purge-cache:2:unrecognized arguments: --wiki-purge-cache
+flag:--publish:2:unrecognized arguments: --publish
+confing:2:unrecognized arguments: --confing
+Did you mean '--config'?

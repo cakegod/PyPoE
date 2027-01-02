@@ -1,22 +1,18 @@
 namespace pypoe_blood.profiling
 
 test "evidence headers and mechanic roles" {
-    assert evidence_header() == "article\trevision\tdraft\thold\tline\tkind\tvalue\tdetail\tquote\n"
-    assert set_role("primary")
-    assert set_role("secondary stat set")
-    assert !set_role("grants")
-    assert revision_of("A\t42\tdraft") == "42"
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(evidence_header() == "article\trevision\tdraft\thold\tline\tkind\tvalue\tdetail\tquote\n")}\n${(set_role("primary"))}\n${(set_role("secondary stat set"))}\n${(!set_role("grants"))}\n${(revision_of("A\t42\tdraft") == "42")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "evidence/01.txt")
+    }
 }
 
 test "evidence headers and revision parsing edges" {
-    assert evidence_header().split("\t").len() == 9u64
-    assert evidence_header().ends_with("\n")
-    assert !set_role("secondary")
-    assert set_role("secondary stat set")
-    assert !set_role("")
-    assert !set_role("Primary")
-    assert !set_role("primary ")
-    assert revision_of("single") == ""
-    assert revision_of("A\tB\tC\tD") == "B"
-    assert revision_of("\tB") == "B"
+    provide { std.sys.Host } {
+        let g_probe = ""
+    g_probe = "${g_probe}${(evidence_header().split("\t").len() == 9u64)}\n${(evidence_header().ends_with("\n"))}\n${(!set_role("secondary"))}\n${(set_role("secondary stat set"))}\n${(!set_role(""))}\n${(!set_role("Primary"))}\n${(!set_role("primary "))}\n${(revision_of("single") == "")}\n${(revision_of("A\tB\tC\tD") == "B")}\n${(revision_of("\tB") == "B")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "evidence/02.txt")
+    }
 }
+

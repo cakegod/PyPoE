@@ -1,0 +1,2 @@
+Currency relation tables are not loaded
+0

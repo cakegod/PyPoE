@@ -2,32 +2,33 @@
 namespace pypoe_blood.cli
 
 test "snapshot kind and type expectations produce readable diagnostics" {
-    assert snapshot_kind_name(SnapshotKind.Obj) == "object"
-    assert snapshot_kind_name(SnapshotKind.Arr) == "array"
-    assert snapshot_expect(SnapshotKind.Str, SnapshotKind.Str, "snapshot.json: ", " at `$.name`").1
+    provide { std.sys.Host } {
     let wrong = snapshot_expect(SnapshotKind.Int, SnapshotKind.Str, "snapshot.json: ", " at `$.name`")
-    assert !wrong.1
-    assert wrong.0 == "snapshot.json: Expected `str`, got `int` at `$.name`"
+    let out = "${snapshot_kind_name(SnapshotKind.Obj)}\n${snapshot_kind_name(SnapshotKind.Arr)}\n${snapshot_expect(SnapshotKind.Str, SnapshotKind.Str, "snapshot.json: ", " at `$.name`").1}\n${wrong.1}\n${wrong.0}\n"
+    pypoe_blood.test.expect_golden(out, "cli_items_mods/snapshot_kind.txt")
+    }
 }
 
 test "snapshot metadata requires nonblank source, fetched_at and aliases" {
+    provide { std.sys.Host } {
     let meta = SnapshotMeta { source: Option.Some("https://example"), fetched_at: Option.None, aliases: Vec.new<(str, str)>() }
-    assert validate_snapshot_metadata(meta, "").1
     let blank = SnapshotMeta { source: Option.Some("  "), fetched_at: Option.None, aliases: Vec.new<(str, str)>() }
     let bad = validate_snapshot_metadata(blank, "snapshot: ")
-    assert !bad.1 && bad.0.contains("$.source")
     let aliases = Vec.new<(str, str)>()
     aliases.push((" ", "A"))
     let bad_alias = validate_snapshot_metadata(SnapshotMeta { source: Option.None, fetched_at: Option.None, aliases }, "")
-    assert !bad_alias.1 && bad_alias.0.contains("$.aliases")
+    let out = "${validate_snapshot_metadata(meta, "").1}\n${bad.1}\n${bad.0.contains("$.source")}\n${bad_alias.1}\n${bad_alias.0.contains("$.aliases")}\n"
+    pypoe_blood.test.expect_golden(out, "cli_items_mods/snapshot_meta.txt")
+    }
 }
 
 test "snapshot rows report the required identity fields with 1-based row numbers" {
+    provide { std.sys.Host } {
     let prefix = snapshot_row_prefix("snapshot.json", 1i64)
-    assert prefix == "snapshot.json: unique item 1: "
     let fields: Vec<str> = ["name", "base_item", "class_id"]
-    assert validate_snapshot_required(fields, prefix).1
     let missing: Vec<str> = ["name", "class_id"]
     let error = validate_snapshot_required(missing, prefix)
-    assert !error.1 && error.0 == "snapshot.json: unique item 1: Object missing required field `base_item`"
+    let out = "${prefix}\n${validate_snapshot_required(fields, prefix).1}\n${error.1}\n${error.0}\n"
+    pypoe_blood.test.expect_golden(out, "cli_items_mods/snapshot_rows.txt")
+    }
 }

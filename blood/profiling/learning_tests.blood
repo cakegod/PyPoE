@@ -1,40 +1,35 @@
 namespace pypoe_blood.profiling
 
 test "panel masking, embedding and learning" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let data = Panel {}
     let rows = "I:a\tclass\tC:X\nI:a\tsynonym\tC:X\nI:a\tself\tI:a\nI:a\tname\t=hidden\nI:a\ttag\tT:one\nI:a\ttag\tT:one\nI:b\tclass\tC:Y\nI:b\ttag\tT:two\n"
-    assert data.sample(SampleRequest { text: rows, kind: "I", relation: "class", target: "C:X", held: false })
-    assert data.sample(SampleRequest { text: "I:a\tclass\tC:Y\nI:c\ttag\tT:one\nI:c\tclass\tC:X\nI:d\tclass\tC:X\nI:d\tclass\tC:Y\n", kind: "I", relation: "class", target: "C:X", held: true })
-    assert data.entities.len() == 4u64
-    assert data.entities[0u64].label == 1i32
-    assert data.entities[2u64].label == 1i32
-    assert data.entities[3u64].label == -2i32
+    g_probe = "${g_probe}${(data.sample(SampleRequest { text: rows, kind: "I", relation: "class", target: "C:X", held: false }))}\n${(data.sample(SampleRequest { text: "I:a\tclass\tC:Y\nI:c\ttag\tT:one\nI:c\tclass\tC:X\nI:d\tclass\tC:X\nI:d\tclass\tC:Y\n", kind: "I", relation: "class", target: "C:X", held: true }))}\n${(data.entities.len() == 4u64)}\n${(data.entities[0u64].label == 1i32)}\n${(data.entities[2u64].label == 1i32)}\n${(data.entities[3u64].label == -2i32)}\n"
     let vectors = data.embed()
-    assert vectors[0u64] == vectors[2u64]
+    g_probe = "${g_probe}${(vectors[0u64] == vectors[2u64])}\n"
     let groups = data.communities()
-    assert groups[0u64] == groups[2u64]
-    assert groups[0u64] != groups[1u64]
+    g_probe = "${g_probe}${(groups[0u64] == groups[2u64])}\n${(groups[0u64] != groups[1u64])}\n"
     let model = data.learn()
-    assert model.positive >= 1i64
+    g_probe = "${g_probe}${(model.positive >= 1i64)}\n"
     let net = data.fit(vectors)
-    assert net.score(vectors[0u64]) > net.score(vectors[3u64])
+    g_probe = "${g_probe}${(net.score(vectors[0u64]) > net.score(vectors[3u64]))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "learning/01.txt")
+    }
 }
 
 test "learning rejects empty panels and preserves deterministic embeddings" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let data = Panel {}
-    assert data.sample(SampleRequest { text: "", kind: "I", relation: "class", target: "C:X", held: false })
-    assert !data.sample(SampleRequest { text: "badline", kind: "I", relation: "class", target: "C:X", held: false })
-    assert data.sample(SampleRequest { text: "I:a\tclass\tC:X\nI:a\tsynonym\tC:X\nI:a\ttag\tT:one\nI:b\tclass\tC:Y\nI:b\ttag\tT:one\n", kind: "I", relation: "class", target: "C:X", held: false })
-    assert data.entities.len() == 2u64
-    assert data.entities[0u64].label == 1i32
-    assert data.entities[1u64].label == 0i32
+    g_probe = "${g_probe}${(data.sample(SampleRequest { text: "", kind: "I", relation: "class", target: "C:X", held: false }))}\n${(!data.sample(SampleRequest { text: "badline", kind: "I", relation: "class", target: "C:X", held: false }))}\n${(data.sample(SampleRequest { text: "I:a\tclass\tC:X\nI:a\tsynonym\tC:X\nI:a\ttag\tT:one\nI:b\tclass\tC:Y\nI:b\ttag\tT:one\n", kind: "I", relation: "class", target: "C:X", held: false }))}\n${(data.entities.len() == 2u64)}\n${(data.entities[0u64].label == 1i32)}\n${(data.entities[1u64].label == 0i32)}\n"
     let vectors = data.embed()
-    assert vectors.len() == 2u64
-    assert vectors[0u64] == vectors[1u64]
+    g_probe = "${g_probe}${(vectors.len() == 2u64)}\n${(vectors[0u64] == vectors[1u64])}\n"
     let groups = data.communities()
-    assert groups.len() == 2u64
-    assert groups[0u64] == groups[1u64]
+    g_probe = "${g_probe}${(groups.len() == 2u64)}\n${(groups[0u64] == groups[1u64])}\n"
     let learned = data.learn()
-    assert learned.positive == 1i64
-    assert learned.negative == 1i64
+    g_probe = "${g_probe}${(learned.positive == 1i64)}\n${(learned.negative == 1i64)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "learning/02.txt")
+    }
 }
+

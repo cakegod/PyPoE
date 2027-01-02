@@ -28,22 +28,26 @@ fn reference_view() -> View {
 
 test "embedded evidence escapes raw HTML in the inspector page" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let page = html("{\"id\":\"</script><img src=x>\"}")
-        assert insp_has_text(page, "\\u003c/script>\\u003cimg src=x>")
-        assert !insp_has_text(page, "<img src=x>")
+        g_probe = "${g_probe}${(insp_has_text(page, "\\u003c/script>\\u003cimg src=x>"))}\n${(!insp_has_text(page, "<img src=x>"))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "inspector/01.txt")
     }
 }
 
 test "reference page paginates incoming edges in insertion order" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let v = reference_view()
     let out = v.neighbours(1i64, true, 1i64, 1i64)
-    assert insp_has_text(out, "\"total\":2")
-    assert insp_has_text(out, "\"element\":3")
-    assert !insp_has_text(out, "\"element\":4")
-    assert insp_has_text(out, "\"id\":\"ItemA\"")
+    g_probe = "${g_probe}${(insp_has_text(out, "\"total\":2"))}\n${(insp_has_text(out, "\"element\":3"))}\n${(!insp_has_text(out, "\"element\":4"))}\n${(insp_has_text(out, "\"id\":\"ItemA\""))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "inspector/02.txt")
+    }
 }
 
 test "qualified modifier stat ranges carry both bounds" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let g = Graph {}
     g.table(1i64)
     g.table(1i64)
@@ -64,12 +68,13 @@ test "qualified modifier stat ranges carry both bounds" {
     ]
     let v = View { g: g, ids: ids, specs: specs.clone(), inputs: inputs, root: "", files: [], rules: [] }
     let layout: Vec<pypoe_blood.game.Column> = try { pypoe_blood.game.layout(specs[0].description, 4i64, specs[0].name)? } catch {
-        pypoe_blood.game.GameError.Failure { .. } => { assert(false); [] }
+        pypoe_blood.game.GameError.Failure { .. } => { g_probe = "${g_probe}${((false))}\n"; [] }
     }
     let bytes: Vec<u8> = [1u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 14u8, 0u8, 0u8, 0u8, 18u8, 0u8, 0u8, 0u8, 0xbbu8, 0xbbu8, 0xbbu8, 0xbbu8, 0xbbu8, 0xbbu8, 0xbbu8, 0xbbu8]
     let table = pypoe_blood.game.open_dat(bytes.view_of(), layout, 4i64)
     let out = v.ranges(0i64, table, false)
-    assert insp_has_text(out, "\"id\":\"spell_damage_+%\"")
-    assert insp_has_text(out, "\"minimum\":14,\"maximum\":18")
-    assert insp_has_text(out, "\"lowField\":\"Stat1Min\"")
+    g_probe = "${g_probe}${(insp_has_text(out, "\"id\":\"spell_damage_+%\""))}\n${(insp_has_text(out, "\"minimum\":14,\"maximum\":18"))}\n${(insp_has_text(out, "\"lowField\":\"Stat1Min\""))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "inspector/03.txt")
+    }
 }
+

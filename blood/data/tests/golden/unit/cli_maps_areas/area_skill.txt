@@ -1,0 +1,13 @@
+|1|skill_FireballPlayer.txt|{{Skill
+|gem_description                         = Hurls a fiery ball<br>Explodes
+|active_skill_name                       = Fireball
+|skill_id                                = FireballPlayer
+|cast_time                               = 1.0
+|primary_attribute                       = intelligence
+}}||skill_FireballPlayer.lua|return {
+    ["gem_description"] = "Hurls a fiery ball<br>Explodes",
+    ["active_skill_name"] = "Fireball",
+    ["skill_id"] = "FireballPlayer",
+    ["cast_time"] = "1.0",
+    ["primary_attribute"] = "intelligence",
+}|Invalid PoE 1 attribute 9

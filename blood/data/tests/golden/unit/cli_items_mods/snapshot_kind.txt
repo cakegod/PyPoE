@@ -1,0 +1,5 @@
+object
+array
+true
+false
+snapshot.json: Expected `str`, got `int` at `$.name`

@@ -4,40 +4,40 @@ namespace pypoe_blood.monsters
 // level: valid anchored patterns select the same row, malformed patterns fail
 // to compile, and execution errors are distinct from non-matches.
 test "monster filter regex selection contract" {
-    provide { pypoe_blood.selection.SelectionRegex  } {
+    provide { std.sys.Host, pypoe_blood.selection.SelectionRegex  } {
+        let g_probe = ""
         for pattern in ["^Any$$", "Any$$", "(?=Any)Any$$", "^(?!Other)(?:Any|AnotherNeverPresent)$$"] {
             let ebuf = Vec.filled(512u64, 0u8)
             let err = ebuf.view_of_mut()
             let handle = pypoe_blood.selection.compile(std.bytes.of_str(pattern).view_of(), mut err)
-            assert handle != 0u64
+            g_probe = "${g_probe}${(handle != 0u64)}\n"
             let result = pypoe_blood.selection.match_start(handle, std.bytes.of_str("Any").view_of(), mut err)
-            assert result == 1i32
-            assert ebuf[0] == 0u8
+            g_probe = "${g_probe}${(result == 1i32)}\n${(ebuf[0] == 0u8)}\n"
             pypoe_blood.selection.close(handle)
         }
         for invalid in ["(", "[", "\\C"] {
             let ebuf = Vec.filled(512u64, 0u8)
             let err = ebuf.view_of_mut()
             let handle = pypoe_blood.selection.compile(std.bytes.of_str(invalid).view_of(), mut err)
-            assert handle == 0u64
-            assert ebuf[0] != 0u8
+            g_probe = "${g_probe}${(handle == 0u64)}\n${(ebuf[0] != 0u8)}\n"
             pypoe_blood.selection.close(handle)
         }
+        pypoe_blood.test.expect_golden(g_probe, "filter_cli/01.txt")
     }
 }
 
 test "monster filter regex contract distinguishes non matches and empty subjects" {
-    provide { pypoe_blood.selection.SelectionRegex  } {
+    provide { std.sys.Host, pypoe_blood.selection.SelectionRegex  } {
+        let g_probe = ""
         let ebuf = Vec.filled(512u64, 0u8)
         let err = ebuf.view_of_mut()
         let handle = pypoe_blood.selection.compile(std.bytes.of_str("^Any$").view_of(), mut err)
-        assert handle != 0u64
-        assert pypoe_blood.selection.match_start(handle, std.bytes.of_str("Other").view_of(), mut err) == 0i32
-        assert pypoe_blood.selection.match_start(handle, std.bytes.of_str("").view_of(), mut err) == 0i32
+        g_probe = "${g_probe}${(handle != 0u64)}\n${(pypoe_blood.selection.match_start(handle, std.bytes.of_str("Other").view_of(), mut err) == 0i32)}\n${(pypoe_blood.selection.match_start(handle, std.bytes.of_str("").view_of(), mut err) == 0i32)}\n"
         pypoe_blood.selection.close(handle)
         let empty_handle = pypoe_blood.selection.compile(std.bytes.of_str("^$").view_of(), mut err)
-        assert empty_handle != 0u64
-        assert pypoe_blood.selection.match_start(empty_handle, std.bytes.of_str("").view_of(), mut err) == 1i32
+        g_probe = "${g_probe}${(empty_handle != 0u64)}\n${(pypoe_blood.selection.match_start(empty_handle, std.bytes.of_str("").view_of(), mut err) == 1i32)}\n"
         pypoe_blood.selection.close(empty_handle)
+        pypoe_blood.test.expect_golden(g_probe, "filter_cli/02.txt")
     }
 }
+

@@ -1,0 +1,4 @@
+return {
+    ["name"] = "Deadeye",
+    ["flavour_text"] = "''A marksman''",
+}

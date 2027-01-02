@@ -1,0 +1,5 @@
+return {
+    ["rarity_id"] = "normal",
+    ["name"] = "Crude Bow",
+    ["class_id"] = "Bow",
+}

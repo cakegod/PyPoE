@@ -1,0 +1,14 @@
+return {
+    ["rarity_id"] = "normal",
+    ["name"] = "Test Belt",
+    ["class_id"] = "Belt",
+    ["size_x"] = "2",
+    ["size_y"] = "1",
+    ["drop_rarities_ids"] = "unique",
+    ["drop_level"] = "5",
+    ["tags"] = "inherited_tag",
+    ["metadata_id"] = "Metadata/Items/Belts/TestBelt",
+    ["help_text"] = "Right click [[Test|this]] item.",
+    ["required_level"] = "5",
+    ["implicit1"] = "BeltImplicitCharmSlots2",
+}

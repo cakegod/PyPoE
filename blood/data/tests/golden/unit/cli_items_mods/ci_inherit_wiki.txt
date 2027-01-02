@@ -1,0 +1,14 @@
+{{Item
+|name = Test Belt
+|class_id = Belt
+|rarity_id = normal
+|metadata_id = Metadata/Items/Belts/TestBelt
+|size_x = 2
+|size_y = 1
+|tags = inherited_tag
+|drop_level = 5
+|required_level = 5
+|help_text = Right click [[Test|this]] item.
+|drop_rarities_ids = unique
+|implicit1 = BeltImplicitCharmSlots2
+}}

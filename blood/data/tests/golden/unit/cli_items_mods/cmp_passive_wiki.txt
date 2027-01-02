@@ -1,0 +1,7 @@
+{{Passive skill
+|id                                  = PassiveLava
+|name                                = Lava Lash
+|flavour_text                        = Line one<br>Line two
+|icon                                = lavalash
+|stat_text                           = 
+}}

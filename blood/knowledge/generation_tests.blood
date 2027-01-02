@@ -39,6 +39,8 @@ fn clean_dir(path: str) needs { std.sys.Fs } {
 }
 
 test "generation integrity round-trips and rejects truncation" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let fixture = gen_fixture()
     let g = fixture.0
     let ids = fixture.1
@@ -47,77 +49,73 @@ test "generation integrity round-trips and rejects truncation" {
     let bytes = pack(g, ids)
     let restored = Graph {}
     let keys = Identities {}
-    assert unpack(bytes.view_of(), mut restored, mut keys)
-    assert consistent(restored, keys, specs, inputs, 2i64)
-    assert edges_equal(restored.edges, g.edges)
-    assert keys.identity(1i64) == "SkillB"
+    g_probe = "${g_probe}${(unpack(bytes.view_of(), mut restored, mut keys))}\n${(consistent(restored, keys, specs, inputs, 2i64))}\n${(edges_equal(restored.edges, g.edges))}\n${(keys.identity(1i64) == "SkillB")}\n"
     restored.relations[0].column = 2i64
-    assert !consistent(restored, keys, specs, inputs, 2i64)
+    g_probe = "${g_probe}${(!consistent(restored, keys, specs, inputs, 2i64))}\n"
     restored.relations[0].column = 0i64
     keys.ends[1] = -1i64
-    assert !consistent(restored, keys, specs, inputs, 2i64)
+    g_probe = "${g_probe}${(!consistent(restored, keys, specs, inputs, 2i64))}\n"
     for i in 0u64..bytes.len() {
         let bad = Graph {}
         let unused = Identities {}
-        assert !unpack(bytes[0u64..i], mut bad, mut unused)
+        g_probe = "${g_probe}${(!unpack(bytes[0u64..i], mut bad, mut unused))}\n"
+    }
+        pypoe_blood.test.expect_golden(g_probe, "generation/01.txt")
     }
 }
 
 test "content objects are addressed by SHA-256 and validated on read" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let root = "../.cache/knowledge-test-objects"
         clean_dir(root)
         let store = Store { root: root.clone() }
         let abc: [u8] = "abcdef"
         let hash = store.publish(abc)
-        assert hash == k_sha256(abc)
-        assert store.publish(abc) == hash
-        assert store.reused == 1i64
+        g_probe = "${g_probe}${(hash == k_sha256(abc))}\n${(store.publish(abc) == hash)}\n${(store.reused == 1i64)}\n"
         let cd: [u8] = "cd"
         let object = digest(cd)
         let segment = Input { path: "A.dat", rows: 1i64, status: "ok", object: object, block_id: hash.clone(), offset: 2i64, size: 2i64 }
         let read: Vec<u8> = []
-        assert read_segment(root, segment, mut read)
-        assert k_bytes_eq(read.view_of(), cd)
+        g_probe = "${g_probe}${(read_segment(root, segment, mut read))}\n${(k_bytes_eq(read.view_of(), cd))}\n"
         let short: [u8] = "abc"
-        assert k_write_atomic("$root/$hash", short)
+        g_probe = "${g_probe}${(k_write_atomic("$root/$hash", short))}\n"
         read.clear()
-        assert !read_segment(root, segment, mut read)
+        g_probe = "${g_probe}${(!read_segment(root, segment, mut read))}\n"
         read.clear()
-        assert !read_object(root, hash, mut read)
-        assert store.publish(abc) == hash
-        assert store.written == 2i64
+        g_probe = "${g_probe}${(!read_object(root, hash, mut read))}\n${(store.publish(abc) == hash)}\n${(store.written == 2i64)}\n"
         let obj: Vec<u8> = []
-        assert read_object(root, hash, mut obj)
-        assert k_bytes_eq(obj.view_of(), abc)
-        assert !read_object(root, "../escape", mut read)
+        g_probe = "${g_probe}${(read_object(root, hash, mut obj))}\n${(k_bytes_eq(obj.view_of(), abc))}\n${(!read_object(root, "../escape", mut read))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "generation/02.txt")
     }
 }
 
 test "indexed assets isolate archived and missing files from loose files" {
     provide { std.sys.Host , pypoe_blood.game.SchemaStore.Live } {
+        let g_probe = ""
         let data: Vec<u8> = []
         let archived: [u8] = "archived"
         append_file(mut data, "metadata/test.it", archived, true)
         append_file(mut data, "metadata/missing.it", [], false)
         let index = AssetIndex {}
-        assert mount_files(data.view_of(), mut index)
+        g_probe = "${g_probe}${(mount_files(data.view_of(), mut index))}\n"
         let root = "../.cache/knowledge-test-assets"
         clean_dir(root)
         let local: [u8] = "not archived"
-        assert k_write_atomic("$root/local.it", local)
+        g_probe = "${g_probe}${(k_write_atomic("$root/local.it", local))}\n"
         let local_hit = load_asset(root, "local.it", index)
-        assert !local_hit.1 && !local_hit.2
+        g_probe = "${g_probe}${(!local_hit.1 && !local_hit.2)}\n"
         let missing = load_asset(root, "metadata/missing.it", index)
-        assert missing.1 && !missing.2
+        g_probe = "${g_probe}${(missing.1 && !missing.2)}\n"
         let found = load_asset(root, "Metadata/Test.it", index)
-        assert found.1 && found.2
-        assert k_bytes_eq(found.0.view_of(), archived)
+        g_probe = "${g_probe}${(found.1 && found.2)}\n${(k_bytes_eq(found.0.view_of(), archived))}\n"
         let broken = AssetIndex {}
-        assert !mount_files(data[0u64..data.len() - 1u64], mut broken)
+        g_probe = "${g_probe}${(!mount_files(data[0u64..data.len() - 1u64], mut broken))}\n"
         let unsafe_data: Vec<u8> = []
         append_file(mut unsafe_data, "../escape.it", [], true)
         let traversal = AssetIndex {}
-        assert !mount_files(unsafe_data.view_of(), mut traversal)
+        g_probe = "${g_probe}${(!mount_files(unsafe_data.view_of(), mut traversal))}\n"
+        pypoe_blood.test.expect_golden(g_probe, "generation/03.txt")
     }
 }
+

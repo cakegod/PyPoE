@@ -236,3 +236,12 @@ test "gem audit sorts missing and partial evidence and report keeps utf8" {
     let z = out.find("\"zeta_stat\"") catch { std.NotFound { .. } => u64.MAX }
     assert a < b && b < z
 }
+
+test "gem folding keeps delimiters and suggestion fallback" {
+    assert gem_fold("Straße", 0i64).len() > 0u64
+    assert gem_fold("FireBall", 2i64) == "fireball"
+    assert gem_fold("Fire Ball!", 2i64) == "fireball"
+    assert gem_fold("Fire Ball!", 0i64) == "fire ball!"
+    assert gem_repr("a|b") == "'a|b'"
+    assert gem_suggestion(["Fireball", "Frostbolt"], "fireball") == " Did you mean Fireball?"
+}

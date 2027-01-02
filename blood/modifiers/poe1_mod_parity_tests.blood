@@ -6,6 +6,8 @@ fn parity_stat(id: str, low: i64, high: i64) -> pypoe_blood.game.Stat {
 }
 
 test "conflicting poe1 mods fail instead of publishing partial rows" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let rolls = [
         parity_stat("monster_dropped_item_rarity_+%", 100i64, 100i64),
         parity_stat("monster_dropped_item_rarity_+%", 200i64, 200i64),
@@ -15,23 +17,32 @@ test "conflicting poe1 mods fail instead of publishing partial rows" {
         ""
     } catch {
         ModError.Conflict { id, stat } => "Conflicting amounts for ${stat} in ${id}",
-        ModError.InvalidFormat { .. } => "unexpected", ModError.SelectionSize { .. } => "unexpected", ModError.InvalidRow { .. } => "unexpected", ModError.OutOfRange { .. } => "unexpected",
+        ModError.InvalidFormat { .. } => "unexpected",
+        ModError.SelectionSize { .. } => "unexpected",
+        ModError.InvalidRow { .. } => "unexpected",
+        ModError.OutOfRange { .. } => "unexpected",
     }
-    assert error == "Conflicting amounts for monster_dropped_item_rarity_+% in MapEndgameBossBonusRarity"
+    g_probe = "${g_probe}${(error == "Conflicting amounts for monster_dropped_item_rarity_+% in MapEndgameBossBonusRarity")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "poe1_mod_parity/01.txt")
+    }
 }
 
 test "poe2 conflicts are omitted and reported in sorted order" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let rolls = [
         parity_stat("dummy_stat_display_nothing", 1i64, 1i64),
         parity_stat("dummy_stat_display_nothing", 2i64, 2i64),
     ]
     let merged = merge_rolls(false, "Modifier", rolls)?
-    assert merged.values.len() == 0u64
-    assert merged.conflicts.len() == 1u64
-    assert merged.conflicts[0u64] == "dummy_stat_display_nothing"
+    g_probe = "${g_probe}${(merged.values.len() == 0u64)}\n${(merged.conflicts.len() == 1u64)}\n${(merged.conflicts[0u64] == "dummy_stat_display_nothing")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "poe1_mod_parity/02.txt")
+    }
 }
 
 test "five equal raw slots keep one logical description" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let rolls = [
         parity_stat("monster_dropped_item_rarity_+%", 30000i64, 30000i64),
         parity_stat("monster_dropped_item_rarity_+%", 30000i64, 30000i64),
@@ -40,20 +51,23 @@ test "five equal raw slots keep one logical description" {
         parity_stat("monster_dropped_item_rarity_+%", 30000i64, 30000i64),
     ]
     let poe1 = merge_rolls(true, "MapPinnacleBossBonusRarity", rolls)?
-    assert poe1.retained.len() == 5u64
-    assert poe1.values.len() == 1u64
+    g_probe = "${g_probe}${(poe1.retained.len() == 5u64)}\n${(poe1.values.len() == 1u64)}\n"
     let poe2 = merge_rolls(false, "MapPinnacleBossBonusRarity", rolls)?
-    assert poe2.values.len() == 1u64
-    assert poe2.conflicts.len() == 0u64
+    g_probe = "${g_probe}${(poe2.values.len() == 1u64)}\n${(poe2.conflicts.len() == 0u64)}\n"
+        pypoe_blood.test.expect_golden(g_probe, "poe1_mod_parity/03.txt")
+    }
 }
 
 test "inverted stats and domain titles match the client contract" {
+    provide { std.sys.Host } {
+        let g_probe = ""
     let mana = inverted(parity_stat("base_mana_cost_+_with_channelling_skills", -10i64, -20i64))
-    assert mana.low == 10i64 && mana.high == 20i64
+    g_probe = "${g_probe}${(mana.low == 10i64 && mana.high == 20i64)}\n"
     let life = inverted(parity_stat("base_maximum_life", -55i64, -55i64))
-    assert life.low == -55i64 && life.high == -55i64
+    g_probe = "${g_probe}${(life.low == -55i64 && life.high == -55i64)}\n"
     let untouched = inverted(parity_stat("base_strength", -5i64, 8i64))
-    assert untouched.low == -5i64 && untouched.high == 8i64
-    assert mod_title("heist_area") == "Heist Area"
-    assert mod_title("monster") == "Monster"
+    g_probe = "${g_probe}${(untouched.low == -5i64 && untouched.high == 8i64)}\n${(mod_title("heist_area") == "Heist Area")}\n${(mod_title("monster") == "Monster")}\n"
+        pypoe_blood.test.expect_golden(g_probe, "poe1_mod_parity/04.txt")
+    }
 }
+

@@ -373,3 +373,88 @@ All measured routes are equal or faster after the round 18 changes.
   way to return a view field without the four documented copy wrappers.
 - The code size is at 513,979 tokens after round 17 (-1,152); the token map is
   committed and the `100k` goal still needs larger cuts in later rounds.
+
+## Changed in round 19
+
+Job 1 extended `tools/blood/schema-gen` to generate and check one Blood
+row-accessor file per domain area from `blood/data/row-views.tsv`. The manifest
+has 27 tables and 96 scalar/list fields; a field suffix `:o` emits an optional
+read and `:s` emits a setter. Generated output is 5 files, 908 lines and 6,828
+tokens: `areas.blood` 378, `game.blood` 2,275, `gems.blood` 1,996,
+`items.blood` 289 and `maps.blood` 1,890. The shared hand-written table engine
+is `blood/game/table_fields.blood` (1,065 tokens). The generator emits row
+wrappers, typed reads, optional reads, setters, list fields and scalar field
+emitters; it emits no behavior rule. `_emit_fields` exists for every manifest
+table but no migrated projection loop maps every field 1:1 without renaming,
+quoting or condition rules, so those loops stay typed Blood. Game views,
+catalog lookup, item components, area export and map batch reads now use the
+generated row layer. Existing handwritten table-read copies replaced by the
+generated accessors were removed.
+
+Job 2 moved gem field-order and table-plan tables to
+`blood/data/gem-field-order.tsv` and `blood/data/gem-table-specs.tsv`, with
+columns documented in `blood/data/LEGEND.md`. The pure gem callers and tests do
+not have the `std.sys.Fs` capability, so `gem_core.blood` and `tables.blood`
+keep marked const mirrors of those two TSVs; they must stay in sync. Gem
+section and review reads use generated gem row accessors and the shared
+`field_*` engine. The review/export path remains on the existing shared
+`pypoe_blood.publish.publish_pages` skeleton; no second publish path was added.
+Dead gem fields removed with the migration: `GemResources.index`,
+`GemTableRequest.layout`, `GemAudit.strings`, `GemAudit.numbers`,
+`GemBatch.bytes/cells/strings`, `ArticleResult.after`. Goldens and gem JSON
+stay byte-identical.
+
+Additional removal (separate commit `d2d6711a3`): `blood/bench`,
+`blood/profiling` and `blood/knowledge` had no calls from the shipped CLI or
+production code. Only 27 test files (including two CLI tests) reached them.
+Removing the three directories and those two CLI tests deleted 45 production
+files (44 `.blood` plus `inspector.html`) and 27 test files. The test count
+moved from 541 to 469; all 469 pass and all 94 goldens pass.
+
+Token checkpoints (hand-written production / generated / test / total):
+
+| Checkpoint | Hand-written production | Generated | Test | Total |
+|---|---:|---:|---:|---:|
+| Start (`114de8d49`) | 374,004 (208 files) | 0 | 95,259 (141 files) | 469,263 |
+| After Job 1 (`37ecf8ea3`) | 374,426 | 6,828 (5 files) | 95,259 | 476,513 |
+| After Job 2 (`726da4e5f`) | 373,926 | 6,828 | 95,259 | 476,013 |
+| After module removal (`d2d6711a3`) | 331,412 (165 files) | 6,828 | 84,091 (114 files) | 422,331 |
+
+Job 1 adds the generated layer and shared engine, so total and hand-written
+production rise until later jobs and the module removal pay them back. Final
+cuts from the start:
+
+- Hand-written production: 374,004 -> 331,412, cut 42,592 (-11.39%).
+- Generated: +6,828.
+- Production including generated: 374,004 -> 338,240, cut 35,764 (-9.56%).
+- Test: 95,259 -> 84,091, cut 11,168 (-11.72%).
+- Total: 469,263 -> 422,331, cut 46,932 (-10.00%).
+- Gap to the 100k total goal: 322,331 tokens (hand-written production gap:
+  231,412; production including generated gap: 238,240).
+
+Checks: `tools/blood/schema-check` ok (2,511 layouts, 1,699 header records);
+root and `blood` checks ok; `blood` lint 0 findings with
+`blood/blood-lint.json` unchanged; release build ok; tests 469/469; golden
+verification 94/94.
+
+## Paired timings (round 19)
+
+Old binary: `/tmp/r19_old_bin`, built in a detached worktree at
+`114de8d49`. New binary: `blood/pypoe_blood` built at this round. Both are
+pinned to CPU 2 with alternating old/new order and the golden `LD_LIBRARY_PATH`;
+values are medians in milliseconds. The shared VM was noisy, so routes with
+initial variation were rerun at the listed run count.
+
+| Real-data route | Runs | Old wall (ms) | New wall (ms) | Change |
+|---|---:|---:|---:|---:|
+| `table export --game 1 ... ItemClasses` | 15 | 81 | 80 | -1% |
+| `mod export --game 1 ... --id Strength1` | 11 | 398 | 384 | -4% |
+| `item export --game 1 ... --filter-id SkillGemFireball` | 21 | 469 | 453 | -3% |
+| `item export --game 2 ... --filter-id Fireball` | 41 | 539 | 512 | -5% |
+| `passive export --game 2 ... --id attributes1` | 11 | 681 | 639 | -6% |
+| `mod export --game 2 ... --id Strength1` | 11 | 468 | 463 | -1% |
+| `gem find --game 2 ... Fire` | 81 | 108 | 102 | -6% |
+| `gem inspect --game 2 ... Fireball` | 7 | 482 | 482 | 0% |
+| `module export tags ...` | 15 | 83 | 83 | 0% |
+
+All listed medians are equal or faster after the round 19 changes.

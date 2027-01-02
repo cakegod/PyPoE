@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/installation.test.goose
 namespace pypoe_blood.root
 
 test "standalone clients are found with default schema paths" {

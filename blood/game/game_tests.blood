@@ -1,4 +1,3 @@
-// Goose suite: goose/game/tests/readers.test.goose
 namespace pypoe_blood.game
 
 fn t_write_u16(mut out: Vec<u8>, value: i64) {

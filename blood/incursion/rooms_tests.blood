@@ -1,6 +1,5 @@
 namespace pypoe_blood.incursion
 
-// Goose suite: goose/incursion/tests/rooms.test.goose
 
 test "incursion titles" {
     assert incursion_title("English", "QueensChambersII", "Royal Room") == "Royal Room (tier 2)"

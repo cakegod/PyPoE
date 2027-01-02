@@ -1,4 +1,3 @@
-// Goose source: goose/item_history.goose
 // Consecutive-word history matching and version ordering for item removals.
 namespace pypoe_blood.root
 

@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/common.test.goose
 // Kept in the storage namespace to exercise the same private extract_tree
 // implementation used by the storage area.
 namespace pypoe_blood.storage

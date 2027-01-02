@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/local_client.test.goose
 // The CLI client harness is covered through the table/CLI helpers; this asserts
 // the loose-data language resolution rules the client relies on.
 namespace pypoe_blood.root

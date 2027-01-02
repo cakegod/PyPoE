@@ -1,5 +1,4 @@
 // Real gem table plan, catalogue loading and CLI export contracts.
-// Covers the goose/gems/tables.goose pipeline and gem export boundaries.
 namespace pypoe_blood.gems
 
 fn gpt_build_fixture(root: str) -> bool needs { std.sys.Fs } {
@@ -304,7 +303,7 @@ test "gem package writes drafts, manifest and decoded artwork" {
             ("ItemVisualIdentity", pypoe_blood.root.TestDatValue.Int(0i64)),
         ]]
         assert pypoe_blood.root.td_build_table(root, "1.0.0.5.2", "BaseItemTypes", base_rows)
-        let dds = std.sys.Fs.read("../goose/tests/fixtures/artwork/bgra.dds") ?? Vec.new<u8>()
+        let dds = std.sys.Fs.read("../tests/fixtures/artwork/bgra.dds") ?? Vec.new<u8>()
         assert dds.len() > 0u64
         assert pypoe_blood.root.td_write("${root}/Art/Textures/test.dds", dds)
         let target = td.join("pkg") ?? ""

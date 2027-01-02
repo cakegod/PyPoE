@@ -1,4 +1,3 @@
-// Goose source: goose/profiling/render_inputs.goose
 namespace pypoe_blood.profiling
 
 pub fn non_render_column(table: str, column: str) -> bool {

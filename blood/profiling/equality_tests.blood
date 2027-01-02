@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/equality.test.goose
 namespace pypoe_blood.profiling
 
 test "exact rewrite equivalence" {

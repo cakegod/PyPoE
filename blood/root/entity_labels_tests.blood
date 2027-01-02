@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/entity_labels.test.goose
 namespace pypoe_blood.root
 
 test "dense entity labels follow table row order and missing cells are empty" {

@@ -211,7 +211,6 @@ fn escape_rows_needed(t: pypoe_blood.game.Table, opts: JsonOptions) -> bool {
     false
 }
 
-/// Write one table object into `out`, byte-identical to Goose/Python's
 /// `write_tables` for the same inputs and options.
 priv fn write_json_table(
     mut out: Vec<u8>,

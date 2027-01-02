@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/dat_pointers.test.goose
 namespace pypoe_blood.root
 
 test "dat pointer numeric values invert pointer order for both word sizes" {

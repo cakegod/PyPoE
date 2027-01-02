@@ -1,4 +1,3 @@
-// Port of goose/drafts.goose: pure local-path and draft file helpers.
 namespace pypoe_blood.root
 
 
@@ -40,7 +39,6 @@ pub fn lua_field(mut out: str, key: str, value: str) {
     out.push("\",\n")
 }
 
-/// Escape a review note with the same printable form as Goose.
 pub fn draft_review_escape(note: str) -> str {
     let line = ""
     for i in 0u64..note.len() {

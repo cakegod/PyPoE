@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/quality.test.goose
 // Contracts: quality stat pairs, breakpoint ordering and alternate quality lines.
 namespace pypoe_blood.gems
 

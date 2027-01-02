@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/passive_rows.test.goose
 // Contracts: passive icon names and linked row order.
 namespace pypoe_blood.game
 

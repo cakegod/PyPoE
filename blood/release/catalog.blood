@@ -1,5 +1,4 @@
 namespace pypoe_blood.release
-// Goose suite: goose/release/catalog.goose
 // Idempotent Scribunto catalog writer. Shards are content addressed Lua data
 // literals; no Lua code is executed while reading or validating them.
 @derive(Eq, Copy)
@@ -106,7 +105,6 @@ pub fn valid_digest(text: str) -> bool {
     pypoe_blood.source.valid_sha256(std.bytes.of_str(text).view_of())
 }
 
-/// SHA-256 hex digest, byte-identical to Goose's catalog_digest.
 fn sha256_hex(digest: [u8; 32]) -> str {
     let hex = "0123456789abcdef"
     let out: str = ""
@@ -204,7 +202,6 @@ pub fn lua_map_literal(key: str, value: str) -> str {
     out
 }
 
-/// Lua number literal using the same shortest decimal rules as Goose.
 pub fn lua_float_literal(mut out: str, value: f64) -> bool {
     if !std.f64.is_finite(value) { return false }
     if value == 0.0 {

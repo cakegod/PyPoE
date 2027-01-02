@@ -1,4 +1,3 @@
-// Goose source: goose/bench/derive_graph.goose
 // A single all-vertex marked-ancestor pass and repeated bounded walks compute
 // the same saturated nearest-mark state on a synthetic diamond-chain graph.
 namespace pypoe_blood.bench
@@ -37,7 +36,6 @@ pub fn build_derive_graph(n: i64, arcs: [DeriveArc], mode: DeriveMode) -> BenchG
     graph
 }
 
-/// Build the exact diamond-chain fixture from Goose: blocks diamonds plus
 /// duplicate arcs every 7 blocks and extra marks every 23 blocks.
 pub fn diamond_chain(blocks: i64) -> (BenchGraph, Vec<bool>) {
     let n = blocks * 3i64 + 1i64

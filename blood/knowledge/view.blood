@@ -1,6 +1,5 @@
 namespace pypoe_blood.knowledge
 
-// Entity lookup labels and JSON reference views. Unlike Goose out-parameters,
 // the Blood port returns newly built strings (functional style, no aliasing).
 
 fn k_endpoint(v: View, node: i64) -> str {
@@ -11,7 +10,6 @@ fn k_endpoint(v: View, node: i64) -> str {
 }
 
 /// Page of incoming or outgoing edges as JSON. Iteration follows the graph's
-/// insertion-order linked lists (newest edge first), like Goose's graph walk.
 pub fn View.neighbours(v: View, node: i64, incoming: bool, offset: i64, limit: i64) -> str {
     let out = "{\"edges\":["
     let total: i64 = 0i64

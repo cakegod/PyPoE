@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/packaged_gem.test.goose
 // Contracts: package artwork stems and the offline package preconditions.
 namespace pypoe_blood.root
 

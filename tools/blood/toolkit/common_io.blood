@@ -42,16 +42,6 @@ pub fn walk_suffix(dir: str, rel: str, suffix: str, mut out: Vec<str>) needs { s
     }
 }
 
-pub fn goose_dir_env(root: str) -> Vec<str> needs { std.sys.Fs } {
-    let out: Vec<str> = Vec.new<str>()
-    for entry in [("GOOSE_HOME", "home"), ("TMPDIR", "tmp"), ("XDG_CACHE_HOME", "xdg")] {
-        let path = "${root}/.cache/goose/${entry.1}"
-        make_dirs(path)
-        out.push("${entry.0}=${path}")
-    }
-    out
-}
-
 pub fn collect_tree(path: str, root_base: str, mut out: Vec<(str, str)>) needs { std.sys.Fs } {
     let entries = try { std.sys.Fs.list(path)? } catch { std.sys.IoError { .. } => return }
     let names: Vec<str> = Vec.new<str>()

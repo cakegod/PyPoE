@@ -1,4 +1,3 @@
-// Ascendancy export driver, ported from goose/wiki.goose `ascendancies`.
 namespace pypoe_blood.root
 
 fn wa_version_at_least(patch: str, minimum: str) -> bool {

@@ -2,7 +2,6 @@
 namespace pypoe_blood.root
 
 
-// ----------------------- full module exporters (Goose) -----------------------
 
 
 
@@ -43,7 +42,6 @@ pub fn m_lua_key(text: str) -> str {
 }
 
 
-/// Tag module (goose/wiki.goose:tag_module).
 pub fn tag_module(t: pypoe_blood.game.Table, gem: bool) -> Vec<ModulePage> fails { RootError } {
     let pages: Vec<ModulePage> = Vec.new<ModulePage>()
     let body = if gem { "local data = {}\ndata.tags = {\n" } else { "local data = {\n" }

@@ -1,4 +1,3 @@
-// Goose source: goose/item_currency1.goose
 // PoE 1 currency, card, quest and fragment relation cache.
 namespace pypoe_blood.root
 
@@ -25,7 +24,6 @@ pub fn item1_currency_kind(kind: str) -> bool {
 
 /// Load the PoE 1 currency, quest, divination card, fragment and oil tables
 /// once and index their BaseItemTypes rows. `base` is accepted for parity with
-/// the Goose signature and future row validation.
 pub fn init_item_currency1(mut e: ItemCurrency1, mut rich: HarvestLinks, root: str, build: str, lang: str, base: pypoe_blood.game.Table, src: CiSource, pre_mods: pypoe_blood.game.Table, pre_client: pypoe_blood.game.Table) needs { std.sys.Fs, pypoe_blood.storage.StorageCodec } {
     if e.tables.len() > 0u64 { return }
     let names: Vec<str> = ["CurrencyItems", "QuestItems", "DivinationCardArt", "MapFragmentMods", "BlightCraftingItems", "ClientStrings", "Words", "ItemClassCategories", "Mods"]

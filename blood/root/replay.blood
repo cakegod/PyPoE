@@ -1,4 +1,3 @@
-// Goose source: goose/replay.goose
 // Numeric replay validation; exporter calls are wired by the root command.
 namespace pypoe_blood.root
 

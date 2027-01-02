@@ -1,4 +1,3 @@
-// CLI route contracts for the full dispatcher (goose/main.goose behaviour).
 namespace pypoe_blood.root
 
 test "config commands persist, read and clear settings" {

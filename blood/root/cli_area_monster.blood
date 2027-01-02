@@ -1,7 +1,4 @@
 // CLI drivers for `area export`, `monster export` and `incursion export`.
-// Port of goose/areas/exporter.goose, goose/monsters/exporter.goose and
-// goose/incursion/incursion.goose plus the output publication contract in
-// goose/drafts.goose.
 namespace pypoe_blood.root
 
 pub struct CamPage {

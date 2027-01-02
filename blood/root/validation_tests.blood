@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/validation.test.goose
 // Contracts: preference parsing, option normalization and schema validation text.
 namespace pypoe_blood.root
 

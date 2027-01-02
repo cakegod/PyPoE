@@ -1,7 +1,6 @@
 namespace pypoe_blood.modifiers
 
 // PoE 1 modifier sell prices. The price table is client data embedded in the
-// Goose build; here it is kept as a constant so the resolver stays pure.
 pub struct ModPrice {
     pub name: str
     pub amount: str

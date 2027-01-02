@@ -1,4 +1,3 @@
-// Baseline-to-audit comparison (goose/gem_changes.goose).
 namespace pypoe_blood.root
 
 fn gr_same_json(a: std.json.Value, b: std.json.Value, depth: i64) -> bool {

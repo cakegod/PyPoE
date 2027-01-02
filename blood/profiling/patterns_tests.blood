@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/patterns.test.goose
 namespace pypoe_blood.profiling
 
 test "curve changes and invalid runs" {

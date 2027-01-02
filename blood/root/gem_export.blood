@@ -1,5 +1,4 @@
 // Gem audit projection and export orchestration
-// (goose/gem_export.goose). Runtime table loading is shared with the gems area;
 // this module owns the batch records, filenames and projection rules.
 namespace pypoe_blood.root
 
@@ -17,7 +16,6 @@ fn gr_load_gem_data(client: GemBuild, inspect: bool) -> (pypoe_blood.gems.GemDat
 }
 
 /// Select gem base rows and skill variants from the loaded game tables.
-/// Mirrors Goose's `select_gems`; returns (skipped count, error text).
 pub fn select_gems(data: pypoe_blood.gems.GemData, query: str, effect: str,
     mut choices: Vec<pypoe_blood.gems.GemChoice>, inspect: bool) -> (i64, str) {
     let base = pypoe_blood.gems.gem_table(data, "BaseItemTypes")

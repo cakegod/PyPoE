@@ -1,63 +1,29 @@
-# Native Linux build for the Blood port.
-CACHE := $(CURDIR)/.cache/goose
-FRAMEWORK := $(CACHE)/goose-test
-LINTER := tools/vendor/goose-lint
-export TMPDIR := $(CACHE)/tmp
-export XDG_CACHE_HOME := $(CACHE)/xdg
+# Native Blood build targets.
 
-.PHONY: build setup prepare run check format test clean
-
-build: prepare
-	tools/goose build goose/main.goose --offline -o .cache/goose/pypoe
-
-.PHONY: package-native
-package-native: build
-	bash tools/ci/goose-package.sh
+.PHONY: setup build check lint test golden all clean
 
 setup:
-	tools/goose install
-	$(MAKE) build-lint
+	tools/blood/setup-toolchain.sh
 
-.PHONY: build-lint lint test-lint test-framework verify
-build-lint:
-	tools/goose build $(LINTER)/main.goose --offline -o .cache/goose/goose-lint
+build:
+	(cd blood && ../tools/blood/blood build --release)
 
-lint: build-lint
-	.cache/goose/goose-lint --deny-warnings goose
+check:
+	tools/blood/blood check --all-errors
+	(cd blood && ../tools/blood/blood check --all-errors)
 
-test-lint:
-	compiler=$$(tools/goose compiler-path) && $(MAKE) -C $(LINTER) GOOSE_BIN="$$compiler" test
+lint:
+	tools/blood/blood lint
+	(cd blood && ../tools/blood/blood lint)
 
-test-framework:
-	tools/goose-test --version >/dev/null
-	compiler=$$(tools/goose compiler-path) && $(MAKE) -C $(FRAMEWORK) GOOSE_BIN="$$compiler" test
+test:
+	(cd blood && ../tools/blood/blood test)
 
-verify: lint test-lint test-framework test
+golden:
+	tools/blood/blood run blood_tools.golden.main -- --verify --blood blood/pypoe_blood
 
-
-prepare:
-	tools/goose version
-	bash tools/ci/goose-codec.sh
-	bash tools/ci/goose-parquet.sh
-
-ARGS ?= --help
-run: build
-	.cache/goose/pypoe $(ARGS)
-
-check: prepare
-	@status=0; tools/goose format --check goose tools/analysis || status=1; \
-	suites=$$(find goose tools -name '*.test.goose' -print | LC_ALL=C sort); \
-	for program in goose/main.goose goose/bench/*.goose $(wildcard goose/*/cli/main.goose) $$suites goose/tests/support/*.goose; do \
-	    echo "Checking $$program"; \
-	    if [[ $$program == *.test.goose ]]; then tools/goose-test check "$$program" || status=1; \
-	    else tools/goose check "$$program" --offline || status=1; fi; \
-	done; exit $$status
-
-format:
-	tools/goose format goose tools/analysis
-
-test: check build
-	bash tools/ci/goose-tests.sh
+all:
+	tools/blood/ci.sh all
 
 clean:
-	rm -f .cache/goose/goose-lint $(LINTER)/.cache/goose/goose-lint $(LINTER)/.cache/goose/tests .cache/goose/pypoe .cache/goose/arguments .cache/goose/pypoe-parquet.so $(patsubst goose/tests/%.test.goose,.cache/goose/%,$(wildcard goose/tests/*.test.goose))
+	rm -f blood/pypoe_blood

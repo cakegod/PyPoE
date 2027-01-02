@@ -1,6 +1,5 @@
 namespace pypoe_blood.root
 
-// Port of goose/module_bench.goose crafting-bench module builder. The unlock
 // lookup is a linear scan keyed by the integer RecipeId, so the result does
 // not depend on a hash index; ambiguous or missing IDs still fail loudly.
 

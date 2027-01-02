@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/item_diff.test.goose
 namespace pypoe_blood.profiling
 
 test "draft indexing, fields and source column names" {

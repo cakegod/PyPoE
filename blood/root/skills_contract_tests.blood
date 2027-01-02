@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/skills.test.goose
 // Contracts: command action selection, row link ordering, gem axes and limits.
 namespace pypoe_blood.root
 

@@ -30,7 +30,7 @@ fn gx_stat_text(rule: str, input: f64, expected: str) {
     assert text == expected
 }
 
-test "render stat quantifiers match Goose translation tests" {
+test "render stat quantifiers match reference translation tests" {
     let names = ["divide_by_one_hundred", "milliseconds_to_seconds", "per_minute_to_per_second"]
     let divisors = [100i64, 1000i64, 60i64]
     for i in 0u64..3u64 {
@@ -104,7 +104,7 @@ test "scale stat and stat number formatting" {
     assert !scale_stat(mut zero, "one_hundred_divide_by_value", false)
 }
 
-test "translate with the Goose descriptions fixture" {
+test "translate with the reference descriptions fixture" {
     provide { std.sys.Host } {
         let raw = std.sys.Fs.read("../tests/unit/game/formats/fixtures/Metadata/StatDescriptions/descriptions_base.txt")?
         let decoded = stat_text(raw.view_of(), false)

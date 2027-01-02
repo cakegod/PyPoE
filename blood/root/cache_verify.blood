@@ -1,4 +1,3 @@
-// Port of goose/cache_verify.goose: cache request model and repair command.
 namespace pypoe_blood.root
 
 pub struct CacheRequest {

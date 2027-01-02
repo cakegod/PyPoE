@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/discovery.test.goose
 namespace pypoe_blood.profiling
 
 test "information association" {

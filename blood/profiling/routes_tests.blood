@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/routes.test.goose
 namespace pypoe_blood.profiling
 
 test "frontier, shared branches and equal distance" {

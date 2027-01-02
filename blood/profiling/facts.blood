@@ -1,4 +1,3 @@
-// Goose source: goose/profiling/facts.goose (fact builders and level series)
 namespace pypoe_blood.profiling
 
 pub fn fact_id(mut out: Vec<u8>, kind: str, id: str) {

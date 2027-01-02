@@ -1,5 +1,4 @@
 // Visible skill sections and their source rows.
-// Port of goose/gems/sections.goose adapted to the Blood skill data model.
 namespace pypoe_blood.gems
 
 @derive(Copy)

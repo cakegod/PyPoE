@@ -1,6 +1,5 @@
 namespace pypoe_blood.modifiers
 
-// Goose suite: goose/modifiers/tests/mod_rows_worker.test.goose
 
 fn mw_parse_error(kind: str, input: Vec<str>) -> str {
     try {

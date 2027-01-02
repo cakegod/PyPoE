@@ -503,7 +503,6 @@ priv fn requirement(game_id: i64, level: i64, percent: i64, support: bool) -> i6
     -1
 }
 
-// Method wrappers for callers that use the Goose-style receiver spelling.
 pub fn Table.column(t: Table, name: str) -> Column { column(t, name) }
 pub fn Table.cells(t: Table, row: i64, c: Column) -> Cells { cells(t, row, c) }
 pub fn Table.list(t: Table, row: i64, c: Column) -> (Cells, bool) { list(t, row, c) }

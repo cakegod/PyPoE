@@ -102,6 +102,5 @@ pub fn incursion_room_rows(
     (result, Option.None)
 }
 
-// The batch writer in Goose (`incursion_batch`) loads four tables through the
 // wiki layer and writes two drafts per room. The Blood tree keeps the table
 // extraction above separate from that root batch adapter.

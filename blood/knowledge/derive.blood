@@ -121,7 +121,6 @@ fn k_node_symbol(symbols: Vec<str>, kind: str, row: i64) -> str { "$kind:#$row" 
 
 /// Produce a deterministic proof ledger for a compiled rule. This port
 /// supports one clause with one or two observed body atoms, which covers the
-/// Goose contract tests; recursive and multi-clause derivation is left to the
 /// profiling/derivation port.
 pub fn proofs(v: View, program: str, withdrawal: i64) -> str {
     let db = Logic {}
@@ -176,7 +175,6 @@ pub fn proofs(v: View, program: str, withdrawal: i64) -> str {
             let _ = var0
             let live = e0 != withdrawal && e1 != withdrawal
             // Deduplicate derived tuples; a second support term keeps it live
-            // with count_ways still 1 per clause (matching Goose's clause count).
             let found = false
             for t in 0u64..tuples.len() {
                 if tuples[t].src == src && tuples[t].dst == dst {

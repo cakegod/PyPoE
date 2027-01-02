@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/dat.test.goose
 namespace pypoe_blood.root
 
 pub fn ra_put_u16(mut out: Vec<u8>, value: i64) {

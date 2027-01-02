@@ -89,7 +89,6 @@ priv fn parse_idl_line(line: str) -> (str, str, i64, i64, i64, i64, bool) {
     (destination, source, x1, y1, x2, y2, true)
 }
 
-/// Python-style representation of a line, with Goose's escaped byte forms.
 priv fn append_repr(mut out: str, s: str) {
     let has_single = s.contains("'")
     let has_double = s.contains("\"")

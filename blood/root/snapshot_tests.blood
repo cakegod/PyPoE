@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/snapshot.test.goose
 // Contracts: unique snapshot diagnostics and required metadata fields.
 namespace pypoe_blood.root
 

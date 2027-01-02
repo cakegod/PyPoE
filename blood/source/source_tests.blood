@@ -1,7 +1,5 @@
 namespace pypoe_blood.source
 
-// Goose suite: goose/tests/source.test.goose (manifest, pinned index, context
-// and active-stack contracts). Goose has no goose/source/tests directory.
 // Property tests cover hashing and path/patch validators.
 
 priv fn write_mem(path: str, text: str) needs { std.sys.Fs } fails { std.sys.IoError } {

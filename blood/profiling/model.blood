@@ -1,4 +1,3 @@
-// Goose source: goose/profiling/graph.goose, facts.goose, fact_index.goose
 // Ported to idempotent value types: a snapshot owns its graph and text indexes.
 namespace pypoe_blood.profiling
 

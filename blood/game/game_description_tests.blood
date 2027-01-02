@@ -17,9 +17,9 @@ fn gx_desc_render(nodes: [Tag], i: i64, mut out: str) {
     if node.id.len() > 0u64 { out.push("</${node.id}>") }
 }
 
-test "description fixture table matches Goose" {
+test "description fixture table matches reference" {
     provide { std.sys.Host } {
-        let raw = std.sys.Fs.read("../goose/tests/fixtures/descriptions.tsv")?
+        let raw = std.sys.Fs.read("../tests/fixtures/descriptions.tsv")?
         let text = std.text.from_utf8_lossy(raw.view_of())
         let rows = text.split("\n")
         assert rows.len() == 23u64

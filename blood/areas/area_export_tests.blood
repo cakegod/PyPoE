@@ -1,6 +1,5 @@
 namespace pypoe_blood.areas
 
-// Goose suite: goose/areas/tests/area_export.test.goose
 
 fn ae_write_u16(mut out: Vec<u8>, value: i64) {
     out.push((value & 0xffi64).to_u8())

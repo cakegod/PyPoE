@@ -1,4 +1,3 @@
-// Goose source: goose/item_titles.goose
 // Editorial exceptions keyed by stable client ID, never English display names.
 namespace pypoe_blood.root
 

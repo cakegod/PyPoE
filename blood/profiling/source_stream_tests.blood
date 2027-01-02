@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/source_stream.test.goose
 namespace pypoe_blood.profiling
 
 test "validated record streams" {

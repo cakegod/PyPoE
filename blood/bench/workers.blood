@@ -1,4 +1,3 @@
-// Goose source: goose/bench/workers.goose
 // Isolate parallel sums over a decoded bundle index. Each worker scans a
 // disjoint stride of 8-byte little-endian words at 20-byte spacing.
 namespace pypoe_blood.bench
@@ -28,7 +27,6 @@ pub fn window_word_sum(data: [u8], step: i64) -> u64 {
 }
 
 /// Sum over windows owned by worker `id` of `workers`, matching the parallel
-/// scan in Goose's `workers.goose` without sharing mutable state.
 pub fn worker_scan_sum(data: [u8], id: i64, workers: i64, span: i64, step: i64) -> u64 {
     if workers <= 0i64 || id < 0i64 || id >= workers || span <= 0i64 || step <= 0i64 { return 0u64 }
     let total = data.len().to_i64()

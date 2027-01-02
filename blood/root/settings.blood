@@ -1,4 +1,3 @@
-// Goose source: goose/settings.goose
 // User preferences, config parsing and atomic config writing.
 namespace pypoe_blood.root
 

@@ -117,7 +117,6 @@ pub fn legacy_packs(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { R
 }
 
 
-// Bestiary recipes, components and link rows (goose/modules.goose:bestiary).
 pub fn bestiary_pages(t: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { RootError } {
     let pages: Vec<ModulePage> = Vec.new<ModulePage>()
     if t.len() < 10u64 { fail RootError.Failure { message: "Bestiary needs all 10 bestiary tables" } }

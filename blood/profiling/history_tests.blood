@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/history.test.goose
 namespace pypoe_blood.profiling
 
 test "movement evidence cutoffs" {

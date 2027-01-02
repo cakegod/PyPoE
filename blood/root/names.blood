@@ -1,4 +1,3 @@
-// Goose source: goose/names.goose
 // Choice search, natural order and suggestion scoring used by the root CLI.
 namespace pypoe_blood.root
 

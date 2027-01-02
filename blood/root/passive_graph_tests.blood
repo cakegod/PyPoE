@@ -1,6 +1,4 @@
-// Goose suite: goose/tests/passive_graph.test.goose
 // Contracts: passive graph bounds, root curvature rejection and edge limits.
-// Kept in the formats namespace so it exercises the same parser as the Goose suite.
 namespace pypoe_blood.formats
 
 fn pg_root_sample(root_count: i64, edge_count: i64, curve: u32) -> Vec<u8> {

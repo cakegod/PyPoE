@@ -1,6 +1,5 @@
 namespace pypoe_blood.selection
 
-// Goose suite: goose/selection/tests/regex_filters.test.goose
 // PCRE2 start-of-string matching and the lookahead subset contract.
 
 priv struct RegexExample { pattern: str, subject: str, expected: i32 }

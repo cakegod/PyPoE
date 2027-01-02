@@ -1,6 +1,5 @@
 namespace pypoe_blood.root
 
-// Port of goose/module_leagues.goose shared helpers. The full synthesis,
 // delve and blight table exporters remain represented by the typed failure in
 // modules_entry; these helpers keep their Lua quoting and row contract.
 
@@ -53,7 +52,6 @@ pub fn synthesis_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> 
     pages
 }
 
-// Blight crafting recipes, recipe oils and tower costs (goose/module_leagues.goose).
 pub fn blight_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> fails { RootError } {
     if tables.len() < 9u64 { fail RootError.Failure { message: "Blight modules need all 9 blight tables" } }
     let source = tables[0u64]

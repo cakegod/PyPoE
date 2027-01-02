@@ -1,5 +1,4 @@
 // Alternative quality and advanced thaumaturgy evidence.
-// Port of goose/gems/quality.goose.
 namespace pypoe_blood.gems
 
 pub struct SkillLines {

@@ -1,4 +1,4 @@
-// C ABI around pyooz's Kraken decoder and Brotli, matching Goose's codec.cpp.
+// C ABI around pyooz's Kraken decoder and Brotli.
 #include <brotli/decode.h>
 #include <cstddef>
 #include <cstdint>

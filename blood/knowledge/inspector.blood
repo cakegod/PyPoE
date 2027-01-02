@@ -1,7 +1,6 @@
 namespace pypoe_blood.knowledge
 
 // JSON and HTML entity pages. The HTML shell is read from the checked-in
-// inspector.html asset (copy of Goose's page); the entity payload is embedded
 // with "<" escaped.
 
 fn k_page_template() -> str needs { std.sys.Fs } {

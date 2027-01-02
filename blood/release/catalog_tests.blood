@@ -1,6 +1,5 @@
 namespace pypoe_blood.release
 
-// Goose suite: goose/release/tests/catalog.test.goose
 // Contract tests for the content-addressed Scribunto catalog.
 
 fn rt_float(value: f64) -> str {

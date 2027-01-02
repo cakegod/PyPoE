@@ -1,6 +1,5 @@
 namespace pypoe_blood.modifiers
 
-// Goose suite: goose/modifiers/tests/poe1_mod_parity.test.goose
 
 fn parity_stat(id: str, low: i64, high: i64) -> pypoe_blood.game.Stat {
     pypoe_blood.game.Stat { id: id.clone(), low: low, high: high }

@@ -1,4 +1,3 @@
-// Canonical JSON for gem source reports, ported from goose/gem_source_json.goose.
 // Key order is explicit so the source digest is independent of the destination.
 namespace pypoe_blood.root
 
@@ -202,7 +201,6 @@ fn write_source_record(mut j: ReportJson, row: pypoe_blood.gems.ArchiveRecord) {
     rj_end_object(mut j)
 }
 
-/// Serialize the captured source archive in the canonical Goose key order.
 pub fn source_json(archive: pypoe_blood.gems.GemArchive) -> str {
     let rows = archive.records.clone()
     rows.sort_by { a, b =>

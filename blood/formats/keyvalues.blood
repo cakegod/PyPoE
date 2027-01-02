@@ -56,7 +56,6 @@ pub struct KvFile {
     pub error: str = "",
 }
 
-// --- UTF-16 text, byte-exact with the Goose formats helpers. ---
 
 priv fn decode_utf16(raw: [u8], mut out: str) -> bool {
     pypoe_blood.formats.decode_utf16_into(raw, mut out)

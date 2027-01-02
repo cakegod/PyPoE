@@ -1,7 +1,6 @@
 namespace pypoe_blood.storage
 
 /// Collect requested asset paths from an unpacked directory stream. Mirrors
-/// Goose `collect_directory`: codes switch definition/use sections, nonzero
 /// codes reference an earlier prefix, and only safe relevant names are kept.
 pub struct DirectoryScan {
     pub game_id: i64 = 1
@@ -115,7 +114,6 @@ pub fn read_directories(mut scan: DirectoryScan, path: str, b: Bundle, start: i6
         expanded.push_bytes(chunk.view_of())
     }
     if expanded.len() != total.to_u64() { return false }
-    // Validate unused outer pages too, like Goose's trailing-page checks.
     let page = start / b.size
     let last_page = (b.total - 1i64) / b.size
     while page <= last_page {

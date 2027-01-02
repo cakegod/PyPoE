@@ -1,4 +1,3 @@
-// Goose suite: goose/game/tests/readers.test.goose
 namespace pypoe_blood.game
 
 fn gx_u16(mut out: Vec<u8>, value: i64) {
@@ -35,7 +34,7 @@ fn gx_ints(columns: i64, data: [i64]) -> Vec<u8> {
     raw
 }
 
-test "mod domains, codes, csd mapping and matches match Goose client tests" {
+test "mod domains, codes, csd mapping and matches match reference client tests" {
     let patches = ["0.5.5.10", "1.0.0.1", "1.0.0.2.8"]
     for j in 0u64..patches.len() {
         let codes = mod_domains(false, patches[j])

@@ -1,4 +1,3 @@
-// Goose source: goose/profiling/logic.goose
 // Positive Datalog with proof counts, retraction and proof-cost search.
 namespace pypoe_blood.profiling
 

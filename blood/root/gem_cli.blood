@@ -1,4 +1,3 @@
-// Gem CLI argument model and route validation (goose/gem_cli.goose).
 namespace pypoe_blood.root
 
 pub enum GemSelector {

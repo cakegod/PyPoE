@@ -1,4 +1,3 @@
-// Goose source: goose/profiling/profiling.goose (shape and aggregate profile)
 namespace pypoe_blood.profiling
 
 /// Derive row count and stride from the DAT header and payload length.

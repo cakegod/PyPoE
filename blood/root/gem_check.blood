@@ -1,4 +1,3 @@
-// Offline gem audit summary and check entry (goose/gem_check.goose).
 namespace pypoe_blood.root
 
 pub struct GemCheckOptions {
@@ -63,7 +62,6 @@ pub fn gem_check_result(batch: GemBatch, client: GemBuild, check: GemCheckOption
     if batch_total(batch, "error") > 0i64 || (check.fail_change && changed) { 1i64 } else { 0i64 }
 }
 
-/// Pure option validation matching Goose's `gem check` CLI checks.
 pub fn validate_gem_check(options: GemCheckOptions, target: str, baseline_path: str) -> str {
     if options.fail_change && options.baseline.len() == 0u64 {
         return "pypoe gem check: --fail-on-change requires --baseline"

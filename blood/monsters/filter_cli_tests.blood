@@ -1,7 +1,5 @@
 namespace pypoe_blood.monsters
 
-// Goose suite: goose/monsters/tests/filter_cli.test.goose
-// The Goose test compares the full CLI against a pinned PoE 2 client. The
 // Blood contract check pins the same filter-selection rules at the helper
 // level: valid anchored patterns select the same row, malformed patterns fail
 // to compile, and execution errors are distinct from non-matches.

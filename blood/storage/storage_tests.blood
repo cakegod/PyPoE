@@ -1,4 +1,3 @@
-// Goose suite: goose/storage/tests/storage.test.goose
 namespace pypoe_blood.storage
 
 fn st_push_u32(mut out: Vec<u8>, value: u32) {
@@ -14,7 +13,6 @@ fn st_patch_u32(mut out: Vec<u8>, at: u64, value: u32) {
 }
 
 /// Minimal two-level GGPK: root PDIR -> Data PDIR -> Foo.dat FILE -> payload.
-/// Record layout follows Goose/Python: FILE header 44 bytes, PDIR header 48
 /// bytes, then a NUL-terminated UTF-32 name, then directory entries (12 bytes:
 /// 4 hash bytes + 8-byte child offset).
 fn st_build_ggpk(payload: str) -> Vec<u8> {

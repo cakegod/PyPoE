@@ -407,7 +407,6 @@ priv fn render_csd_stats(
 }
 
 // ------------------------- skill quality CSD rendering ---------------------
-// Port of goose/skill1_quality.goose. Uses the same quality-progression
 // selection: render both divisor 1000 and divisor 25 rules and keep the
 // template with more numeric slots.
 pub fn quality_stats_fields(

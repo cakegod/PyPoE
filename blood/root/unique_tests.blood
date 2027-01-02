@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/unique.test.goose
 // Contracts: unique snapshot metadata, required identity fields and batch filenames.
 namespace pypoe_blood.root
 
@@ -26,7 +25,6 @@ test "unique batch filenames keep the safe title and row number" {
     assert batch_filename(4i64, "Next") == "00004_Next.wiki"
 }
 
-// Goose suite: goose/tests/unique.test.goose
 // Cursor loader contract: field extraction, aliases, extra fields and bad JSON.
 test "unique cursor loader keeps fields, aliases and rejects invalid JSON" {
     let json = "{\"uniques\":[{\"name\":\"Headhunter\",\"class_id\":\"Belt\",\"base_item\":\"Leather Belt\",\"implicit_mods\":[\"a\"],\"explicit_mods\":[\"b\",\"c\"],\"is_corrupted\":true,\"jewel_limit\":2,\"flavour_text\":\"fl\",\"drop_info\":\"drop\",\"review_note\":\"note\",\"extra\":{\"x\":[1,2]}}],\"aliases\":{\"HH\":\"Headhunter\"},\"source\":{\"ignored\":true}}"

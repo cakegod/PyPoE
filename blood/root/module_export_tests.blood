@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/module_export.test.goose
 // The glossary keyword exporter and monster pack exporter are not wired yet.
 // This asserts the same Lua module row and page contracts they use.
 namespace pypoe_blood.root
@@ -22,7 +21,7 @@ test "module page labels and Lua markup keep client identity" {
     assert pack_markup("<red>plain") == "<red>plain"
 }
 
-test "module Lua quoting and keyword module keys follow Goose" {
+test "module Lua quoting and keyword module keys follow reference" {
     assert lua_quote("a\"b") == "\"a\\\"b\""
     assert lua_quote("line\n") == "\"line\\n\""
     assert lua_key("normal") == "normal"

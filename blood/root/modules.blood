@@ -1,7 +1,5 @@
 namespace pypoe_blood.root
 
-// Port of goose/modules.goose and the shared Lua rendering helpers from
-// goose/module_packs.goose. A draft is represented by a typed ModulePage
 // value instead of an output callback, so callers can test the generated
 // Lua directly and the CLI decides where pages are written.
 

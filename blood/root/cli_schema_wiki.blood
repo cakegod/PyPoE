@@ -29,7 +29,6 @@ fn sw_guide(inv: RouteInvocation) -> i64 needs { std.sys.Stdio } {
     cs_err_raw(guide_banner())
     let args = inv.operands
     let (lines, has_input) = sw_stdin_lines()
-    // Invalid first route behaves like Goose: banner, then usage error.
     if args.len() > 0u64 {
         let route = args[0u64].clone()
         if route != "unique" && route != "item" && route != "gem" {

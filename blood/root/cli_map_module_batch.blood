@@ -1,6 +1,4 @@
 // CLI drivers for `map export`, `module export`, `batch export` and
-// `table catalog`, ported from goose/wiki.goose, goose/maps/exporter.goose,
-// goose/modules.goose, goose/batch.goose and goose/tables/tables.goose.
 namespace pypoe_blood.root
 
 // --------------------------- invocation helpers ---------------------------

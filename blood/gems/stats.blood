@@ -1,5 +1,4 @@
 // Stat sampling, CSD line rendering and primary stat progression.
-// Port of goose/gems/stats.goose adapted to the Blood skill data model.
 namespace pypoe_blood.gems
 
 pub struct StatGap {

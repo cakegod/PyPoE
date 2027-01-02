@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/export_audit.test.goose
 namespace pypoe_blood.profiling
 
 test "numeric export values" {

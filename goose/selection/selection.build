@@ -1,2 +1,0 @@
-c_sources = ["regex.c"];
-c_libs = ["pcre2-8"];

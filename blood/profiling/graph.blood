@@ -1,4 +1,3 @@
-// Goose source: goose/profiling/graph.goose (graph analytics helpers)
 namespace pypoe_blood.profiling
 
 fn g_owner(g: Graph, node: i64) -> i64 {

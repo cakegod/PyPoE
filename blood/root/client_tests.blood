@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/client.test.goose
 // The client mod helpers live in the game namespace; this suite keeps the
 // same namespace so the same pure contracts are asserted.
 namespace pypoe_blood.game

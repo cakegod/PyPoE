@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/evidence.test.goose
 namespace pypoe_blood.profiling
 
 test "evidence headers and mechanic roles" {

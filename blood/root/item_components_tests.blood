@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/item_components.test.goose
 namespace pypoe_blood.root
 
 test "component field replaces an inherited value in place and keeps field order" {

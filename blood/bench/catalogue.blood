@@ -1,4 +1,3 @@
-// Goose source: goose/bench/catalogue.goose
 // Gem catalogue: key-to-row chains, acquisition/source indexing and editorial
 // table inventory. The renderer's prose passes live in the profiling area.
 namespace pypoe_blood.bench
@@ -57,7 +56,6 @@ fn split_tabs(line: str) -> Vec<str> {
 }
 
 /// Index draft variants, route rows and source rows. Malformed lines are
-/// skipped, like Goose `catalogue.index_inputs`.
 pub fn index_inputs(drafts: pypoe_blood.profiling.ItemDrafts, routes: str, sources: str) -> CatalogueInputs {
     let input = CatalogueInputs {}
     for i in 0u64..drafts.ids.len() {

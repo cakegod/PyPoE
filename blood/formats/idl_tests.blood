@@ -1,4 +1,3 @@
-// Goose suite: goose/formats/tests/idl.test.goose
 namespace pypoe_blood.formats
 
 test "idl reads fixture records, sources and warnings" {

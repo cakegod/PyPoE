@@ -1,4 +1,3 @@
-// Goose source: goose/bench/skill_facts.goose
 // Keep the raw DAT scale; a level axis is local to one effect or stat set.
 namespace pypoe_blood.bench
 

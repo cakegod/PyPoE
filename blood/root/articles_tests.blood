@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/articles.test.goose
 namespace pypoe_blood.root
 
 test "item templates project fields and static stats compare by pair" {

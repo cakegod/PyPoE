@@ -1,8 +1,7 @@
 # Contributing
 
-This branch keeps only the native Blood port and the native Goose reference
-implementation. There are no interpreted-language sources, packages or test
-harnesses in the tree.
+This branch contains only the native Blood implementation. There are no
+interpreted-language sources, packages or test harnesses in the tree.
 
 ## Requirements
 
@@ -10,8 +9,6 @@ harnesses in the tree.
   development libraries listed in the README.
 - The pinned Blood `0.0.30` toolchain, installed by
   `tools/blood/setup-toolchain.sh`.
-- For Goose comparisons, the native Goose v2026.6 toolchain installed by
-  `make setup`.
 
 ## Build and check
 
@@ -22,53 +19,35 @@ cd blood
 ../tools/blood/blood lint --format=compact
 ../tools/blood/blood test
 ../tools/blood/blood build --release
+cd ..
+tools/blood/blood run blood_tools.golden.main -- --verify --blood blood/pypoe_blood
 ```
 
 Or run the same steps from the repository root with
-`tools/blood/ci.sh [check|lint|test|build|parity|mapping|all]`.
+`tools/blood/ci.sh [check|lint|test|build|golden|all]`.
 
 Lint must report zero findings. Do not widen `blood/blood-lint.json` or add
 suppressions; fix the code.
 
-## Parity tools
+## Golden oracle
 
-The parity and benchmark tools are native Blood programs under `tools/blood/`:
-
-```sh
-tools/blood/blood run tools/blood/mapping.blood -- --check
-tools/blood/blood run tools/blood/parity.blood
-tools/blood/blood run tools/blood/compare-goose.blood -- --write docs/blood-goose-parity.md
-tools/blood/blood run tools/blood/differential.blood -- --write docs/blood-differential.md
-tools/blood/blood run tools/blood/differential_real.blood -- --write docs/blood-real-differential.md
-tools/blood/blood run tools/blood/benchmark.blood -- --verify-only
-```
-
-`mapping.blood -- --check` verifies all 148 Goose test suites map to Blood
-tests. `parity.blood` compares Blood with Goose on table exports, finds and
-`--help`. `differential.blood` records 41 synthetic-fixture cases: 39 match
-Goose byte-for-byte and 2 expose known Goose CLI parser bugs.
-`differential_real.blood` runs the 17 real-data cases and matches Goose on all
-17. `benchmark.blood` verifies every timed case has equal output before timing.
-
-For the full release benchmark with cold-cache systems timings:
+The golden outputs under `blood/data/tests/golden/` are the parity oracle.
+Capture regenerates the watched stdout, stderr, exit code and files; verify
+compares against the stored outputs:
 
 ```sh
-tools/blood/blood run tools/blood/benchmark.blood -- --measure-systems --write docs/blood-vs-goose-benchmark.md
+tools/blood/blood run blood_tools.golden.main -- --capture --blood blood/pypoe_blood
+tools/blood/blood run blood_tools.golden.main -- --verify --blood blood/pypoe_blood
+tools/blood/blood run blood_tools.golden.main -- --verify --blood blood/pypoe_blood --filter fixture/
 ```
 
-This also refreshes section 10 of `docs/blood-port-report.md`. For bounded
-Goose test-suite timings:
-
-```sh
-tools/blood/blood run tools/blood/goose-suite-times.blood -- --timeout 20 --jobs 4
-```
+Commit changed golden outputs only for intended CLI behavior changes.
 
 ## Documentation
 
-Update the generated evidence documents with the commands above, and keep the
-exact toolchain version name `0.0.30` in docs, the package manifest and the
-setup script. `docs/real-game-data-needed.txt` lists the remaining real-data
-coverage gap.
+Keep documentation minimal and direct. Keep the exact toolchain version name
+`0.0.30` in docs, the package manifest and the setup script.
+`docs/real-game-data-needed.txt` lists the remaining real-data coverage gap.
 
 ## Credits
 

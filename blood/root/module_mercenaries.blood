@@ -1,6 +1,5 @@
 namespace pypoe_blood.root
 
-// Port of goose/module_mercenaries.goose icon naming contract. Icons are
 // emitted once per explicit destination; this helper extracts the display
 // stem from a client DDS path without leaking the full path into the module.
 

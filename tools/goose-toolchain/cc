@@ -1,9 +1,0 @@
-#!/bin/sh
-# gcc with the unpacked development headers and libraries.
-s="/workspace/chats/898458da44e5e22a6194957a/pypoe/.cache/goose-toolchain/sysroot"
-export CPATH="$s/usr/include:$s/usr/include/x86_64-linux-gnu${CPATH:+:$CPATH}"
-export C_INCLUDE_PATH="$s/usr/include:$s/usr/include/x86_64-linux-gnu${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
-export CPLUS_INCLUDE_PATH="$s/usr/include:$s/usr/include/x86_64-linux-gnu:$s/usr/include/c++/13:$s/usr/include/x86_64-linux-gnu/c++/13${CPLUS_INCLUDE_PATH:+:$CPLUS_INCLUDE_PATH}"
-export LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu${LIBRARY_PATH:+:$LIBRARY_PATH}"
-export LD_LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-exec /usr/bin/gcc "$@"

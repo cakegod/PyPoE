@@ -1,4 +1,3 @@
-// Goose source: goose/profiling/items.goose (draft/index helpers)
 namespace pypoe_blood.profiling
 
 pub struct DraftFields {

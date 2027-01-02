@@ -2,7 +2,6 @@
 // PoE 1 projection uses the ported skill1 vocabulary, level-join and
 // mechanical-column helpers; PoE 2 uses the same GrantedEffects tables with the
 // PoE 2 schemas loaded from the client. Output publication follows
-// goose/drafts.goose.
 namespace pypoe_blood.root
 
 // ------------------------------ table access ------------------------------

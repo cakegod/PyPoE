@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/sections.test.goose
 // Contracts: skill sections, command action selection and level gap reporting.
 namespace pypoe_blood.root
 

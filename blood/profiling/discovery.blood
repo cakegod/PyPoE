@@ -1,4 +1,3 @@
-// Goose source: goose/profiling/discovery.goose
 namespace pypoe_blood.profiling
 
 @derive(Copy)

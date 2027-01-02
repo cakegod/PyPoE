@@ -1,5 +1,3 @@
-// Goose source: goose/profiling/mechanic_checks.goose
-// Ported core declarations; the full Goose editor pipeline is tracked in the report.
 namespace pypoe_blood.profiling
 pub fn set_role(field: str) -> bool {
     field == "primary" || field.starts_with("secondary ")

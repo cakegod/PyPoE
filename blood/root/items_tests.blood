@@ -1,4 +1,3 @@
-// Goose suites mapped: root item/title/review helpers and settings helpers.
 namespace pypoe_blood.root
 
 test "names fold and natural order" {

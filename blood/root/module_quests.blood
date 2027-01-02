@@ -1,6 +1,5 @@
 namespace pypoe_blood.root
 
-// Port of goose/module_quests.goose scalar helper. Heist, Pantheon and
 // mercenary exporters share this conversion from a stat value cell to the
 // integer displayed in Lua modules.
 

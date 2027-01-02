@@ -1,7 +1,5 @@
 namespace pypoe_blood.root
 
-// Goose suites: goose/tests/item_export.test.goose and
-// goose/tests/item_filters.test.goose (paths, label merge and item filters).
 
 test "item definition paths follow game and language" {
     assert item_path(1i64, "English", "BaseItemTypes") == "Data/BaseItemTypes.datc64"

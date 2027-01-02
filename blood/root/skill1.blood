@@ -1,4 +1,3 @@
-// Port of goose/skill1.goose: sparse PoE 1 effect/stat level axis join.
 namespace pypoe_blood.root
 
 @derive(Copy, Eq)

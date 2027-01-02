@@ -1,6 +1,5 @@
 namespace pypoe_blood.root
 
-// Goose suites: goose/tests/arguments.test.goose, goose/tests/cli.test.goose
 // (command metadata, option rules, invalid choices and unknown-option masking).
 
 test "command metadata loads the pypoe root slice" {

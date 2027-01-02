@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/gems.test.goose
 // The full table-driven hit_properties and uncut infobox tests need a pinned
 // client. This asserts the same public gem string/selection helper contracts.
 namespace pypoe_blood.root

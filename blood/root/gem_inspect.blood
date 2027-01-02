@@ -1,4 +1,3 @@
-// Gem source inspection report writer (goose/gem_inspect.goose).
 namespace pypoe_blood.root
 
 fn gr_inspect_escape_ascii(mut out: str) -> str {

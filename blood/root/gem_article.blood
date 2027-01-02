@@ -1,4 +1,3 @@
-// Saved gem article parsing and comparison (goose/gem_article.goose).
 namespace pypoe_blood.root
 
 @derive(Copy, Eq)

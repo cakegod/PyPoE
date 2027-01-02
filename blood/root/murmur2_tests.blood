@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/murmur2.test.goose
 namespace pypoe_blood.root
 
 test "murmur2 64a matches the expected seed and length vectors" {

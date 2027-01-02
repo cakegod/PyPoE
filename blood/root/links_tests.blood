@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/links.test.goose
 namespace pypoe_blood.root
 
 test "english links and keyword markup preserve the fixture contract" {
@@ -19,7 +18,7 @@ test "english links and keyword markup preserve the fixture contract" {
     }
 }
 
-test "keyword overrides and strip modes follow Goose fixture" {
+test "keyword overrides and strip modes follow reference fixture" {
     provide { std.sys.Host } {
         let lang = pypoe_blood.game.Links {}
         assert lang.init_links(false)

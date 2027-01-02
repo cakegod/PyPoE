@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/support_gates.test.goose
 namespace pypoe_blood.profiling
 
 test "support facts and matrix gates" {

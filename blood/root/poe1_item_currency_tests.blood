@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/poe1_item_currency.test.goose
 // Contracts: PoE 1 currency relation kinds and description line breaks.
 namespace pypoe_blood.root
 

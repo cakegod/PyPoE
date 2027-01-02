@@ -1,7 +1,7 @@
 // Contract tests for the item/gem/ascendancy CLI drivers.
 namespace pypoe_blood.root
 
-test "item and gem discovery helpers match Goose rule contracts" {
+test "item and gem discovery helpers match reference rule contracts" {
     provide { std.sys.Host, pypoe_blood.formats.TextureCodec } {
     let rules = ci_rules("item-rules.tsv")
     assert rules.len() > 0u64

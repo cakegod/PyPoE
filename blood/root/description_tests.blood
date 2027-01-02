@@ -1,5 +1,3 @@
-// Goose suite: goose/tests/description.test.goose
-// The Goose suite walks the rendered tag tree of every fixture row. The Blood
 // game area keeps the parser private, so this suite asserts the public
 // Descriptions index/lookup contract. The tag-tree parity gap is recorded.
 namespace pypoe_blood.root

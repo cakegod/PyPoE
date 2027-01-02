@@ -1,6 +1,5 @@
 namespace pypoe_blood.knowledge
 
-// Goose suite: goose/knowledge/tests/knowledge_history.test.goose
 
 test "patch ordering is strict and game-scoped" {
     assert later(2i64, "1.0.0.5.3", 2i64, "1.0.1.2.2")

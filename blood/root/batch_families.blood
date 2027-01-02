@@ -1,4 +1,3 @@
-// Port of goose/batch.goose batch_project projections. Every batch family
 // produces typed drafts instead of writing through a callback; the batch CLI
 // sink frames titles and bodies in family order.
 namespace pypoe_blood.root

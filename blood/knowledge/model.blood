@@ -43,7 +43,6 @@ pub fn Graph.relation(mut g: Graph, source: i64, target: i64, column: i64) {
     g.relations.push(Relation { source: source, target: target, column: column })
 }
 
-/// Add an edge to the most recently declared relation, matching Goose's
 /// insertion-order graph builder.
 pub fn Graph.add(mut g: Graph, row: i64, target: i64, element: i64) {
     if g.relations.len() == 0u64 || element < 0i64 || element > 2147483647i64 { assert(false) }

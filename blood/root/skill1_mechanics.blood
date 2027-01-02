@@ -1,4 +1,3 @@
-// Port of goose/skill1_mechanics.goose. Mechanical column table and fields.
 namespace pypoe_blood.root
 
 pub struct Skill1Column {

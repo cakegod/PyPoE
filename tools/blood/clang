@@ -4,10 +4,9 @@
 root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd -P)
 d="$root/.cache/blood-toolchain/toolchain"
 s="$root/.cache/blood-toolchain/ffi/sysroot"
-g="$root/.cache/goose-toolchain/sysroot"
 a="$root/.cache/blood-ffi/arrow/sysroot"
-export CPATH="$s/usr/include:$s/usr/include/x86_64-linux-gnu:$g/usr/include:$g/usr/include/x86_64-linux-gnu:$a/usr/include${CPATH:+:$CPATH}"
+export CPATH="$s/usr/include:$s/usr/include/x86_64-linux-gnu:$a/usr/include${CPATH:+:$CPATH}"
 export C_INCLUDE_PATH="$CPATH"
-export LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu:$g/usr/lib/x86_64-linux-gnu:$a/usr/lib/x86_64-linux-gnu${LIBRARY_PATH:+:$LIBRARY_PATH}"
+export LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu:$a/usr/lib/x86_64-linux-gnu${LIBRARY_PATH:+:$LIBRARY_PATH}"
 export LD_LIBRARY_PATH="$d/usr/lib/x86_64-linux-gnu:$s/usr/lib/x86_64-linux-gnu:$a/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 exec "$d/usr/lib/llvm-18/bin/clang" "$@"

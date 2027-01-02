@@ -1,2 +1,0 @@
-c_sources = ["../source/digest.c", "../source/cache.c"];
-c_libs = ["dl", "pthread"];

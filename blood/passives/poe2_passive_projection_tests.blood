@@ -1,6 +1,5 @@
 namespace pypoe_blood.passives
 
-// Goose suite: goose/passives/tests/poe2_passive_projection.test.goose
 
 test "genesis graph is reported and only league graphs may be missing" {
     provide { std.sys.MemFs, pypoe_blood.storage.StorageCodec } {

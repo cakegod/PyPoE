@@ -1,2 +1,0 @@
-c_sources = ["wand.c"];
-c_libs = ["dl", "pthread"];

@@ -1,7 +1,6 @@
-// Goose suite: goose/tests/language.test.goose
 namespace pypoe_blood.root
 
-test "language names and gem requirement thresholds match Goose" {
+test "language names and gem requirement thresholds match reference" {
     assert language_name("English") == "English"
     assert valid_language("English") && !valid_language("Klingon")
     assert pypoe_blood.gems.gem_requirement(1i64, 70i64, 60i64, false) == 98i64

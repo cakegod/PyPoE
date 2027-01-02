@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/gem_roundtrip_keys.test.goose
 namespace pypoe_blood.root
 
 test "gem decode and pack round trip the format and level keys" {

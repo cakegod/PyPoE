@@ -1,4 +1,3 @@
-// Goose source: goose/bench/item_diff.goose
 // Cross-check the profiler graph against full PoE 2 draft exports.
 namespace pypoe_blood.bench
 
@@ -65,7 +64,6 @@ fn diff_contains(xs: Vec<str>, value: str) -> bool {
 }
 
 /// Parse the profiler's canonical TSV stream into lookup tables. Malformed
-/// rows return false, matching Goose's abort on invalid diff input.
 pub fn index_diff_report(topic: str, report: str) -> (DiffIndex, bool) {
     let index = DiffIndex {}
     let primary = item_primary(topic)
@@ -150,7 +148,6 @@ fn draft_predicted(topic: str, key: str, page: str, index: DiffIndex) -> bool {
 }
 
 /// Compare old and new drafts for one topic. Returns the same draft/removal
-/// rows and summary counters as Goose's `item_diff.goose` main loop.
 pub fn diff_drafts(topic: str, old: pypoe_blood.profiling.ItemDrafts, now: pypoe_blood.profiling.ItemDrafts, index: DiffIndex) -> DiffSummary {
     let summary = DiffSummary {}
     for i in 0u64..now.ids.len() {

@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/poe1_item_titles.test.goose
 // Contracts: article suffixes, name overrides and icon overrides from stable IDs.
 namespace pypoe_blood.root
 

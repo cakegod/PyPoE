@@ -1,4 +1,3 @@
-// Goose source: goose/bench/explore.goose
 // Same-snapshot change exploration report builder. Rows live in append-only
 // report buffers; HTML rendering escapes every dynamic value.
 namespace pypoe_blood.bench
@@ -22,7 +21,6 @@ pub fn report_view(buffer: str, report: Report) -> str {
     buffer[report.start.to_u64()..report.end.to_u64()].clone()
 }
 
-/// Optional inputs come in pairs. Goose accepts 6..12 args, except exactly 11.
 pub fn explore_args_valid(count: u64) -> bool {
     count >= 6u64 && count <= 12u64 && count != 11u64
 }
@@ -47,7 +45,6 @@ fn client_review_rows(suggested: str) -> str {
 }
 
 /// Assemble the complete explore HTML from the existing template head/tail
-/// and report sections. This mirrors the section order in Goose.
 pub struct ExploreInput {
     pub old_patch: str = ""
     pub new_patch: str = ""

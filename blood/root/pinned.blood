@@ -1,4 +1,3 @@
-// Goose source: goose/pinned.goose
 // Pinned build and digest handling.
 namespace pypoe_blood.root
 

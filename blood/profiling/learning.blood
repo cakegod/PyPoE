@@ -1,4 +1,3 @@
-// Goose source: goose/profiling/learning.goose
 // Typed incidence panel: entities are rows, feature contacts are deduplicated,
 // and labels come only from explicit relation outcomes.
 namespace pypoe_blood.profiling

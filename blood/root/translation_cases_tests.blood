@@ -1,6 +1,4 @@
-// Goose suite: goose/tests/translation_cases.test.goose
 // Contracts: description translation markers, ranges and localized variants.
-// Kept in the game namespace to call the same translator as the Goose suite.
 namespace pypoe_blood.game
 
 fn tc_translate(text: str, ids: str, values: Vec<i64>, language: str) -> (str, bool) {

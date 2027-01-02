@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/learning.test.goose
 namespace pypoe_blood.profiling
 
 test "panel masking, embedding and learning" {

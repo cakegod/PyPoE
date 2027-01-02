@@ -1,6 +1,4 @@
-// Goose suite: goose/tests/stat_render.test.goose
 // Contracts: stat markup rendering, ranges and mod CSD selection.
-// Kept in the game namespace to call the same renderer as the Goose suite.
 namespace pypoe_blood.game
 
 fn sr_render(template: str, modifiers: str, values: Vec<i64>, upper: Vec<i64>, standalone: bool) -> (str, bool) {

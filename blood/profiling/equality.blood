@@ -1,4 +1,3 @@
-// Goose source: goose/profiling/equality.goose
 // Rewrite RPN arithmetic to a canonical tree and compare it exactly.
 namespace pypoe_blood.profiling
 

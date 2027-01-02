@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/batch_pinned.test.goose
 // Full pinned output needs a matching PoE 2 client cache. This checks the
 // deterministic PoE 2 family list and stream framing contract.
 namespace pypoe_blood.root

@@ -1,4 +1,3 @@
-// Goose source: goose/bench/maintainer.goose
 // Offline maintainer benchmark/CLI helpers. The maintainer engine owns the
 // corpus, generation and task algorithms; this file keeps the bounded input,
 // validation, staging and command-contract helpers used by the bench suite.
@@ -9,7 +8,6 @@ pub fn valid_digest(value: str) -> bool {
 }
 
 /// Check the object keys of a JSON document and the minimum key count,
-/// matching Goose's bounded schema checks for maintainer task inputs.
 pub fn json_fields_ok(node: Option<std.json.Value>, allowed: [str], minimum: i64) -> bool {
     match node {
         .None => false,

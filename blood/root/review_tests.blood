@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/review.test.goose
 // Contracts: item identity checks and gem field capability masks.
 namespace pypoe_blood.root
 

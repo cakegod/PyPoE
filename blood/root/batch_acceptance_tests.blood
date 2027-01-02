@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/batch_acceptance.test.goose
 // The CLI acceptance harness needs the wired batch command. This asserts the
 // ordered frame and filename invariants that the output writer relies on.
 namespace pypoe_blood.root

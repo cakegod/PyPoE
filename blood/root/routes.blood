@@ -1,4 +1,3 @@
-// Full CLI parser and route dispatcher (port of goose/main.goose).
 namespace pypoe_blood.root
 
 pub fn run_routes(args: Vec<str>) -> i64 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, pypoe_blood.storage.StorageCodec, pypoe_blood.formats.TextureCodec } {

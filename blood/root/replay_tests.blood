@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/replay.test.goose
 // Contracts: replay argument validation and patch ordering rules.
 namespace pypoe_blood.root
 

@@ -1,6 +1,5 @@
 namespace pypoe_blood.monsters
 
-// Goose suite: goose/monsters/tests/monster_export.test.goose
 
 test "monster number policy" {
     let one = ""

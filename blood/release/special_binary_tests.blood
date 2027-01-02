@@ -1,6 +1,5 @@
 namespace pypoe_blood.release
 
-// Goose suite: goose/release/tests/special_binary.test.goose
 // Binary-safe materialization of languages.dat and empty DAT markers.
 
 fn sb_u16(mut raw: Vec<u8>, value: u16) {

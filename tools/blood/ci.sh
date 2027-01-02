@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Blood CI gate: mirrors the Goose CI entry points for the Blood port.
+# Blood CI gate for the native Blood repository.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd -P)
 cd "$root"
 
 step=${1:-all}
 case "$step" in
-    check|test|lint|build|parity|mapping|differential|all) ;;
+    check|test|lint|build|golden|parity|all) ;;
     *)
-        printf 'usage: tools/blood/ci.sh [check|test|lint|build|parity|mapping|differential|all]\n' >&2
+        printf 'usage: tools/blood/ci.sh [check|test|lint|build|golden|parity|all]\n' >&2
         exit 2
         ;;
 esac
@@ -27,30 +27,8 @@ run_lint() {
 run_build() {
     (cd blood && ../tools/blood/blood build --release)
 }
-run_parity() {
-    tools/blood/blood run blood_tools.mapping.main -- --check
-    tools/blood/blood run blood_tools.parity.main
-    if [[ -x tools/goose-toolchain/goose && -x .cache/goose/pypoe ]]; then
-        tools/blood/blood run blood_tools.compare_goose.main
-    else
-        printf 'SKIP compare-goose: run tools/goose-toolchain/setup-toolchain.sh and build .cache/goose/pypoe first\n'
-    fi
-}
-run_mapping() {
-    tools/blood/blood run blood_tools.mapping.main -- --check
-}
-run_differential() {
-    local out status
-    set +e
-    out=$(tools/blood/blood run blood_tools.differential.main -- --write docs/blood-differential.md --expect-faults 2>&1)
-    status=$?
-    set -e
-    printf '%s\n' "$out"
-    if [[ $status -ne 0 ]]; then
-        return $status
-    fi
-    git diff --exit-code -- docs/blood-differential.md
-    tools/blood/blood run blood_tools.differential_real.main -- --write docs/blood-real-differential.md
+run_golden() {
+    tools/blood/blood run blood_tools.golden.main -- --verify --blood blood/pypoe_blood
 }
 
 case "$step" in
@@ -58,16 +36,12 @@ case "$step" in
     test) run_test ;;
     lint) run_lint ;;
     build) run_build ;;
-    parity) run_parity ;;
-    mapping) run_mapping ;;
-    differential) run_differential ;;
+    golden|parity) run_golden ;;
     all)
         run_check
         run_test
         run_lint
         run_build
-        run_mapping
-        tools/blood/blood run blood_tools.parity.main
-        run_differential
+        run_golden
         ;;
 esac

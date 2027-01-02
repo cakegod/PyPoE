@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/dat_order.test.goose
 namespace pypoe_blood.root
 
 test "dat pointer targets are decoded in value order, not pointer order" {

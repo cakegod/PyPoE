@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/skill_stats.test.goose
 // Contracts: stat lookup rows, choice families, stat hash offsets and CSD paths.
 namespace pypoe_blood.root
 

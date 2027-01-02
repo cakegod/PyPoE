@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/uncut_source.test.goose
 // Contracts: uncut gem source records and their archive capture.
 namespace pypoe_blood.root
 

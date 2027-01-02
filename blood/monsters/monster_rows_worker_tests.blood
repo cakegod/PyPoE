@@ -1,7 +1,5 @@
 namespace pypoe_blood.monsters
 
-// Goose suite: goose/monsters/tests/monster_rows_worker.test.goose
-// Goose's worker test runs the full CLI against pinned clients. The Blood
 // contract test covers the pure request validation and row selection here.
 test "worker validation accepts both games and rejects malformed requests" {
     let first = try { monster_parse_rows("1", "template", ["1", "2"])? } catch { _ => { assert false; MonsterRowsRequest {} } }

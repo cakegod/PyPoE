@@ -155,7 +155,7 @@ test "tag module writes ids, names and gem tag lookup" {
     assert gem_pages[0].body.contains("data.lookup = {\n\tFireball = 'Metadata/Items/Gems/SkillGemFireball',\n}")
 }
 
-test "minimap module labels and lookup follow Goose" {
+test "minimap module labels and lookup follow reference" {
     provide { std.sys.Host, pypoe_blood.formats.TextureCodec } {
     let table = cmbt_string_table("Id:ref|string", [["IconTest"]])?
     let pair = minimap_pages(table, false)?

@@ -1,26 +1,22 @@
-# Blood port conventions
+# Blood conventions
 
-This branch ports Goose (`goose/`) to Blood (`blood/`), beside the Python oracle
-(`pypoe/`). Port behavior and contracts; write idiomatic Blood, not a line-by-line
-copy of Goose syntax.
+This repository contains the native Blood implementation under `blood/`.
 
 ## Layout and names
 
-- One folder per Goose area: `blood/<area>/`. Use `namespace pypoe_blood.<area>`
+- Group modules by domain: `blood/<domain>/`. Use `namespace pypoe_blood.<domain>`
   in every file. Files with the same namespace share definitions.
-- Root Goose commands live in `blood/root/` with namespace `pypoe_blood.root`.
-- Preserve Goose public names (snake_case) and struct field meaning so other
-  areas can call them. Rename only where Blood requires it; note such departures.
+- Root CLI modules live in `blood/root/` with namespace `pypoe_blood.root`.
+- Preserve public names (snake_case) and struct field meaning so other areas
+  can call them. Rename only where Blood requires it; note such departures.
 - Existing core APIs: `pypoe_blood.game`, `pypoe_blood.formats`,
   `pypoe_blood.storage`, `pypoe_blood.tables`, `pypoe_blood.cli`. Read those
   files before you call them.
-- Every Goose test suite `goose/<area>/tests/X.test.goose` maps to a Blood suite
-  `blood/<area>/X_tests.blood` (same file name stem + `_tests`). Add a header
-  comment `// Goose suite: goose/<area>/tests/X.test.goose`. Each suite must have
-  at least one real `test "..."` that asserts the same contracts with fixture
+- Test files sit beside their modules with a `_tests.blood` suffix. Each suite
+  must have at least one real `test "..."` that asserts behavior with fixture
   data, not a stub.
 
-## Blood style requested for this port
+## Blood style
 
 - Use typed effects and services for file system, time, randomness and
   environment access (`needs { std.sys.Fs }`, `std.sys.Clock`, etc.). Tests use
@@ -45,10 +41,9 @@ copy of Goose syntax.
 - String interpolation uses `$name`; write `$$` for a literal `$`.
 - Test names are `test "..." { ... }`; assertions are `assert cond`.
 - Do not run `blood lint --fix` on shared trees; fix only your own files.
-- Do not edit `goose/`, Python files, `goose-ref/`, or files owned by others.
 - Do not commit or push; the coordinator commits.
 
 ## Checks
 
-Run `cd blood && ../tools/blood/blood check`. Other areas may be mid-port, so
-ignore errors outside your files. Do not weaken behavior to make a check pass.
+Run `cd blood && ../tools/blood/blood check`. Do not weaken behavior to make a
+check pass.

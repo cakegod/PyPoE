@@ -1,11 +1,11 @@
 namespace pypoe_blood.game
 
-test "english links match the Goose fixtures" {
+test "english links match the reference fixtures" {
     provide { std.sys.Host } {
         let links = Links {}
         assert init_links(mut links, true)
         assert links.english("Blight Monsters and Blighted Bosses") == "[[Blight]] [[Monster|Monsters]] and Blighted [[Boss|Bosses]]"
-        let raw = std.sys.Fs.read("../goose/tests/fixtures/links.tsv")?
+        let raw = std.sys.Fs.read("../tests/fixtures/links.tsv")?
         let text = std.text.from_utf8_lossy(raw.view_of())
         for row in text.split("\n") {
             if row.len() == 0u64 { continue }
@@ -17,7 +17,7 @@ test "english links match the Goose fixtures" {
     }
 }
 
-test "keyword semantics match Goose" {
+test "keyword semantics match reference" {
     provide { std.sys.Host } {
         let lang = Links {}
         assert init_links(mut lang, false)

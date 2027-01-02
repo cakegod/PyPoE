@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/logic.test.goose
 namespace pypoe_blood.profiling
 
 test "join counts, retraction and recursive reach" {

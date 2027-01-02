@@ -1,6 +1,5 @@
 namespace pypoe_blood.passives
 
-// Goose suite: goose/passives/tests/poe1_passives.test.goose
 
 test "passive stat slots reject disagreeing duplicate ids" {
     let stats: Vec<pypoe_blood.game.Stat> = Vec.new<pypoe_blood.game.Stat>()

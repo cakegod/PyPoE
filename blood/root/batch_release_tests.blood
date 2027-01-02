@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/batch_release.test.goose
 // The batch-check helper module is not wired yet; the frame stream and its
 // digest are the release contract that the helper verifies.
 namespace pypoe_blood.root

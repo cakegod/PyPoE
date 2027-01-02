@@ -1,4 +1,3 @@
-// Goose source: goose/bench/wiki_snapshot.goose
 // Split a read-only MediaWiki API snapshot into revision-keyed pages. Only
 // pages with positive revision IDs and non-empty content are emitted.
 namespace pypoe_blood.bench

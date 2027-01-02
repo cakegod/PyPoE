@@ -31,16 +31,27 @@ if [[ ! -x "$cache/toolchain/usr/lib/llvm-18/bin/clang" ]]; then
     for deb in "$cache"/debs/*.deb; do dpkg-deb -x "$deb" "$cache/toolchain"; done
 fi
 
-# Brotli headers and ImageMagick 6 runtime (DDS + PNG coders) for Blood FFI.
-if [[ ! -f "$ffi/sysroot/usr/include/brotli/decode.h" || ! -e "$ffi/sysroot/usr/lib/x86_64-linux-gnu/libMagickWand-6.Q16.so.7" ]]; then
+# Development headers and runtime libraries for Blood FFI and bundled codecs.
+if [[ ! -f "$ffi/sysroot/usr/include/brotli/decode.h" || ! -e "$ffi/sysroot/usr/lib/x86_64-linux-gnu/libMagickWand-6.Q16.so.7" || ! -f "$ffi/sysroot/usr/include/unicode/ustring.h" || ! -f "$ffi/sysroot/usr/include/pcre2.h" ]]; then
     mkdir -p "$cache/apt/lists/partial" "$cache/apt/cache/archives/partial"
     apt-get -o "Dir::State::lists=$cache/apt/lists" -o "Dir::Cache=$cache/apt/cache" update >/dev/null 2>&1 || true
     (cd "$ffi/debs" && apt-get -o "Dir::State::lists=$cache/apt/lists" -o "Dir::Cache=$cache/apt/cache" download \
-        libbrotli-dev libmagickwand-6.q16-7t64 libmagickcore-6.q16-7t64 libmagickcore-6.q16-7-extra imagemagick-6-common >/dev/null)
+        libbrotli-dev libmagickwand-6.q16-7t64 libmagickcore-6.q16-7t64 libmagickcore-6.q16-7-extra imagemagick-6-common \
+        libicu-dev libevent-dev libcurl4-openssl-dev libssl-dev libpcre2-dev >/dev/null)
     for deb in "$ffi"/debs/*.deb; do dpkg-deb -x "$deb" "$ffi/sysroot"; done
+    # Runtime libraries live in the system /lib; point broken -dev symlinks there.
+    for d in "$ffi/sysroot/usr/lib/x86_64-linux-gnu" "$ffi/sysroot/lib/x86_64-linux-gnu"; do
+        [ -d "$d" ] || continue
+        for l in "$d"/*; do
+            [ -L "$l" ] || continue
+            t=$(readlink "$l"); [ -e "$l" ] && continue
+            if [ -e "/lib/x86_64-linux-gnu/$t" ]; then ln -sfn "/lib/x86_64-linux-gnu/$t" "$l"
+            elif [ -e "/usr/lib/x86_64-linux-gnu/$t" ]; then ln -sfn "/usr/lib/x86_64-linux-gnu/$t" "$l"; fi
+        done
+    done
 fi
 
-# pyooz 0.0.8 Kraken/LZNA/BitKnit sources (same checksum as Goose's codec script).
+# pyooz 0.0.8 Kraken/LZNA/BitKnit sources for storage/codec.cpp.
 if [[ ! -f "$ffi/ooz/ooz/dep/ooz/kraken.cpp" ]]; then
     version=0.0.8
     sha=98916331773493764483bc6448c9c6166bf2440939abe77cd140509038cc3adf
@@ -83,11 +94,10 @@ cat > "$root/tools/blood/clang" <<'EOF'
 root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd -P)
 d="$root/.cache/blood-toolchain/toolchain"
 s="$root/.cache/blood-toolchain/ffi/sysroot"
-g="$root/.cache/goose-toolchain/sysroot"
 a="$root/.cache/blood-ffi/arrow/sysroot"
-export CPATH="$s/usr/include:$s/usr/include/x86_64-linux-gnu:$g/usr/include:$g/usr/include/x86_64-linux-gnu:$a/usr/include${CPATH:+:$CPATH}"
+export CPATH="$s/usr/include:$s/usr/include/x86_64-linux-gnu:$a/usr/include${CPATH:+:$CPATH}"
 export C_INCLUDE_PATH="$CPATH"
-export LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu:$g/usr/lib/x86_64-linux-gnu:$a/usr/lib/x86_64-linux-gnu${LIBRARY_PATH:+:$LIBRARY_PATH}"
+export LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu:$a/usr/lib/x86_64-linux-gnu${LIBRARY_PATH:+:$LIBRARY_PATH}"
 export LD_LIBRARY_PATH="$d/usr/lib/x86_64-linux-gnu:$s/usr/lib/x86_64-linux-gnu:$a/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 exec "$d/usr/lib/llvm-18/bin/clang" "$@"
 EOF
@@ -98,10 +108,9 @@ root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd -P)
 d="$root/.cache/blood-toolchain"
 export BLOOD_CC="$root/tools/blood/clang"
 s="$root/.cache/blood-toolchain/ffi/sysroot"
-g="$root/.cache/goose-toolchain/sysroot"
 a="$root/.cache/blood-ffi/arrow/sysroot"
-export CPATH="$s/usr/include:$s/usr/include/x86_64-linux-gnu:$g/usr/include:$g/usr/include/x86_64-linux-gnu:$a/usr/include${CPATH:+:$CPATH}"
-export LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu:$g/usr/lib/x86_64-linux-gnu:$a/usr/lib/x86_64-linux-gnu${LIBRARY_PATH:+:$LIBRARY_PATH}"
+export CPATH="$s/usr/include:$s/usr/include/x86_64-linux-gnu:$a/usr/include${CPATH:+:$CPATH}"
+export LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu:$a/usr/lib/x86_64-linux-gnu${LIBRARY_PATH:+:$LIBRARY_PATH}"
 export LD_LIBRARY_PATH="$s/usr/lib/x86_64-linux-gnu:$a/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export PYPOE_PARQUET_PLUGIN="$root/blood/ffi/lib/pypoe_parquet.so"
 export MAGICK_HOME="$s/usr"

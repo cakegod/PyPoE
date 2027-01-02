@@ -1,4 +1,3 @@
-// Port of goose/quantifiers.goose: stat lookup table and choice families.
 namespace pypoe_blood.root
 
 @derive(Eq)

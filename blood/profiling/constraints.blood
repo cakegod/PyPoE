@@ -1,4 +1,3 @@
-// Goose source: goose/profiling/constraints.goose
 // Direct backtracking solver over lines of disjunctions (one line = one clause).
 namespace pypoe_blood.profiling
 

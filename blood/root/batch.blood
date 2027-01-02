@@ -1,4 +1,3 @@
-// Port of goose/batch.goose: native batch title, filename and frame contracts.
 namespace pypoe_blood.root
 
 fn batch_digit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }

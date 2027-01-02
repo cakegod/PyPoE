@@ -1,5 +1,4 @@
 // CLI drivers for the gem audit/export/inspect/package routes.
-// Port of goose/gem_cli.goose and goose/gem_check.goose command boundaries.
 namespace pypoe_blood.root
 
 fn cg_language(inv: RouteInvocation) -> str needs { std.sys.Fs } {

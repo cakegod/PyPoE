@@ -1,6 +1,5 @@
 namespace pypoe_blood.root
 
-// Port of goose/main.goose dispatch. The Blood entrypoint owns argv and the
 // exit status; this router returns the same 0/1/2 codes. Routes whose Blood
 // exporter is not wired yet fail with an explicit message instead of silently
 // producing incomplete output.

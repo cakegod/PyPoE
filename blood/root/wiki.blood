@@ -1,4 +1,3 @@
-// Port of goose/wiki.goose: wiki draft containers and text formatting helpers.
 namespace pypoe_blood.root
 
 fn wiki_push_byte(mut out: str, c: u8) {

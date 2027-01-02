@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/constraints.test.goose
 namespace pypoe_blood.profiling
 
 test "minimal conflict and backtracking" {

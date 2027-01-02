@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/item_rules.test.goose
 // The fixture-driven exclusion tables are built by the CLI discovery pass; this
 // asserts the same public exclusion predicate on representative item ids.
 namespace pypoe_blood.root

@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/gem_audit.test.goose
 // The full rendered-wikitext round trip lives in the gems projection area;
 // this asserts the audit labels, placeholder check and internal gem reasons.
 namespace pypoe_blood.root

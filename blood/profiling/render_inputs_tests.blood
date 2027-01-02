@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/render_inputs.test.goose
 namespace pypoe_blood.profiling
 
 test "non-render columns and tag depth helper" {

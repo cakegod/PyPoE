@@ -1,4 +1,3 @@
-// Port of goose/skill1_stats.goose: stat field key naming contracts.
 namespace pypoe_blood.root
 
 /// Prefix used for skill stat fields at a step (0 = static, n = level n).

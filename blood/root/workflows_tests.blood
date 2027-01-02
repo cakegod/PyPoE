@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/workflows.test.goose
 // Contracts: guide menu routing, settings round trips and workflow batch titles.
 namespace pypoe_blood.root
 

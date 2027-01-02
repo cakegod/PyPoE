@@ -1,4 +1,3 @@
-// Port of goose/skill1_quality.goose: quality slot counting contract.
 namespace pypoe_blood.root
 
 fn skill1_qdigit(c: u8) -> bool { c >= 48u8 && c <= 57u8 }
@@ -9,7 +8,6 @@ fn skill1_qallowed(spec: str) -> bool {
 }
 
 /// Count numeric slots in a stat template. A brace pair only counts when it
-/// has a numeric or format specifier, matching the Python/Goose rule.
 pub fn skill1_slots(text: str) -> i64 {
     let count: i64 = 0i64
     let at: u64 = 0u64

@@ -262,7 +262,6 @@ fn default_build() -> str needs { std.sys.Fs } fails { TableError } {
     }
 }
 
-/// Names matching `table find`, sorted like Goose's natural search.
 pub fn find_names(opts: TableOptions, patch: str, args: Vec<str>) -> Vec<str> needs { std.sys.Fs } fails { TableError } {
     if patch.len() > 0u64 && !build_number(patch) {
         fail TableError.Failure { message: "Invalid patch version." }
@@ -395,7 +394,6 @@ fn columns_for(spec: pypoe_blood.game.TableSpec, word: i64) -> Vec<pypoe_blood.g
 }
 
 /// Export loose `.dat` files from `root` into the exact JSON stream produced by
-/// Goose/Python, without the trailing array close (the CLI appends it).
 pub struct TableExportRequest {
     pub args: Vec<str> = [],
     pub every: bool = false,
@@ -507,7 +505,6 @@ fn put_bytes(mut b: std.bytes.Bytes, s: str) {
     for i in 0..s.len() { b.push_byte(s.byte(i)) }
 }
 
-/// Real Parquet export through the Arrow C ABI (Goose write_parquet contract).
 fn write_parquet(table: pypoe_blood.game.Table, name: str) needs { ParquetCodec } fails { TableError } {
     let schema = ""
     for i in 0..table.columns.len() {

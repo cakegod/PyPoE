@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/removals.test.goose
 // Contracts: only top-level version history rows prove removals; reintroductions cancel them.
 namespace pypoe_blood.root
 

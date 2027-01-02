@@ -1,5 +1,4 @@
 // Tests for the root gem CLI/support helpers.
-// Goose suites covering these contracts live under goose/tests/ (gem_*.test.goose);
 // the pure helpers here are also exercised by the CLI contract tests.
 namespace pypoe_blood.root
 
@@ -86,7 +85,7 @@ test "equivalent_static compares unique stat pairs in any order" {
     assert !equivalent_static(dup, dup)
 }
 
-test "review helpers follow Goose classification" {
+test "review helpers follow reference classification" {
     assert review_kind("advanced_thaumaturgy_stat_text", "a", "b") == "Gemling"
     assert review_kind("quality_type1_stat_text", "a", "b") == "Quality"
     assert review_kind("x", "a", "") == "Preserve"

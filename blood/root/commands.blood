@@ -1,6 +1,5 @@
 namespace pypoe_blood.root
 
-// Port of goose/commands.goose: command help and option metadata are read from
 // the same read-only table used by the Python oracle. Only the selected command
 // slice is decoded. Errors are returned as typed values; the entrypoint decides
 // the process exit code.

@@ -1,4 +1,3 @@
-// Gem description consistency checks ported from goose/gem_consistency.goose.
 // Pure text and stat rules; all functions are deterministic and tested directly.
 namespace pypoe_blood.root
 

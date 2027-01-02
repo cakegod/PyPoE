@@ -1,5 +1,3 @@
-// Goose source: goose/bench/maintainer.goose (bounded input, fact/citation
-// validation, output staging helpers) and goose/bench/explore.goose escaping.
 namespace pypoe_blood.bench
 
 pub enum BenchError {
@@ -18,7 +16,6 @@ fn bench_split_once(s: str, needle: str) -> (str, str, bool) {
     ("${s[0..at]}", "${s[at + needle.len()..]}", true)
 }
 
-/// Parse a bounded decimal limit. Typed failure replaces Goose abort/exit.
 fn bench_parse_i64(text: str) -> Option<i64> {
     if text.len() == 0u64 { return Option.None }
     let at: u64 = 0u64

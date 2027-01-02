@@ -1,4 +1,3 @@
-// Goose source: goose/item_soulcores.goose
 // Soul core augment summaries keyed by BaseItemTypes row.
 namespace pypoe_blood.root
 

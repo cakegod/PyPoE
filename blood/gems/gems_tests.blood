@@ -1,4 +1,3 @@
-// Real tests for the gem helper layer. Goose has no goose/gems/tests suites;
 // these pin the contracts used by the gem command tests and the Python oracle.
 namespace pypoe_blood.gems
 
@@ -25,7 +24,7 @@ test "gem repr chooses a safe delimiter and escapes controls" {
     assert gem_repr("a\\b") == "'a\\\\b'"
 }
 
-test "gem similarity and suggestion match Goose thresholds" {
+test "gem similarity and suggestion match reference thresholds" {
     assert gem_similarity("abc", "abc") == 1.0
     assert gem_similarity("", "") == 1.0
     let score = gem_similarity("abc", "xbc")

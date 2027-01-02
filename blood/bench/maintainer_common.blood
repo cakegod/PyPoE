@@ -1,4 +1,3 @@
-// Goose source: goose/bench/batch_check.goose
 namespace pypoe_blood.bench
 
 pub const BATCH_CHECK_HELP: str = "Usage: batch-check check DIR | hash [BATCH OPTIONS] | bench [--runs N] [--max-cpu SECONDS] [BATCH OPTIONS]\n       [--expect-sha256 HASH] [--page-list FILE (hash/check)]\n"
@@ -11,7 +10,6 @@ pub struct BatchCheckOptions {
 }
 
 /// Parse the mode word and keep option words for the batch-check engine.
-/// Exit codes follow Goose: 0 on help, 2 on usage errors.
 pub fn parse_batch_check(args: [str]) -> BatchCheckOptions {
     let options = BatchCheckOptions {}
     if args.len() == 1u64 && args[0u64] == "--help" {

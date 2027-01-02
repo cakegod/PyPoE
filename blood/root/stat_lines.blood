@@ -1,4 +1,3 @@
-// Port of goose/stat_lines.goose: pure stat text helpers.
 namespace pypoe_blood.root
 
 pub fn csd_path(first: bool, name: str) -> str {
@@ -82,7 +81,6 @@ pub fn contains_id(ids: Vec<str>, id: str) -> bool {
 }
 
 // ------------------------- CSD description rendering -----------------------
-// Port of goose/stat_lines.goose. The Go code uses the game quantifier
 // tables; this port handles direct numeric translations and quantifier
 // fallback labels. It is used by the mod/passive/mastery/skill drivers.
 

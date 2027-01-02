@@ -56,7 +56,6 @@ pub fn k_patch_parts(patch: str) -> Vec<i64> {
 }
 
 /// True when `next` is a valid patch newer than `old`. Equal versions are not
-/// newer; tests in Goose use strict ordering for history intervals.
 pub fn k_patch_at_least(next: str, old: str) -> bool {
     let a = k_patch_parts(next)
     let b = k_patch_parts(old)

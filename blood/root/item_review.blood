@@ -1,4 +1,3 @@
-// Goose source: goose/item_review.goose
 // Item/gem field review, capabilities and range validation.
 namespace pypoe_blood.root
 

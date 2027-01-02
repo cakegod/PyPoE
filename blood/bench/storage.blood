@@ -1,4 +1,3 @@
-// Goose source: goose/bench/storage.goose
 // Storage benchmark: validate a game root plus table paths and report the
 // bundle-index shape. Actual bundle loading lives in pypoe_blood.storage; the
 // bench helper computes the deterministic summary used by the timer wrapper.
@@ -27,7 +26,6 @@ pub struct StorageSummary {
 }
 
 /// Summarize timed bundle accesses. `micros` is converted to whole
-/// microseconds per table so output format matches Goose.
 pub fn storage_summary(indexes: i64, bytes: i64, micros: i64) -> StorageSummary {
     StorageSummary { indexes, bytes, micros }
 }

@@ -1,6 +1,5 @@
 namespace pypoe_blood.maps
 
-// Goose suite: goose/maps/tests/map_labels.test.goose
 
 test "harbinger labels keep the localized name and fallback tier" {
     let labels = ["Low Tier", "Mid Tier", "High Tier", "Max Tier"]

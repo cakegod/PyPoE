@@ -1,5 +1,3 @@
-// Goose suite: goose/tests/sha256_stream.test.goose
-// Contracts: streaming SHA-256 boundary lengths from the Goose vectors.
 namespace pypoe_blood.root
 
 fn sha_fill(size: i64) -> Vec<u8> {
@@ -8,7 +6,7 @@ fn sha_fill(size: i64) -> Vec<u8> {
     raw
 }
 
-test "sha256 matches Goose boundary vectors" {
+test "sha256 matches reference boundary vectors" {
     let cases: Vec<(i64, str)> = [
         (0i64, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
         (1i64, "e7cf46a078fed4fafd0b5e3aff144802b853f8ae459a4f0c14add3314b7cc3a6"),

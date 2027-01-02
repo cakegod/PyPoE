@@ -1,6 +1,5 @@
 namespace pypoe_blood.maps
 
-// Goose suite: goose/maps/tests/map_tiers.test.goose
 
 fn mt_u32(mut out: Vec<u8>, value: i64) {
     for i in 0u64..4u64 { out.push(((value >> (8i64 * i.to_i64())) & 0xffi64).to_u8()) }

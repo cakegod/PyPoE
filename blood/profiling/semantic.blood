@@ -1,4 +1,3 @@
-// Goose source: goose/profiling/semantic.goose (display rules and wiki checks)
 namespace pypoe_blood.profiling
 
 fn sem_num(value: i64, decimals: i64) -> str {

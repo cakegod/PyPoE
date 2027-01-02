@@ -1,4 +1,3 @@
-// Goose suite: goose/tables/tests/tables.test.goose
 namespace pypoe_blood.tables
 
 fn tbl_fnv(data: [u8]) -> u64 {
@@ -74,7 +73,7 @@ test "fixture exports match Python oracle bytes" {
     }
 }
 
-test "table find matches Goose contracts" {
+test "table find matches reference contracts" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let poe1 = TableOptions { game_id: 1i64 }
         let one = find_names(poe1, "", ["itemclasses.dat"])?
@@ -98,7 +97,7 @@ test "table find matches Goose contracts" {
     }
 }
 
-test "selection errors match Goose" {
+test "selection errors match reference" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let poe1 = TableOptions { game_id: 1i64 }
         let root = "../tests/fixtures/minimal_data"
@@ -127,7 +126,7 @@ test "selection errors match Goose" {
     }
 }
 
-test "language resolution matches Goose" {
+test "language resolution matches reference" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let root = "../tests/fixtures/minimal_data"
         assert table_language("", root, 1i64)? == "English"
@@ -144,7 +143,7 @@ test "language resolution matches Goose" {
     }
 }
 
-test "export option validation matches Goose" {
+test "export option validation matches reference" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec } {
         let root = "../tests/fixtures/minimal_data"
         let poe1 = TableOptions { game_id: 1i64 }
@@ -230,7 +229,7 @@ test "table export reads GGPK archive records" {
     }
 }
 
-test "parquet export writes Goose-identical Arrow ZSTD file" {
+test "parquet export writes reference-identical Arrow ZSTD file" {
     provide { std.sys.Host, pypoe_blood.storage.StorageCodec, ParquetCodec, TableIo } {
         let td = std.test.TempDir.with_prefix("bloodparquet")?
         defer std.test.TempDir.close_quiet(move td)
@@ -265,7 +264,6 @@ test "table export rejects shadowing game data" {
 
 fn tbl_put(mut out: Vec<u8>, value: i64) { out.push_u32_le(value.to_u32()) }
 
-/// Stored Ooz chunks in Goose's 60-byte bundle frame (256-byte chunks).
 fn tbl_bundle(mut out: Vec<u8>, data: [u8], stored: bool) {
     let count = (data.len() + 255u64) / 256u64
     let prefix: u64 = if stored { 2u64 } else { 0u64 }

@@ -1,4 +1,3 @@
-// Goose source: goose/bench/export_audit.goose
 // Independent numeric audit of exported wiki drafts against client DAT cells.
 namespace pypoe_blood.bench
 
@@ -33,7 +32,6 @@ pub fn audit_rule(book: RuleBook, key: str) -> Option<AuditRule> {
     Option.Some(book.rules[at.to_u64()].clone())
 }
 
-/// Build the rule table for a topic. Column names match the Goose exporter,
 /// including the reverse-topic stat slots and per-slot spawn weights.
 pub fn topic_rules(topic: str, spawn_count: i64, generation_count: i64) -> RuleBook {
     let book = RuleBook {}

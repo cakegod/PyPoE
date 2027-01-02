@@ -1,4 +1,3 @@
-// Port of goose/snapshot.goose: unique snapshot validation contracts.
 // The JSON document parser is supplied by the caller as typed values; this
 // module keeps the exact diagnostics and row metadata rules.
 namespace pypoe_blood.root

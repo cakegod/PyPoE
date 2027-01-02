@@ -2,7 +2,6 @@ namespace pypoe_blood.modifiers
 
 // Typed failures for modifier projection. The wiki-pipeline entry point is
 // shared with the root CLI; the pure row calculations below keep the same
-// contracts and errors as Goose's exporter.
 pub enum ModError {
     Conflict { id: str, stat: str }
     InvalidFormat

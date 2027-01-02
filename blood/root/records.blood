@@ -1,4 +1,3 @@
-// Goose source: goose/records.goose
 // Row selection options, review issue tracking and JSON record drafts.
 namespace pypoe_blood.root
 

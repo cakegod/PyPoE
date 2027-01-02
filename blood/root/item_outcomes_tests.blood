@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/item_outcomes.test.goose
 namespace pypoe_blood.root
 
 test "jewel outcome pairs group only when both slots match even for diamond" {

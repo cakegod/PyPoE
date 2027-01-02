@@ -1,4 +1,3 @@
-// Port of goose/skill1_data.goose: PoE 1 skill source table vocabulary.
 namespace pypoe_blood.root
 
 pub fn skill1_tables() -> Vec<str> {

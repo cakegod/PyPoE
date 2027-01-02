@@ -400,64 +400,7 @@ priv fn rows_set(root: std.json.Value, key: str) -> std.json.Value {
     root.get(key) catch { std.NotFound { .. } => std.json.Value.Null }
 }
 
-priv fn replace_object_key(v: std.json.Value, key: str, repl: std.json.Value) -> std.json.Value {
-    match v {
-        .Object { keys, values } => {
-            let o = std.json.object()
-            let found = false
-            let i = 0u64
-            while i < keys.len() {
-                let k = keys.get(i).clone()
-                if k == key { std.json.ObjectBuilder.push(mut o, k, repl); found = true }
-                else { std.json.ObjectBuilder.push(mut o, k, values.get(i).clone()) }
-                i += 1u64
-            }
-            if !found { std.json.ObjectBuilder.push(mut o, key, repl) }
-            std.json.ObjectBuilder.finish(move o)
-        },
-        other => other.clone(),
-    }
-}
-
-priv fn brotli_helper_compress(dss: Vec<u8>) -> Vec<u8> needs { std.sys.Fs, std.sys.Process } {
-    let dir = ".cache/blood-fixture-helper"
-    blood_tools.common.make_dirs(dir)
-    let src = "${dir}/brotli_helper.c"
-    let exe = "${dir}/brotli_helper"
-    let in_path = "${dir}/input.dds"
-    let out_path = "${dir}/output.br"
-    let _ = write_strict(src, std.bytes.of_str(BROTLI_HELPER_C));
-    let _ = write_strict(in_path, dss);
-    if !blood_tools.common.exists(exe) {
-        let inc = ".cache/blood-toolchain/ffi/sysroot/usr/include"
-        let lib = ".cache/blood-toolchain/ffi/sysroot/usr/lib/x86_64-linux-gnu"
-        let cmd = std.sys.command("cc")
-        for a in ["-O2", src.clone(), "-I${inc}", "-L${lib}", "-Wl,-rpath,${lib}", "-lbrotlienc", "-o", exe.clone()] { std.sys.arg(mut cmd, a) }
-        let _ = try { std.sys.run_bytes(cmd, 1024u64)? } catch { std.sys.IoError { .. } => std.sys.BytesOutput { status: std.sys.Exit.Unknown, stdout: Vec.new<u8>(), stderr: Vec.new<u8>() } };
-    }
-    if blood_tools.common.exists(exe) {
-        let cmd = std.sys.command(exe)
-        std.sys.arg(mut cmd, in_path)
-        std.sys.arg(mut cmd, out_path)
-        let _ = try { std.sys.run_bytes(cmd, 1024u64)? } catch { std.sys.IoError { .. } => std.sys.BytesOutput { status: std.sys.Exit.Unknown, stdout: Vec.new<u8>(), stderr: Vec.new<u8>() } };
-    }
-    blood_tools.common.read_all(out_path)
-}
-
-priv fn make_brotli_payload() -> Vec<u8> needs { std.sys.Fs, std.sys.Process } {
-    let dss = blood_tools.common.read_all("goose/tests/fixtures/artwork/rgba.dds")
-    let compressed = brotli_helper_compress(dss)
-    let out = Vec.new<u8>()
-    out.push_u32_le(dss.len().to_u32())
-    for b in compressed { out.push(b) }
-    out
-}
-
-priv fn write_art(root: str, rel: str, payload: Vec<u8>) needs { std.sys.Fs } {
-    let _ = write_strict("${root}/${rel}", payload);
-}
-
-pub fn build_differential_fixture() -> bool needs { std.sys.Fs } {
+ pub fn build_differential_fixture() -> bool needs { std.sys.Fs } {
     let schema = load_schema()
     if schema.len() == 0u64 { return false }
     let rows = try { std.json.Value.parse(rows_json())? } catch { std.json.Bad { .. } => return false }
@@ -484,52 +427,7 @@ pub fn build_differential_fixture() -> bool needs { std.sys.Fs } {
     write_strict("${root}/schema-input.json", std.bytes.of_str(SCHEMA_INPUT))
 }
 
-pub fn build_benchmark_fixture(out_dir: str) -> bool needs { std.sys.Fs, std.sys.Process } {
-    let schema = load_schema()
-    if schema.len() == 0u64 { return false }
-    let rows = try { std.json.Value.parse(rows_json())? } catch { std.json.Bad { .. } => return false }
-    blood_tools.common.remove_tree(out_dir)
-    blood_tools.common.make_dirs(out_dir)
-    let dss = blood_tools.common.read_all("goose/tests/fixtures/artwork/rgba.dds")
-    let payload = make_brotli_payload()
-    let g2 = rows_set(rows, "ROUTE_G2_ROWS")
-    let bow_and_flask = try { std.json.Value.parse("[{\"Id\":\"Bow\",\"Name\":\"Bow\"},{\"Id\":\"Flask\",\"Name\":\"Flask\"}]")? } catch { std.json.Bad { .. } => std.json.Value.Null }
-    let item_rows = try { std.json.Value.parse("[{\"Id\":\"Metadata/Items/Weapons/Bows/BowTest\",\"ItemClass\":0,\"Width\":2,\"Height\":3,\"Name\":\"Test Bow\",\"DropLevel\":1,\"ItemVisualIdentity\":0},{\"Id\":\"Metadata/Items/Flasks/FlaskTest\",\"ItemClass\":1,\"Width\":1,\"Height\":2,\"Name\":\"Test Flask\",\"DropLevel\":1,\"ItemVisualIdentity\":1}]")? } catch { std.json.Bad { .. } => std.json.Value.Null }
-    let vis_rows = try { std.json.Value.parse("[{\"Id\":\"BowVis\",\"DDSFile\":\"Art/2DArt/Items/Bow.dds\",\"Composition\":0},{\"Id\":\"FlaskVis\",\"DDSFile\":\"Art/2DArt/Items/Flask.dds\",\"Composition\":1}]")? } catch { std.json.Bad { .. } => std.json.Value.Null }
-    let g2_rows = replace_object_key(g2, "ItemClasses", bow_and_flask)
-    let g2_rows = replace_object_key(g2_rows, "BaseItemTypes", item_rows)
-    let g2_rows = replace_object_key(g2_rows, "ItemVisualIdentity", vis_rows)
-    let route_csd_text = "description\n1 fire_damage\n1\n# \"Deals {0} Fire Damage\"\n"
-    let route_csd: Vec<(str, str)> = Vec.new<(str, str)>()
-    for name in ["stat_descriptions.csd", "passive_skill_stat_descriptions.csd", "atlas_stat_descriptions.csd", "passive_skill_variant_stat_descriptions.csd", "atlas_variant_stat_descriptions.csd", "passive_skill_aura_stat_descriptions.csd", "gem_stat_descriptions.csd", "map_stat_descriptions.csd"] {
-        route_csd.push((name.clone(), route_csd_text.clone()))
-    }
-    let ot_files: Vec<(str, str)> = Vec.new<(str, str)>()
-    let ot_text = "Stats\n{\n}\n"
-    for name in ["Metadata/Characters/Character.ot", "Metadata/Monsters/Monster.ot", "Data/Characters/Character.ot", "Data/Characters/Monster.ot"] {
-        ot_files.push((name.clone(), ot_text.clone()))
-    }
-    let none_csd: Vec<(str, str)> = Vec.new<(str, str)>()
-    let none_files: Vec<(str, str)> = Vec.new<(str, str)>()
-    let d2 = "${out_dir}/1.0.0.5.2"
-    build_fixture(schema, g2_rows, d2, 2i64, "1.0.0.5.2", route_csd, ot_files, false)
-    write_art(d2, "Art/2DArt/Items/Bow.dds", std.bytes.of_str("*Art/Textures/bow_brotli.dds"))
-    write_art(d2, "Art/Textures/bow_brotli.dds", payload)
-    write_art(d2, "Art/2DArt/Items/Flask.dds", dss)
-    write_art(d2, "Art/2DArt/SkillIcons/passives/fire.dds", std.bytes.of_str("*Art/Textures/passive_brotli.dds"))
-    write_art(d2, "Art/Textures/passive_brotli.dds", payload)
-    let d1 = "${out_dir}/3.30.0.9"
-    build_fixture(schema, rows_set(rows, "ROUTE_G1_ROWS"), d1, 1i64, "3.30.0.9", none_csd, none_files, false)
-    write_art(d1, "Art/2DArt/Mastery/fire.dds", std.bytes.of_str("*Art/Textures/mastery_brotli.dds"))
-    write_art(d1, "Art/Textures/mastery_brotli.dds", payload)
-    let gem_csd: Vec<(str, str)> = Vec.new<(str, str)>()
-    gem_csd.push(("gem_stat_descriptions.csd", "description\n1 base_fire_damage\n1\n# \"Deals {0} Fire Damage\"\n"))
-    build_fixture(schema, rows_set(rows, "GEM_ROWS"), "${out_dir}/gem", 2i64, "1.0.0.5.2", gem_csd, none_files, true)
-    build_fixture(schema, rows_set(rows, "CATALOG_ROWS"), "${out_dir}/catalog", 2i64, "1.0.1.1", none_csd, none_files, true)
-    write_strict("${out_dir}/schema-input.json", std.bytes.of_str(SCHEMA_INPUT))
-}
-
-priv fn rows_json() -> str {
+ priv fn rows_json() -> str {
     let s = "{\"ROUTE_G2_ROWS\":{\"ItemClasses\":[{\"Id\":\"Bow\",\"Name\":\"Bow\"}],\"BaseItemTypes\":[{\"Id\":\"Metadata/Items/Weapons/Bows/BowTest\",\"ItemClass\":0,\"Width\":2,\"Height\":3,\"Name\":\"Test Bow\",\"DropLevel\":1}],\"Mods\":[{\"Id\":\"ModFire\",\"Name\":\"Fire Damage\",\"Domain\":1,\"GenerationType\":1,\"Level\":1,\"MaxLevel\":100,\"GameMode\":1,\"Stat1\":0,\"Stat1Min\":10,\"Stat1Max\":20}],\"Stats\":[{\"Id\":\"fire_damage\",\"IsPublic\":1}],\"PassiveSkill"
     s.push("s\":[{\"Id\":\"passive_fire\",\"Name\":\"Fire Node\",\"Icon_DDSFile\":\"Art/2DArt/SkillIcons/passives/fire.dds\",\"Stats\":[0],\"Stat1Value\":10}],\"AlternatePassiveSkills\":[],\"MonsterVarieties\":[{\"Id\":\"Metadata/Monsters/Goblin\",\"Name\":\"Goblin\",\"MonsterType\":0,\"MonsterCategory\":0,\"MovementSpeed\":100,\"ObjectSize\":1,\"MinimumAttackDistance\":0,\"MaximumAttackDistance\":0}],\"MonsterTypes\":[{\"Id\":\"MonsterType1\"}],\"Ascendan")
     s.push("cy\":[{\"Id\":\"Deadeye\",\"Name\":\"Deadeye\",\"FlavourText\":\"A marksman\",\"Disabled\":0}],\"Tags\":[{\"Id\":\"TagFire\",\"DisplayString\":\"Fire\"}],\"WorldAreas\":[{\"Id\":\"G1_1\",\"Name\":\"The Coast\",\"FlavourText\":\"A coast\"}],\"MapPins\":[{\"Id\":\"Pin1\",\"WorldArea\":0,\"WorldAreasKeys\":[0],\"Name\":\"The Coast\",\"FlavourText\":\"A coast\"}],\"EndgameMaps\":[{\"WorldArea\":0,\"FlavourText\":\"A coast\"}],\"MonsterCategories\":[{\"Id\":\"Undead\",\"Na")
@@ -546,5 +444,4 @@ priv fn rows_json() -> str {
     s
 }
 
-const BROTLI_HELPER_C: str = "#include <stdio.h>\n#include <stdlib.h>\n#include <stdint.h>\n#include <brotli/encode.h>\nint main(int argc, char **argv) {\n  if (argc != 3) return 2;\n  FILE *f = fopen(argv[1], \"rb\"); if (!f) return 3;\n  fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);\n  uint8_t *in = (uint8_t*)malloc((size_t)n + 1); if (!in) return 4;\n  if (n > 0 && fread(in, 1, (size_t)n, f) != (size_t)n) return 5;\n  fclose(f);\n  size_t cap = (size_t)n * 2 + 1024;\n  uint8_t *out = (uint8_t*)malloc(cap); if (!out) return 6;\n  if (!BrotliEncoderCompress(5, 22, BROTLI_MODE_GENERIC, (size_t)n, in, &cap, out)) return 7;\n  FILE *g = fopen(argv[2], \"wb\"); if (!g) return 8;\n  if (cap > 0 && fwrite(out, 1, cap, g) != cap) return 9;\n  fclose(g);\n  return 0;\n}\n"
 

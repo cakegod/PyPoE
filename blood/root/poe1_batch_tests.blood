@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/poe1_batch.test.goose
 // Contracts: batch page titles, filenames and family order used by PoE 1 exports.
 namespace pypoe_blood.root
 

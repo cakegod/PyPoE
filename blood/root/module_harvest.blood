@@ -1,7 +1,5 @@
 namespace pypoe_blood.root
 
-// Port of goose/module_harvest.goose item-link and description logic.
-// HarvestLinks replaces the Goose arena-keyed dictionaries with owned strings
 // in stable insertion order, so output does not depend on hash iteration.
 
 pub struct HarvestLinks {
@@ -170,7 +168,6 @@ pub fn harvest_tags(text: str, links: HarvestLinks) -> str {
     values[0].clone()
 }
 
-/// Port of goose/module_harvest.goose `harvest_module`: craft options with
 /// rendered effect markup, tier, flags, game mode, ordinal and lifeforce costs.
 pub fn harvest_module(tables: Vec<pypoe_blood.game.Table>) -> Vec<ModulePage> needs { std.sys.Fs } fails { RootError } {
     if tables.len() < 4u64 { fail RootError.Failure { message: "Harvest module needs HarvestCraftOptions, BaseItemTypes, Words and ItemClassCategories" } }

@@ -1,4 +1,3 @@
-// Goose source: goose/export_artwork.goose
 // Artwork checksums, DDS alias resolution and pixel composition helpers.
 namespace pypoe_blood.root
 

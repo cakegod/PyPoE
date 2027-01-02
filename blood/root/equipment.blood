@@ -1,6 +1,5 @@
 namespace pypoe_blood.root
 
-// Port of goose/equipment.goose item-definition loading, filtering and path
 // helpers. The full row projector depends on the other exporters
 // (item_components, item_currency1, gems, ...); this file keeps the reusable
 // contract pieces typed and testable, and reports the missing projector as a
@@ -141,7 +140,6 @@ fn read_definition(path: str) -> Option<Definition> needs { std.sys.Fs } {
 
 /// Follow `.it` `extends` parents for 32 levels. Missing base definitions are
 /// allowed only for the first depth (the caller's own definition), matching
-/// the Goose exporter.
 pub struct InheritTags { pub text: str }
 
 priv fn inherit_item(
@@ -213,7 +211,6 @@ priv fn inherit_item(
 }
 
 /// Name/ID filter. Plain patterns are substring matches; `*` and `?` are
-/// supported, and `^`/`$` anchor the match as in the Goose regular expression
 /// options. Invalid patterns fail loudly so a spelling mistake is not silent.
 pub struct ItemFilter {
     pub pattern: str

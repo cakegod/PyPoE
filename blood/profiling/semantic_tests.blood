@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/semantic.test.goose
 namespace pypoe_blood.profiling
 
 test "display rule oracle, ranges and availability" {

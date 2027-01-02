@@ -131,7 +131,7 @@ test "string escaping matches Python JSON" {
     assert ascii_text == ascii_expected
 }
 
-test "non-finite numbers fail with the Goose message" {
+test "non-finite numbers fail with the reference message" {
     let t = tj_double_bits([1.5f64.to_bits(), 0x7ff0000000000000u64])
     let out: Vec<u8> = []
     let message = try {

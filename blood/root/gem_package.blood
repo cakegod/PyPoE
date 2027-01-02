@@ -1,4 +1,3 @@
-// Gem package artwork planning and manifest assembly (goose/gem_package.goose).
 namespace pypoe_blood.root
 
 pub const GEM_COVER_ROOT: str = "Art/Textures/Interface/2D/2DArt/UIImages/InGame/SmartHover/GemHoverImage/GemHoverImage"
@@ -200,7 +199,6 @@ fn pg_set_field(mut page: pypoe_blood.gems.SkillPage, key: str, value: str) {
     page.fields.push(pypoe_blood.gems.GemField { key: key.clone(), value: value.clone() })
 }
 
-/// Full gem package generation (goose/gem_package.goose): writes numbered
 /// infobox drafts, the package manifest, and decoded PNG artwork.
 @derive(Copy)
 pub struct GemPackageOptions { pub quiet: bool = false, pub download: bool = false }

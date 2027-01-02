@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/area_monster_export.test.goose
 // The full area/monster batch needs an installed game client. This checks the
 // ordered frame and family contract used by the legacy batch stream.
 namespace pypoe_blood.root

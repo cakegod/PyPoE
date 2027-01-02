@@ -1,6 +1,5 @@
 namespace pypoe_blood.release
 
-// Goose suite: goose/release/builder.goose
 // Pure table discovery and catalog materialization. The caller supplies the
 // file reader so tests can run without a game client.
 

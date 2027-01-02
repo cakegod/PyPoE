@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/graph.test.goose
 namespace pypoe_blood.profiling
 
 test "graph v2 links, ownership and dependencies" {

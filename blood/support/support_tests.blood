@@ -1,6 +1,5 @@
 namespace pypoe_blood.support
 
-// No goose/support/tests directory exists in Goose; these tests pin the
 // Python oracle pypoe.support.murmur2.murmur2_64a contract.
 
 test "murmur2_64a known vectors and property" {

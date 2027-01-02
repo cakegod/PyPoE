@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/packed.test.goose
 // Contracts: packed list cells keep their element kind, width and null slots.
 namespace pypoe_blood.game
 

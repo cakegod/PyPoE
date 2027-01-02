@@ -1,6 +1,4 @@
-// Goose suite: goose/tests/stat_filters.test.goose
 // Contracts: stat filter groups, skill stat lists and copy expansion.
-// Kept in the formats namespace to exercise the same parser as the Goose suite.
 namespace pypoe_blood.formats
 
 fn sf_contract_parse(text: str, mut file: StatFilters) -> str {

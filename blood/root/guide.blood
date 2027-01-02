@@ -1,4 +1,3 @@
-// Port of goose/guide.goose: interactive start-guide text constants.
 namespace pypoe_blood.root
 
 pub fn guide_banner() -> str {

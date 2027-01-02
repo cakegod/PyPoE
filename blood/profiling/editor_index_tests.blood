@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/editor_index.test.goose
 namespace pypoe_blood.profiling
 
 test "editor evidence index" {

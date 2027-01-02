@@ -1,6 +1,5 @@
 namespace pypoe_blood.incursion
 
-// Goose suite: goose/incursion/tests/atlas.test.goose
 
 test "room icon stem only removes the leading client folder" {
     let prefix = "Art/2DArt/UIImages/InGame/Incursion/Rooms/"

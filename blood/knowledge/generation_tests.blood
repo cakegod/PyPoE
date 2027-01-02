@@ -1,6 +1,5 @@
 namespace pypoe_blood.knowledge
 
-// Goose suite: goose/knowledge/tests/generation.test.goose
 
 fn gen_fixture() -> (Graph, Identities, Vec<pypoe_blood.game.TableSpec>, Vec<Input>) {
     let g = Graph {}

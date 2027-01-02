@@ -1,4 +1,3 @@
-// Goose source: goose/profiling/export_audit.goose (numeric matching helpers)
 namespace pypoe_blood.profiling
 
 pub fn matches_number(text: str, expected: i64, scale: i64) -> bool {

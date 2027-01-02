@@ -471,7 +471,6 @@ pub fn select_rule(
     (mut_chosen, mut_missing)
 }
 
-// Method forms matching the Goose call sites.
 pub fn Descriptions.index_text(mut book: Descriptions, path: str, text: str, language: str) -> bool {
     index_text(mut book, path, text, language)
 }

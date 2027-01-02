@@ -1,7 +1,5 @@
 // CLI drivers for `item find`, `item export`, `gem find` and
 // `ascendancy export`. This ports the discovery catalogue and the item row
-// projector from goose/discovery.goose, goose/equipment.goose and
-// goose/item_*.goose for loose/extracted game data.
 namespace pypoe_blood.root
 
 pub struct CiTable {

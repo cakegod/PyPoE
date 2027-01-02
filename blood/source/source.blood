@@ -1,8 +1,6 @@
 namespace pypoe_blood.source
 
-// Port of goose/source/source.goose. Hashes use std.crypto.sha256 and
 // environment/cwd access goes through typed std.sys services. Paths and text
-// are `str` instead of Goose's byte slices; callers that need bytes use
 // std.bytes.of_str(..).view_of().
 
 pub fn sha256_bytes(text: [u8]) -> [u8; 32] {

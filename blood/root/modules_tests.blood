@@ -1,9 +1,7 @@
 namespace pypoe_blood.root
 
-// Goose suites: goose/tests/module_export.test.goose and
-// goose/tests/pack_module.test.goose (Lua row layout, quoting and pack markup).
 
-test "lua quoting follows the Goose module rules" {
+test "lua quoting follows the reference module rules" {
     assert lua_quote("plain") == "\"plain\""
     assert lua_quote("a\"b\\c") == "\"a\\\"b\\\\c\""
     assert lua_quote("a\nb") == "\"a\\nb\""
@@ -81,7 +79,7 @@ test "table helpers fail with typed errors on missing columns" {
     assert err == "Missing field: Id"
 }
 
-test "harvest links keep the Goose special-case order" {
+test "harvest links keep the reference special-case order" {
     let links = HarvestLinks {
         base: [("Chaos Orb", 2i64), ("Mirror of Kalandra", 1i64)],
         categories: ["Scarab"],

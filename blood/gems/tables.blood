@@ -1,5 +1,4 @@
 // Gem catalogue paths, table plan and shared parent definitions.
-// Port of goose/gems/tables.goose.
 namespace pypoe_blood.gems
 
 @derive(Copy, Eq)

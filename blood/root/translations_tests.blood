@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/translations.test.goose
 // Contracts: quantifier rates, decimal formatting and composed stat descriptions.
 namespace pypoe_blood.game
 

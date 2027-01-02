@@ -111,7 +111,6 @@ pub fn decode_dds(mut t: Texture, dds: [u8]) -> str needs { TextureCodec } {
     }
 }
 
-/// Write the RGBA pixels as a PNG32 file (exclusive create, like Goose).
 pub fn write_png(t: Texture, target: str) -> str needs { TextureCodec } {
     let path: Vec<u8> = std.bytes.of_str(target)
     path.push(0u8)
@@ -221,7 +220,6 @@ fn dds_brotli_expand(raw: [u8], path: str) -> (Vec<u8>, str) {
     (decoded, "")
 }
 
-/// Follow Goose's DDS alias chain and Brotli payload, reading through `load`.
 /// The callback gets a safe path relative to the artwork source and returns
 /// `(bytes, found)`. MD5 mode must hash the original source bytes instead.
 pub fn resolve_dds(path: str, load: (str) -> (Vec<u8>, bool)) -> (Vec<u8>, str) {
@@ -259,7 +257,6 @@ pub fn resolve_dds_root(root: str, path: str) -> (Vec<u8>, str) needs { std.sys.
     resolve_dds(path, { candidate => dds_read_loose(root, candidate) })
 }
 
-/// Decode DDS and apply the Goose artwork mode. `body` is the source path used
 /// in error messages and `label` is the output filename used for resizing errors.
 pub fn artwork_png(raw: [u8], mode: str, label: str, body: str) -> (Texture, str) needs { TextureCodec } {
     let tex = Texture {}

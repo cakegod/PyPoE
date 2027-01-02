@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/layouts.test.goose
 namespace pypoe_blood.root
 
 test "catalog layouts are non-empty and parse for both word sizes" {

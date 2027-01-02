@@ -35,7 +35,6 @@ pub fn parse_mod_rows(kind: str, input: Vec<str>) -> ModRowsRequest fails { ModE
 }
 
 // Check row bounds in request order. Rows outside the client table fail with
-// the exact row number, matching the Goose worker.
 pub fn validate_mod_rows(request: ModRowsRequest, mod_count: i64) -> () fails { ModError } {
     for row in request.rows {
         if row < 0i64 || row >= mod_count { fail ModError.OutOfRange { row: row } }

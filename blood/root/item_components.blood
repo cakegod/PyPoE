@@ -1,4 +1,3 @@
-// Goose source: goose/item_components.goose
 // Item component relation cache and derived field descriptions.
 namespace pypoe_blood.root
 
@@ -177,7 +176,6 @@ fn grants_remember(mut ids: Vec<str>, mut effects: Vec<i64>, id: str, effect: i6
     effects.push(effect)
 }
 
-/// Append inherent skill fields for an item row. Mirrors the Goose relation:
 /// ItemInherentSkills -> SkillGems -> GemEffects -> GrantedEffects, including
 /// implicit display modifiers and the class-scaled cap of 20 levels.
 pub fn item_grant_fields(g: ItemGrants, base: pypoe_blood.game.Table, item: i64, kind: str, mut fields: Vec<pypoe_blood.gems.GemField>) {

@@ -1,6 +1,5 @@
 namespace pypoe_blood.knowledge
 
-// Goose suite: goose/knowledge/tests/inspector.test.goose
 
 fn insp_has_text(text: str, piece: str) -> bool {
     k_split_once(text, piece).2

@@ -1,4 +1,3 @@
-// Offline gem audit baseline loading and validation (goose/gem_baseline.goose).
 // Baseline files are untrusted JSON; every identity and count is checked before
 // the data is used for comparison.
 namespace pypoe_blood.root

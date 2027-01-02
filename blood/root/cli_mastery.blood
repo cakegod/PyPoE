@@ -1,7 +1,5 @@
 // CLI driver for `mastery export` (PoE 1). Ported from
-// goose/passives/masteries.goose. Formatting and icon naming use the typed
 // helpers in blood/passives/masteries.blood; table reading follows
-// wiki_tables/mastery_load from Goose.
 namespace pypoe_blood.root
 
 pub struct MmTable { pub name: str }
@@ -76,7 +74,6 @@ fn mm_renderer(root: str, lang: str) -> StatRenderer needs { std.sys.Fs, pypoe_b
 }
 
 /// Port of `mastery_export` (PoE 1). `r.names` matches PassiveSkills names,
-/// `r.ids` matches mastery group IDs, and `--rows`/filters mirror Goose.
 pub fn mastery_export_tables(
     groups: pypoe_blood.game.Table,
     passives: pypoe_blood.game.Table,

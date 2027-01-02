@@ -68,7 +68,6 @@ pub fn module_page(first: bool, file: str, route: str, body: str) -> ModulePage 
 }
 
 
-/// Lua double-quoted literal with the same escapes as the Goose exporter.
 pub fn lua_quote(text: str) -> str {
     let out = "\""
     for i in 0u64..text.len() {

@@ -1,7 +1,5 @@
 namespace pypoe_blood.bench
 
-// Bench has no goose/bench/tests directory. These contract tests cover the
-// pure helpers and invariants used by the 16 goose/bench/*.goose tools.
 
 test "bounded_number parses limits and rejects malformed input" {
     assert bounded_number("0", 0i64, 10i64)? == 0i64
@@ -76,7 +74,7 @@ test "completion marker records suffixes and byte sizes" {
     assert rejected
 }
 
-test "batch check options keep Goose help and usage exit codes" {
+test "batch check options keep reference help and usage exit codes" {
     let help = parse_batch_check(["--help"])
     assert help.help && batch_check_exit(help) == 0i32
     let missing = parse_batch_check([])

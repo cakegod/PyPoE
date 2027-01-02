@@ -12,7 +12,7 @@ fn sw_test_inv(route: str, operands: Vec<str>, option: str, value: str) -> Route
     inv
 }
 
-test "wiki routes use Goose native unavailable error" {
+test "wiki routes use reference native unavailable error" {
     provide { std.sys.Host } {
         assert run_cli_schema_wiki(sw_test_inv("wiki compare", [], "", "")) == 1i64
         assert run_cli_schema_wiki(sw_test_inv("wiki review", [], "", "")) == 1i64

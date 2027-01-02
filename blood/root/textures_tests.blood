@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/textures.test.goose
 // Contracts: DDS header validation and uncompressed DX10 decoding.
 namespace pypoe_blood.formats
 

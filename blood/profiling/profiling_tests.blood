@@ -1,4 +1,3 @@
-// Goose suite: goose/profiling/tests/profiling.test.goose
 namespace pypoe_blood.profiling
 
 test "uncatalogued DAT shape" {

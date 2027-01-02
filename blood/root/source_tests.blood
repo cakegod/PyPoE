@@ -1,4 +1,3 @@
-// Goose suite: goose/tests/source.test.goose
 // Contracts: source hashing, patch/hash validation and path normalization.
 namespace pypoe_blood.root
 
